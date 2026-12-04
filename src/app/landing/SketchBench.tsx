@@ -60,6 +60,8 @@ export default function SketchBench() {
           metalness: 0.08,
         });
         const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
+        const edges = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x506b57, transparent: true, opacity: .22 }));
+        mesh.add(edges);
         scene.add(mesh);
         const grid = new THREE.GridHelper(5, 20, 0x9daf9e, 0xc4d3c6);
         grid.position.y = -1.05;
@@ -82,13 +84,14 @@ export default function SketchBench() {
             steps: 1,
             bevelEnabled: true,
             bevelSegments: 3,
-            bevelSize: 0.012,
-            bevelThickness: 0.012,
+            bevelSize: 0.035,
+            bevelThickness: 0.035,
             curveSegments: 24,
           });
           geometry.translate(0, 0, -thickness / 2);
           mesh.geometry.dispose();
           mesh.geometry = geometry;
+          edges.geometry.dispose(); edges.geometry = new THREE.EdgesGeometry(geometry, 35);
           render();
         };
         const resize = new ResizeObserver(() => {
@@ -117,9 +120,11 @@ export default function SketchBench() {
             controls.dispose();
             mesh.geometry.dispose();
             material.dispose();
+            edges.geometry.dispose(); edges.material.dispose();
             grid.geometry.dispose();
             if (Array.isArray(grid.material)) grid.material.forEach((m) => m.dispose());
             else grid.material.dispose();
+            edges.geometry.dispose(); edges.material.dispose();
             renderer.dispose();
             renderer.domElement.remove();
           },
@@ -245,6 +250,7 @@ export default function SketchBench() {
               className="sketch-webgl"
               role="group"
               aria-label="3D solid. Drag to orbit."
+              onKeyDown={e=>{if(e.key === "ArrowRight" || e.key === "ArrowLeft"){e.preventDefault();model.current?.turn();}}}
               tabIndex={0}
             >
               {!available && <p>3D unavailable</p>}

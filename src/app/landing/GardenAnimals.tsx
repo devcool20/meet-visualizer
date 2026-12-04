@@ -1,165 +1,58 @@
 import { useId } from "react";
-
 export type AnimalKind = "elephant" | "monkey" | "bird" | "tortoise";
-
-/** Original articulated vector characters. Motion belongs to the enclosing scene. */
-export function GardenAnimal({ kind, className = "" }: { kind: AnimalKind; className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg
-      className={"garden-animal garden-" + kind + " " + className}
-      viewBox={kind === "monkey" ? "0 0 240 330" : "0 0 360 260"}
-      aria-hidden="true"
-      fill="none"
-      stroke="#584366"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <defs>
-        <pattern
-          id={id + "-hatch"}
-          width="6"
-          height="6"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(-22)"
-        >
-          <path d="M0 0v6" stroke="#584366" strokeOpacity=".24" strokeWidth="1" />
-        </pattern>
-        <linearGradient id={id + "-violet"} x2=".3" y2="1">
-          <stop stopColor="#e5d7f1" />
-          <stop offset="1" stopColor="#b29bcf" />
-        </linearGradient>
-      </defs>
-      {kind === "elephant" && (
-        <g className="animal-body">
-          <path d="M87 147Q51 131 58 101Q59 96 65 100" strokeWidth="3" />
-          <path d="M128 171q-2 27 17 28l25-3-2-13m38-11 2 24q11 11 31 0l-9-23" fill="#baa1d0" />
-          <path
-            d="M83 123C83 72 127 60 183 76c26 8 41 21 47 35l-8 56c-27 26-97 29-126 2z"
-            fill={"url(#" + id + "-violet)"}
-          />
-          <path d="M91 150q20 45 91 28m-90-21q36 32 82 18" strokeOpacity=".4" />
-          <path
-            d="M128 81C99 61 94 24 123 17c21-5 35 15 48 39-4-38 15-51 32-41 20 13 11 41-2 66"
-            fill="#fff5dc"
-            className="animal-wing"
-          />
-          <g className="animal-wing" stroke="#997d9c" strokeWidth=".9">
-            <path d="M128 78q-25-38-5-51m21 47q-23-37-12-47m20 47q-14-25-12-37m33 36q4-47 22-47m-12 51q22-35 13-44" />
-            <path d="M122 64q21 1 28-13m28 4 20-10" />
-          </g>
-          <path
-            d="M192 94C205 67 252 67 266 95c18 31 6 51 20 61 11 8 24 2 20-9-1-5-5-7-10-5 13-11 31 1 24 17-9 26-39 27-57 6-10-11-13-20-16-32l-41 2z"
-            fill="#cbb5df"
-          />
-          <path
-            d="M200 95c-32-14-52 4-46 31 4 20 29 30 46 7 7-10 11-25 0-38"
-            fill="#e7c1c5"
-            className="animal-ear"
-          />
-          <path d="M191 102c-18-8-29 4-24 20 3 10 13 14 23 4" stroke="#a67b9c" />
-          <path d="M247 127q9 8 18 0l-12 19" fill="#fff7df" />
-          <path d="M245 103q5-4 9 0" strokeWidth="2.7" />
-          <circle cx="252" cy="113" r="5" fill="#dfa9b7" stroke="none" />
-          <path d="m169 140 5 36 53-5-4-29z" fill="#edd0a3" />
-          <path d="m178 148 32-3m-30 11 24-2m-21 11 15-1" stroke="#987958" strokeWidth="1" />
-          <path d="m170 139 6-12 45-1 3 16" strokeWidth="1.2" />
-          <path d="M98 130q6-26 26-32m-27 39q9-28 30-34" strokeOpacity=".3" />
-          <path d="M90 125c0-22 10-34 27-39l-8 31-12 26z" fill={"url(#" + id + "-hatch)"} stroke="none" />
-          <g className="animal-spark" stroke="#a08aaf">
-            <path d="M39 65h12m-6-6v12M301 69h9m-4-4v9M61 206h8m-4-4v8" />
-          </g>
-        </g>
-      )}
-      {kind === "monkey" && (
-        <>
-          <path
-            d="M172 330c-15-68-10-111-3-155s-6-95 3-145l19 1c-2 63 21 98 7 154-14 58 5 98 16 145"
-            fill="#d8c1a1"
-          />
-          <path d="M183 325q-21-97 0-156t-1-131m10 252q-12-50 2-92m-23-93 10-42" stroke="#a99172" />
-          <g className="tree-canopy" fill="#ccd7b3" stroke="#6a775e">
-            <path d="M180 59C112 68 81 17 106 7c30-12 45 28 74 52z" />
-            <path d="M179 55C154 0 203-20 216 3c15 27-25 39-37 52z" />
-            <path d="M182 62c27-56 77-45 64-15-11 26-37 9-64 15z" />
-            <path d="M167 103C112 106 86 66 106 55c27-13 39 24 61 48z" />
-            <path d="M194 129c26-51 65-37 51-13-9 16-32 3-51 13z" />
-          </g>
-          <g stroke="#7e896c" strokeWidth=".8">
-            <path d="m112 17 61 40m5-12 29-39m-8 48 36-13m-76 58-46-35" />
-          </g>
-          <g className="animal-climber">
-            <path
-              d="M111 224c-54 13-75-15-55-35 12-12 29-4 24 8-3 6-10 5-12 1"
-              stroke="#7a5779"
-              strokeWidth="11"
-            />
-            <path d="M116 194q20-27 51-17m-55 50q34 18 52-7" stroke="#917291" strokeWidth="15" />
-            <path d="M157 178q18-12 21 0m-20 43q10 9 16-6" stroke="#c7a3ae" strokeWidth="8" />
-            <ellipse cx="108" cy="212" rx="29" ry="36" transform="rotate(-17 108 212)" fill="#a88ba7" />
-            <ellipse cx="106" cy="215" rx="17" ry="23" fill="#ead1c3" />
-            <path
-              className="monkey-leg monkey-leg-a"
-              d="M87 222q-27 11-17 34l15 3"
-              stroke="#967593"
-              strokeWidth="13"
-            />
-            <path
-              className="monkey-leg monkey-leg-b"
-              d="M119 246q10 18-3 28l-12-1"
-              stroke="#967593"
-              strokeWidth="13"
-            />
-            <circle cx="78" cy="180" r="13" fill="#bc9bac" />
-            <circle cx="126" cy="176" r="13" fill="#bc9bac" />
-            <path d="M80 175c-6-37 52-38 48 0 8 24-12 36-26 33-20-1-29-18-22-33" fill="#987897" />
-            <path
-              d="M87 176c-3-16 13-18 17-9 8-14 23-7 20 9 8 13-1 24-17 24-19 0-28-10-20-24"
-              fill="#f0d6bd"
-            />
-            <circle cx="96" cy="178" r="1.6" fill="#584366" />
-            <circle cx="115" cy="177" r="1.6" fill="#584366" />
-            <path d="M103 183h4m-12 5q9 9 19-1" />
-          </g>
-        </>
-      )}
-      {kind === "bird" && (
-        <g className="animal-body">
-          <path d="m143 143-60 35 15-30-28-1 60-23" fill="#b7c6bb" />
-          <path d="M126 122c7-30 41-49 66-29 10 8 13 15 16 25l40 14-40 6c-30 39-62 36-82-16" fill="#eac5a4" />
-          <path
-            d="M137 125c-25-50-17-84-1-73 13 9 15 35 20 45-5-40 13-57 22-39 9 18-4 40-11 51"
-            className="animal-wing"
-            fill="#c5d6c5"
-          />
-          <path d="M137 68q-4 23 13 47m20-43-13 43" className="animal-wing" stroke="#819686" />
-          <circle cx="191" cy="113" r="2.7" fill="#584366" />
-          <path d="m209 119 39 13-36 4" fill="#a48b77" />
-          <path d="m167 156-4 19m13-20-2 18m-17 3h12m-1-2h12" />
-          <path d="m229 136 6 33 30-8-9-31z" fill="#fff8e8" />
-          <path d="m235 143 19-5m-17 11 14-4" strokeWidth=".9" />
-        </g>
-      )}
-      {kind === "tortoise" && (
-        <g className="animal-body">
-          <path d="m92 190-18 15 28-4" fill="#b7c8a5" />
-          <path className="turtle-foot turtle-foot-a" d="m134 199-7 16 22-2 6-14" fill="#b7c8a5" />
-          <path className="turtle-foot turtle-foot-b" d="m217 198 5 14 19-3-9-14" fill="#b7c8a5" />
-          <path d="M96 192c0-82 120-88 143-21 9-18 41-19 45-1 6 22-23 33-45 24z" fill="#c6d5ae" />
-          <path d="M96 192c-2-75 114-87 141-7z" fill="#e3cc9f" />
-          <path
-            d="m113 158 32-15 27 12 7 28-29 7-29-10zm32-15 8-24m19 36 24-16 17 19-7 23m-27 2 27-2m-85-1-17 4"
-            stroke="#99806a"
-          />
-          <path d="M102 181q46-20 129-6m-121 0q8-34 35-43" stroke="#aa9470" strokeWidth=".8" />
-          <path d="M96 192q68-21 141-7v8q-72-8-141 7z" fill="#b7a27f" />
-          <circle cx="271" cy="174" r="2.2" fill="#584366" />
-          <path d="m276 185 7-3" />
-          <path d="m151 132 4-18 38-3 6 16" fill="#faf4e3" />
-          <path d="m159 119 26-3m-24 8 19-2" strokeWidth=".9" />
-        </g>
-      )}
-    </svg>
-  );
+/** Original paper-and-ink characters; joints are separate so motion follows anatomy. */
+export function GardenAnimal({kind,className=""}:{kind:AnimalKind;className?:string}){
+ const id=useId().replace(/:/g,"");
+ return <svg className={"garden-animal studio-characters garden-"+kind+" "+className} viewBox={kind==="monkey"?"0 0 240 330":"0 0 360 260"} fill="none" stroke="#64516e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+ <defs><pattern id={id+"ink"} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M0 0v7" stroke="#715080" strokeWidth=".6" opacity=".22"/></pattern></defs>
+ {kind==="elephant"&&<g>
+  <g className="studio-wing-back"><path d="M166 119C126 63 159 23 178 42c10 11 3 27-1 37 24-38 51-35 48-14-1 17-28 44-42 55Z" fill="#efe5d1"/><path d="M172 111q-12-35 2-60m4 55q19-39 39-43" stroke="#ba9c90"/></g>
+  <path d="M87 140q-29 1-25-27" strokeWidth="3"/>
+  <g className="studio-elephant-feet"><path d="m112 173-4 27q14 11 30 2l9-27m54-1 5 25q14 9 28-2l-4-27" fill="#b8a0cc"/><path d="m116 196 1 8m8-7 1 8m87-10 2 7m8-9 2 7"/></g>
+  <path d="M90 126c7-39 40-58 84-51 52 7 67 38 57 79-9 33-50 42-88 35-42-7-62-30-53-63Z" fill="#d6c3e4"/>
+  <path d="M90 130c4-34 30-52 59-53-23 23-21 81 16 109-45-4-76-22-75-56Z" fill={`url(#${id}ink)`} stroke="none"/>
+  <path d="M211 100c20-30 61-21 71 7 11 30-5 53 7 67 8 8 19 3 18-6 18 3 10 29-8 31-31 5-40-25-40-54l-34 5Z" fill="#d6c3e4"/>
+  <path d="M225 111c-17-27-53-17-49 13 2 27 35 42 49 15 7-11 8-17 0-28Z" fill="#e9cbd0"/><path d="M217 114c-16-13-31 2-22 20" stroke="#bd99ac"/>
+  <path d="M266 117q6-7 12-1" strokeWidth="2.5"/><circle cx="271" cy="130" r="5" fill="#ddaeb6" stroke="none"/>
+  <path d="m271 145 7 12 6-16" fill="#fff9eb"/><path d="M286 176q10 13 17 1" />
+  <g className="studio-wing-front"><path d="M156 114C101 85 96 43 117 40c15-2 23 25 29 36-3-38 22-59 35-42 13 16-7 57-25 80Z" fill="#fff7e6"/><path d="M149 105q-24-25-29-52m35 43q3-35 19-54m-38 49 14-3m10-11 12-4" stroke="#bfa993" strokeWidth="1"/></g>
+  <path d="m155 148 6 32 43-5-4-31Z" fill="#eed6b0"/><path d="m165 157 25-3m-23 11 20-2" stroke="#b59574"/>
+ </g>}
+ {kind==="bird"&&<g>
+  <g className="studio-bird-wing-back"><path d="M160 141C143 89 172 48 189 50c15 3-8 34-10 42 27-19 52-10 44 3-9 18-39 40-63 46Z" fill="#d6c5df"/></g>
+  <path d="m107 155-42 6 29-24-18-12 47 8" fill="#c6b2d5"/>
+  <path d="M110 139c23-30 59-37 89-14 14-22 39-24 52-8 15 21 0 47-24 48-17 26-49 30-78 19-26-10-41-26-39-45Z" fill="#f4e4c7"/>
+  <path d="M121 143q14 42 63 38" stroke="#d0b897"/>
+  <g className="studio-bird-wing"><path d="M159 153C123 148 91 105 103 91c13-15 34 14 43 24-6-36 14-59 27-47 13 11 3 49-14 85Z" fill="#e4d5ed"/><path d="m154 141-38-39m45 32 5-51m-25 39 12-4" stroke="#b29bc5"/></g>
+  <circle cx="238" cy="127" r="3" fill="#503c5e" stroke="none"/><path d="m251 132 19 7-21 8" fill="#dfb275"/>
+  <path d="m214 170-4 18m13-16-2 17" stroke="#a58b70"/><g className="studio-letter"><path d="m222 158 48 13-9 34-48-13Z" fill="#fffdf5"/><path d="m222 158 18 25 30-12m-53 18 15-12m14 5 15 22" stroke="#b7a1bd"/></g>
+ </g>}
+ {kind==="tortoise"&&<g>
+  <ellipse cx="170" cy="221" rx="110" ry="5" fill="#7e8765" opacity=".12" stroke="none"/>
+  <path d="m95 183-26 8 25 5" fill="#b5c09b"/>
+  <g className="studio-leg studio-leg-back"><path d="M129 182q-17 17-11 34h23l10-28m46-4 3 29h24l-8-31" fill="#abb99a"/></g>
+  <path d="M214 171q22 1 38-13 16-16 33-3c20 16 7 36-11 38-20 2-36-1-54 3Z" fill="#d4ddba"/>
+  <path d="M95 187C90 128 126 96 169 98c49 2 79 42 71 90Z" fill="#ddc99d"/>
+  <path d="m103 174 24-35 38-16 39 16 24 36m-101-36 14 44m24-60 1 61m38-45-17 45" stroke="#ad9476"/><path d="M108 170q57-27 115 0m-114-31q49-39 101 3" stroke="#b29a7c"/>
+  <path d="M94 182q73 14 146 0v15q-76 14-146-1Z" fill="#efe0bb"/>
+  <g className="studio-leg studio-leg-front"><path d="M122 195q-9 13-5 24h27l5-23m47 0 4 23h28l-12-23" fill="#c9d3b0"/><path d="m123 213 1 6m9-6 1 6m75-6 1 6m9-6 1 6"/></g>
+  <circle cx="278" cy="167" r="2.4" fill="#514a4d" stroke="none"/><path d="M273 181q7 4 13-1"/>
+  <path d="m149 119-7-24 32-8 7 25Z" fill="#fffaf0"/><path d="m149 97 17-4m-15 10 20-5" stroke="#b9a3b7" strokeWidth=".9"/>
+ </g>}
+ {kind==="monkey"&&<g>
+  <path d="M190 325c-29-95 14-172-2-294" stroke="#b69f7b" strokeWidth="23"/><path d="M188 319c-18-97 14-172-2-282" stroke="#e3cda7" strokeWidth="18"/><path d="M192 96q-48-30-90-9m84 67 34-30" stroke="#b69f7b" strokeWidth="12"/>
+  <g className="studio-monkey">
+   <path d="M110 192c-69 22-79-39-46-43 23-3 29 22 13 26" stroke="#9b7da7" strokeWidth="12"/>
+   <path d="M128 143q-36-28-21-63m40 67q36-8 41-50" stroke="#a98cb5" strokeWidth="15"/><path d="m102 82 7-10m75 26 8-7" stroke="#d5b8b5" strokeWidth="9"/>
+   <path d="M120 139c-27 4-38 54-18 74 22 23 60 1 57-31-1-24-17-46-39-43Z" fill="#b79ac2"/>
+   <ellipse cx="126" cy="181" rx="19" ry="27" fill="#efdbc8"/>
+   <path d="m106 209-21 35m58-35 24 30" stroke="#a98cb5" strokeWidth="14"/><path d="m81 245 14 2m70-8 11-6" stroke="#d5b8b5" strokeWidth="10"/>
+   <circle cx="91" cy="124" r="15" fill="#d7b8c4"/><circle cx="157" cy="124" r="15" fill="#d7b8c4"/>
+   <path d="M93 115c3-36 65-37 66 2 1 33-15 45-34 44-21-1-35-18-32-46Z" fill="#b79ac2"/>
+   <path d="M105 117c8-16 18-4 20-3 9-16 27-4 24 15-4 27-45 26-47 1Z" fill="#f0decb"/>
+   <path d="m114 123 1 2m22-2 1 2" strokeWidth="3"/><path d="M120 140q9 6 17-1"/>
+   <path d="m117 90 10 7 8-7" />
+  </g>
+ </g>}
+ </svg>;
 }

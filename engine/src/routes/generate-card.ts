@@ -18,6 +18,29 @@ export function createGenerateCardRouter(
   generator: CardGenerator,
 ): Router {
   const router = Router();
+  // A bounded public demonstration uses server credentials, never a visitor's
+  // private library or stored provider key. Limits are shared per process.
+  const visitors = new Map<string, { start: number; count: number }>();
+  let hourStart = Date.now(), hourCount = 0;
+  router.post('/api/demo/generate-card', async (req, res) => {
+    const transcript = req.body?.transcript;
+    if (typeof transcript !== 'string' || transcript.trim().length < 2 || transcript.length > 220) {
+      res.status(400).json({ message: 'Ask a question between 2 and 220 characters.' }); return;
+    }
+    const now = Date.now(), address = req.ip ?? req.socket.remoteAddress ?? 'unknown';
+    if (now - hourStart >= 3_600_000) { hourStart = now; hourCount = 0; }
+    for (const [key, value] of visitors) if (now - value.start >= 60_000) visitors.delete(key);
+    const visitor = visitors.get(address) ?? { start: now, count: 0 };
+    if (visitor.count >= 6 || hourCount >= 30 || visitors.size >= 1000) {
+      res.status(429).json({ message: 'The live demo is busy. Please try again in a little while.' }); return;
+    }
+    visitors.set(address, { ...visitor, count: visitor.count + 1 }); hourCount++;
+    const outcome = await generator.generate('public-landing-demo', transcript.trim(), { autoDismissMs: 0 });
+    if (outcome.kind === 'failed') {
+      res.status(503).json({ message: 'The instrument could not find an answer. Please try again.' }); return;
+    }
+    res.json({ card: outcome.card, provider: outcome.provider, fromCache: outcome.fromCache });
+  });
   router.use(requireAuth(authProvider));
 
   router.post('/api/ai/generate-card', async (req: AuthedRequest, res) => {

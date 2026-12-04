@@ -91,3 +91,16 @@ The linked resources were reviewed as public reference material on 4 December 20
 Exercise the page in motion. Verify the complete horn is visible, the bird stays clear of the plate labels, the microphone is released, and every tour chapter has a purposeful next action. Inspect both image and source text. Check that animals move along their routes, the monkey retreats, the tortoise crosses the scene and pause freezes everything. Draw a triangle and a circle, compare each with the 3D model, then try a crossed outline.
 
 Check 320, 390, 768 and 1440 px. Check the browser speech-result path and microphone cleanup separately from actual speech-recognition accuracy. Verify all typed alternatives. Physical microphone transcription accuracy remains browser and device dependent.
+
+
+## Listening instrument revision (5 December 2026)
+
+The listening illustration now requests a real card through /api/demo/generate-card. Curved traces enter the narrow mouth and leave the bell; colored tiles compose into the editorial answer. Typed and transcribed inputs use the same path. Waiting, failure and completion follow the actual request. Generated cards use upright Manrope title and supporting-text roles throughout. No cursive or monospace face is added.
+
+The public endpoint uses a dedicated demo identity and server credentials, without reading a visitor's private library. It accepts 2 to 220 characters and applies a process-local limit of six requests per minute per address and thirty requests per hour overall. A shared limiter is needed to enforce one budget across multiple server instances. Qwen's old Bedrock identifier is normalized to qwen.qwen3-32b for Mantle authentication, including format fallback; IAM keeps its configured identifier.
+
+All four animal vectors were redrawn with separate anatomical joints. Wings, shoulders and alternating legs animate independently. The bird and elephant follow disjoint closed routes; the tortoise walks off the scene and restarts outside its boundary. Character selectors reuse these same drawings. Hero flight uses a small smooth arc clear of the capsule navigation. Footer cards follow their actual SVG guide curve, with visibility-based pause and resume.
+
+Sketch cleanup now recognizes rectangular traces, retains polygon corners and ellipse proportions, and rejects widely open or crossed outlines. Bevels and edge ink make the resulting solid easier to read. This remains silhouette extrusion rather than semantic reconstruction of arbitrary multi-stroke drawings.
+
+Verified locally with mock generation disabled: live Bedrock answer with person image, typed submission and voice transcription adapter, generated-card font consistency, desktop and 390px overflow, character reuse and footer layout. Physical voice transcription depends on the browser speech service and was not simulated as a successful human microphone test.

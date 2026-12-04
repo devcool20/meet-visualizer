@@ -46,6 +46,13 @@ export function prepareOutline(raw: SketchPoint[]): { points: SketchPoint[]; lab
     w = Math.max(...xs) - x,
     h = Math.max(...ys) - y;
   if (Math.min(w, h) < 12) throw new Error("Give the outline both width and height.");
+  if (Math.hypot(trace[0][0]-trace.at(-1)![0], trace[0][1]-trace.at(-1)![1]) > Math.max(w,h)*.35)
+    throw new Error("Bring the line back to its starting point to close your shape.");
+  const edgeError = trace.reduce((sum,p)=>sum+Math.min(Math.abs(p[0]-x),Math.abs(p[0]-x-w),Math.abs(p[1]-y),Math.abs(p[1]-y-h)),0)/trace.length;
+  if (edgeError < Math.min(w,h)*.045) {
+    const sx=78*w/Math.max(w,h), sy=78*h/Math.max(w,h);
+    return {points:[[120-sx,120-sy],[120+sx,120-sy],[120+sx,120+sy],[120-sx,120+sy]],label:"Straightened rectangular outline"};
+  }
   const clean = simplify([...trace, trace[0]], Math.max(1.7, Math.max(w, h) * 0.012)).slice(0, -1);
   for (let i = 0; i < clean.length; i++)
     for (let j = i + 2; j < clean.length; j++) {

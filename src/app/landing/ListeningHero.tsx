@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, AudioLines, Mic, Send, Square } from "lucide-react";
 import type { SpeechRecognitionCtor, SpeechRecognitionLike } from "../meet/hooks/useStashLiveCards";
+import { meetingApiBase } from "../meet/lib/meeting-url";
+import { parseCardSpec, type CardSpec } from "@stash/card-spec";
+import { InstrumentScene } from "./InstrumentScene";
 import { GardenAnimal } from "./GardenAnimals";
 import { Waveform } from "./SignalArt";
 import { useSceneActive } from "./useSceneActive";
 
 export default function ListeningHero() {
+  const [card, setCard] = useState<CardSpec | null>(null);
+  const generation = useRef(0);
   const { ref, active, visible, seen } = useSceneActive<HTMLDivElement>();
-  const [phase, setPhase] = useState<"idle" | "listening" | "answer">("idle"),
+  const [phase, setPhase] = useState<"idle" | "listening" | "generating" | "answer" | "error">("idle"),
     [text, setText] = useState(""),
     [thought, setThought] = useState(""),
     [message, setMessage] = useState("Press the button, or type a thought below.");
@@ -38,7 +43,7 @@ export default function ListeningHero() {
     }
     ref.current?.style.setProperty("--voice-level", ".12");
   }
-  useEffect(() => () => stop(), []);
+  useEffect(() => () => { generation.current++; stop(); }, []);
   useEffect(() => {
     if (seen && !visible && phase === "listening") {
       stop();
@@ -46,19 +51,30 @@ export default function ListeningHero() {
       setMessage("Listening stopped. Press again when you are ready.");
     }
   }, [visible, phase, seen]);
-  function answer(value: string) {
+  async function answer(value: string) {
     stop();
     const phrase = value.trim();
-    if (!phrase) {
-      setPhase("idle");
-      setMessage("Try a short thought, such as “nine days to build.”");
-      return;
-    }
+    if (!phrase) { setPhase("idle"); setMessage("Say or type a question to begin."); return; }
     heard.current = true;
-    setText(phrase);
-    setThought(phrase);
-    setPhase("answer");
-    setMessage("Your thought has found a shape. Try another.");
+    const request = ++generation.current;
+    setText(phrase); setThought(phrase); setCard(null);
+    setPhase("generating"); setMessage("Following your thought. Finding the useful detail…");
+    try {
+      const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: phrase }), signal: AbortSignal.timeout(20_000),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message ?? "Could not find an answer. Try again.");
+      if (request !== generation.current) return;
+      const parsed = parseCardSpec(result.card);
+      if (!parsed.ok) throw new Error("The answer could not be displayed. Please try again.");
+      setCard(parsed.value); setPhase("answer");
+      setMessage("Your answer, brought into view. Ask another question to try again.");
+    } catch (error) {
+      if (request !== generation.current) return;
+      setPhase("error"); setMessage(error instanceof Error ? error.message : "Could not find an answer. Try again.");
+    }
   }
   async function listen() {
     if (phase === "listening") {
@@ -143,11 +159,6 @@ export default function ListeningHero() {
       setMessage("Microphone unavailable. Type a thought to try the instrument.");
     }
   }
-  const kind = /shape|draw|sketch|triangle/i.test(thought)
-    ? "sketch"
-    : /bird|fly|elephant|idea/i.test(thought)
-      ? "character"
-      : "card";
   return (
     <div className="listening-hero" ref={ref} data-phase={phase} data-active={active}>
       <section id="about" className="sr-wrap sr-hero">
@@ -180,47 +191,12 @@ export default function ListeningHero() {
             </span>
             <span>Voice → idea</span>
           </div>
-          <div className="sr-horn-stage">
-            <img
-              src="/signal/listening-horn.svg"
-              width="555"
-              height="405"
-              alt="An engraved listening horn turning input into a visible idea."
-            />
-            <svg className="hero-thought-route" viewBox="0 0 555 405" aria-hidden="true">
-              <path d="M55 270C120 275 132 230 190 214S300 165 382 113 478 110 504 51" />
-              {[0, 1, 2, 3].map((i) => (
-                <circle
-                  key={i}
-                  className="hero-thought-dot"
-                  r={i === 3 ? 4 : 3}
-                  style={{ animationDelay: i * 0.22 + "s" }}
-                />
-              ))}
-            </svg>
-            {phase === "answer" && (
-              <div key={thought} className={"hero-output hero-output-" + kind}>
-                {kind === "character" ? (
-                  <GardenAnimal kind="bird" />
-                ) : kind === "sketch" ? (
-                  <svg viewBox="0 0 100 80" aria-label="Sketch turned into a solid" role="img">
-                    <path d="m15 58 32-47 25 15-32 47z" fill="#bed9c1" stroke="#506b57" />
-                    <path d="m40 73 32-47 17 44z" fill="#81a28c" stroke="#506b57" />
-                  </svg>
-                ) : (
-                  <>
-                    <span>Thought captured</span>
-                    <strong>{/nine|9/i.test(thought) ? "9 days" : "An idea, in view."}</strong>
-                    <p>{thought.slice(0, 70)}</p>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+          <InstrumentScene phase={phase} card={card} key={phase === "answer" ? card?.id + thought : "instrument"} />
           <div className="listening-controls">
             <button
               className="listen-button"
               type="button"
+              disabled={phase === "generating"}
               aria-pressed={phase === "listening"}
               onClick={() => void listen()}
             >
@@ -251,7 +227,7 @@ export default function ListeningHero() {
                 onChange={(e) => setText(e.target.value)}
                 placeholder="An idea, a question, a shape…"
               />
-              <button aria-label="Send thought" type="submit" disabled={!text.trim()}>
+              <button aria-label="Send thought" type="submit" disabled={!text.trim() || phase === "generating"}>
                 <Send />
               </button>
             </div>

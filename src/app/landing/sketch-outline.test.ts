@@ -56,3 +56,11 @@ describe("sketch cleanup", () => {
     ).toThrow(/width and height/);
   });
 });
+
+it("straightens a rectangular trace without changing its proportions", () => {
+ const result=prepareOutline(trace([[40,60],[200,60],[200,180],[40,180]]));
+ expect(result.points).toHaveLength(4); expect(result.label).toMatch(/rectangular/);
+});
+it("does not turn a widely open stroke into an invented closed solid", () => {
+ expect(()=>prepareOutline([[20,20],[100,20],[180,90],[180,190]])).toThrow(/starting point/);
+});

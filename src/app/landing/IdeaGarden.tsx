@@ -33,34 +33,25 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
       last = performance.now();
     function place(el: HTMLElement | null, path: SVGPathElement | null, t: number) {
       if (!el || !path || !ref.current) return;
-      const forward = t % 2 < 1,
-        p = forward ? t % 1 : 1 - (t % 1),
-        len = path.getTotalLength();
-      const point = path.getPointAtLength(p * len),
-        ahead = path.getPointAtLength(Math.min(len, p * len + 1));
-      const tilt = Math.max(
-        -12,
-        Math.min(
-          12,
-          (Math.atan2(ahead.y - point.y, ((ahead.x - point.x) * ref.current.clientWidth) / 1000) * 180) /
-            Math.PI,
-        ),
-      );
-      el.style.transform = `translate(${(point.x / 1000) * ref.current.clientWidth - el.offsetWidth / 2}px,${point.y - el.offsetHeight / 2}px) rotate(${forward ? tilt : -tilt}deg) scaleX(${forward ? 1 : -1})`;
+      const p = t % 1, len = path.getTotalLength();
+      const point = path.getPointAtLength(p * len), ahead = path.getPointAtLength((p * len + 2) % len);
+      const dx = (ahead.x-point.x)*ref.current.clientWidth/1000, dy = ahead.y-point.y;
+      const angle = Math.atan2(dy, Math.abs(dx));
+      const bank = dx / Math.max(.01, Math.hypot(dx,dy));
+      el.style.transform = `translate(${point.x / 1000 * ref.current.clientWidth - el.offsetWidth / 2}px,${point.y - el.offsetHeight / 2}px) rotate(${Math.max(-14,Math.min(14,angle*180/Math.PI))}deg) scaleX(${bank})`;
+
     }
     function tick(now: number) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      speed.current += (now < burst.current ? 3.8 - speed.current : 1 - speed.current) * Math.min(1, dt * 4);
+      speed.current += (now < burst.current ? 1.25 - speed.current : 1 - speed.current) * Math.min(1, dt * 4);
       elapsed.current += dt * speed.current;
       ambient.current += dt;
       place(elephant.current, elephantPath.current, elapsed.current / 12);
-      place(bird.current, birdPath.current, ambient.current / 6);
+      place(bird.current, birdPath.current, ambient.current / 18);
       if (turtle.current && ref.current) {
-        const t = (ambient.current / 24) % 2,
-          forward = t < 1,
-          p = forward ? t : 2 - t;
-        turtle.current.style.transform = `translateX(${p * (ref.current.clientWidth - turtle.current.offsetWidth)}px) scaleX(${forward ? 1 : -1})`;
+        const t = (ambient.current / 40) % 1, width = turtle.current.offsetWidth;
+        turtle.current.style.transform = `translateX(${-width + t * (ref.current.clientWidth + width * 2)}px)`;
       }
       frame = requestAnimationFrame(tick);
     }
@@ -85,8 +76,8 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
           <GardenAnimal kind="bird" />
         </div>
         <svg className="garden-flight-routes" viewBox="0 0 1000 180" preserveAspectRatio="none">
-          <path ref={elephantPath} d="M175 105C245 25 360 35 460 110S550 145 605 85" />
-          <path ref={birdPath} className="garden-bird-route" d="M755 22Q815 5 855 25T770 36" />
+          <path ref={elephantPath} d="M180 97C230 47 440 47 505 97S245 147 180 97Z" />
+          <path ref={birdPath} className="garden-bird-route" d="M730 35C760 5 870 5 900 35S760 65 730 35Z" />
         </svg>
       </div>
       <button

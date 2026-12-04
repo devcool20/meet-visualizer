@@ -1,0 +1,51 @@
+.listening-plate{max-width:650px}.signal-home .sr-hero{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:4vw}
+.instrument-scene{position:relative;height:380px;isolation:isolate}.instrument-drawing{width:100%;height:100%;overflow:visible}
+.instrument-note{font:10px Manrope,sans-serif;fill:#89718f;letter-spacing:.02em}
+.instrument-input-lines path,.instrument-output-lines path{stroke-dasharray:140 360;stroke-dashoffset:500;opacity:0}
+.instrument-scene:is([data-state="listening"],[data-state="generating"],[data-state="answer"]) .instrument-input-lines path{animation:signal-enter 2.1s ease-in-out infinite}
+.instrument-scene:is([data-state="generating"],[data-state="answer"]) .instrument-output-lines path{animation:signal-enter 2.3s ease-in-out infinite}
+@keyframes signal-enter{0%{stroke-dashoffset:500;opacity:0}20%,75%{opacity:.8}100%{stroke-dashoffset:-140;opacity:0}}
+.instrument-answer{position:absolute;right:0;top:44px;width:46%;max-height:320px;perspective:900px}
+.answer-mosaic{position:absolute;inset:0;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(7,1fr);min-height:250px;pointer-events:none}
+.answer-mosaic i{background:#c7b1dc;border:1px solid #faf8f2;animation:mosaic-compose 1.7s var(--signal-ease) var(--tile-delay) both}
+.answer-mosaic i:nth-child(3n){background:#edd7b6}.answer-mosaic i:nth-child(5n){background:#d6e2d4}
+@keyframes mosaic-compose{0%{opacity:0;transform:translate(var(--tile-x),var(--tile-y)) rotate(-70deg) scale(.15)}40%{opacity:.9}72%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.editorial-answer{animation:answer-developed 1.2s var(--signal-ease) .95s both;border:1px solid #a68bb9;border-radius:3px 15px 15px 3px;background:#fffdf8;box-shadow:6px 7px 0 #e6d9ed,0 20px 40px #4a2e6016;max-height:320px;overflow:auto}
+@keyframes answer-developed{from{opacity:0;transform:translateY(8px) rotateY(-12deg);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
+.answer-edition{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid #dfd2e7;font:550 9px Manrope,sans-serif;color:#725588}
+.answer-edition i{font-style:normal;font-size:17px}.answer-colophon{display:block;border-top:1px solid #e3d8e9;padding:9px 13px;font:450 8px Manrope,sans-serif;color:#817289}
+.editorial-answer .room-card{background:transparent;border:0;border-radius:0;box-shadow:none;font-family:Manrope,sans-serif;color:#392846}
+.editorial-answer .rc-heading{padding:14px 13px 9px}.editorial-answer .rc-eyebrow{font:650 8px Manrope,sans-serif;letter-spacing:.08em;color:#8e6ca2}
+.editorial-answer .room-card h3{font:550 clamp(17px,1.6vw,24px)/1.14 Manrope,sans-serif!important;letter-spacing:-.045em}
+.editorial-answer .rc-content{padding:0 13px 13px;gap:10px}.editorial-answer .rc-heading>p,.editorial-answer .rc-content>p,.editorial-answer .rc-content>ul{font:450 11px/1.6 Manrope,sans-serif}
+.editorial-answer .rc-image{height:115px;width:100%;object-fit:cover;border-radius:3px 9px 9px 3px}.editorial-answer .rc-metrics strong{font:550 26px Manrope,sans-serif;letter-spacing:-.06em}
+.listen-button:disabled{opacity:.65}.listening-status{min-height:38px}.listening-hero[data-phase="error"] .listening-status{color:#9a3f56}
+@media(max-width:760px){.signal-home .sr-hero{grid-template-columns:1fr}.instrument-scene{height:340px}.instrument-answer{top:55px;width:47%;max-height:260px}.editorial-answer{max-height:260px}.editorial-answer .room-card h3{font-size:17px!important}.editorial-answer .rc-image{height:85px}}
+html[data-motion="reduced"] .instrument-scene *,html[data-motion="reduced"] .studio-characters *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.instrument-scene *{animation:none!important}.answer-mosaic{display:none}}
+
+
+.studio-characters .studio-wing-front,.studio-characters .studio-wing-back,.studio-characters .studio-bird-wing,.studio-characters .studio-bird-wing-back,.studio-characters .studio-leg,.studio-characters .studio-monkey{transform-box:fill-box}
+.studio-characters .studio-wing-front{transform-origin:85% 95%;animation:studio-wing 1.8s ease-in-out infinite}
+.studio-characters .studio-wing-back{transform-origin:20% 95%;animation:studio-wing 1.8s ease-in-out -.18s infinite reverse}
+@keyframes studio-wing{0%,100%{transform:rotate(-9deg) scaleY(.88)}50%{transform:rotate(13deg) scaleY(1)}}
+.studio-characters .studio-bird-wing{transform-origin:85% 90%;animation:studio-bird-wing 1s ease-in-out infinite}
+.studio-characters .studio-bird-wing-back{transform-origin:15% 90%;animation:studio-bird-wing 1s ease-in-out -.15s infinite reverse}
+@keyframes studio-bird-wing{0%,100%{transform:rotate(-16deg) scaleY(.72)}50%{transform:rotate(18deg) scaleY(1)}}
+.studio-characters .studio-leg-front{transform-origin:50% 0%;animation:studio-step .85s linear infinite}
+.studio-characters .studio-leg-back{transform-origin:50% 0%;animation:studio-step .85s linear -.425s infinite}
+@keyframes studio-step{0%,100%{transform:translateX(-4px) rotate(-4deg)}45%{transform:translateX(4px) rotate(4deg)}70%{transform:translate(0,-3px)}}
+.studio-characters .studio-monkey{transform-origin:70% 3%;animation:studio-swing 4s ease-in-out infinite}
+@keyframes studio-swing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+.idea-garden .garden-elephant-flight,.idea-garden .garden-bird-flight{animation:none!important;will-change:transform}
+.idea-garden .garden-bird-flight{width:100px}.garden-ground-friend{bottom:-9px}
+.idea-garden[data-awake="false"] .studio-characters *{animation-play-state:paused!important}
+.studio-footer .studio-footer-card{opacity:.9}
+.studio-footer[data-active="false"] *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.studio-characters *,.studio-footer *{animation:none!important}.studio-footer-card-0{transform:translate(80px,125px)}.studio-footer-card-1{transform:translate(205px,80px)}.studio-footer-card-2{transform:translate(335px,140px)}}
+
+.instrument-scene{height:430px}.instrument-drawing{width:76%;margin-left:-8px}.instrument-answer{top:25px;max-height:390px;width:49%}.editorial-answer{max-height:390px}.editorial-answer .rc-content>p,.editorial-answer .rc-content>ul{font-size:12px}.editorial-answer .rc-image{object-position:center 28%;height:128px}.editorial-answer .room-card h3{font-weight:600!important}
+@media(max-width:760px){.instrument-scene{height:365px}.instrument-drawing{width:76%}.instrument-answer{top:40px;width:49%;max-height:300px}.editorial-answer{max-height:300px}.editorial-answer .rc-content>p,.editorial-answer .rc-content>ul{font-size:11px}.editorial-answer .rc-image{height:95px}}
+
+.signal-home .listening-hero .sr-hero-bird{top:-48px!important;right:30px!important;animation:studio-messenger 12s ease-in-out infinite}
+@keyframes studio-messenger{0%,100%{transform:translate(0,0) rotate(-3deg)}40%{transform:translate(-55px,-8px) rotate(2deg)}75%{transform:translate(-20px,3px) rotate(-2deg)}}

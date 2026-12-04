@@ -48,6 +48,7 @@ export class BedrockGenerationProvider implements GenerationProvider {
 
     if (token) {
       this.apiKeyToken = token.trim();
+      if (this.model === 'qwen.qwen3-32b-v1:0') this.model = 'qwen.qwen3-32b';
     }
 
     if (deps?.client) {
