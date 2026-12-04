@@ -1,0 +1,49 @@
+src/app/landing/InstrumentScene.tsx
+  s_6b6c307a1ff96a::t_cbafc71af52be3 1-3,5-48
+  s_6b6c307a1ff96a::t_057d64015ce5bc 4
+src/app/landing/ThoughtTrail.tsx
+  s_6b6c307a1ff96a::t_3303100460429f 3,6-8,11-16
+  s_6b6c307a1ff96a::t_875f8dd24eada6 1,4-5,9-10
+engine/src/test/public-instrument-route.test.ts
+  s_6b6c307a1ff96a::t_c80d5d452b6f2b 1-20
+  s_6b6c307a1ff96a::t_3daa4b25328c5f 21
+engine/src/generation/bedrock-provider.ts
+  s_6b6c307a1ff96a::t_335416648b4a6d 51
+engine/src/routes/generate-card.ts
+  s_6b6c307a1ff96a::t_335416648b4a6d 21-43
+src/app/landing/GardenAnimals.tsx
+  s_6b6c307a1ff96a::t_1f2bdd0a372c64 3-57
+engine/src/test/bedrock-model-alias.test.ts
+  s_6b6c307a1ff96a::t_f0beb3c8bae172 1-10
+docs/landing-art-direction.md
+  s_6b6c307a1ff96a::t_1f2bdd0a372c64 94-106
+src/app/landing/ListeningHero.tsx
+  s_6b6c307a1ff96a::t_61e513f1f420df 5-6,12-13,15,46,54,57,59-62,69-77,194,199,230
+  s_6b6c307a1ff96a::t_335416648b4a6d 4,63-68
+src/app/landing/IdeaGarden.tsx
+  s_6b6c307a1ff96a::t_2ad509e90b1695 36-42,47,51,53-54,79-80
+src/app/landing/SketchBench.tsx
+  s_6b6c307a1ff96a::t_0da3c690a80209 63-64,87-88,94,123,127,253
+src/app/landing/illustration-studio.css
+  s_6b6c307a1ff96a::t_d974233fc67024 1-51
+src/app/landing/sketch-outline.test.ts
+  s_6b6c307a1ff96a::t_ae63c1d128a64a 59-66
+src/app/landing/sketch-outline.ts
+  s_6b6c307a1ff96a::t_7325a5743b1585 49-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e1cbf88e4dae4005ffb57d659a5ff08316c1195",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
