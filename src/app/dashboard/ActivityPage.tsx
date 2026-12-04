@@ -164,7 +164,7 @@ export default function ActivityPage() {
 
                       <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                         {event.snippet ? (
-                          <p className="min-w-0 truncate text-sm italic text-muted-foreground">
+                          <p className="min-w-0 truncate text-sm text-muted-foreground">
                             &ldquo;{event.snippet}&rdquo;
                           </p>
                         ) : (

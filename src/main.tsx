@@ -2,13 +2,13 @@ import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router";
 import App from "./app/App";
-import DocsPage from "./app/DocsPage";
-import HelpPage from "./app/HelpPage";
 import { AuthProvider, ProtectedRoute } from "./app/auth/AuthContext";
-import SignUpPage from "./app/auth/SignUpPage";
 import { MotionProvider } from "./app/motion";
 import "./styles/index.css";
 
+const DocsPage = lazy(() => import("./app/DocsPage"));
+const HelpPage = lazy(() => import("./app/HelpPage"));
+const SignUpPage = lazy(() => import("./app/auth/SignUpPage"));
 const WelcomePage = lazy(() => import("./app/onboarding/WelcomePage"));
 const RehearsePage = lazy(() => import("./app/onboarding/RehearsePage"));
 const NotionInterstitialPage = lazy(() => import("./app/onboarding/NotionInterstitialPage"));
@@ -25,6 +25,7 @@ const VirtualCamDashboard = lazy(() =>
 // the landing nav's "Join Meet" is a stranger-facing entry point, and requiring
 // an account before someone can see what the product is would defeat it.
 const MeetGatePage = lazy(() => import("./app/meet/MeetGatePage"));
+const MeetingEndedPage = lazy(() => import("./app/meet/MeetingEndedPage"));
 const MeetRoomPage = lazy(() => import("./app/meet/MeetRoomPage"));
 
 const DashboardShell = lazy(() =>
@@ -83,14 +84,15 @@ createRoot(document.getElementById("root")!).render(
       <MotionProvider>
         <Routes>
           <Route path="/" element={<App />} />
-          <Route path="/docs" element={<DocsPage />} />
-          <Route path="/help" element={<HelpPage />} />
-          <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/docs" element={<Page><DocsPage /></Page>} />
+          <Route path="/help" element={<Page><HelpPage /></Page>} />
+          <Route path="/signup" element={<Page><SignUpPage /></Page>} />
           <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/studio" element={<Page><StudioPage /></Page>} />
           <Route path="/virtualcam" element={<Page><VirtualCamDashboard /></Page>} />
           <Route path="/meet" element={<Page><MeetGatePage /></Page>} />
+          <Route path="/meet/ended" element={<Page><MeetingEndedPage /></Page>} />
           <Route path="/meet/:code" element={<Page><MeetRoomPage /></Page>} />
 
           <Route

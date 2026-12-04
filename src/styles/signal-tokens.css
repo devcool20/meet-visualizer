@@ -1,0 +1,20 @@
+/* Shared contract for the Signal Room homepage and future meeting surfaces. */
+:root {
+  --signal-font: "Manrope", system-ui, sans-serif;
+  --signal-paper: #faf8f2;
+  --signal-surface: #fffdf8;
+  --signal-ink: #34284b;
+  --signal-secondary: #61596b;
+  --signal-violet: #64459b;
+  --signal-violet-hover: #503182;
+  --signal-plate: #eae2f4;
+  --signal-line: #d5cddd;
+  --signal-apricot: #f3cfad;
+  --signal-sage: #dce9de;
+  --signal-shared: #386749;
+  --signal-focus: #7549ba;
+  --signal-radius: 12px;
+  --signal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --signal-control-time: 160ms;
+  --signal-reveal-time: 420ms;
+}

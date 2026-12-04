@@ -10,17 +10,14 @@
  *
  * ## Where the Stash Live work actually lands
  *
- * `MeetingProvider` owns the outbound media decision, so by the time the stage
- * renders, `ctx.preview` is the *composited* stream. The self tile therefore
- * shows the presenter exactly what the room receives — card burned in, side
- * chosen by the busyness sampler — and the "On air" badge only appears once a
- * card has actually entered the frame. Nothing in the UI claims a card is live
- * because a request succeeded; it is live when the compositor says so.
+ * Native camera and screen tracks travel separately from the shared HTML card
+ * layer. Each attendee receives the same validated card layout and can read
+ * it at their own viewport size without reducing the camera's frame rate.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, ChevronDown, Loader2, LogOut, Sparkles, Users, X } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Loader2, LogOut, Users, X, Settings2 } from 'lucide-react';
 import { Button } from '@/app/components/ui/button';
 import { cn } from '@/app/components/ui/utils';
 import { EASE } from '@/app/motion';
@@ -28,6 +25,11 @@ import { normalizeCode } from '@stash/meeting-spec';
 import { MeetingProvider, useMeetingContext } from './MeetingProvider';
 import { MeetFrame, MeetScrim } from './components/MeetFrame';
 import { PreJoin } from './components/PreJoin';
+import { RoomBrand } from './components/RoomBrand';
+import { RoomDevices } from './components/RoomDevices';
+import { MeetingNotice } from './components/MeetingNotice';
+import { RemoteAudio } from './components/RemoteAudio';
+import { NativeCardLayer } from './components/NativeCardLayer';
 import { MeetingStage } from './components/MeetingStage';
 import { MeetingControls } from './components/MeetingControls';
 import { PeoplePanel } from './components/PeoplePanel';
@@ -92,7 +94,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
   const onLeave = useCallback(() => {
     ctx.leave();
     ctx.setJoined(false);
-    navigate('/');
+    navigate('/meet/ended', {state:{code:ctx.code,elapsed:ctx.elapsedMs}});
   }, [ctx, navigate]);
 
   if (outage) {
@@ -103,7 +105,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
     return <EndedScreen reason={ctx.endedBy ?? 'the host'} />;
   }
 
-  if (ctx.failure && ctx.failure.code !== 'denied') {
+  if (ctx.failure) {
     return <JoinFailure failure={ctx.failure} code={code} />;
   }
 
@@ -115,17 +117,19 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
     return (
       <MeetFrame>
         <MeetScrim />
-        <PreJoin code={code} joining={!creating} onCancel={() => navigate('/')} />
+        <PreJoin code={code} joining={!creating} onCancel={() => navigate('/meet')} />
       </MeetFrame>
     );
   }
 
   return (
-    <MeetFrame>
+    <MeetFrame className={ctx.panel !== "none" ? "room-panel-open" : ""}>
       <MeetingTopBar onOpenInvite={() => setInviteOpen(true)} />
       <MeetingWarnings />
+      <RemoteAudio/>
       <div className="relative flex min-h-0 flex-1 flex-col">
         <MeetingStage />
+        <NativeCardLayer />
         <ReactionsLayer />
         <CaptionsOverlay />
       </div>
@@ -142,37 +146,16 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
 /* ------------------------------------------------------------------ */
 
 function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
-  const ctx = useMeetingContext();
-
-  return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-2.5">
-      <span className="eyebrow">Stash Live</span>
-      <span aria-hidden="true" className="h-3.5 w-px bg-border" />
-      <time className="telemetry text-[0.75rem] text-muted-foreground" aria-label="Meeting duration">
-        {formatElapsed(ctx.elapsedMs)}
-      </time>
-      {ctx.compositing ? (
-        <span className="flex items-center gap-1.5 rounded-full bg-brand/15 px-2 py-0.5 text-[0.6875rem] font-medium text-brand">
-          <Sparkles className="size-3" />
-          Compositing
-        </span>
-      ) : null}
-
-      <div className="ml-auto flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onOpenInvite}
-          className="hidden items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[0.8125rem] text-foreground transition-colors hover:bg-accent sm:inline-flex"
-        >
-          <span className="telemetry">{ctx.code}</span>
-          <span className="text-muted-foreground">Invite</span>
-        </button>
-        <span className="flex size-8 items-center justify-center rounded-full bg-brand/15 text-[0.75rem] font-medium text-brand">
-          {(ctx.displayName || '?').slice(0, 1).toUpperCase()}
-        </span>
-      </div>
-    </header>
-  );
+  const ctx=useMeetingContext();
+  const [devices,setDevices]=useState(false);
+  return <><header className="live-room-header">
+    <RoomBrand/>
+    <div className="live-room-identity"><span>Meeting room</span><time aria-label="Meeting duration">{formatElapsed(ctx.elapsedMs)}</time></div>
+    <span className="live-connection"><i/>{ctx.status==="open"?"Connected":"Reconnecting"}</span>
+    <div className="live-layout-switch" role="group" aria-label="Meeting layout"><button type="button" aria-pressed={ctx.layout==="speaker"} onClick={()=>ctx.setLayout("speaker")}>Speaker</button><button type="button" aria-pressed={ctx.layout==="grid"} onClick={()=>ctx.setLayout("grid")}>Grid</button></div>
+    <button type="button" className="live-devices" aria-label="Device settings" onClick={()=>setDevices(true)}><Settings2/></button>
+    <button type="button" className="live-invite" onClick={onOpenInvite} aria-label="Invite people"><span>{ctx.code}</span>Invite ↗</button>
+  </header>{devices&&<RoomDevices onClose={()=>setDevices(false)}/>}</>;
 }
 
 /**
@@ -255,7 +238,7 @@ function SidePanel() {
             exit={{ width: 0, opacity: 0 }}
             transition={{ duration: 0.24, ease: EASE }}
             aria-label={panelLabel(ctx.panel)}
-            className="absolute inset-y-0 right-0 z-20 flex shrink-0 flex-col overflow-hidden border-l border-border bg-background"
+            className="room-side-panel absolute inset-y-0 right-0 z-20 flex shrink-0 flex-col overflow-hidden border-l border-border bg-background"
           >
             <div className="flex h-full w-[340px] max-w-[88vw] flex-col">
               <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-2.5">
@@ -337,45 +320,23 @@ function useJoinStall(joined: boolean, status: string, selfId: string | null): M
 
 function WaitingRoom({ name }: { name: string }) {
   return (
-    <MeetFrame>
-      <MeetScrim />
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-        <span className="relative flex size-12 items-center justify-center">
-          <span
-            className="absolute inset-0 rounded-full bg-brand/20"
-            style={{ animation: 'pulse-ring 1.8s cubic-bezier(0.16,1,0.3,1) infinite' }}
-          />
-          <Loader2 className="size-6 animate-spin text-brand" />
-        </span>
-        <div className="flex flex-col gap-2">
-          <h1 className="font-display text-2xl leading-tight">Waiting to be let in</h1>
-          <p className="max-w-[38ch] text-[0.875rem] leading-relaxed text-muted-foreground">
+    <MeetingNotice eyebrow="At the door" title="Waiting to be let in" icon={<Loader2 className="animate-spin" />}>
+          <p>
             {name} asked to join this meeting. The host has to admit you — they will see a notification.
           </p>
-        </div>
         <LinkHome />
-      </div>
-    </MeetFrame>
+    </MeetingNotice>
   );
 }
 
 function EndedScreen({ reason }: { reason: string }) {
   return (
-    <MeetFrame>
-      <MeetScrim />
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-foreground/8">
-          <LogOut className="size-5 text-muted-foreground" />
-        </span>
-        <div className="flex flex-col gap-2">
-          <h1 className="font-display text-2xl leading-tight">The meeting has ended</h1>
-          <p className="text-[0.875rem] text-muted-foreground">
-            {reason === 'the host' ? 'The host ended this meeting for everyone.' : `${reason} ended the meeting.`}
+    <MeetingNotice eyebrow="Room closed" title={reason === 'removed' ? 'You have left this meeting' : 'The meeting has ended'} icon={<LogOut />}>
+          <p>
+            {reason === 'removed' ? 'The host removed you from this meeting.' : reason === 'the host' ? 'The host ended this meeting for everyone.' : `${reason} ended the meeting.`}
           </p>
-        </div>
         <LinkHome />
-      </div>
-    </MeetFrame>
+    </MeetingNotice>
   );
 }
 
@@ -395,24 +356,14 @@ function JoinFailure({
   const isOutage = !!outage;
 
   return (
-    <MeetFrame>
-      <MeetScrim />
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-destructive/12">
-          <AlertTriangle className="size-5 text-destructive" />
-        </span>
-        <div className="flex flex-col gap-2">
-          <h1 className="font-display text-2xl leading-tight">
-            {isDenied ? 'You were not let in' : isOutage ? 'Could not start the meeting' : 'Could not join this meeting'}
-          </h1>
-          <p className="max-w-[42ch] text-[0.875rem] leading-relaxed text-muted-foreground">{failure.message}</p>
+    <MeetingNotice eyebrow="Let's get you connected" icon={<AlertTriangle />} title={isDenied ? 'You were not let in' : isOutage ? 'Could not start the meeting' : 'Could not join this meeting'}>
+          <p>{failure.message}</p>
           {outage ? (
             <p className="mx-auto max-w-[52ch] rounded-lg border border-border bg-card/60 px-4 py-3 text-[0.8125rem] leading-relaxed text-foreground">
               {outage.remedy}
             </p>
           ) : null}
           <p className="telemetry text-[0.75rem] text-muted-foreground">{code}</p>
-        </div>
         <div className="flex items-center gap-2">
           <Button type="button" variant="secondary" onClick={() => navigate('/meet')} className="rounded-full">
             <Users className="size-4" />
@@ -422,26 +373,19 @@ function JoinFailure({
             Back to site
           </Button>
         </div>
-      </div>
-    </MeetFrame>
+    </MeetingNotice>
   );
 }
 
 function InvalidCode() {
   return (
-    <MeetFrame>
-      <MeetScrim />
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-        <div className="flex flex-col gap-2">
-          <h1 className="font-display text-2xl leading-tight">That is not a meeting code</h1>
-          <p className="max-w-[42ch] text-[0.875rem] leading-relaxed text-muted-foreground">
+    <MeetingNotice eyebrow="Check your invitation" title="That is not a meeting code" icon={<AlertTriangle />}>
+          <p>
             Codes look like <span className="telemetry text-foreground">abc-efgj-pqrt</span> — three groups of
             letters. Check the link you were sent.
           </p>
-        </div>
         <LinkHome />
-      </div>
-    </MeetFrame>
+    </MeetingNotice>
   );
 }
 

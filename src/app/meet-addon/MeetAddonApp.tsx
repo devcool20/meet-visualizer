@@ -298,7 +298,7 @@ export default function MeetAddonApp() {
       className="min-h-screen w-full flex flex-col text-[#1A1512] select-none"
       style={{
         background: isMainStage ? '#12100E' : '#FBF9F6',
-        fontFamily: "'Inter', system-ui, sans-serif",
+        fontFamily: "var(--signal-font)",
       }}
     >
       {/* ── Top Bar / Header ── */}

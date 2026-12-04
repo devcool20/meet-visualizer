@@ -16,3 +16,12 @@ AI-generated cards that include Wikipedia-sourced content display a `Source: Wik
 Generated card images are proxied through the Stash Live engine's image cache and served with `Access-Control-Allow-Origin: *` to the browser's video pipeline. Original image URLs are never exposed to the client.
 
 The Wikimedia REST API is queried with a descriptive `User-Agent` header (`StashLive/0.1`) as required by the [Wikimedia API usage guidelines](https://foundation.wikimedia.org/wiki/Policy:User-Agent_policy).
+
+
+## Hand tracking
+
+The optional native-room finger controls use @mediapipe/tasks-vision 1.3.0.
+Bundled runtime notices are in public/hand/LICENSE and public/hand/NOTICE.
+The versioned hand_landmarker.task model was obtained from Google's MediaPipe model
+distribution at https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task.
+Implementation reference https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web.

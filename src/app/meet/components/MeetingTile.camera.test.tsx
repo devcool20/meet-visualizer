@@ -107,15 +107,15 @@ describe('MeetingTile camera attachment', () => {
     expect(video()!.srcObject).toBe(stream);
   });
 
-  it('shows video when a live track exists even if the reported flag says off', async () => {
-    // The regression, straight from the `?debug=1` overlay: a healthy
-    // connection with a live video track, but `camOn` reading false because the
-    // presence flag travels on a different path and had not caught up. The tile
-    // trusted the flag, rendered a <video>, and painted nothing.
+  it('shows initials when presence says off, then attaches when the camera turns on', async () => {
     await act(async () => {
       root.render(createElement(MeetingTile, base({ stream, cameraOn: false })));
     });
 
+    expect(video()).toBeNull();
+    await act(async () => {
+      root.render(createElement(MeetingTile, base({ stream, cameraOn: true })));
+    });
     expect(video()).not.toBeNull();
     expect(video()!.srcObject).toBe(stream);
   });

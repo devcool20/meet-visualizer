@@ -111,6 +111,9 @@ export const cardSpecSchema = z.object({
   blocks: z.array(cardBlockSchema).min(1).max(6),
   theme: cardThemeSchema.optional(),
   position: z.enum(['auto', 'left', 'right']).optional(),
+  roomPlacement: z.object({ x: z.number().finite().min(0).max(1), y: z.number().finite().min(0).max(1) }).optional(),
+  roomScale: z.number().finite().min(.6).max(3).optional(),
+  roomPresentation: z.enum(["normal","minimized","expanded"]).optional(),
   ttlMs: z.number().int().min(1000).max(120_000).optional(),
 });
 

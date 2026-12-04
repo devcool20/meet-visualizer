@@ -70,6 +70,17 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
    */
   const sessions = new Map<string, Session>();
 
+  function replayCards(conn: MeetingConnection) {
+    const found = registry.locateParticipant(conn.id);
+    if (!found) return;
+    for (const card of found.room.cards) {
+      if (found.room.participants.has(card.byId)) conn.send({
+        t: 'card', id: card.byId, name: card.byName,
+        card: card.card, topic: card.topic, at: card.at,
+      });
+    }
+  }
+
   httpServer.on('upgrade', (request, socket, head) => {
     let pathname: string;
     try {
@@ -215,6 +226,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
             createdAt: result.room.createdAt,
           });
           registry.broadcast(result.room, [{ t: 'peer-joined', participant: result.self }], result.self.id);
+          replayCards(conn);
           return;
         }
 
@@ -245,14 +257,20 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
             }
             // The newly admitted client gets the roster + ICE config; the room
             // gets told somebody arrived.
-            found.entry.conn.send({ t: 'admitted', participants: result.others, rtc: registry.rtcConfig });
+            found.entry.conn.send({
+              t: 'admitted', selfId: result.self.id, code: result.room.code,
+              roomId: result.room.id, role: result.self.role, createdAt: result.room.createdAt,
+              participants: result.others, rtc: registry.rtcConfig,
+            });
             registry.broadcast(found.room, [{ t: 'peer-joined', participant: result.self }], result.self.id);
+            replayCards(found.entry.conn);
             return;
           }
           if (msg.action === 'deny') {
             const res = registry.deny(session.code, session.id, msg.id);
             if (!res.ok) return error('not_host', 'Only the host can let people in');
             res.denied?.send({ t: 'denied' });
+            conn.send({ t: 'peer-left', id: msg.id });
             return;
           }
           if (msg.action === 'remove') {
@@ -266,6 +284,21 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
           const res = registry.requestMute(session.code, session.id, msg.id);
           if (!res.ok || !res.target) return error('not_host', 'Only the host can mute people');
           res.target.send({ t: 'mute-request', by: 'the host' });
+          return;
+        }
+
+        case 'end': {
+          if (!session.code || !session.seated) return;
+          const found = registry.locateParticipant(session.id);
+          if (!found || found.room.hostId !== session.id) return error('not_host', 'Only the host can end this meeting');
+          const waiting = found.room.waiting.map(entry => entry.conn);
+          const result = registry.end(session.code, session.id);
+          if (!result.ok) return;
+          for (const target of [...result.everyone, ...waiting]) {
+            const targetSession = sessions.get(target.id);
+            if (targetSession) { targetSession.seated = false; targetSession.code = null; }
+            target.send({ t: 'ended', by: 'the host' });
+          }
           return;
         }
 

@@ -65,7 +65,7 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
       >
         <h2 className="font-display text-2xl leading-tight">Invite people</h2>
         <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-muted-foreground">
-          Anyone with the code can join this meeting. You can still lock the door from the control bar.
+          Share this link with the people you want in the conversation.
         </p>
 
         <div className="mt-5 flex flex-col gap-4">

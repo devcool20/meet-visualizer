@@ -706,11 +706,13 @@ this.detach(room, targetId);
           topic: typeof frame.topic === 'string' ? frame.topic.slice(0, 400) : undefined,
           at: this.now(),
         };
+        room.cards = room.cards.filter(card => card.byId !== connId);
         room.cards.push(rec);
         if (room.cards.length > MEETING_LIMITS.cardBuffer) room.cards.shift();
         return [{ t: 'card', id: connId, name: rec.byName, card: rec.card, topic: rec.topic, at: rec.at }];
       }
       case 'card-cleared': {
+        room.cards = room.cards.filter(card => card.byId !== connId);
         return [{ t: 'card-cleared', id: connId }];
       }
       case 'ping': {

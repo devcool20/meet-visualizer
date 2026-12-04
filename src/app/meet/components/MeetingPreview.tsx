@@ -95,7 +95,7 @@ export function MeetingPreview({
                 <span
                   key={i}
                   className="h-full flex-1 rounded-full transition-colors duration-100"
-                  style={{ backgroundColor: on ? (i > 5 ? '#B45309' : '#fb8500') : 'transparent' }}
+                  style={{ backgroundColor: on ? (i > 5 ? 'var(--signal-violet)' : 'var(--signal-violet)') : 'transparent' }}
                 />
               );
             })}

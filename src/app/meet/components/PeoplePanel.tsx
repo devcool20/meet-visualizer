@@ -9,6 +9,8 @@
  * this panel only has to tell them it happened.
  */
 import { Mic, MicOff, Shield, UserMinus, Video, VideoOff } from 'lucide-react';
+import { useState } from 'react';
+import { EndMeetingDialog } from './EndMeetingDialog';
 import { Button } from '@/app/components/ui/button';
 import { cn } from '@/app/components/ui/utils';
 import { initialsOf, hueOf } from './MeetFrame';
@@ -16,6 +18,7 @@ import { useMeetingContext } from '../MeetingProvider';
 
 export function PeoplePanel() {
   const ctx = useMeetingContext();
+  const [ending, setEnding] = useState(false);
   const self = ctx.roster.find((p) => p.id === ctx.selfId);
   const others = ctx.roster.filter((p) => p.id !== ctx.selfId);
 
@@ -85,6 +88,8 @@ export function PeoplePanel() {
         )}
       </section>
 
+      {ctx.isHost && <div className="room-host-actions"><span className="flow-eyebrow">Host controls</span><button type="button" onClick={() => setEnding(true)}>End meeting for everyone</button></div>}
+      {ending && <EndMeetingDialog onClose={() => setEnding(false)} />}
       <p className="mt-auto px-4 py-3 text-[0.6875rem] leading-relaxed text-muted-foreground">
         Video and audio travel peer to peer over WebRTC. Stash Live relays the connection, and holds a
         validated copy of every card that goes on air so the room can read them.
@@ -106,7 +111,7 @@ function PersonRow({
       <span
         aria-hidden="true"
         className="flex size-7 shrink-0 items-center justify-center rounded-full font-display text-[0.6875rem] text-foreground/85"
-        style={{ background: `hsl(${hue} 26% 22%)` }}
+        style={{ background: `hsl(${hue} 26% 86%)` }}
       >
         {initialsOf(participant.name)}
       </span>

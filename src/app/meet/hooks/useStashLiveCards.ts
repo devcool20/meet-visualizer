@@ -215,6 +215,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       timeoutRef.current = setTimeout(() => {
         timeoutRef.current = null;
         if (captureRef.current !== capture) return;
+        captureRef.current++;
         setPhase('failed');
         setError({ code: 'timeout', message: 'That took too long to put together. Try again.' });
       }, GENERATE_TIMEOUT_MS);

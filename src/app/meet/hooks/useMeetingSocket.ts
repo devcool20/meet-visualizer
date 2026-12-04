@@ -227,7 +227,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
 
   const applyFrame = useCallback((msg: MeetingServerMsg) => {
     switch (msg.t) {
-      case 'joined': {
+      case 'joined':
+      case 'admitted': {
         seatedRef.current = true;
         terminalRef.current = false;
         setSelfId(msg.selfId);
@@ -235,15 +236,6 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         setRoomId(msg.roomId);
         setIsHost(msg.role === 'host');
         setHostId(msg.role === 'host' ? msg.selfId : null);
-        setParticipants(msg.participants);
-        setRtc(msg.rtc);
-        setWaitingForHost(false);
-        setError(null);
-        setStatus('open');
-        return;
-      }
-      case 'admitted': {
-        seatedRef.current = true;
         setParticipants(msg.participants);
         setRtc(msg.rtc);
         setWaitingForHost(false);
@@ -266,6 +258,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         return;
       }
       case 'peer-joined':
+        setPendingJoiners(prev => prev.filter(entry => entry.id !== msg.participant.id));
         setParticipants((prev) => (prev.some((p) => p.id === msg.participant.id) ? prev : [...prev, msg.participant]));
         return;
       case 'peer-left':
@@ -291,7 +284,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         return;
       case 'card':
         setCards((prev) =>
-          [...prev, { key: nextKey(), id: msg.id, name: msg.name, card: msg.card, topic: msg.topic, at: msg.at }].slice(
+          [...prev.filter(entry=>entry.id!==msg.id), { key: nextKey(), id: msg.id, name: msg.name, card: msg.card, topic: msg.topic, at: msg.at }].slice(
             -MAX_CARDS,
           ),
         );
@@ -315,12 +308,15 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         setIsHost(msg.hostId === selfIdRef.current);
         return;
       case 'removed':
-        setEndedBy(msg.by);
-        setStatus('ended');
-        return;
       case 'ended':
-        setEndedBy(msg.by);
+        seatedRef.current = false;
+        terminalRef.current = true;
+        setParticipants([]);
+        setCards([]);
+        setWaitingForHost(false);
+        setEndedBy(msg.t === 'removed' ? 'removed' : msg.by);
         setStatus('ended');
+        wsRef.current?.close();
         return;
       case 'error': {
         const terminal = TERMINAL_CODES.has(msg.code);

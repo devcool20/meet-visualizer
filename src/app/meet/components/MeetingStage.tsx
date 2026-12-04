@@ -11,14 +11,14 @@
  * behaviour people expect, and it is also the only layout that gives a slide
  * enough pixels to be readable.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { MeetingTile } from './MeetingTile';
 import { useMeetingContext } from '../MeetingProvider';
 import { Sparkles } from 'lucide-react';
-import { cn } from '@/app/components/ui/utils';
 
 export function MeetingStage() {
   const ctx = useMeetingContext();
+  const [focused,setFocused]=useState<string|null>(null);
 
   const sharer = useMemo(
     () => ctx.roster.find((p) => p.state.sharing && (ctx.peerStreams[p.id]?.screen || p.id === ctx.selfId)),
@@ -34,44 +34,26 @@ export function MeetingStage() {
     return ids;
   }, [ctx.micLevel.speaking, ctx.remoteLevels, ctx.selfId]);
 
-  // Active speaker wins the lead tile; join order breaks ties so the layout is
-  // stable when nobody is speaking.
-  const ordered = useMemo(() => {
-    const list = [...ctx.roster];
-    return list.sort((a, b) => {
-      const as = speakingIds.has(a.id) ? 0 : 1;
-      const bs = speakingIds.has(b.id) ? 0 : 1;
-      if (as !== bs) return as - bs;
-      return ctx.roster.indexOf(a) - ctx.roster.indexOf(b);
-    });
-  }, [ctx.roster, speakingIds]);
+  const ordered = ctx.roster;
+  const lead=ordered.find(p=>p.id===focused) ?? ordered.find(p=>p.id!==ctx.selfId) ?? ordered[0];
 
-const count = ordered.length;
 
   if (sharer) {
-    return (
-      <div className="flex min-h-0 flex-1 gap-3 p-3 sm:p-4">
-        <div className="flex min-w-0 flex-[3] flex-col">
-          <ShareTile id={sharer.id} name={sharer.name} isSelf={sharer.id === ctx.selfId} />
-        </div>
-        <div className="flex min-w-[160px] flex-col gap-2 sm:max-w-[240px]">
-{ordered
-            .filter((p) => p.id !== sharer.id)
-            .map((p) => (
-              <ParticipantTile key={p.id} participant={p} speaking={speakingIds.has(p.id)} />
-            ))}
-        </div>
-        <MeetingDebugOverlay />
-      </div>
-    );
+    return <div className="native-stage native-sharing">
+      <div className="native-lead"><ShareTile id={sharer.id} name={sharer.name} isSelf={sharer.id===ctx.selfId}/></div>
+      <div className="native-filmstrip">{ordered.map(p=><div key={p.id}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/></div>)}</div>
+      <MeetingDebugOverlay/>
+    </div>;
+  }
+  if(ctx.layout==="grid"){
+    return <div className="native-grid" data-count={ordered.length}>{ordered.map(p=><div key={p.id}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/><button type="button" aria-label={"Focus on "+p.name} onClick={()=>{setFocused(p.id);ctx.setLayout("speaker");}}>Focus ↗</button></div>)}<MeetingDebugOverlay/></div>;
   }
 
 return (
-    <div className={cn('grid min-h-0 flex-1 gap-2.5 p-3 sm:gap-3 sm:p-4', gridFor(count))}>
-      {ordered.map((p) => (
-        <ParticipantTile key={p.id} participant={p} speaking={speakingIds.has(p.id)} />
-      ))}
-      <MeetingDebugOverlay />
+    <div className="native-stage">
+      <div className="native-lead">{lead && <ParticipantTile participant={lead} speaking={speakingIds.has(lead.id)}/>}</div>
+      <div className="native-filmstrip">{ordered.filter(p=>p.id!==lead?.id).map(p=><button key={p.id} type="button" aria-label={"Focus on "+p.name} onClick={()=>setFocused(p.id)}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/></button>)}</div>
+      <MeetingDebugOverlay/>
     </div>
   );
 }
@@ -122,21 +104,12 @@ function MeetingDebugOverlay() {
   );
 }
 
-function gridFor(count: number): string {
-  if (count <= 1) return 'grid-cols-1 grid-rows-1';
-  if (count === 2) return 'grid-cols-1 grid-rows-2 sm:grid-cols-2 sm:grid-rows-1';
-  if (count <= 4) return 'grid-cols-2 grid-rows-2';
-  if (count <= 6) return 'grid-cols-2 grid-rows-3';
-  if (count <= 9) return 'grid-cols-3 grid-rows-3';
-  return 'grid-cols-3 grid-rows-3 lg:grid-cols-4';
-}
-
 function ShareTile({ id, name, isSelf }: { id: string; name: string; isSelf: boolean }) {
   const ctx = useMeetingContext();
   const source: MediaStreamTrack | null = isSelf
     ? ctx.share.track
     : (ctx.peerStreams[id]?.screen?.getVideoTracks()[0] ?? null);
-  const stream = source ? new MediaStream([source]) : null;
+  const stream = useMemo(() => source ? new MediaStream([source]) : null, [source]);
 
   return (
     <MeetingTile
@@ -171,19 +144,16 @@ function ParticipantTile({
   // Remote tiles render their composited stream when this client has a card
   // drawn over them; otherwise the raw remote video. Compositing happens here
   // rather than on the sender, so a card can never corrupt anybody's camera.
-  const composite = ctx.composites[participant.id];
-  const remoteStream = composite && composite.stream ? composite.stream : (peer?.stream ?? null);
+  const remoteStream = peer?.stream ?? null;
   const stream = isSelf ? ctx.preview : remoteStream;
   const camOn = isSelf ? ctx.media.camOn : participant.state.camOn;
   const micOn = isSelf ? ctx.media.micOn : participant.state.micOn;
-  const screen = isSelf ? null : (peer?.screen ?? null);
 
   return (
     <MeetingTile
       id={participant.id}
       name={participant.name}
       stream={stream}
-      screen={screen}
       cameraOn={camOn}
       micOn={micOn}
       handRaised={participant.state.handRaised}

@@ -693,7 +693,7 @@ export default function RehearsePage() {
 
         {/* Live transcript readout */}
         {h2t.transcript && (
-          <p className="text-sm font-medium italic text-foreground bg-accent px-4 py-1.5 rounded-full border border-border-strong">
+          <p className="text-sm font-medium text-foreground bg-accent px-4 py-1.5 rounded-full border border-border-strong">
             &ldquo;{h2t.transcript}&rdquo;
           </p>
         )}

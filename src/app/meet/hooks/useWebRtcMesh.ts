@@ -166,12 +166,17 @@ export function useWebRtcMesh(opts: UseWebRtcMeshOptions): UseWebRtcMeshResult {
       // Add all three transceivers up front, in a fixed order, so
       // `applyOutbound` / `applyScreen` can address them by index and never
       // have to renegotiate mid-call.
-      try {
-        pc.addTransceiver('audio', { direction: 'sendrecv' });
-        pc.addTransceiver('video', { direction: 'sendrecv' });
-        pc.addTransceiver('video', { direction: 'sendrecv' });
-      } catch {
-        // Very old browsers. Fall back to sender-order-by-addTrack below.
+      // Only the offerer creates m-lines. Preallocating on the answering peer
+      // makes Chrome append a second set when it receives the offer, leaving
+      // its camera on an unnegotiated sender.
+      if ((selfIdRef.current ?? '') < peerId) {
+        try {
+          pc.addTransceiver('audio', { direction: 'sendrecv' });
+          pc.addTransceiver('video', { direction: 'sendrecv' });
+          pc.addTransceiver('video', { direction: 'sendrecv' });
+        } catch {
+          // Unsupported browsers report failure through the negotiation path.
+        }
       }
 
       applyOutbound(pc, outboundRef.current);
@@ -289,6 +294,9 @@ export function useWebRtcMesh(opts: UseWebRtcMeshOptions): UseWebRtcMeshResult {
           }
 
           if (desc.type === 'offer') {
+            for (const transceiver of pc.getTransceivers()) transceiver.direction = 'sendrecv';
+            applyOutbound(pc, outboundRef.current);
+            applyScreen(pc, screenRef.current);
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             sendSignalRef.current(from, { kind: 'description', description: { type: answer.type, sdp: answer.sdp } });
@@ -311,7 +319,7 @@ export function useWebRtcMesh(opts: UseWebRtcMeshOptions): UseWebRtcMeshResult {
         });
       }
     },
-    [buildConnection],
+    [buildConnection, applyOutbound, applyScreen],
   );
 
   const closePeer = useCallback((peerId: string) => {

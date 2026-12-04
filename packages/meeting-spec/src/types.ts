@@ -139,6 +139,7 @@ export type MeetingClientMsg =
   | { t: 'card-cleared' }
   | { t: 'moderate'; action: 'admit' | 'deny' | 'remove' | 'mute-request'; id: string }
   | { t: 'leave' }
+  | { t: 'end' }
   | { t: 'ping' };
 
 /* ------------------------------------------------------------------ */
@@ -179,7 +180,7 @@ export type MeetingServerMsg =
   | ({ t: 'joined' } & JoinedFrame)
   /** Queued behind a host gate; the client shows "Waiting to be let in". */
   | { t: 'waiting'; hostId: string; name: string }
-  | { t: 'admitted'; participants: MeetingParticipant[]; rtc: RtcConfig }
+  | ({ t: 'admitted' } & JoinedFrame)
   | { t: 'denied' }
   | { t: 'peer-joined'; participant: MeetingParticipant }
   | { t: 'peer-left'; id: string }

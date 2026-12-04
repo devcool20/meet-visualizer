@@ -122,6 +122,7 @@ export const meetingClientMsgSchema = z.discriminatedUnion('t', [
     id: z.string().min(1).max(64),
   }),
   z.object({ t: z.literal('leave') }),
+  z.object({ t: z.literal('end') }),
   z.object({ t: z.literal('ping') }),
 ]);
 
@@ -148,7 +149,7 @@ const joinedShape = {
 export const meetingServerMsgSchema = z.discriminatedUnion('t', [
   z.object(joinedShape),
   z.object({ t: z.literal('waiting'), hostId: z.string().max(64), name: z.string().max(MEETING_LIMITS.nameMax) }),
-  z.object({ t: z.literal('admitted'), participants: z.array(meetingParticipantSchema), rtc: rtcConfigSchema }),
+  z.object({ ...joinedShape, t: z.literal('admitted') }),
   z.object({ t: z.literal('denied') }),
   z.object({ t: z.literal('peer-joined'), participant: meetingParticipantSchema }),
   z.object({ t: z.literal('peer-left'), id: z.string().min(1).max(64) }),

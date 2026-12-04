@@ -94,6 +94,8 @@ class FakePeerConnection {
     return t;
   }
 
+  getTransceivers(): FakeTransceiver[] { return this.transceivers; }
+
   getSenders(): FakeSender[] {
     return this.transceivers.map((t) => t.sender);
   }
@@ -130,7 +132,7 @@ class FakePeerConnection {
     this.signalingState = desc.type === 'offer' ? 'have-remote-offer' : 'stable';
     if (desc.type === 'offer' && this.pair) {
       // Mirror the offered m-line shape, as a browser does when answering.
-      this.transceivers = this.pair.transceivers.map((ot) => {
+      this.pair.transceivers.forEach((ot) => {
         const t = this.addTransceiver(ot.kind);
         t.mid = ot.mid;
         return t;
@@ -325,6 +327,7 @@ describe('mesh negotiation between two peers', () => {
     // Both sides reached `connected`, which is what clears the warning banner.
     for (const c of FakePeerConnection.instances) {
       expect(c.connectionState).toBe('connected');
+      expect(c.getTransceivers()).toHaveLength(3);
     }
 
     // Each side holds a peer entry keyed by the other id -- what a tile renders.

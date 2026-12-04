@@ -22,9 +22,7 @@ import { useAuth } from '@/app/auth/AuthContext';
 import { getApiClient } from '@/lib/api';
 import { useLocalMedia } from './hooks/useLocalMedia';
 import { useMeetingSocket, type JoinIntent } from './hooks/useMeetingSocket';
-import { useRemoteCompositors } from './hooks/useRemoteCompositors';
 import { useWebRtcMesh, type MeshEvent, type PeerMap } from './hooks/useWebRtcMesh';
-import { useOutboundCompositor } from './hooks/useOutboundCompositor';
 import { useScreenShare } from './hooks/useScreenShare';
 import { useAudioLevel, useRemoteLevels } from './hooks/useAudioLevel';
 import { useStashLiveCards } from './hooks/useStashLiveCards';
@@ -36,6 +34,12 @@ export type Panel = 'none' | 'people' | 'chat' | 'cards';
 export interface MeetingContextValue {
   /* ---- identity & lifecycle ---- */
   /** False until "Join now"; the socket does not exist before it. */
+  handControlEnabled: boolean;
+  setHandControlEnabled: (enabled:boolean)=>void;
+  layout: "speaker"|"grid";
+  setLayout: (layout:"speaker"|"grid")=>void;
+  requireApproval: boolean;
+  setRequireApproval: (enabled: boolean) => void;
   joined: boolean;
   setJoined: (v: boolean) => void;
   displayName: string;
@@ -129,6 +133,7 @@ outbound: MediaStream | null;
   removeParticipant: (id: string) => void;
   requestMute: (id: string) => void;
   leave: () => void;
+  endMeeting: () => void;
 }
 
 const MeetingContext = createContext<MeetingContextValue | null>(null);
@@ -140,15 +145,6 @@ export function useMeetingContext(): MeetingContextValue {
 }
 
 const NAME_KEY = 'stash_meeting_name';
-
-/**
- * No sender has cleared a card, ever.
- *
- * A stable empty set so the composites effect does not re-run on every render
- * just because a new `Set` was allocated. Presence in `socket.cards` already
- * means "on air"; see the composites call below.
- */
-const NO_SENDERS_CLEARED: ReadonlySet<string> = new Set<string>();
 
 function loadName(): string {
   try {
@@ -187,6 +183,9 @@ export function MeetingProvider({ intent, children }: MeetingProviderProps) {
 
   const [displayName, setDisplayNameState] = useState<string>(() => loadName());
   const [joined, setJoined] = useState(false);
+  const [handControlEnabled,setHandControlEnabled]=useState(false);
+  const [layout,setLayout]=useState<"speaker"|"grid">("speaker");
+  const [requireApproval,setRequireApproval]=useState(intent.lockOnJoin ?? false);
   const [joinedAt, setJoinedAt] = useState(0);
   const [panel, setPanel] = useState<Panel>('none');
   const [captionsOn, setCaptionsOnState] = useState(false);
@@ -206,8 +205,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
     const name = effectiveName || 'Guest';
     if (intent.mode === 'enter') return { mode: 'enter', name, code: intent.code };
     if (intent.mode === 'join') return { mode: 'join', name, code: intent.code };
-    return { mode: 'create', name, code: intent.code, lockOnJoin: intent.lockOnJoin };
-  }, [intent, effectiveName]);
+    return { mode: 'create', name, code: intent.code, lockOnJoin: requireApproval };
+  }, [intent, effectiveName, requireApproval]);
 
   /* ------------------------------------------------------------------ */
   /* Media                                                              */
@@ -218,7 +217,9 @@ const joinIntent = useMemo<JoinIntent>(() => {
   // what makes the pre-join meter meaningful.
   const media = useLocalMedia();
   const share = useScreenShare();
-  const micLevel = useAudioLevel(media.micTrack ? new MediaStream([media.micTrack]) : null, { enabled: joined });
+  const levelSource = useMemo(() => media.micTrack ? new MediaStream([media.micTrack]) : null, [media.micTrack]);
+  const micLevel = useAudioLevel(levelSource, { enabled: media.micOn });
+  useEffect(()=>{if(!media.camOn)setHandControlEnabled(false);},[media.camOn]);
 
   /* ------------------------------------------------------------------ */
   /* Signalling                                                         */
@@ -261,27 +262,11 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const cameraTrack = media.camOn ? media.cameraTrack : null;
   const micTrack = media.micTrack;
 
-  const placeholder = useMemo(() => {
-    if (stash.phase === 'generating') return { kind: 'generating' as const, title: 'Building your card' };
-    if (stash.phase === 'failed' && stash.error) {
-      return { kind: 'error' as const, title: 'Card failed', detail: stash.error.message };
-    }
-    return null;
-  }, [stash.phase, stash.error]);
-
-  const compositor = useOutboundCompositor({
-    cameraTrack,
-    micTrack,
-    card: stash.card,
-    placeholder,
-    settings,
-  });
-
   /**
    * What leaves this browser.
    *
    * Always the raw camera. The card travels as data over the signalling
-   * socket and is composited by each receiver (`useRemoteCompositors`), so the
+   * socket and is rendered as a movable DOM layer by each receiver, so the
    * presenter's camera and a card can never interfere with each other. Baking
    * the card in was inherited from the extension, where injecting into somebody
    * else's browser was the only option available.
@@ -359,9 +344,9 @@ const joinIntent = useMemo<JoinIntent>(() => {
   );
 
   useEffect(() => {
-    if (!joined) return;
+    if (!joined || socket.status !== 'open') return;
     socket.send({ t: 'state', state: selfState });
-  }, [joined, selfState, socket.send]);
+  }, [joined, selfState, socket.status, socket.selfId, socket.send]);
 
   // Mute automatically when the host asks, then stop nagging about it once the
   // host's request clears (they can send another).
@@ -419,25 +404,9 @@ const joinIntent = useMemo<JoinIntent>(() => {
   /* Receiving-side cards                                               */
   /* ------------------------------------------------------------------ */
 
-/**
-   * Cards are composited here, on arrival, rather than baked into the sender's
-   * video. See `useRemoteCompositors` for why that is the better trade.
-   *
-   * The "cleared" set is deliberately empty. `socket.cards` already removes an
-   * entry when its owner clears it (the `card-cleared` case in
-   * `useMeetingSocket`), so a card present in the log is a card that is on air.
-   *
-   * This used to be derived by collecting the id of every card *present* in
-   * `socket.cards`, which is the exact inverse of "cleared" -- so every card was
-   * filtered out and no peer ever composited one. A card was received, a
-   * compositor existed, and the tile showed a camera with nothing on it.
-   */
-  const composites = useRemoteCompositors({
-    peers: mesh.peers,
-    cards: socket.cards,
-    cleared: NO_SENDERS_CLEARED,
-    settings,
-  });
+  // Cards in this room are movable DOM layers. Retain an empty compatibility
+  // field without running a capture canvas for each remote participant.
+  const composites = useMemo<MeetingContextValue["composites"]>(() => ({}), []);
 
   /* ------------------------------------------------------------------ */
   /* Derived room state                                                 */
@@ -527,17 +496,18 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const setCardPosition = useCallback(
     (p: CardPosition) => {
       setSettings((prev) => ({ ...prev, position: p }));
+      if (stash.card) stash.show({...stash.card,position:p,roomPlacement:undefined},stash.lastPrompt??undefined);
       void (async () => {
         try {
           const api = getApiClient(getAccessToken);
           const me = await api.updateSettings({ position: p });
-          if (me.settings) setSettings(me.settings);
+          if (me.settings) setSettings(prev => ({...me.settings,position:prev.position}));
         } catch {
           /* the local value already took effect */
         }
       })();
     },
-    [getAccessToken],
+    [getAccessToken, stash.card, stash.show, stash.lastPrompt],
   );
 
   const toggleShare = useCallback(() => {
@@ -561,11 +531,30 @@ const joinIntent = useMemo<JoinIntent>(() => {
   );
 
   const leave = useCallback(() => {
+    media.stop();
+    share.stop();
+    setHandControlEnabled(false);
+    setCaptionsOn(false);
+    stash.setAmbient(false);
+    stash.stopListening();
     socket.send({ t: 'leave' });
-  }, [socket.send]);
+  }, [socket.send, media.stop, share.stop, stash.setAmbient, stash.stopListening]);
+
+  useEffect(() => {
+    if (socket.status !== 'ended' && socket.error?.code !== 'denied') return;
+    media.stop();
+    share.stop();
+    setHandControlEnabled(false);
+    setCaptionsOn(false);
+    stash.setAmbient(false);
+    stash.stopListening();
+  }, [socket.status, socket.error?.code, media.stop, share.stop, stash.setAmbient, stash.stopListening]);
+
+  const endMeeting = useCallback(() => { socket.send({ t: 'end' }); }, [socket.send]);
 
   const value = useMemo<MeetingContextValue>(
     () => ({
+      handControlEnabled,setHandControlEnabled,layout,setLayout,requireApproval,setRequireApproval,endMeeting,
       joined,
       setJoined,
       displayName: effectiveName,
@@ -600,8 +589,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
       stash,
       outbound,
       preview,
-      compositing: compositor.compositing,
-      compositorError: compositor.error,
+      compositing: !!stash.card,
+      compositorError: null,
       connectionWarning,
       cardPosition: settings.position,
       setCardPosition,
@@ -633,6 +622,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       leave,
     }),
     [
+      handControlEnabled,layout,requireApproval,endMeeting,
       joined,
       effectiveName,
       setDisplayName,
@@ -651,8 +641,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       stash,
       outbound,
       preview,
-      compositor.compositing,
-      compositor.error,
+      stash.card,
       connectionWarning,
       settings.position,
       setCardPosition,

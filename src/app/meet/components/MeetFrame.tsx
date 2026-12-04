@@ -1,19 +1,12 @@
-/**
- * Shared chrome for the meeting surfaces.
- *
- * A call happens in a dark room, so `/meet` opts out of the brand's alabaster
- * canvas via the `.studio` token class rather than hand-rolling a dark
- * palette. That re-points every existing `bg-background` / `text-foreground` /
- * `glass-*` token at the dark values already built for Studio and the Meet
- * add-on, which means the meeting UI inherits the design system instead of
- * forking it.
- */
+/** Shared Signal Room surfaces for entry, device checks and calls. */
+import '../meeting-room.css';
+import '../room-flow.css';
 import type { ReactNode } from 'react';
 import { cn } from '@/app/components/ui/utils';
 
 export function MeetFrame({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('studio fixed inset-0 flex flex-col overflow-hidden bg-background text-foreground', className)}>
+    <div className={cn('meeting-room native-room fixed inset-0 flex flex-col overflow-hidden bg-background text-foreground', className)}>
       {children}
     </div>
   );
@@ -33,16 +26,7 @@ export function MeetTopBar({ children, className }: { children: ReactNode; class
 }
 
 export function MeetScrim({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        'pointer-events-none absolute inset-0 opacity-70',
-        'bg-[radial-gradient(120%_90%_at_50%_-10%,rgba(251,133,0,0.16),transparent_55%),radial-gradient(90%_70%_at_100%_100%,rgba(90,85,80,0.20),transparent_60%)]',
-        className,
-      )}
-    />
-  );
+ return <div aria-hidden="true" className={cn("meeting-ambient pointer-events-none absolute inset-0",className)}/>;
 }
 
 /** Initials for a camera-off tile. */

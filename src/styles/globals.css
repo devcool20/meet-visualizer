@@ -8,6 +8,10 @@ html {
   scroll-padding-top: 6rem;
 }
 
+html[data-motion="reduced"] { scroll-behavior: auto; }
+body { font-family: var(--signal-font); }
+em { font-style: normal; font-weight: 600; }
+
 ::selection {
   background: rgba(251, 133, 0, 0.22);
   color: #1a1512;

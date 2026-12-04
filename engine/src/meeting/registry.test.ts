@@ -566,6 +566,29 @@ describe('handle', () => {
     expect(frames[0].card).toMatchObject({ title: REVENUE_CARD.title });
   });
 
+  it('removes dismissed cards from the snapshot a later attendee receives', () => {
+    const h = makeRegistry({ ids: [] });
+    const { selfId, code } = seatHost(h);
+    h.registry.handle(selfId, { t: 'card', card: {...REVENUE_CARD,roomPlacement:{x:.2,y:.7}} });
+    h.registry.handle(selfId, { t: 'card-cleared' });
+    const result = h.registry.join(h.connect(), code, 'Later attendee');
+    expect(result.kind).toBe('joined');
+    if (result.kind !== 'joined') return;
+    expect(result.room.cards).toHaveLength(0);
+  });
+
+  it('sends the newest card geometry and presentation to a later attendee', () => {
+    const h = makeRegistry({ ids: [] });
+    const { selfId, code } = seatHost(h);
+    h.registry.handle(selfId, { t: 'card', card: {...REVENUE_CARD,roomScale:1.2,roomPresentation:"normal"} });
+    h.registry.handle(selfId, { t: 'card', card: {...REVENUE_CARD,revision:2,roomScale:1.8,roomPresentation:"minimized"} });
+    const result=h.registry.join(h.connect(),code,'Later attendee');
+    expect(result.kind).toBe('joined');
+    if(result.kind!=='joined')return;
+    expect(result.room.cards).toHaveLength(1);
+    expect(result.room.cards[0].card).toMatchObject({roomScale:1.8,roomPresentation:"minimized",revision:2});
+  });
+
   it('drops an invalid card instead of fanning it out', () => {
     const h = makeRegistry({ ids: [] });
     const { selfId } = seatHost(h);

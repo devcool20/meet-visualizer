@@ -56,7 +56,7 @@ export function MeetingControls({
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-background/80 px-3 py-3 backdrop-blur-xl sm:px-5">
+      <div className="room-controls flex shrink-0 items-center justify-between gap-2 border-t border-border bg-background/80 px-3 py-3 backdrop-blur-xl sm:px-5">
         <div className="flex items-center gap-2">
           <ControlButton
             label={media.micOn ? 'Mute' : 'Unmute'}
@@ -436,9 +436,9 @@ function MoreMenu() {
               <div className="border-t border-border">
                 <MenuRow
                   icon={<Mic className="size-4" />}
-                  label="Microphone"
+                  label={ctx.media.micOn ? 'Mute microphone' : 'Unmute microphone'}
                   detail={micDetail(ctx.micLevel.level)}
-                  onClick={() => void 0}
+                  onClick={() => ctx.setMicOn(!ctx.media.micOn)}
                 />
               </div>
             </motion.div>

@@ -1,9 +1,9 @@
 @custom-variant dark (&:is(.dark *));
 
 /**
- * Stash Live design tokens — Premium Editorial Light (`design.md`).
+ * Legacy surface tokens for existing product screens.
  *
- * One source of truth for the warm alabaster / espresso / orange system.
+ * Signal Room roles live in signal-tokens.css.
  * Every screen consumes these; nothing hardcodes a brand hex in JSX.
  */
 
@@ -55,7 +55,7 @@
   --switch-background: #d6d0c8;
   --ring: #fb8500;
 
-  /* ─── Glass — the single card material (`design.md` §2) ─── */
+  /* Existing glass surfaces */
   --glass-bg: rgba(255, 255, 255, 0.45);
   --glass-bg-strong: rgba(255, 255, 255, 0.66);
   --glass-border: rgba(26, 21, 18, 0.06);
@@ -187,9 +187,9 @@
 }
 
 @theme inline {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Cormorant Garamond', ui-serif, Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --font-sans: var(--signal-font);
+  --font-serif: var(--signal-font);
+  --font-mono: var(--signal-font);
 
   --color-background: var(--background);
   --color-background-sunken: var(--background-sunken);

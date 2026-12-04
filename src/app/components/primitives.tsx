@@ -175,9 +175,9 @@ export function SectionHeading({
   );
 }
 
-/** The orange italic clause inside a serif heading. */
+/** An emphasized clause in a display heading. */
 export function Accent({ children }: { children: ReactNode }) {
-  return <span className="italic text-brand">{children}</span>;
+  return <span className="text-brand">{children}</span>;
 }
 
 /** Body prose. Opt-in so pages keep control of measure. */

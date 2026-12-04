@@ -81,6 +81,10 @@ export interface CardSpec {
   blocks: CardBlock[];
   theme?: Partial<CardTheme>;
   position?: CardPosition;
+  /** Normalized top-left within the native room stage available space. */
+  roomPlacement?: { x: number; y: number };
+  roomScale?: number;
+  roomPresentation?: "normal" | "minimized" | "expanded";
   ttlMs?: number;
 }
 

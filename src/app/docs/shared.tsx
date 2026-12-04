@@ -16,8 +16,8 @@ import { useMotionPrefs, useReducedMotion } from "@/app/motion";
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
-export const SERIF = "'Cormorant Garamond', serif";
-export const MONO = "'JetBrains Mono', monospace";
+export const SERIF = "var(--signal-font)";
+export const MONO = "var(--signal-font)";
 
 export const FG = "#1A1512";
 export const MUTED = "#5A5550";

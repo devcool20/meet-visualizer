@@ -37,6 +37,8 @@ export interface UseLocalMediaResult {
   selectCamera: (deviceId: string) => void;
   selectMic: (deviceId: string) => void;
   retry: () => void;
+  /** Release devices immediately and invalidate an acquisition still in flight. */
+  stop: () => void;
 }
 
 const VIDEO_CONSTRAINTS: MediaTrackConstraints = {
@@ -119,6 +121,7 @@ export function useLocalMedia(options: { enabled?: boolean } = {}): UseLocalMedi
 
   // Refs so switching devices does not need the whole hook to re-render first.
   const currentStreamRef = useRef<MediaStream | null>(null);
+  const acquisition = useRef(0);
   const pendingRef = useRef<{ cameraId: string | null; micId: string | null }>({ cameraId: null, micId: null });
 
   const stopStream = useCallback((s: MediaStream | null) => {
@@ -161,6 +164,7 @@ export function useLocalMedia(options: { enabled?: boolean } = {}): UseLocalMedi
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
+    const request = ++acquisition.current;
 
     if (!available()) {
       setStatus('unavailable');
@@ -172,14 +176,14 @@ export function useLocalMedia(options: { enabled?: boolean } = {}): UseLocalMedi
 
     openStream(pendingRef.current.cameraId, pendingRef.current.micId)
       .then((next) => {
-        if (cancelled) {
+        if (cancelled || request !== acquisition.current) {
           stopStream(next);
           return;
         }
         adopt(next);
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
+        if (cancelled || request !== acquisition.current) return;
         setStatus('denied');
         setMessage(describeError(err));
       });
@@ -230,7 +234,21 @@ export function useLocalMedia(options: { enabled?: boolean } = {}): UseLocalMedi
   }, [stream, camOn]);
 
   useEffect(() => {
-    return () => stopStream(currentStreamRef.current);
+    return () => {
+      acquisition.current++;
+      stopStream(currentStreamRef.current);
+      currentStreamRef.current = null;
+    };
+  }, [stopStream]);
+
+  const stop = useCallback(() => {
+    acquisition.current++;
+    stopStream(currentStreamRef.current);
+    currentStreamRef.current = null;
+    setStream(null);
+    setMicOnState(false);
+    setCamOnState(false);
+    setStatus('idle');
   }, [stopStream]);
 
   const selectCamera = useCallback(
@@ -266,5 +284,6 @@ export function useLocalMedia(options: { enabled?: boolean } = {}): UseLocalMedi
     selectCamera,
     selectMic,
     retry: () => setAttempt((n) => n + 1),
+    stop,
   };
 }

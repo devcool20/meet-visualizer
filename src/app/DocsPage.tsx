@@ -241,7 +241,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
                     <tr key={k} style={{ borderBottom: "1px solid rgba(26,21,18,0.04)" }}>
                       <td className="px-5 py-3" style={{ color: "#1A1512" }}>{k}</td>
                       <td className="px-5 py-3">{d}</td>
-                      <td className="px-5 py-3" style={{ fontFamily: "'Inter', sans-serif" }}>{p}</td>
+                      <td className="px-5 py-3" style={{ fontFamily: "var(--signal-font)" }}>{p}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -301,7 +301,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
                     <tr key={k} style={{ borderBottom: "1px solid rgba(26,21,18,0.04)" }}>
                       <td className="px-5 py-3" style={{ color: "#1A1512" }}>{k}</td>
                       <td className="px-5 py-3">{d}</td>
-                      <td className="px-5 py-3" style={{ fontFamily: "'Inter', sans-serif" }}>{p}</td>
+                      <td className="px-5 py-3" style={{ fontFamily: "var(--signal-font)" }}>{p}</td>
                     </tr>
                   ))}
                 </tbody>

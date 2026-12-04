@@ -1,0 +1,455 @@
+/* Art is kept behind the readable meeting surface. Each scene owns its motion. */
+.idea-garden {
+  position: relative;
+  isolation: isolate;
+  margin: 0 -3.7vw;
+  padding: 175px 3.7vw 0;
+}
+.garden-scenery {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #eee8f3;
+}
+.garden-scenery::before {
+  content: "";
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border: 1px solid #d7cae3;
+  border-radius: 50%;
+  left: 11%;
+  top: 60px;
+  box-shadow:
+    0 0 0 38px #e8e0ee,
+    0 0 0 39px #ddd0e6,
+    0 0 0 77px #eee8f3,
+    0 0 0 78px #e0d5e7;
+}
+.garden-landscape {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 82%;
+}
+.garden-animal {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.garden-elephant-flight {
+  position: absolute;
+  width: 250px;
+  top: 0;
+  left: 9%;
+  z-index: 2;
+  transform: rotate(-7deg);
+}
+.garden-tree {
+  position: absolute;
+  width: 185px;
+  right: -5px;
+  top: -20px;
+  z-index: 1;
+}
+.garden-bird-flight {
+  position: absolute;
+  width: 125px;
+  top: 10px;
+  left: 62%;
+}
+.garden-ground-friend {
+  position: absolute;
+  bottom: 2px;
+  left: 2%;
+  width: 120px;
+}
+.garden-window {
+  position: relative;
+  z-index: 3;
+  box-shadow: 0 16px 38px -22px #4c345b45;
+  border-radius: var(--signal-radius);
+}
+.garden-caption {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 12px;
+  color: #5c5267;
+  padding: 23px 0 24px 110px;
+  min-height: 72px;
+}
+.garden-caption button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+  min-height: 40px;
+}
+.garden-caption svg {
+  width: 13px;
+  height: 13px;
+}
+.garden-caption button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.garden-delivery-path {
+  position: absolute;
+  top: 14px;
+  left: 10%;
+  width: 76%;
+  height: 130px;
+  fill: none;
+  stroke: #a48ab9;
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+  opacity: 0.5;
+}
+.animal-wing {
+  transform-box: fill-box;
+  transform-origin: 55% 90%;
+}
+.animal-ear {
+  transform-box: fill-box;
+  transform-origin: 75% 15%;
+}
+.animal-climber {
+  transform-box: fill-box;
+  transform-origin: 90% 10%;
+}
+.idea-garden .garden-elephant-flight {
+  animation: garden-bob 5s ease-in-out infinite;
+}
+.idea-garden .garden-bird-flight {
+  animation: garden-bob 3.8s ease-in-out infinite reverse;
+}
+.idea-garden .garden-elephant .animal-wing {
+  animation: garden-flap 1.6s ease-in-out infinite;
+}
+.idea-garden .garden-bird .animal-wing {
+  animation: garden-flap 0.85s ease-in-out infinite;
+}
+.idea-garden .animal-ear {
+  animation: garden-ear 5s ease-in-out infinite;
+}
+.idea-garden .animal-climber {
+  animation: garden-climb 7s ease-in-out infinite;
+}
+.idea-garden[data-delivered="true"] .garden-elephant-flight {
+  animation: garden-deliver 1.8s var(--signal-ease) both;
+}
+.idea-garden[data-delivered="true"] .garden-delivery-path {
+  stroke: #66517d;
+  opacity: 0.8;
+}
+.sr-plate {
+  position: relative;
+  overflow: visible;
+}
+.sr-hero-bird {
+  position: absolute;
+  right: -27px;
+  top: -45px;
+  width: 150px;
+  z-index: 1;
+  transform: rotate(-7deg);
+}
+.sr-creature-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 7vw;
+  padding: 15px 0 90px;
+}
+.creature-portrait {
+  position: relative;
+  background: #eee6f1;
+  border: 1px solid #d4c5dd;
+  border-radius: 50% 50% 10px 10px;
+  min-height: 340px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.creature-portrait::before {
+  content: "";
+  position: absolute;
+  inset: 27px;
+  border: 1px solid #d6c9e0;
+  border-radius: 50% 50% 0 0;
+}
+.creature-portrait > .garden-animal {
+  width: 80%;
+  max-height: 340px;
+  z-index: 1;
+  animation: creature-appear 0.4s var(--signal-ease);
+}
+.creature-portrait[data-character="monkey"] > .garden-animal {
+  width: 61%;
+  height: 340px;
+  transform: translateY(16px);
+}
+.creature-ground {
+  position: absolute;
+  width: 72%;
+  height: 20px;
+  border-radius: 50%;
+  background: #d7cadf;
+  bottom: 43px;
+  left: 14%;
+}
+.creature-copy > .sr-label {
+  margin-bottom: 18px;
+}
+.creature-copy > p:not(.sr-label) {
+  margin: 18px 0;
+  max-width: 40ch;
+  color: var(--signal-secondary);
+  font-size: 16px;
+  line-height: 1.65;
+  min-height: 79px;
+}
+.creature-choices {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0;
+}
+.creature-choices button {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 10px;
+  border-bottom: 2px solid transparent;
+  padding: 6px 0 10px;
+  transition: border-color 0.16s;
+}
+.creature-choices .garden-animal {
+  height: 54px;
+  width: 74px;
+  object-fit: contain;
+}
+.creature-choices button[aria-pressed="true"] {
+  border-color: var(--signal-violet);
+}
+.creature-choices button:hover {
+  background: #ece5f1;
+  border-radius: 8px 8px 0 0;
+}
+.sr-footer > .sr-wrap {
+  position: relative;
+}
+.sr-footer-perch {
+  position: absolute;
+  width: 160px;
+  right: 20px;
+  top: -91px;
+  pointer-events: none;
+}
+@keyframes garden-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(-1deg);
+  }
+}
+@keyframes garden-flap {
+  0%,
+  100% {
+    transform: rotate(-8deg) scaleY(0.94);
+  }
+  50% {
+    transform: rotate(9deg) scaleY(1.05);
+  }
+}
+@keyframes garden-ear {
+  0%,
+  75%,
+  100% {
+    transform: rotate(0);
+  }
+  85% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes garden-climb {
+  0%,
+  20%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  45%,
+  70% {
+    transform: translateY(-15px) rotate(4deg);
+  }
+}
+@keyframes garden-deliver {
+  0% {
+    left: 9%;
+    transform: translateY(0) rotate(-5deg);
+  }
+  40% {
+    transform: translateY(-29px) rotate(7deg);
+  }
+  100% {
+    left: 53%;
+    transform: translateY(5px) rotate(0);
+  }
+}
+@keyframes creature-appear {
+  from {
+    opacity: 0.4;
+    translate: 0 9px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (min-width: 761px) {
+  .sr-step-grid {
+    gap: 0;
+    border-block: 1px solid #c6bbcf;
+  }
+  .sr-step {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .sr-step + .sr-step {
+    border-left: 1px solid #c6bbcf;
+  }
+  .sr-step-art {
+    border: 0;
+    background: transparent;
+  }
+  .sr-step.sr-step-source .sr-step-art,
+  .sr-step-stage .sr-step-art {
+    background: transparent;
+  }
+  .sr-step-copy {
+    padding-bottom: 0;
+  }
+  .sr-instrument {
+    max-height: 180px;
+  }
+}
+@media (max-width: 760px) {
+  .idea-garden {
+    margin: 0 -8px;
+    padding: 125px 8px 0;
+  }
+  .garden-elephant-flight {
+    width: 190px;
+    left: 1%;
+    top: 1px;
+  }
+  .garden-tree {
+    width: 136px;
+    right: -7px;
+    top: 7px;
+  }
+  .garden-bird-flight {
+    width: 82px;
+    left: 53%;
+    top: 2px;
+  }
+  .garden-caption {
+    padding: 17px 6px;
+    display: block;
+    text-align: center;
+    min-height: 86px;
+  }
+  .garden-caption button {
+    margin: 4px auto 0;
+  }
+  .garden-ground-friend {
+    width: 85px;
+    bottom: 3px;
+    left: -2px;
+  }
+  .garden-delivery-path {
+    top: 4px;
+    height: 100px;
+  }
+  .sr-hero-bird {
+    width: 104px;
+    top: -32px;
+    right: -9px;
+  }
+  .sr-creature-section {
+    grid-template-columns: 1fr;
+    gap: 29px;
+    padding: 0 0 65px;
+  }
+  .creature-portrait {
+    min-height: 245px;
+  }
+  .creature-portrait > .garden-animal {
+    height: 245px;
+  }
+  .creature-portrait[data-character="monkey"] > .garden-animal {
+    height: 245px;
+  }
+  .creature-copy > p:not(.sr-label) {
+    min-height: 0;
+  }
+  .creature-choices button {
+    font-size: 11px;
+  }
+  .sr-footer-perch {
+    width: 114px;
+    right: 0;
+    top: -66px;
+  }
+  @keyframes garden-deliver {
+    0% {
+      left: 1%;
+      transform: translateY(0) rotate(-5deg);
+    }
+    45% {
+      transform: translateY(-12px) rotate(4deg);
+    }
+    100% {
+      left: 27%;
+      transform: translateY(1px) rotate(0);
+    }
+  }
+}
+html[data-motion="reduced"] .idea-garden .garden-elephant-flight {
+  left: 9%;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .idea-garden * {
+    animation: none !important;
+  }
+}
+
+.idea-garden[data-awake="false"] .garden-scenery * {
+  animation-play-state: paused !important;
+}
+html[data-motion="full"] .sr-plate:hover .animal-wing,
+html[data-motion="full"] .creature-portrait:hover .animal-wing {
+  animation: garden-flap 1.6s ease-in-out infinite;
+}
+
+.sr-creature-section>* {min-width:0}
+.creature-choices .garden-animal {width:min(74px,100%)}
+.idea-garden .garden-tortoise .animal-body {animation:garden-tortoise 8s ease-in-out infinite}
+@keyframes garden-tortoise {0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+
+.sr-hero-bird{top:-75px;right:35px;transform:rotate(-10deg)}
+@media(max-width:760px){.sr-hero-bird{top:-48px;right:22px;width:95px}}

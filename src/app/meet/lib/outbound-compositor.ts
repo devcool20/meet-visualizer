@@ -66,7 +66,7 @@ const NO_CAMERA_FILL = '#000000';
  * How long to wait for webfonts before showing a card anyway.
  *
  * `document.fonts.ready` does not settle while any font request is in flight,
- * and the product loads Cormorant, Inter and JetBrains Mono from Google. If
+ * including the locally hosted UI font. If
  * that request is slow, blocked by an extension, or offline, an unbounded wait
  * means the card silently never appears — the presenter holds to talk, sees
  * "Building…", and no card ever arrives. Canvas text falls back to a system

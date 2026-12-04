@@ -1,0 +1,20 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { MeetFrame, MeetScrim } from './MeetFrame';
+import { RoomBrand } from './RoomBrand';
+
+/** The same quiet frame for a waiting room, invalid link and ended call. */
+export function MeetingNotice({ eyebrow, title, icon, children }: {
+  eyebrow: string; title: string; icon: ReactNode; children: ReactNode;
+}) {
+  return <MeetFrame className="meeting-notice-flow">
+    <MeetScrim />
+    <header className="flow-header"><RoomBrand /><Link to="/meet">Back to meetings ↗</Link></header>
+    <main className="meeting-notice">
+      <div className="meeting-notice-icon">{icon}</div>
+      <span className="flow-eyebrow">{eyebrow}</span>
+      <h1>{title}</h1>
+      {children}
+    </main>
+  </MeetFrame>;
+}

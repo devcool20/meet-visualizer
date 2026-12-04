@@ -11,7 +11,7 @@
  * were flipped, the compositing decision could not be verified by looking at
  * yourself. The presenter sees their true broadcast; so does everyone else.
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Hand, MicOff, MonitorUp, WifiOff } from 'lucide-react';
 import { cn } from '@/app/components/ui/utils';
 import { initialsOf, hueOf } from './MeetFrame';
@@ -41,20 +41,18 @@ export function MeetingTile(props: MeetingTileProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const screenRef = useRef<HTMLVideoElement>(null);
 
-  // A live video track is the only authority on whether there is a picture.
-  //
-  // This used to be `cameraOn && !!stream`, which required a *reported* presence
-  // flag to agree with the media actually in hand. `cameraOn` arrives over the
-  // signalling socket on a different path from the track, so the two disagree
-  // for a window -- and when they disagreed in the wrong direction the tile
-  // rendered a <video> with a real, live track and nothing to show, which is a
-  // black tile with no initials.
-  //
-  // So: show video whenever a video track actually exists and has not ended,
-  // and fall back to initials only when there is genuinely no camera. A flag
-  // that says "camera off" while a live track is arriving is simply stale.
+  // A receiver track can remain live after its sender turns the camera off.
+  // Respect presence as well as track existence, then reattach whenever the
+  // video mounts. A brief initials state while presence catches up is safe.
   const videoTrack = stream?.getVideoTracks().find((t) => t.readyState !== 'ended') ?? null;
-  const showVideo = !!videoTrack;
+  const [,refreshTrack]=useState(0);
+  useEffect(()=>{
+    if(!videoTrack)return;
+    const refresh=()=>refreshTrack(n=>n+1);
+    for(const event of ['mute','unmute','ended'])videoTrack.addEventListener?.(event,refresh);
+    return ()=>{for(const event of ['mute','unmute','ended'])videoTrack.removeEventListener?.(event,refresh);};
+  },[videoTrack]);
+  const showVideo = !!videoTrack && props.cameraOn;
 
   // `showVideo` gates whether the <video> exists at all, so this must depend on
   // it as well as on `stream`. The track normally arrives *before* the owner's
@@ -97,7 +95,7 @@ export function MeetingTile(props: MeetingTileProps) {
         props.speaking ? 'border-brand/70 shadow-brand-lg' : 'border-border',
         className,
       )}
-      style={props.speaking ? { boxShadow: '0 0 0 2px rgba(251,133,0,0.35)' } : undefined}
+      style={props.speaking ? { boxShadow: '0 0 0 2px rgba(132,97,172,0.35)' } : undefined}
     >
       {/* Camera */}
       {showVideo ? (
@@ -113,7 +111,7 @@ export function MeetingTile(props: MeetingTileProps) {
         <div
           className="absolute inset-0 flex items-center justify-center"
           style={{
-            background: `linear-gradient(150deg, hsl(${hue} 26% 20%), hsl(${(hue + 40) % 360} 22% 13%))`,
+            background: `linear-gradient(150deg, hsl(${hue} 26% 88%), hsl(${(hue + 40) % 360} 22% 79%))`,
           }}
         >
           <span
