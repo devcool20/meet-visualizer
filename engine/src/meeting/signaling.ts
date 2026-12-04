@@ -270,7 +270,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
             const res = registry.deny(session.code, session.id, msg.id);
             if (!res.ok) return error('not_host', 'Only the host can let people in');
             res.denied?.send({ t: 'denied' });
-            conn.send({ t: 'peer-left', id: msg.id });
+            conn.send({ t: 'admit-resolved', id: msg.id });
             return;
           }
           if (msg.action === 'remove') {
@@ -371,6 +371,7 @@ const KNOWN_TYPES = new Set([
   'card-cleared',
   'moderate',
   'leave',
+  'end',
   'ping',
 ]);
 

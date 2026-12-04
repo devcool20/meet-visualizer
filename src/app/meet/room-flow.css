@@ -1464,6 +1464,29 @@
   font-size: 14px;
   line-height: 1.7;
 }
+.preflight-setup label.preflight-admission {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.preflight-admission input { accent-color: var(--signal-violet); margin-top: 2px; }
+.preflight-admission b { display: block; font-size: 12px; font-weight: 650; }
+.preflight-admission small { display: block; font-size: 10px; line-height: 1.7; font-weight: 450; }
+.room-host-actions { padding: 18px; border-top: 1px solid var(--signal-line); }
+.room-host-actions > button {
+  display: block;
+  margin-top: 12px;
+  width: 100%;
+  border: 1px solid #d8a4af;
+  color: var(--destructive);
+  font-size: 12px;
+  padding: 10px 14px;
+  border-radius: 28px;
+}
+.room-end-dialog > p { font-size: 13px; color: var(--signal-secondary); line-height: 1.7; }
+.room-end-dialog > div { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 25px; }
+.room-end-dialog .flow-primary { background: var(--destructive); border-color: var(--destructive); }
 
 /* Small supporting text remains readable on both paper and lilac. */
 .entry-art-top > span,

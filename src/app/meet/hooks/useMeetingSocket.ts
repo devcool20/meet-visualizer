@@ -300,6 +300,9 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       case 'admit-request':
         setPendingJoiners((prev) => (prev.some((p) => p.id === msg.request.id) ? prev : [...prev, msg.request]));
         return;
+      case 'admit-resolved':
+        setPendingJoiners(prev => prev.filter(entry => entry.id !== msg.id));
+        return;
       case 'mute-request':
         setMuteRequestedBy(msg.by);
         return;

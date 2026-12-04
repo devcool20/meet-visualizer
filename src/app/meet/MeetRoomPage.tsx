@@ -294,7 +294,7 @@ function useJoinStall(joined: boolean, status: string, selfId: string | null): M
   useEffect(() => {
     if (outage) return;
     if (!joined) return;
-    if (status === 'open' || selfId) {
+    if (status === 'open' || status === 'waiting' || status === 'ended' || status === 'error' || selfId) {
       // Seated. The grace period is over and it worked.
       return;
     }

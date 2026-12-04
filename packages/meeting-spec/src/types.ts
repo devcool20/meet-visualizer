@@ -192,6 +192,7 @@ export type MeetingServerMsg =
   | ({ t: 'card'; id: string; name: string } & MeetingCardFrame)
   | { t: 'card-cleared'; id: string }
   | { t: 'admit-request'; request: AdmitRequestFrame }
+  | { t: 'admit-resolved'; id: string }
   | { t: 'removed'; by: string }
   | { t: 'mute-request'; by: string }
   /** Host left; the earliest remaining participant is promoted. */

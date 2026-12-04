@@ -683,3 +683,41 @@ describe('abuse', () => {
     await client.waitForClose();
   });
 });
+describe('complete meeting lifecycle', () => {
+  it('replays only the latest live card to a late joiner and keeps cleared cards gone', async () => {
+    const h = await harness();
+    const { client: host, joined } = await h.host('host', 'Priya');
+    host.send({ t: 'card', card: { ...REVENUE_CARD, roomScale: 1 } });
+    await host.waitFor(f => f.t === 'card');
+    host.send({ t: 'card', card: { ...REVENUE_CARD, roomScale: 1.7, roomPresentation: 'expanded' } });
+    await host.waitFor(f => f.t === 'card' && (f.card as { roomScale?: number }).roomScale === 1.7);
+    const { client: guest } = await h.guest('guest', 'Ana', joined.code);
+    const received = await guest.waitFor(f => f.t === 'card');
+    expect(received).toMatchObject({ card: { roomScale: 1.7, roomPresentation: 'expanded' } });
+    expect(guest.of('card')).toHaveLength(1);
+    host.send({ t: 'card-cleared' });
+    await host.waitFor(f => f.t === 'card-cleared');
+    const { client: late } = await h.guest('late', 'Sam', joined.code);
+    late.send({ t: 'ping' });
+    await late.waitFor(f => f.t === 'pong');
+    expect(late.of('card')).toHaveLength(0);
+  });
+  it('gives an admitted visitor an identity for WebRTC, then ends seated and waiting clients together', async () => {
+    const { h, host, code } = await lockedRoom();
+    const guest = await h.join('guest');
+    guest.send({ t: 'join', code, name: 'Ana' });
+    await guest.waitFor(f => f.t === 'waiting');
+    host.send({ t: 'moderate', action: 'admit', id: await knockId(h, host) });
+    const admitted = await guest.waitFor(f => f.t === 'admitted');
+    expect(admitted).toMatchObject({ code, role: 'guest', selfId: expect.any(String), roomId: expect.any(String) });
+    guest.send({ t: 'end' });
+    expect(await guest.waitFor(f => f.t === 'error')).toMatchObject({ code: 'not_host' });
+    expect(h.registry.has(code)).toBe(true);
+    const waiting = await h.join('waiting');
+    waiting.send({ t: 'join', code, name: 'Sam' });
+    await waiting.waitFor(f => f.t === 'waiting');
+    host.send({ t: 'end' });
+    for (const c of [host, guest, waiting]) expect(await c.waitFor(f => f.t === 'ended')).toMatchObject({ by: 'the host' });
+    expect(h.registry.has(code)).toBe(false);
+  });
+});

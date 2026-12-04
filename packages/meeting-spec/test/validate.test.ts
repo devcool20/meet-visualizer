@@ -138,7 +138,7 @@ describe('parseMeetingServerMsg', () => {
   it('accepts every broadcast frame the room sends', () => {
     const frames: MeetingServerMsg[] = [
       { t: 'waiting', hostId: 'p1', name: 'Ana' },
-      { t: 'admitted', participants: [participant], rtc },
+      { t: 'admitted', selfId: 'p2', code: 'abc-defg-hjkn', roomId: 'r1', role: 'guest', createdAt: 1, participants: [participant], rtc },
       { t: 'denied' },
       { t: 'peer-joined', participant },
       { t: 'peer-left', id: 'p2' },

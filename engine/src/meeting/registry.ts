@@ -622,6 +622,7 @@ this.detach(room, targetId);
       const idx = room.waiting.findIndex((w) => w.id === connId);
       if (idx >= 0) {
         room.waiting.splice(idx, 1);
+        room.participants.get(room.hostId ?? '')?.conn.send({ t: 'admit-resolved', id: connId });
         return;
       }
     }
