@@ -1,7 +1,7 @@
 /**
  * AI key resolution (plan §3.3).
  *
- * Precedence: per-user encrypted key → server env key → mock (local only) → null.
+ * Explicit mock mode overrides credentials. Otherwise: user key → server key → null.
  * Decryption failure is treated as "no user key" and logged once.
  */
 import type { Store } from '../db/types.js';
@@ -25,6 +25,10 @@ export class AiKeyResolver {
   ) {}
 
   async resolve(userId: string): Promise<ResolvedAiKey | null> {
+    // Explicit offline generation must not accidentally call an installed key.
+    if (config.useMockGeneration) {
+      return { provider: 'mock', apiKey: '', model: 'mock-model/v0', origin: 'mock' };
+    }
     // 1. Per-user encrypted key (highest precedence)
     const credential = await this.store.getAiCredential(userId);
     if (credential) {
@@ -53,16 +57,6 @@ export class AiKeyResolver {
         apiKey: envKey,
         model: config.aiModels[envProvider],
         origin: 'env',
-      };
-    }
-
-    // 4. Explicit Mock generation mode (when explicitly enabled and no keys)
-    if (config.useMockGeneration) {
-      return {
-        provider: 'mock',
-        apiKey: '',
-        model: 'mock-model/v0',
-        origin: 'mock',
       };
     }
 

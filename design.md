@@ -72,3 +72,5 @@ Motion follows an action. The hero instrument reacts to an explicit spoken or ty
 | Small room viewport | Put controls below the stage | Keep the speaker, answer and exit control legible at once |
 
 For a working room, obtain shared status from the room transport and test what the attendee actually receives. Local preview state is sufficient only for the homepage sample. Before rollout, verify long labels, keyboard focus, reduced motion, speech failure, stale responses and reconnection with two separate clients.
+
+The implemented native room publishes generated or saved cards directly into the shared stage. Its violet toolbar provides move, minimize, maximize, restore and dismiss actions. A corner handle and arrow keys resize cards. Physical finger controls use one pinch to move and two pinches to resize, with synchronized layout for every attendee. The complete entry, device check, host admission, call and post-call contract is maintained in [the meeting room design](docs/MEETING_ROOM_DESIGN.md).

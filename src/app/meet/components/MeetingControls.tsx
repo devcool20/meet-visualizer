@@ -12,7 +12,7 @@
  * A bar that communicates only through colour is unusable in a bright room,
  * which is exactly where this product is used.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -217,6 +217,32 @@ function StashLiveButton({
   onTap: () => void;
 }) {
   const [held, setHeld] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const talking = useRef(false), suppressTap = useRef(false);
+  const holdEnd = useRef(onHoldEnd);
+  holdEnd.current = onHoldEnd;
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (talking.current) holdEnd.current();
+  }, []);
+  function press() {
+    if (disabled || timer.current || talking.current) return;
+    suppressTap.current = false;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      talking.current = true;
+      suppressTap.current = true;
+      setHeld(true);
+      onHoldStart();
+    }, 250);
+  }
+  function release() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (talking.current) onHoldEnd();
+    talking.current = false;
+    setHeld(false);
+  }
   const live = phase === 'live';
   const busy = phase === 'generating' || phase === 'listening';
 
@@ -227,33 +253,32 @@ function StashLiveButton({
           type="button"
           aria-label={`Stash Live — ${label}`}
           aria-pressed={live}
-          aria-disabled={disabled}
-          disabled={disabled}
           onPointerDown={(e) => {
             e.preventDefault();
-            if (disabled) return;
-            onHoldStart();
-            setHeld(true);
+            e.currentTarget.setPointerCapture(e.pointerId);
+            press();
           }}
-          onPointerUp={() => {
-            setHeld(false);
-            onHoldEnd();
+          onPointerUp={release}
+          onPointerCancel={release}
+          onClick={() => {
+            if (!suppressTap.current) onTap();
+            suppressTap.current = false;
           }}
-          onPointerLeave={() => {
-            if (!held) return;
-            setHeld(false);
-            onHoldEnd();
-          }}
-          onClick={onTap}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' && e.key !== ' ') return;
             e.preventDefault();
-            if (!disabled) onHoldStart();
+            if (e.repeat) return;
+            if (e.key === 'Enter') onTap();
+            else press();
           }}
           onKeyUp={(e) => {
             if (e.key !== 'Enter' && e.key !== ' ') return;
             e.preventDefault();
-            onHoldEnd();
+            if (e.key === ' ') {
+              release();
+              if (!suppressTap.current) onTap();
+              suppressTap.current = false;
+            }
           }}
           className={cn(
             'relative inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.875rem] font-medium transition-all duration-150',
@@ -504,8 +529,8 @@ function MoreMenu({ onOpenInvite }: { onOpenInvite: () => void }) {
                   </div>
                   <MenuRow
                     icon={<Sparkles className="size-4" />}
-                    label="Ambient cards"
-                    detail="Generate a card from anything you say"
+                    label="Earlier voice cards"
+                    detail="Use partial phrases while holding to talk"
                     on={ctx.ambient}
                     onClick={() => ctx.setAmbient(!ctx.ambient)}
                   />

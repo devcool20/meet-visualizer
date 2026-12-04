@@ -1,67 +1,45 @@
-# Stash Live meeting room
+# Signal Room meeting design
 
-## Visual contract
+## Shared visual system
 
-Use the upright Manrope family, paper and lilac surfaces, violet actions, fine rules and pill controls from the landing. The main camera stage has a generous, stable frame. Other participants sit in a filmstrip below it. Selecting a participant focuses their tile. A screen share takes the main area while participant cameras remain accessible.
+The entry, device check, call, waiting and failure states, and post-call screen use the landing's upright Manrope family, warm paper, plum ink, violet actions, lilac panels, fine borders and capsule controls. Source colors and timings live in src/styles/signal-tokens.css. Room layouts live in room-flow.css; card content and stage primitives live in meeting-room.css. Avoid cursive, decorative serif or monospace interface text.
 
-The lobby checks devices and the visitor's name before entering. The room retains its invite, microphone, camera, screen sharing, captions, people, chat, reaction, host moderation and leave controls. Cards have their own tray. On desktop the open tray reserves space beside the camera stage. On small screens it opens over the room with a close action.
+## Complete journey
 
-The homepage presents the room structure through a fixed product tour built in code. Its participant portraits are SVG illustrations. Buttons advance predefined scenes and open context popovers. The sketch scene is labeled as a preview. The live meeting lobby remains a separate destination. Physical finger control continues to run in the actual meeting room.
+1. /meet accepts a code or a full invitation URL and creates a new room. It does not acquire devices.
+2. /meet/:code checks camera, microphone, name and device selections. Joining without devices is supported. Hosts can require approval before starting. Finger controls are optional and start only once a card is on stage.
+3. Waiting visitors see the admission screen. Hosts admit or deny them in People. Admission supplies the visitor identity, room code and media configuration needed for an actual WebRTC call. Cancelled requests leave the host queue.
+4. The call offers a speaker stage or participant grid, participant focus, independent screen sharing, invitations, device settings, microphone and camera switches, chat, reactions, captions and card collections. A reserved screen-share receiver never covers a camera tile; only an active share takes the shared stage.
+5. People includes host moderation and a confirmation dialog to end the room for everyone, including visitors waiting outside. Leaving alone permits host migration.
+6. /meet/ended releases devices and offers rejoin or return to meetings. Ended and removed visitors cannot silently reconnect. Permission results arriving after leaving are stopped immediately.
 
-## Card composition
+## Card reading and controls
 
-The saved designs in `docs/plans/designs/card-system-archetype-person-with-image.html`, `card-system-archetype-person-no-image.html`, `card-system-archetype-business-metrics.html` and `card-system-context-in-video-720p.html` informed the reading hierarchy and placement beside a speaker. Current typography follows the approved single-family direction.
+RoomCard renders the supported image, metric, paragraph, bullet, status, people and chart blocks. The visual hierarchy is a quiet toolbar, small brand label, clear title, optional context, and the useful content. Images have a bounded frame and solid backing. Failed images disappear while text remains. Text-only cards close the space naturally. Large cards place an image alongside its context when space allows.
 
-| Part | Appearance |
-| --- | --- |
-| Movement strip | Light lilac, visible grip, left and right placement controls and owner-only dismissal |
-| Heading | Small Stash Live label, clear title and secondary context |
-| Numerical answer | Large upright value with a small unit or explanation |
-| Image | Contained image with bounded height, rounded corners and a solid backing |
-| No image | Heading and content close the space naturally |
-| Failed image | Remove the unavailable image and retain all accompanying text |
-| Text and list | Short, readable passages with a clear line length |
-| Chart | Violet stroke or bar, readable labels and semantic numeric values |
-| People | Small labeled initial circles |
-| Card surface | Nearly opaque warm paper, violet-gray border and a restrained separation shadow |
+Owners can drag the grip, choose left or right placement, minimize to a compact title, maximize to a reading surface, restore, resize from the corner, and dismiss. Arrow keys on the grip move the card; arrow keys on the resize handle change its size. Touch controls retain usable hit areas. Small cards retain at least 196px of width when the stage permits it.
 
-`RoomCard` renders every supported CardSpec block. Image URLs are checked by the existing card contract before sharing. A source can be shown as subtitle or text from the authored card. The renderer does not invent citations. Prepared metric, image and note examples are explicitly labeled in the tray.
+CardSpec.roomPlacement contains normalized coordinates in the remaining stage space, roomScale contains a validated scale from 0.6 to 3, and roomPresentation is normal, minimized or expanded. Old cards default to normal at scale 1. Revisions carry the complete validated layout over the room connection. The server retains the latest card for each owner and replays active cards to late joiners, including their presentation and geometry. Cleared cards stay cleared. Camera media travels independently of these HTML layers.
 
-## Placement
+The original saved card studies in docs/plans/designs informed image and text hierarchy. The current typography follows the single-family design system. Prepared metric, image and note cards are labeled as examples. Typed generation publishes a card; the live tray does not claim to be a private approval step.
 
-A room card is a selectable HTML layer over the native stage. The camera travels independently. Drag the grip, use a finger on a touch screen, use arrow keys while focusing the grip, or choose left or right.
+## Physical finger controls
 
-The optional `CardSpec.roomPlacement` stores normalized X/Y coordinates from 0 to 1 in the available stage area after subtracting card dimensions. This keeps the card within the stage as its size or the receiver's viewport changes. Cards created before this field was added use their existing left/right preference, with right as the fallback.
+Tracking reuses the enabled call camera; it never opens a second hidden camera. MediaPipe Hand Landmarker runs in a worker with numHands set to two. The model and WebAssembly assets are served locally from public/hand. Sampling is approximately 11Hz, skips pending frames, and pauses when the document is hidden. Turning the camera or hand mode off stops the worker.
 
-The owner controls movement. The same validated card is broadcast with a newer revision on placement changes. Each client renders the most recent card for each owner. Multiple simultaneous cards can occupy overlapping positions. Owners can move or dismiss them. Side settings also update the current card.
+Point at your own card and pinch thumb and index finger to grab it. Keep pinching to move; release to place. Pinch with both hands over the card and pull apart to enlarge or bring together to shrink. Release below the small-size threshold to minimize, or above the large-size threshold to expand. Toolbar controls always provide an alternative.
 
-## Physical finger control
+Pinch measurements use palm-relative thresholds with separate grab and release boundaries. Updates are sent at most about four times per second, plus the final release. Changing cards or camera sources cancels or completes the current gesture safely. Landmark data stays in the browser; only card geometry is shared.
 
-Hand control is opt-in. It uses MediaPipe Hand Landmarker 1.3.0 and a versioned Google hand model. The model and WebAssembly assets are served from `public/hand`. Loading begins when hand mode is enabled. Detection runs in a worker so inference does not occupy the meeting UI's main JavaScript thread. It samples decoded frames at approximately 11 Hz and skips frames while a result is pending.
+## Local operation and verification
 
-1. Put a card on stage and press “Move with fingers.”
-2. Show one hand. A cursor follows the index fingertip.
-3. Move the cursor onto your card, then pinch thumb and index finger.
-4. Keep pinching while moving. Release to place the card.
-5. Stop hand control to release its worker and any camera acquired specifically for hand tracking.
+Frontend: http://127.0.0.1:5173/meet. The ignored .env.local currently targets the backend on port 5004. Start the backend with STASH_LOCAL=1 and STASH_MOCK_GENERATION=1 for deterministic offline card generation. Explicit mock generation overrides saved and environment credentials. Without that flag, normal provider selection applies. The configured cloud model returned a model-not-found error during this work; real provider generation remains dependent on correcting that configuration.
 
-Pinch distance is measured relative to palm length. Separate grab and release thresholds reduce repeated toggling at the boundary. Losing sight of the hand places the current card. Pointer and keyboard controls remain available. Movement is sent at most about four times per second while pinching, plus the final release.
+Verified with separate Chrome browser contexts and browser-provided test camera/microphone streams: bidirectional video and audio, grid and focus changes, camera off/on, device settings, invitations, typed generation, shared movement and resizing, minimize/maximize/restore, chat, host mute, leave cleanup and rejoin. Mobile checks cover 390px preflight, device-off joining, image cards, expanded cards and reachable controls. Permission denial still allows joining. Admission, queue cleanup, cancelling an end action and ending seated/waiting visitors were tested through the actual local room transport.
 
-When a call camera stream exists, the tracker reuses it. The homepage preview, or hand mode with no active call camera, obtains a camera specifically for tracking. Tracking does not request a microphone. The worker and owned camera stop on unmount or when the mode is turned off. Landmark inference stays in this browser. Card positions travel over the meeting connection.
+The real local tracking model starts and processes camera frames. Injected landmarks verify one-hand movement, two-hand enlargement/shrinking, release and worker cleanup. This does not establish physical-hand accuracy under varied lighting. Long calls, actual screen-picker behavior, physical devices and cross-network TURN behavior require separate device testing. The transport remains a bounded WebRTC mesh rather than a large-call SFU.
 
-The model started successfully with a browser camera stream in verification. Injected landmarks verified grab, movement, release and stop. Physical hand accuracy under different lighting and camera angles remains to be tested on actual devices. [MediaPipe Hand Landmarker documentation](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web)
+Production needs both frontend and engine deployment because admission and card layout depend on the updated shared protocol. The homepage product tour remains a separate predefined demonstration built in code.
 
-## Real room corrections
-
-The answering peer previously preallocated its own three transceivers before applying the offer. Chrome appended another set when it received the offer, leaving the answering camera on an unnegotiated sender. The offerer now creates the media sections. The answerer adopts those sections and attaches its tracks before answering. The negotiation regression test models that behavior and checks that each connection retains exactly three transceivers.
-
-Remote audio now has independent playback elements, with an explicit enable action if browser autoplay is blocked. Camera tiles remain muted to avoid duplicate sound. Native card movement uses DOM layers, so unused video compositors no longer run for each room participant. Expired generation requests are invalidated so a late result cannot unexpectedly publish after a timeout. Dismissed cards are also removed from the room snapshot so they stay dismissed when a new attendee joins. Microphone analysis and screen-share sources retain stable stream identities across UI updates.
-
-## Local verification and deployment
-
-The ignored `.env.local` points the local website at `http://127.0.0.1:5001`. The backend is running in its documented local development mode with seeded data. This supports testing real peer media and room events. Deployment requires updating the backend and frontend together so both validate and preserve `roomPlacement`.
-
-Two separate browser contexts verified bidirectional video frames, remote audio playback, card receipt, shared left/right movement, keyboard placement, chat, dismissal and leaving. The homepage controls, image/text card switching, fixed navbar and layout were checked at 320, 390, 768 and 1440 px. Hand tracking model startup and landmark-driven control were checked separately.
-
-Long-duration calls, physical-device performance, screen-sharing capture prompts, physical hand accuracy and cross-network TURN behavior require further device and network testing. The existing room uses a bounded WebRTC mesh. Larger-scale conferencing requires separate transport work. This pass does not establish Google Meet-scale reliability.
+The main Stash action opens the tray on a quick tap or Enter. Holding for 250ms starts voice capture; releasing ends it without also opening the tray. A browser without speech recognition retains the tap action. The partial-phrase option applies during a voice hold. Browser checks covered both tap and hold with an instrumented recognition adapter. Screen-share delivery and stop were checked with a generated canvas stream; the operating system picker itself was not automated.
 
