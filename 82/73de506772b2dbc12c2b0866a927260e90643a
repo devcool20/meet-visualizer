@@ -1,0 +1,297 @@
+src/app/meet/hooks/useMeetingSocket.ts
+  s_6b6c307a1ff96a::t_35641b0481e068 261,317
+  s_6b6c307a1ff96a::t_f2f823ba19c5a2 287
+  s_6b6c307a1ff96a::t_071b64c367f479 230-231,312-316,319
+packages/meeting-spec/src/types.ts
+  s_6b6c307a1ff96a::t_071b64c367f479 142,183,242
+src/app/meet/hooks/useStashLiveCards.ts
+  s_6b6c307a1ff96a::t_852d11a990463c 218
+src/app/landing/garden.css
+  s_6b6c307a1ff96a::t_2cac29b5a17e70 453-455
+  s_6b6c307a1ff96a::t_503cab63dd4acf 1-5,7-14,16-29,31-35,37-42,44-50,52-56,59-63,65-69,71-75,77-86,88-94,96-98,100-101,104-114,116-118,120-122,124-126,128-129,131-132,134-135,137-138,140-141,143-144,146,149,151,153-155,157-163,165-170,172-180,182-187,189-193,195,197-198,200-207,209-210,212-218,220-223,225-234,236-239,241,244-246,248-249,251-256,258-261,263-264,266-270,272-273,275-280,282-283,285-290,292-294,296-300,302-303,305-307,309-312,315-317,319-323,325-328,330-331,333-335,337-339,341-342,344-345,347-351,353-356,358-361,363-366,368-372,374-375,377-380,382-384,386-389,391-394,396-397,399-400,402,405-406,408-409,411-414,416-419,421-422,424-426,428-430,432,434-435,443-447
+  s_6b6c307a1ff96a::t_d660327ed43bf0 6,15,30,36,43,51,57-58,64,70,76,87,95,99,102-103,115,119,123,127,130,133,136,139,142,145,147-148,150,152,156,164,171,181,188,194,196,199,208,211,219,224,235,240,242-243,247,250,257,262,265,271,274,281,284,291,295,301,304,308,313-314,318,324,329,332,336,340,343,346,352,357,362,367,373,376,381,385,390,395,398,401,403-404,407,410,415,420,423,427,431,433,436-442,448-452
+docs/landing-concepts/product-structure.md
+  s_6b6c307a1ff96a::t_bf8b5fc3d7b35e 1-30
+src/app/meet/hooks/useLocalMedia.test.tsx
+  s_6b6c307a1ff96a::t_5d7cfea2efeb5a 6-7
+  s_6b6c307a1ff96a::t_4f6e4b0aad1dc3 1-5,8-50
+src/app/meet/hooks/useWebRtcMesh.negotiate.test.tsx
+  s_6b6c307a1ff96a::t_17d404d94dc942 97-98,135,330
+src/app/meet/components/MeetingControls.tsx
+  s_6b6c307a1ff96a::t_5d7cfea2efeb5a 439,441,515
+  s_6b6c307a1ff96a::t_852d11a990463c 59
+src/app/landing/DemoPortrait.tsx
+  s_6b6c307a1ff96a::t_974eba79f14230 1-53
+src/app/landing/SketchBench.tsx
+  s_6b6c307a1ff96a::t_974eba79f14230 5,7-289
+  s_6b6c307a1ff96a::t_ffaa8aee9ad9b6 4,6,290
+  s_6b6c307a1ff96a::t_b57a370467c0bc 1-3
+docs/landing-concepts/assets/room.js
+  s_6b6c307a1ff96a::t_f530ca24732391 12-19,21
+  s_6b6c307a1ff96a::t_8b0bd047d8af6a 1-11,20,22-62
+  s_6b6c307a1ff96a::t_19ec17559cf06f 63
+src/app/meet/components/NativeCardLayer.tsx
+  s_6b6c307a1ff96a::t_de55e78665719c 1-5,15,23,41
+  s_6b6c307a1ff96a::t_231f3855f3288f 6-14,16-22,24-40
+design.md
+  s_6b6c307a1ff96a::t_ffaa8aee9ad9b6 1,5,7,9-17,19,21,23-33,35,37,39,41,43,45,47,55,57,61,63-72,74
+  s_6b6c307a1ff96a::t_5e77d97ed96373 3,51,53,59
+  s_6b6c307a1ff96a::t_1c9d068e1c9a2a 49
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_231f3855f3288f 1-189
+src/app/meet/MeetingProvider.tsx
+  s_6b6c307a1ff96a::t_f558c7e0ab3f08 534-539,541,667
+  s_6b6c307a1ff96a::t_5b77c08a0c05a2 37-40,186-187,221-222
+  s_6b6c307a1ff96a::t_4f6e4b0aad1dc3 543,545-550,552
+  s_6b6c307a1ff96a::t_071b64c367f479 41-42,136,188,208-209,347,349,544,551,553,557,625
+  s_6b6c307a1ff96a::t_213fa862d3e81c 409,542,592-593,644
+  s_6b6c307a1ff96a::t_3acd5eeecf54b5 220
+  s_6b6c307a1ff96a::t_dc547099a3dace 269,407-408,499,504,510
+src/app/meet/components/MeetingTile.camera.test.tsx
+  s_6b6c307a1ff96a::t_1c835d0243d7f5 110,115-118,149
+src/app/meet/components/roomSamples.ts
+  s_6b6c307a1ff96a::t_055fb61a5a3a76 1-8
+  s_6b6c307a1ff96a::t_0235a09b649b51 9-54
+src/app/meet-addon/MeetAddonApp.tsx
+  s_6b6c307a1ff96a::t_938a96f1202d0d 301
+src/app/meet/components/InviteDialog.tsx
+  s_6b6c307a1ff96a::t_071b64c367f479 68,134
+src/app/meet/components/RoomBrand.tsx
+  s_6b6c307a1ff96a::t_231f3855f3288f 3-9
+  s_6b6c307a1ff96a::t_e094ebb5db8396 1-2,10
+src/app/meet/hooks/useWebRtcMesh.ts
+  s_6b6c307a1ff96a::t_e92aeb392f0e69 169-179,297-299,322
+public/signal/listening-horn.svg
+  s_6b6c307a1ff96a::t_9240a44210002d 1
+src/styles/theme.css
+  s_6b6c307a1ff96a::t_938a96f1202d0d 190-192
+  s_6b6c307a1ff96a::t_ffaa8aee9ad9b6 4,6,58
+src/app/landing/MeetingExample.tsx
+  s_6b6c307a1ff96a::t_425794df0c2354 1-83,86-333
+  s_6b6c307a1ff96a::t_ef2e8618a085dc 84-85
+index.html
+  s_6b6c307a1ff96a::t_ffaa8aee9ad9b6 7,13
+  s_6b6c307a1ff96a::t_938a96f1202d0d 6,10,12,16,21,29
+packages/card-spec/src/types.ts
+  s_6b6c307a1ff96a::t_b96b5eac553a47 84-85
+  s_6b6c307a1ff96a::t_1955cc0f5cdd53 86-87
+src/app/meet/components/MeetingNotice.tsx
+  s_6b6c307a1ff96a::t_5d7cfea2efeb5a 1-20
+src/app/landing/IdeaGarden.tsx
+  s_6b6c307a1ff96a::t_cdf8a9c9697187 89
+  s_6b6c307a1ff96a::t_974eba79f14230 1-88,90-128
+src/app/App.tsx
+  s_6b6c307a1ff96a::t_8e2b8ff90278b0 1-15,17-19,29-53,55-62,64-67,69-91,93-124,126-138,142-143,145-157,159-165,169-205,207-223,225-252,254-307
+  s_6b6c307a1ff96a::t_619a1443e4adb7 20,23,166-168,253
+  s_6b6c307a1ff96a::t_521768a074407c 21-22,24,27,158,224
+  s_6b6c307a1ff96a::t_aec1bf2654df31 25-26
+packages/card-spec/src/validate.ts
+  s_6b6c307a1ff96a::t_1955cc0f5cdd53 115-116
+  s_6b6c307a1ff96a::t_b96b5eac553a47 114
+src/app/landing/sketch-outline.ts
+  s_6b6c307a1ff96a::t_974eba79f14230 1-17,19-34,36-37,39-85
+  s_6b6c307a1ff96a::t_0f5c8f7f912487 18,35,38
+docs/landing-concepts/assets/Newsreader-OFL.txt
+  s_6b6c307a1ff96a::t_c8ab586788375e 1-93
+docs/landing-art-direction.md
+  s_6b6c307a1ff96a::t_5e77d97ed96373 1-93
+src/app/onboarding/RehearsePage.tsx
+  s_6b6c307a1ff96a::t_938a96f1202d0d 696
+engine/src/meeting/signaling.ts
+  s_6b6c307a1ff96a::t_071b64c367f479 260-264,290-304,396
+  s_6b6c307a1ff96a::t_35641b0481e068 73-83,229,266,273
+src/app/landing/SignalArt.tsx
+  s_6b6c307a1ff96a::t_ffaa8aee9ad9b6 4-19,22-26,28-32,35-96
+  s_6b6c307a1ff96a::t_6d72d9fcbe9c20 1-3,20-21,27,33-34
+  s_6b6c307a1ff96a::t_b922b18d5401b0 97-98
+src/app/landing/GardenAnimals.tsx
+  s_6b6c307a1ff96a::t_cdf8a9c9697187 1-165
+src/app/meet/components/RoomCard.tsx
+  s_6b6c307a1ff96a::t_d2a5e1d50cba9e 107
+  s_6b6c307a1ff96a::t_231f3855f3288f 1-106,108-360
+src/app/meet/meeting-room.css
+  s_6b6c307a1ff96a::t_852d11a990463c 1-100,102-106
+  s_6b6c307a1ff96a::t_f9b247985deb28 107-108
+  s_6b6c307a1ff96a::t_e2dfd1d37049eb 101
+  s_6b6c307a1ff96a::t_0f336c02c9184b 109-788
+src/app/landing/useSceneActive.ts
+  s_6b6c307a1ff96a::t_7fb491505d40a5 1-3,23
+  s_6b6c307a1ff96a::t_974eba79f14230 4-22
+src/app/meet/components/MeetFrame.tsx
+  s_6b6c307a1ff96a::t_f2f823ba19c5a2 1,3
+  s_6b6c307a1ff96a::t_d7b5f774ff58b5 29
+  s_6b6c307a1ff96a::t_85a5cc9b792042 2,9
+src/app/meet/lib/hand.worker.ts
+  s_6b6c307a1ff96a::t_8f43642d0bf988 1,3-29
+  s_6b6c307a1ff96a::t_2adfc6cc623b58 2
+docs/landing-concepts/assets/Manrope-OFL.txt
+  s_6b6c307a1ff96a::t_c8ab586788375e 1-93
+src/app/meet/hooks/hand-placement.test.ts
+  s_6b6c307a1ff96a::t_25c50f69708605 1-13
+  s_6b6c307a1ff96a::t_08502d1a01d8a1 14-15
+docs/landing-concepts/assets/design.css
+  s_6b6c307a1ff96a::t_938a96f1202d0d 2,13,89-90
+  s_6b6c307a1ff96a::t_8b0bd047d8af6a 1,3-12,14-84
+  s_6b6c307a1ff96a::t_b280168c44a49d 85
+  s_6b6c307a1ff96a::t_d01688937648fe 86
+  s_6b6c307a1ff96a::t_f530ca24732391 87-88
+src/app/meet/MeetRoomPage.tsx
+  s_6b6c307a1ff96a::t_f2f823ba19c5a2 20,28-29,149-158
+  s_6b6c307a1ff96a::t_35641b0481e068 334,336
+  s_6b6c307a1ff96a::t_5b77c08a0c05a2 97
+  s_6b6c307a1ff96a::t_852d11a990463c 126
+  s_6b6c307a1ff96a::t_5d7cfea2efeb5a 30,108,323-324,328,335,339,359-360,376,382-383,388
+  s_6b6c307a1ff96a::t_f9b247985deb28 31,129
+  s_6b6c307a1ff96a::t_f558c7e0ab3f08 13-15,120,241,399
+  s_6b6c307a1ff96a::t_85a5cc9b792042 32,132
+public/signal/mark.svg
+  s_6b6c307a1ff96a::t_3420f78c0d2929 1
+docs/landing-concepts/assets/model.js
+  s_6b6c307a1ff96a::t_ffaa8aee9ad9b6 29
+  s_6b6c307a1ff96a::t_8b0bd047d8af6a 1-28,30-147
+  s_6b6c307a1ff96a::t_a2dfb30ade56dd 148
+src/styles/signal-tokens.css
+  s_6b6c307a1ff96a::t_812573ac1a89d8 1-16,18-19
+  s_6b6c307a1ff96a::t_ffaa8aee9ad9b6 17,20
+src/app/meet/components/MeetingTile.tsx
+  s_6b6c307a1ff96a::t_dc547099a3dace 98,114
+  s_6b6c307a1ff96a::t_1c835d0243d7f5 14,44-46,48-55,178
+packages/meeting-spec/src/validate.ts
+  s_6b6c307a1ff96a::t_071b64c367f479 125,152,220
+src/app/meet/components/RemoteAudio.tsx
+  s_6b6c307a1ff96a::t_db457dc2259b35 1-19
+  s_6b6c307a1ff96a::t_6e6078b2c926a4 20-52
+src/styles/globals.css
+  s_6b6c307a1ff96a::t_59deaf7df962d5 11-14
+src/app/meet/components/EndMeetingDialog.tsx
+  s_6b6c307a1ff96a::t_35641b0481e068 1-16
+docs/landing-concepts/index.html
+  s_6b6c307a1ff96a::t_95bd1dac545cb8 1-4
+src/styles/index.css
+  s_6b6c307a1ff96a::t_938a96f1202d0d 2
+src/app/meet/components/MeetingStage.tsx
+  s_6b6c307a1ff96a::t_85a5cc9b792042 14,21,37-38,53-56,147
+  s_6b6c307a1ff96a::t_f2f823ba19c5a2 42-49
+  s_6b6c307a1ff96a::t_1c835d0243d7f5 195
+  s_6b6c307a1ff96a::t_3acd5eeecf54b5 112
+docs/landing-concepts/design-rules.md
+  s_6b6c307a1ff96a::t_938a96f1202d0d 1-14
+  s_6b6c307a1ff96a::t_d01688937648fe 15
+src/app/landing/signal.css
+  s_6b6c307a1ff96a::t_2cac29b5a17e70 1-1173
+src/app/landing/ThoughtTrail.tsx
+  s_6b6c307a1ff96a::t_631bd72d283c6f 1,41
+  s_6b6c307a1ff96a::t_974eba79f14230 2-40
+src/app/components/primitives.tsx
+  s_6b6c307a1ff96a::t_938a96f1202d0d 178,180
+src/app/meet/components/PreJoin.tsx
+  s_6b6c307a1ff96a::t_071b64c367f479 150-153
+  s_6b6c307a1ff96a::t_231f3855f3288f 1-4,15-20,22-28,30-38,40-51,53-64,66-71,73-78,80-86,88-149,154-186,191,193-195,197
+src/app/meet/lib/card-layout.test.ts
+  s_6b6c307a1ff96a::t_231f3855f3288f 1-30,34
+  s_6b6c307a1ff96a::t_e994916e2cb7ad 31-33
+docs/landing-concepts/assets/instruments.js
+  s_6b6c307a1ff96a::t_8b0bd047d8af6a 1-51,53-77
+  s_6b6c307a1ff96a::t_ffaa8aee9ad9b6 52
+  s_6b6c307a1ff96a::t_af1bc2bcaaed91 78
+src/app/docs/shared.tsx
+  s_6b6c307a1ff96a::t_938a96f1202d0d 19-20
+src/app/meet/components/CardsRail.tsx
+  s_6b6c307a1ff96a::t_231f3855f3288f 1-6,9-19,21-37,39-43,47-49,51-111,113-131,133-143,145-161
+docs/landing-concepts/signal.html
+  s_6b6c307a1ff96a::t_914e8c732b7944 12
+  s_6b6c307a1ff96a::t_f530ca24732391 1-11
+src/app/landing/sketch-outline.test.ts
+  s_6b6c307a1ff96a::t_f0b88b076c73c9 1-3,12,58
+  s_6b6c307a1ff96a::t_cdf8a9c9697187 4-11,13-57
+packages/card-spec/test/room-placement.test.ts
+  s_6b6c307a1ff96a::t_231f3855f3288f 1-39
+src/app/meet/lib/outbound-compositor.ts
+  s_6b6c307a1ff96a::t_938a96f1202d0d 69
+src/app/dashboard/ActivityPage.tsx
+  s_6b6c307a1ff96a::t_938a96f1202d0d 167
+src/styles/fonts.css
+  s_6b6c307a1ff96a::t_938a96f1202d0d 1-7
+src/app/landing/ListeningHero.tsx
+  s_6b6c307a1ff96a::t_6b01b9bc115794 1-282
+docs/landing-concepts/form.html
+  s_6b6c307a1ff96a::t_284cd8caa5ea2c 1-5
+src/app/meet/MeetingEndedPage.tsx
+  s_6b6c307a1ff96a::t_231f3855f3288f 8-43
+  s_6b6c307a1ff96a::t_e83bca7b1b5ef2 1-7,44
+src/main.tsx
+  s_6b6c307a1ff96a::t_5b77c08a0c05a2 28,95
+  s_6b6c307a1ff96a::t_59deaf7df962d5 9-11,87-89
+src/app/landing/experience.css
+  s_6b6c307a1ff96a::t_cdf8a9c9697187 1-1535
+src/app/meet/hooks/useLocalMedia.ts
+  s_6b6c307a1ff96a::t_f558c7e0ab3f08 40-41,124,167,179,186,237-251,287,289
+src/app/meet/hooks/useHandPlacement.ts
+  s_6b6c307a1ff96a::t_231f3855f3288f 1-156
+src/app/meet/components/RoomDevices.tsx
+  s_6b6c307a1ff96a::t_d6320fc48f982e 1-3,70
+  s_6b6c307a1ff96a::t_231f3855f3288f 4-69
+src/app/meet/lib/card-layout.ts
+  s_6b6c307a1ff96a::t_e994916e2cb7ad 18
+  s_6b6c307a1ff96a::t_231f3855f3288f 2-9,11-17,19-22
+  s_6b6c307a1ff96a::t_57ebc2c31d5e6e 1,10,23
+src/app/meet/room-flow.css
+  s_6b6c307a1ff96a::t_e994916e2cb7ad 1467-1504
+  s_6b6c307a1ff96a::t_4e7497c547b498 1430-1466
+  s_6b6c307a1ff96a::t_231f3855f3288f 1-1429
+src/app/meet/components/PeoplePanel.tsx
+  s_6b6c307a1ff96a::t_35641b0481e068 12-13,21,91-92
+  s_6b6c307a1ff96a::t_5d7cfea2efeb5a 114,171
+src/app/meet/MeetGatePage.tsx
+  s_6b6c307a1ff96a::t_bdfc3f37b7b44b 1-8
+  s_6b6c307a1ff96a::t_231f3855f3288f 9-19,22-29,31-37,39,41-67,69-83,85-88,90-118,120-141,143-150
+src/app/DocsPage.tsx
+  s_6b6c307a1ff96a::t_938a96f1202d0d 244,304
+engine/src/meeting/registry.ts
+  s_6b6c307a1ff96a::t_f2f823ba19c5a2 709
+  s_6b6c307a1ff96a::t_d97ca3b0481617 715
+docs/MEETING_ROOM_DESIGN.md
+  s_6b6c307a1ff96a::t_5713db73f7abb9 67
+  s_6b6c307a1ff96a::t_3acd5eeecf54b5 1-8,10-66
+  s_6b6c307a1ff96a::t_5e77d97ed96373 9
+ATTRIBUTIONS.md
+  s_6b6c307a1ff96a::t_fa5a944c0214dd 19-27
+docs/landing-concepts/editions.html
+  s_6b6c307a1ff96a::t_69790e99175b20 1-5
+engine/src/meeting/registry.test.ts
+  s_6b6c307a1ff96a::t_fe599b407e20fd 569-591
+public/fonts/Manrope-OFL.txt
+  s_6b6c307a1ff96a::t_a7100ba960106c 1-93
+public/hand/LICENSE
+  s_6b6c307a1ff96a::t_a4005240cc3098 1-218
+public/hand/NOTICE
+  s_6b6c307a1ff96a::t_030be4ea2ab00e 1-26002
+public/hand/README-mediapipe.md
+  s_6b6c307a1ff96a::t_2866d481f8d603 1-228
+public/hand/vision_wasm_module_internal.js
+  s_6b6c307a1ff96a::t_c846caf72210ef 1-9158
+src/app/landing/CharacterInterlude.tsx
+  s_6b6c307a1ff96a::t_c2f820b621d80d 1-66
+src/app/meet/components/MeetingPreview.tsx
+  s_6b6c307a1ff96a::t_975d4b5a22dae2 98
+package-lock.json
+  s_6b6c307a1ff96a::t_3fd7b3d20f851c 19,76,86,1336-1341,2289-2293,4820-4825,5162-5187,7000-7005,8298,8362-8367,10012,10302-10306,10467,10485,10503,10521,10539,10557,10575,10593,10611,10629,10647,10665,10683,10701,10719,10737,10755,10773,10791,10809,10827,10845,10863,10881,10899,10917
+package.json
+  s_6b6c307a1ff96a::t_9019d8882ab020 24,81,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8273de506772b2dbc12c2b0866a927260e90643a",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
