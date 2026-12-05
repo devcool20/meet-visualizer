@@ -1,18 +1,25 @@
 import { useId } from "react";
 import type { CardSpec } from "@stash/card-spec";
-import { RoomCard } from "../meet/components/RoomCard";
-import "../meet/meeting-room.css";
+import { SignalParticles } from "./SignalParticles";
 import "./illustration-studio.css";
 
 export function InstrumentScene({ phase, card }: { phase: string; card: CardSpec | null }) {
   const id = useId().replace(/:/g, "");
+  const image = card?.blocks.find(b=>b.kind === "image");
+  const metricBlock = card?.blocks.find(b=>b.kind === "metric_row");
+  const metric = metricBlock?.kind === "metric_row" ? metricBlock.items[0] : null;
+  const paragraph = card?.blocks.flatMap(b=>b.kind === "text" ? b.paragraphs : []).find(Boolean) ?? card?.subtitle ?? "";
+  const sentence = paragraph.split(/(?<=[.!?])\s/)[0];
+  const summary = sentence.length > 136 ? sentence.slice(0,133).replace(/\s+\S*$/, "") + "…" : sentence;
+  const source = card?.blocks.flatMap(b=>b.kind === "status_list" ? b.rows.map(r=>r.text) : []).find(t=>/^source:/i.test(t));
   return <div className="instrument-scene" data-state={phase} aria-label="A listening horn gathering a thought and composing an answer">
-    <svg className="instrument-drawing" viewBox="0 0 640 380" fill="none" aria-hidden="true">
+    <svg className="instrument-drawing" viewBox="0 0 640 380" fill="none" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id={id+"metal"} x1="80" y1="240" x2="370" y2="95" gradientUnits="userSpaceOnUse"><stop stopColor="#ad97bf"/><stop offset=".45" stopColor="#f0e6f5"/><stop offset="1" stopColor="#bba3cd"/></linearGradient>
         <radialGradient id={id+"bell"}><stop stopColor="#695178"/><stop offset=".6" stopColor="#bca1d1"/><stop offset="1" stopColor="#e2d1ed"/></radialGradient>
         <pattern id={id+"grain"} width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke="#6c507b" strokeWidth=".45" opacity=".32"/></pattern>
       </defs>
+      <g transform="translate(0 35) scale(.75)">
       <ellipse cx="250" cy="328" rx="172" ry="14" fill="#715180" opacity=".07"/>
       <g className="instrument-input-lines" stroke="#9470ac" strokeWidth="1.3">
         {[-2,-1,0,1,2].map((n,i)=><path key={n} style={{animationDelay:i*.16+"s"}} d={`M15 ${135+n*38} C50 ${120+n*38} 60 ${213+n*12} 128 215`}/>)}
@@ -33,16 +40,14 @@ export function InstrumentScene({ phase, card }: { phase: string; card: CardSpec
         <path d="M305 66c-58 25-47 165 29 181" stroke="#fffafc" strokeWidth="3" opacity=".7"/>
         <circle cx="232" cy="264" r="4" fill="#f0c990"/>
       </g>
-      <g className="instrument-output-lines" stroke="#9b7bad" strokeWidth="1.2">
-        {[-2,-1,0,1,2].map((n,i)=><path key={n} style={{animationDelay:.6+i*.14+"s"}} d={`M337 ${153+n*12} C400 ${140+n*24} 396 ${182+n*30} 503 ${180+n*24}`}/>)}
       </g>
-      <text x="103" y="269" className="instrument-note">a thought enters</text>
-      <text x="389" y="313" className="instrument-note">something useful emerges</text>
     </svg>
-    {card && <div className="instrument-answer">
-      <div className="answer-mosaic" aria-hidden="true">{Array.from({length:63},(_,i)=><i key={i} style={{"--tile-delay":(i%9*.035+Math.floor(i/9)*.045)+"s","--tile-x":(-180-i%7*13)+"px","--tile-y":(80-Math.floor(i/9)*24)+"px"} as React.CSSProperties}/>)}</div>
-      <div className="editorial-answer"><span className="answer-edition">A thought, brought into focus <i>↗</i></span><RoomCard card={card}/><span className="answer-colophon">Made from your question · Stash Live</span></div>
-    </div>}
+    <SignalParticles phase={phase}/>
+    {card && <article className={"instrument-answer compact-answer"+(image ? " has-image" : "")} aria-label="Generated answer">
+      <span className="compact-answer-label">An idea, in view</span>
+      <div className="compact-answer-body"><div><h3 title={card.title}>{card.title}</h3>{metric ? <strong className="compact-answer-metric">{metric.value}<small>{metric.label}</small></strong> : <p>{summary}</p>}</div>
+      {image?.kind === "image" && <img src={image.url} alt={image.alt ?? card.title} onError={e=>{e.currentTarget.style.display="none";}}/>}</div>
+      {source && <footer>{source.replace(/^source:\s*/i, "")}</footer>}
+    </article>}
   </div>;
 }
-

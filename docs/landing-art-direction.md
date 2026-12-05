@@ -104,3 +104,14 @@ All four animal vectors were redrawn with separate anatomical joints. Wings, sho
 Sketch cleanup now recognizes rectangular traces, retains polygon corners and ellipse proportions, and rejects widely open or crossed outlines. Bevels and edge ink make the resulting solid easier to read. This remains silhouette extrusion rather than semantic reconstruction of arbitrary multi-stroke drawings.
 
 Verified locally with mock generation disabled: live Bedrock answer with person image, typed submission and voice transcription adapter, generated-card font consistency, desktop and 390px overflow, character reuse and footer layout. Physical voice transcription depends on the browser speech service and was not simulated as a successful human microphone test.
+
+
+## Hero proportion and signal revision
+
+At browser zoom 100%, the desktop hero reserves 100px above content for the capsule navigation and roughly 50px for the signal strip. Its remaining viewport height centers a two-column composition. Headline size is bounded at 68px; the instrument drawing is 230px tall on short desktop screens and 265px otherwise. Section labels keep the heading's Manrope family, using normal case, restrained weight and ordinary letter spacing.
+
+The output signal is a canvas field of 2,000 fine particles, not separate outgoing wave strokes and large rectangular tiles. Each particle follows a cubic path from the bell opening to a cell in the answer's measured bounds. The completed field dissolves as the compact card resolves. A preview contains a title, one short explanation, an optional thumbnail and one source line. It omits article-length paragraphs, lists, duplicate subtitles and decorative header/footer copy. Full CardSpec data remains intact for other product surfaces.
+
+HeroMessenger uses a rounded perimeter route with reserved top/bottom lanes and side gutters. Its geometry responds to the hero size; dropped envelopes stay at the left and right edges. Animation pauses outside the viewport and under reduced-motion preferences. The demo garden's elephant and bird now travel along separate forward routes, fading at their endpoints instead of squashing or abruptly mirroring at turns. Monkey movement pivots at the branch grip.
+
+Verification covers hero bounds at 1280x720, 1366x768, 1440x900 and 1920x1080, a 390px mobile overflow check, compact content, and sampled bird movement without overlap with navigation, copy or instrument. Layout fixtures exercise long generated content without using live requests as a substitute for deterministic visual checks.

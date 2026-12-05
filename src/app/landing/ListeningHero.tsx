@@ -4,7 +4,8 @@ import type { SpeechRecognitionCtor, SpeechRecognitionLike } from "../meet/hooks
 import { meetingApiBase } from "../meet/lib/meeting-url";
 import { parseCardSpec, type CardSpec } from "@stash/card-spec";
 import { InstrumentScene } from "./InstrumentScene";
-import { GardenAnimal } from "./GardenAnimals";
+import { HeroMessenger } from "./HeroMessenger";
+import "./hero-refinement.css";
 import { Waveform } from "./SignalArt";
 import { useSceneActive } from "./useSceneActive";
 
@@ -161,6 +162,7 @@ export default function ListeningHero() {
   }
   return (
     <div className="listening-hero" ref={ref} data-phase={phase} data-active={active}>
+      <HeroMessenger active={active}/>
       <section id="about" className="sr-wrap sr-hero">
         <div className="sr-hero-copy">
           <p className="sr-label">
@@ -181,9 +183,6 @@ export default function ListeningHero() {
           </div>
         </div>
         <figure className="sr-plate listening-plate">
-          <div className="sr-hero-bird">
-            <GardenAnimal kind="bird" />
-          </div>
           <div className="sr-plate-head">
             <span>
               <span className="sr-index-square" />

@@ -36,9 +36,10 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
       const p = t % 1, len = path.getTotalLength();
       const point = path.getPointAtLength(p * len), ahead = path.getPointAtLength((p * len + 2) % len);
       const dx = (ahead.x-point.x)*ref.current.clientWidth/1000, dy = ahead.y-point.y;
-      const angle = Math.atan2(dy, Math.abs(dx));
-      const bank = dx / Math.max(.01, Math.hypot(dx,dy));
-      el.style.transform = `translate(${point.x / 1000 * ref.current.clientWidth - el.offsetWidth / 2}px,${point.y - el.offsetHeight / 2}px) rotate(${Math.max(-14,Math.min(14,angle*180/Math.PI))}deg) scaleX(${bank})`;
+      const angle = Math.atan2(dy, Math.max(1,dx));
+      el.style.opacity = String(Math.min(1,p*9,(1-p)*9));
+      el.style.transform = `translate(${point.x / 1000 * ref.current.clientWidth - el.offsetWidth / 2}px,${point.y - el.offsetHeight / 2}px) rotate(${Math.max(-9,Math.min(9,angle*180/Math.PI))}deg)`;
+
 
     }
     function tick(now: number) {
@@ -47,8 +48,8 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
       speed.current += (now < burst.current ? 1.25 - speed.current : 1 - speed.current) * Math.min(1, dt * 4);
       elapsed.current += dt * speed.current;
       ambient.current += dt;
-      place(elephant.current, elephantPath.current, elapsed.current / 12);
-      place(bird.current, birdPath.current, ambient.current / 18);
+      place(elephant.current, elephantPath.current, elapsed.current / 22);
+      place(bird.current, birdPath.current, ambient.current / 20);
       if (turtle.current && ref.current) {
         const t = (ambient.current / 40) % 1, width = turtle.current.offsetWidth;
         turtle.current.style.transform = `translateX(${-width + t * (ref.current.clientWidth + width * 2)}px)`;
@@ -76,8 +77,8 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
           <GardenAnimal kind="bird" />
         </div>
         <svg className="garden-flight-routes" viewBox="0 0 1000 180" preserveAspectRatio="none">
-          <path ref={elephantPath} d="M180 97C230 47 440 47 505 97S245 147 180 97Z" />
-          <path ref={birdPath} className="garden-bird-route" d="M730 35C760 5 870 5 900 35S760 65 730 35Z" />
+          <path ref={elephantPath} d="M150 110C245 42 450 50 600 100" />
+          <path ref={birdPath} className="garden-bird-route" d="M730 45C780 5 850 10 910 35" />
         </svg>
       </div>
       <button
