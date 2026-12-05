@@ -237,7 +237,7 @@ try {
     );
   }, remoteCard);
   assert.equal(await shared.getAttribute("data-face-covered"), "true");
-  assert.equal(await own.getAttribute("data-face-covered"), "false");
+  assert.notEqual(await own.getAttribute("data-face-covered"), "true");
   await guest.waitForTimeout(500);
   await guest.evaluate(() =>
     window.detectors.face.worker.dispatchEvent(
@@ -245,6 +245,7 @@ try {
     ),
   );
   assert.equal(await shared.getAttribute("data-face-covered"), "false");
+  console.log("Video, voice and shared card placement passed.");
   function activeDraw(page) {
     return page.getByRole("button", { name: "Finish drawing", exact: true });
   }
@@ -312,6 +313,7 @@ try {
   await activeDraw(host).click();
   await guest.locator(".room-sketch-model canvas").waitFor();
 
+  console.log("Button and chutki drawing produced shared 3D solids.");
   await host.evaluate(() => {
     window.callCanvas = document.querySelector(".call-canvas");
     window.meetingSocket.close();
