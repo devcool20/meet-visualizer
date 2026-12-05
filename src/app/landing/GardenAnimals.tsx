@@ -1,9 +1,11 @@
+import { SceneIllustration } from "./SceneIllustration";
 import { useId } from "react";
 export type AnimalKind = "elephant" | "monkey" | "bird" | "tortoise";
 /** Original paper-and-ink characters; joints are separate so motion follows anatomy. */
-export function GardenAnimal({kind,className="",juggling=false}:{kind:AnimalKind;className?:string;juggling?:boolean}){
+export function GardenAnimal({kind,className="",juggling=false,active=true}:{kind:AnimalKind;className?:string;juggling?:boolean;active?:boolean}){
  const id=useId().replace(/:/g,"");
- return <svg className={"garden-animal studio-characters garden-"+kind+" "+className} viewBox={kind==="monkey"?"0 0 240 330":"0 0 360 260"} fill="none" stroke="#64516e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+ return <span className={"garden-animal sculpted-animal garden-"+kind+" "+className}>
+ <svg className="studio-characters" viewBox={kind==="monkey"?"0 0 240 330":"0 0 360 260"} fill="none" stroke="#64516e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
  <defs><pattern id={id+"ink"} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M0 0v7" stroke="#715080" strokeWidth=".6" opacity=".22"/></pattern></defs>
  {kind==="elephant"&&<g>
   <g className="studio-wing-back"><path d="M166 119C126 63 159 23 178 42c10 11 3 27-1 37 24-38 51-35 48-14-1 17-28 44-42 55Z" fill="#efe5d1"/><path d="M172 111q-12-35 2-60m4 55q19-39 39-43" stroke="#ba9c90"/></g>
@@ -58,5 +60,7 @@ export function GardenAnimal({kind,className="",juggling=false}:{kind:AnimalKind
    <path d="m117 90 10 7 8-7" />
   </g>
  </g>}
- </svg>;
+ </svg>
+ <SceneIllustration subject={kind} active={active}/>
+ </span>;
 }

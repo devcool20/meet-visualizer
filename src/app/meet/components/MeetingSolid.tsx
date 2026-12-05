@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import type { FigureRotation } from "../lib/figure-rotation";
 import type { MeetingSketch } from "@stash/meeting-spec";
 
 export default function MeetingSolid({
@@ -8,12 +9,14 @@ export default function MeetingSolid({
   rotation,
 }: {
   shape: MeetingSketch;
-  rotation: { x: number; y: number };
+  rotation: FigureRotation;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const sceneRef = useRef<{ mesh: THREE.Mesh; render: () => void } | null>(
-    null,
-  );
+  const sceneRef = useRef<{
+    mesh: THREE.Mesh;
+    camera: THREE.PerspectiveCamera;
+    render: () => void;
+  } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     const host = root.current;
@@ -63,10 +66,11 @@ export default function MeetingSolid({
     key.position.set(-3, 5, 4);
     scene.add(key);
     const render = () => renderer.render(scene, camera);
-    sceneRef.current = { mesh, render };
+    sceneRef.current = { mesh, camera, render };
     controls.addEventListener("change", render);
     const resize = new ResizeObserver(() => {
       camera.aspect = host.clientWidth / Math.max(1, host.clientHeight);
+      camera.zoom = Math.min(1.24, Math.max(0.48, camera.aspect));
       camera.updateProjectionMatrix();
       renderer.setSize(host.clientWidth, host.clientHeight);
       render();
@@ -87,7 +91,16 @@ export default function MeetingSolid({
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
-    scene.mesh.rotation.set(rotation.x, rotation.y, 0);
+    const basis = scene.camera.quaternion;
+    scene.mesh.quaternion
+      .copy(basis)
+      .multiply(new THREE.Quaternion(...rotation))
+      .multiply(basis.clone().invert());
+    scene.mesh.quaternion.normalize();
+    if (root.current)
+      root.current.dataset.orientation = rotation
+        .map((v) => v.toFixed(4))
+        .join(",");
     scene.render();
   }, [rotation, shape]);
   return (

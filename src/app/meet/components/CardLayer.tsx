@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Pencil, RotateCw } from "lucide-react";
 import type { MeetingSketch } from "@stash/meeting-spec";
+import { frontRotation } from "../lib/figure-rotation";
 import { useRoomDrawing } from "../hooks/useRoomDrawing";
 import type { CardSpec } from "@stash/card-spec";
 import { useFaceClearance } from "../hooks/useFaceClearance";
@@ -15,7 +16,6 @@ import {
 import { useHandPlacement } from "../hooks/useHandPlacement";
 
 const MeetingSolid = lazy(() => import("./MeetingSolid"));
-const front = { x: 0, y: 0 };
 
 export interface StageCard {
   card: CardSpec;
@@ -243,7 +243,7 @@ export function CardLayer({
         </button>
         {drawing.mode !== "solid" && drawing.path.length > 2 && (
           <button type="button" onClick={() => drawing.finish(true)}>
-            Close into 3D
+            Make 3D
           </button>
         )}
         {(drawing.path.length > 0 || drawing.shape) && (
@@ -269,7 +269,7 @@ export function CardLayer({
         )}
         {drawing.hint && <span role="status">{drawing.hint}</span>}
         {drawing.mode === "drawing" && !drawing.hint && (
-          <span>Trace a loop with your index finger.</span>
+          <span>Trace a loop. Pause at the start point to make it 3D.</span>
         )}
       </div>
       {(drawing.mode === "drawing" || (drawing.mode === "idle" && path)) && (
@@ -328,7 +328,7 @@ export function CardLayer({
             <Suspense fallback={<span>Preparing 3D view…</span>}>
               <MeetingSolid
                 shape={solid}
-                rotation={drawing.shape ? drawing.rotation : front}
+                rotation={drawing.shape ? drawing.rotation : frontRotation}
               />
             </Suspense>
           )}

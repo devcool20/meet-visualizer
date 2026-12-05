@@ -81,7 +81,10 @@ try {
   );
   const errors = [];
   for (const page of [host, guest])
-    page.on("pageerror", (error) => { errors.push(error.message); console.error(error.stack); });
+    page.on("pageerror", (error) => {
+      errors.push(error.message);
+      console.error(error.stack);
+    });
   await host.goto(base + "/meet");
   await host.getByRole("button", { name: "New meeting", exact: true }).click();
   await host.getByPlaceholder("How others will see you").fill("Asha");
@@ -156,7 +159,7 @@ try {
       const point = { x: window.testPoint.x + dx, y: window.testPoint.y };
       const points = Array.from({ length: 21 }, () => ({ ...point }));
       points[0].y += 0.16;
-      if (!closed) for (const tip of [8,12,16,20]) points[tip].y -= .14;
+      if (!closed) for (const tip of [8, 12, 16, 20]) points[tip].y -= 0.14;
       points[4].x += closed ? 0.003 : 0.12;
       entry.worker.dispatchEvent(
         new MessageEvent("message", {
@@ -312,6 +315,50 @@ try {
   }
   await activeDraw(host).click();
   await guest.locator(".room-sketch-model canvas").waitFor();
+
+  // Roll the local solid using circular thumb/index landmarks, then release.
+  const model = host.locator(".own-meeting-solid .meeting-solid-view");
+  const startTurn = await model.getAttribute("data-orientation");
+  await host.evaluate(() => {
+    const stage = document
+      .querySelector(".room-card-layer")
+      .getBoundingClientRect();
+    const figure = document
+      .querySelector(".own-meeting-solid")
+      .getBoundingClientRect();
+    window.emitOrbit = (angle, pinching) => {
+      const local = {
+        x:
+          1 -
+          (figure.x + figure.width / 2 + Math.cos(angle) * 75 - stage.x) /
+            stage.width,
+        y:
+          (figure.y + figure.height / 2 + Math.sin(angle) * 75 - stage.y) /
+          stage.height,
+      };
+      const points = Array.from({ length: 21 }, () => ({ ...local }));
+      points[0].y += 0.19;
+      points[4].x += pinching ? 0.004 : 0.16;
+      for (const tip of [12, 16, 20]) points[tip].y -= 0.16;
+      const entry = window.detectors.hand;
+      entry.worker.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "hand", hands: [points], labels: ["Right"] },
+        }),
+      );
+    };
+    window.emitOrbit(0, false);
+    window.emitOrbit(0, true);
+  });
+  for (let i = 1; i <= 36; i++)
+    await host.evaluate(
+      (angle) => window.emitOrbit(angle, true),
+      (i * Math.PI) / 18,
+    );
+  const afterTurn = await model.getAttribute("data-orientation");
+  assert.notEqual(afterTurn, startTurn);
+  await host.evaluate(() => window.emitOrbit(0, false));
+  assert.equal(await model.getAttribute("data-orientation"), afterTurn);
 
   console.log("Button and chutki drawing produced shared 3D solids.");
   await host.evaluate(() => {

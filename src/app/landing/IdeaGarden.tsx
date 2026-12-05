@@ -48,7 +48,9 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
       ambient.current += dt;
       place(elephant.current, elephantPath.current, elapsed.current / 22);
       if (turtle.current && ref.current) {
-        const t = (ambient.current / 40) % 1, width = turtle.current.offsetWidth;
+        const width = turtle.current.offsetWidth;
+        const range = ref.current.clientWidth + width * 2;
+        const t = ((ambient.current * 18) % range) / range;
         turtle.current.style.transform = `translateX(${-width + t * (ref.current.clientWidth + width * 2)}px)`;
       }
       frame = requestAnimationFrame(tick);
@@ -65,10 +67,10 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
           <path d="M33 536Q382 452 651 553t700-6" fill="none" stroke="#b3c2ad" />
         </svg>
         <div className="garden-tree" data-shy={shy}>
-          <GardenAnimal kind="monkey" juggling />
+          <GardenAnimal kind="monkey" juggling active={awake} />
         </div>
         <div className="garden-ground-friend" ref={turtle}>
-          <GardenAnimal kind="tortoise" />
+          <GardenAnimal kind="tortoise" active={awake} />
         </div>
         <svg className="garden-flight-routes" viewBox="0 0 1000 180" preserveAspectRatio="none">
           <path ref={elephantPath} d="M150 110C245 42 450 50 600 100" />
@@ -85,7 +87,7 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
           if (awake) burst.current = performance.now() + 1600;
         }}
       >
-        <GardenAnimal kind="elephant" />
+        <GardenAnimal kind="elephant" active={awake} />
       </button>
       <button
         className="garden-monkey-target"

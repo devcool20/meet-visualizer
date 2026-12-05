@@ -12,8 +12,8 @@ Open the prejoin view immediately. The signalling server creates the room when t
 
 ## Drawing
 
-Use the Draw pill or touch the thumb and middle fingertip together and release them quickly. Keep the index finger extended for the gesture. Detection uses camera landmarks, with no microphone input. The red index marker lays down a trace. Finish drawing or repeat the gesture to convert a closed outline. If the gap is intentional, use Close into 3D to add the last edge. Mouse and touch can also trace on the drawing surface.
+Use the Draw pill or touch the thumb and middle fingertip together and release them quickly. Keep the index finger extended for the gesture. Detection uses camera landmarks, with no microphone input. The red index marker lays down a trace. Pause briefly at your starting point to convert an obvious closed figure, or use Finish drawing. If the gap is intentional, use Close into 3D to add the last edge. Mouse and touch can also trace on the drawing surface.
 
-The room shares the latest finished sketch per participant. Open sketches appear as ink. Each device extrudes and lights closed outlines locally. Pinch over your solid and move to rotate it, or drag the model directly. The Turn button provides a keyboard-accessible rotation step. Open and crossed outlines keep their trace and show why they could not become a solid.
+The room shares the latest finished sketch per participant. Open sketches appear as ink. Each device extrudes and lights closed outlines locally. Bring thumb and index finger together over your solid and move the grip in a circle to rotate it through any angle. Release to keep the orientation, then grip again to continue. You can also drag the model directly. The Turn button provides a keyboard-accessible rotation step. Open and crossed outlines keep their trace and show why they could not become a solid.
 
 A closed palm can pick up a card when the palm center reaches it. Open the hand to place it. During drawing, card grabs are suspended. A reconnect preserves the mounted call and rejoins its known code.

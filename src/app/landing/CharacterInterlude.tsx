@@ -51,7 +51,7 @@ export default function CharacterInterlude() {
               onClick={() => select(i)}
               aria-label={c.name + ", " + c.kind}
             >
-              <GardenAnimal kind={c.kind} />
+              <GardenAnimal kind={c.kind} active={false} />
               <span>{c.name}</span>
             </button>
           ))}

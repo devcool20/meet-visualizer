@@ -2,6 +2,13 @@ import { useRef, useState, type RefObject } from "react";
 import type { MeetingSketch } from "@stash/meeting-spec";
 import { prepareOutline } from "../../landing/sketch-outline";
 import type { RoomPlacement } from "../lib/card-layout";
+import {
+  frontRotation,
+  rollFigure,
+  surfacePoint,
+  turnFigure,
+  type FigureRotation,
+} from "../lib/figure-rotation";
 import type { DrawingHand } from "./useHandPlacement";
 
 type Mode = "idle" | "drawing" | "solid";
@@ -14,13 +21,18 @@ export function useRoomDrawing(
   const [shape, setShape] = useState<MeetingSketch | null>(null);
   const [tip, setTip] = useState<RoomPlacement | null>(null);
   const [hint, setHint] = useState("");
-  const [rotation, setRotation] = useState({ x: 0, y: 0 });
+  const [rotation, setRotation] = useState<FigureRotation>(frontRotation);
   const trace = useRef<RoomPlacement[]>([]);
   const contact = useRef<{ id: string; at: number } | null>(null);
   const handId = useRef<string | null>(null);
   const snapAt = useRef(-1000);
-  const spin = useRef<RoomPlacement | null>(null);
+  const spin = useRef<{
+    id: string;
+    point: ReturnType<typeof surfacePoint>;
+  } | null>(null);
+  const closeSince = useRef(0);
   function start() {
+    closeSince.current = 0;
     trace.current = [];
     handId.current = null;
     setPath([]);
@@ -57,7 +69,7 @@ export function useRoomDrawing(
       const ready = prepareOutline(points);
       const sketch = { points: ready.points };
       setShape(sketch);
-      setRotation({ x: 0, y: 0 });
+      setRotation(frontRotation);
       if (publish(sketch)) setHint("Shared with the room.");
       else setHint("Connection interrupted. Share again when connected.");
       setMode("solid");
@@ -91,7 +103,7 @@ export function useRoomDrawing(
       return mode === "drawing";
     }
     const now = performance.now();
-    if (input.snap) {
+    if (input.snap && !spin.current) {
       contact.current ??= { id: input.id, at: now };
       return true;
     }
@@ -117,33 +129,49 @@ export function useRoomDrawing(
         !input.snap &&
         !input.fist &&
         now - snapAt.current > 100
-      )
+      ) {
         add(input.index);
+        const points = trace.current;
+        const first = points[0];
+        const near =
+          points.length > 18 &&
+          first &&
+          Math.hypot(first.x - input.index.x, first.y - input.index.y) <
+            0.023 &&
+          points.some((p) => Math.hypot(p.x - first.x, p.y - first.y) > 0.13);
+        if (!near) closeSince.current = 0;
+        else {
+          closeSince.current ||= now;
+          if (now - closeSince.current > 330) finish();
+        }
+      }
       return true;
     }
     const solid = root.current
       ?.querySelector(".own-meeting-solid")
       ?.getBoundingClientRect();
     const room = root.current?.getBoundingClientRect();
-    const x = (room?.left ?? 0) + input.index.x * (room?.width ?? 0),
-      y = (room?.top ?? 0) + input.index.y * (room?.height ?? 0);
+    const x = (room?.left ?? 0) + input.grip.x * (room?.width ?? 0);
+    const y = (room?.top ?? 0) + input.grip.y * (room?.height ?? 0);
     if (
       mode === "solid" &&
       solid &&
-      input.pinching &&
-      (spin.current ||
-        (x >= solid.left &&
-          x <= solid.right &&
-          y >= solid.top &&
-          y <= solid.bottom))
+      (input.pinching || (spin.current?.id === input.id && input.gripping)) &&
+      (spin.current?.id === input.id ||
+        (x >= solid.left - 20 &&
+          x <= solid.right + 20 &&
+          y >= solid.top - 20 &&
+          y <= solid.bottom + 20))
     ) {
+      const point = surfacePoint(
+        x - solid.x - solid.width / 2,
+        y - solid.y - solid.height / 2,
+        Math.max(55, Math.min(solid.width, solid.height) * 0.4),
+      );
       const previous = spin.current;
-      spin.current = input.index;
-      if (previous)
-        setRotation((r) => ({
-          x: r.x + (input.index.y - previous.y) * 9,
-          y: r.y + (input.index.x - previous.x) * 9,
-        }));
+      spin.current = { id: input.id, point };
+      if (previous?.id === input.id)
+        setRotation((r) => rollFigure(r, previous.point, point));
       return true;
     }
     spin.current = null;
@@ -151,6 +179,7 @@ export function useRoomDrawing(
   }
   function clear() {
     if (shape) publish(null);
+    closeSince.current = 0;
     trace.current = [];
     setPath([]);
     setShape(null);
@@ -170,7 +199,10 @@ export function useRoomDrawing(
     finish,
     add,
     clear,
-    turn: () => setRotation((r) => ({ ...r, y: r.y + Math.PI / 4 })),
+    turn: () =>
+      setRotation((r) =>
+        turnFigure(r, [0, Math.sin(Math.PI / 8), 0, Math.cos(Math.PI / 8)]),
+      ),
     share: () => {
       if (shape && publish(shape)) setHint("Shared with the room.");
     },

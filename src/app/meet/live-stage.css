@@ -156,7 +156,7 @@
 .room-ink { position:absolute; z-index:7; inset:0; width:100%; height:100%; fill:none; stroke:#ed405f;stroke-width:3; stroke-linecap:round;stroke-linejoin:round;pointer-events:none; }
 .room-ink[data-active=true] { pointer-events:auto;touch-action:none;cursor:crosshair; }
 .room-pencil-tip { position:absolute; z-index:8; width:13px;height:13px;translate:-50% -50%;border-radius:50%;background:#ec3355;box-shadow:0 0 0 2px white;pointer-events:none; }
-.room-sketch-model { position:absolute; left:4px; top:52px; width:min(260px,58%); height:min(215px,65%); background:#f9f4fff5; border:1px solid #d9cbe6; border-radius:15px; overflow:hidden; pointer-events:auto; z-index:6; }
+.room-sketch-model { position:absolute; left:4px; top:52px; width:min(340px,64%); height:min(270px,66%); background:#f9f4fff5; border:1px solid #d9cbe6; border-radius:15px; overflow:hidden; pointer-events:auto; z-index:6; }
 .meeting-solid-view,.meeting-solid-view svg { width:100%;height:100%; }
 .meeting-solid-view canvas { display:block;touch-action:none; }
 

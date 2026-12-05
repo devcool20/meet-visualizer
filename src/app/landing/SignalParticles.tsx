@@ -43,7 +43,9 @@ export function SignalParticles({
     let stacked = false;
     function measure() {
       const bounds = bed!.getBoundingClientRect();
-      const origin = bell!.getBoundingClientRect();
+      const origin = (
+        bed!.querySelector('[data-rendered="true"] [data-bell-three]') ?? bell!
+      ).getBoundingClientRect();
       const target = sheet!.getBoundingClientRect();
       stacked =
         getComputedStyle(sheet!).getPropertyValue("--ink-direction").trim() ===

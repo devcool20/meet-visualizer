@@ -1,3 +1,4 @@
+import { SceneIllustration } from "./SceneIllustration";
 import { useEffect, useRef } from "react";
 
 function Envelope() {
@@ -18,6 +19,7 @@ const birdWidth = 64,
 export function HeroMessenger({ active }: { active: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const courier = useRef<SVGSVGElement>(null);
+  const sculpture=useRef<HTMLDivElement>(null);
   const letter = useRef<SVGSVGElement>(null);
   const distance = useRef<number | null>(null);
   const outward = useRef(true);
@@ -65,6 +67,7 @@ export function HeroMessenger({ active }: { active: boolean }) {
         length,
       );
       bird!.style.transform = `translate(${x - birdWidth / 2}px,${y - birdHeight / 2}px) scaleX(${direction}) rotate(${pitch}rad)`;
+      if(sculpture.current) sculpture.current.style.transform=bird!.style.transform;
       const gripX =
         x + direction * (beakX * Math.cos(pitch) - beakY * Math.sin(pitch));
       const gripY = y + beakX * Math.sin(pitch) + beakY * Math.cos(pitch);
@@ -104,7 +107,7 @@ export function HeroMessenger({ active }: { active: boolean }) {
         viewBox="0 0 64 44"
         fill="none"
       >
-        <g stroke="#675365" strokeWidth="1.2" strokeLinejoin="round">
+        <g className="courier-flat" stroke="#675365" strokeWidth="1.2" strokeLinejoin="round">
           <path
             className="courier-far-wing"
             d="M30 23Q25 12 31 3q2-3 3 3l4 14"
@@ -133,6 +136,7 @@ export function HeroMessenger({ active }: { active: boolean }) {
           <Envelope />
         </g>
       </svg>
+      <div className="courier-sculpture" ref={sculpture}><SceneIllustration subject="bird" active={active}/></div>
       <svg ref={letter} className="dropped-mail" viewBox="-8 0 16 12">
         <Envelope />
       </svg>
