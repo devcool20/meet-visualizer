@@ -1,0 +1,69 @@
+src/app/landing/SignalParticles.tsx
+  s_6b6c307a1ff96a::t_ed39f07062e532 46-48
+src/app/landing/InstrumentScene.tsx
+  s_6b6c307a1ff96a::t_ed39f07062e532 1,7,10-55,57-71,73-74,76,78-80,83-84,87-89,92-94,96-97,99-101,103-139,141-153,159-201,203-204,207-214,270-272
+src/app/landing/IdeaGarden.tsx
+  s_6b6c307a1ff96a::t_7cfe58f5e7ebc3 51-53,70,73,90
+src/app/landing/SceneIllustration.tsx
+  s_6b6c307a1ff96a::t_ed39f07062e532 1-61
+src/app/landing/scene-illustration.css
+  s_6b6c307a1ff96a::t_9429105693cec5 1-71,75,78,80-83,86
+  s_6b6c307a1ff96a::t_5572e8b69f55d2 87-90
+  s_6b6c307a1ff96a::t_32e443d156009c 72-74,76-77,79,84-85
+src/app/meet/lib/figure-rotation.ts
+  s_6b6c307a1ff96a::t_8f91282c45eb01 1-6,8-12,14-19,21-26,28-32,34-35,38
+  s_6b6c307a1ff96a::t_4ff3d23d599643 7,13,20,27,33,36-37
+src/app/landing/three/scene.ts
+  s_6b6c307a1ff96a::t_3b78f725f97870 1-30,32-59,63,66-75,79-87,89-95,97-114,116,118,122-130,132-144,147-176,178-182,185-187
+  s_6b6c307a1ff96a::t_61c097f041b579 31,60-62,64-65,76-78,88,96,115,117,119-121,131,145-146,177,183-184
+docs/meeting-stage.md
+  s_6b6c307a1ff96a::t_7cfe58f5e7ebc3 15,17
+src/app/meet/lib/figure-rotation.test.ts
+  s_6b6c307a1ff96a::t_ed39f07062e532 1-7,9-44
+  s_6b6c307a1ff96a::t_01956291f22b4f 8
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_7cfe58f5e7ebc3 159
+src/app/landing/three/rigs.ts
+  s_6b6c307a1ff96a::t_ed39f07062e532 1-793
+scripts/check-live-stage.mjs
+  s_6b6c307a1ff96a::t_7cfe58f5e7ebc3 84-87
+  s_6b6c307a1ff96a::t_d9f0d0bc59240d 162,319-362
+src/app/landing/CharacterInterlude.tsx
+  s_6b6c307a1ff96a::t_70d57631472c0e 54
+src/app/landing/DemoPortrait.tsx
+  s_6b6c307a1ff96a::t_22a2a4c688416f 1,8-9,12-16,19-95,97
+src/app/landing/GardenAnimals.tsx
+  s_6b6c307a1ff96a::t_a0d1f1db41bbcc 1,5,7-8,63-65
+src/app/landing/HeroMessenger.tsx
+  s_6b6c307a1ff96a::t_2fa6844342c43e 1,22,70,110,139
+src/app/landing/SignalArt.tsx
+  s_6b6c307a1ff96a::t_b7762afea2c5ce 1,39,41-42,98-99
+src/app/landing/ThoughtTrail.tsx
+  s_6b6c307a1ff96a::t_07f8651285d439 1-2,5-81
+src/app/landing/experience.css
+  s_6b6c307a1ff96a::t_9aadd8d2a8a4ed 431
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_60381972b6cce8 4,246,272,331
+src/app/meet/components/MeetingSolid.tsx
+  s_6b6c307a1ff96a::t_57ec6b6c200d25 4,12,15-19,69,73,94-103
+src/app/meet/hooks/useHandPlacement.ts
+  s_6b6c307a1ff96a::t_0d374038ef4238 11-19,27-32,84-86,100-111,133-138,148-150
+src/app/meet/hooks/useRoomDrawing.ts
+  s_6b6c307a1ff96a::t_f9860e532db546 5-11,24,29-33,35,72,106,132,134-147,154-155,159-164,166-170,172-174,182,202-205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fdd5aa0e2c5da7bc16b035e2728a969faab064f4",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
