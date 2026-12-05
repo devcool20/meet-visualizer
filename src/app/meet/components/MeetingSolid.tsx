@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import type { FigureRotation } from "../lib/figure-rotation";
+import {
+  rollFigure,
+  surfacePoint,
+  type FigureRotation,
+} from "../lib/figure-rotation";
 import type { MeetingSketch } from "@stash/meeting-spec";
 
 export default function MeetingSolid({
   shape,
   rotation,
+  onOrbit,
 }: {
   shape: MeetingSketch;
   rotation: FigureRotation;
+  onOrbit?: (rotation: FigureRotation, settled: boolean) => void;
 }) {
+  const profileKey = shape.points.map((point) => point.join(",")).join(";");
+  const pointer = useRef<{
+    id: number;
+    point: ReturnType<typeof surfacePoint>;
+    rotation: FigureRotation;
+  } | null>(null);
+  const depth = shape.depth ?? 0.36;
   const root = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<{
     mesh: THREE.Mesh;
@@ -35,10 +48,12 @@ export default function MeetingSolid({
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     host.append(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enabled = !onOrbit;
     controls.enablePan = false;
     controls.enableZoom = false;
     const profile = new THREE.Shape();
-    shape.points.forEach(([x, y], i) => {
+    profileKey.split(";").forEach((point, i) => {
+      const [x, y] = point.split(",").map(Number);
       const u = (x - 120) / 87,
         v = (120 - y) / 87;
       if (i === 0) profile.moveTo(u, v);
@@ -87,7 +102,7 @@ export default function MeetingSolid({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [shape]);
+  }, [profileKey, Boolean(onOrbit)]);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -97,17 +112,50 @@ export default function MeetingSolid({
       .multiply(new THREE.Quaternion(...rotation))
       .multiply(basis.clone().invert());
     scene.mesh.quaternion.normalize();
-    if (root.current)
+    scene.mesh.scale.z = depth / 0.36;
+    if (root.current) {
       root.current.dataset.orientation = rotation
         .map((v) => v.toFixed(4))
         .join(",");
+      root.current.dataset.depth = String(depth);
+    }
     scene.render();
-  }, [rotation, shape]);
+  }, [rotation, profileKey, depth]);
+  function project(x: number, y: number) {
+    const r = root.current!.getBoundingClientRect();
+    return surfacePoint(
+      x - r.x - r.width / 2,
+      y - r.y - r.height / 2,
+      Math.max(44, Math.min(r.width, r.height) * 0.42),
+    );
+  }
   return (
     <div
       className="meeting-solid-view"
       ref={root}
       aria-label="Rotatable 3D sketch"
+      onPointerDown={(e) => {
+        if (!onOrbit || e.button !== 0 || unavailable) return;
+        pointer.current = {
+          id: e.pointerId,
+          point: project(e.clientX, e.clientY),
+          rotation,
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const drag = pointer.current;
+        if (!onOrbit || drag?.id !== e.pointerId) return;
+        const point = project(e.clientX, e.clientY);
+        drag.rotation = rollFigure(drag.rotation, drag.point, point);
+        drag.point = point;
+        onOrbit(drag.rotation, false);
+      }}
+      onLostPointerCapture={(e) => {
+        if (pointer.current?.id !== e.pointerId) return;
+        onOrbit?.(pointer.current.rotation, true);
+        pointer.current = null;
+      }}
     >
       {unavailable && (
         <svg

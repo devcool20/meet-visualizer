@@ -255,11 +255,13 @@ try {
   await host.getByRole("button", { name: "Draw", exact: true }).click();
   const ink = host.locator(".room-ink");
   const box = await ink.boundingBox();
+  const right = 0.25 + 31 / box.width;
+  const bottom = 0.28 + 30 / box.height;
   const points = [
     [0.25, 0.28],
-    [0.43, 0.28],
-    [0.43, 0.54],
-    [0.25, 0.54],
+    [right, 0.28],
+    [right, bottom],
+    [0.25, bottom],
     [0.25, 0.28],
   ];
   await host.mouse.move(
@@ -360,6 +362,74 @@ try {
   await host.evaluate(() => window.emitOrbit(0, false));
   assert.equal(await model.getAttribute("data-orientation"), afterTurn);
 
+  const guestModel = guest.locator(".room-sketch-model .meeting-solid-view");
+  await guestModel
+    .and(guest.locator('[data-orientation="' + afterTurn + '"]'))
+    .waitFor();
+
+  // Grab opposite sides with two pinches. Twist the grip around its centre.
+  await host.evaluate(() => {
+    const area = document
+      .querySelector(".room-card-layer")
+      .getBoundingClientRect();
+    const rect = document
+      .querySelector(".own-meeting-solid")
+      .getBoundingClientRect();
+    window.emitTwist = (angle, closed) => {
+      const hands = [-1, 1].map((direction) => {
+        const x =
+          1 -
+          (rect.x +
+            rect.width / 2 +
+            direction * Math.cos(angle) * 62 -
+            area.x) /
+            area.width;
+        const y =
+          (rect.y +
+            rect.height / 2 +
+            direction * Math.sin(angle) * 62 -
+            area.y) /
+          area.height;
+        const points = Array.from({ length: 21 }, () => ({ x, y }));
+        points[0].y += 0.2;
+        points[4].x += closed ? 0.005 : 0.15;
+        for (const tip of [12, 16, 20]) points[tip].y -= 0.15;
+        return points;
+      });
+      window.detectors.hand.worker.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "hand", hands, labels: ["Left", "Right"] },
+        }),
+      );
+    };
+    window.emitTwist(0, true);
+  });
+  for (let i = 1; i <= 24; i++)
+    await host.evaluate(
+      (angle) => window.emitTwist(angle, true),
+      (i * Math.PI) / 24,
+    );
+  const twisted = await model.getAttribute("data-orientation");
+  assert.notEqual(twisted, afterTurn);
+  await host.evaluate(() => window.emitTwist(Math.PI, false));
+  await guestModel
+    .and(guest.locator('[data-orientation="' + twisted + '"]'))
+    .waitFor();
+
+  await host.getByText("Shapes", { exact: true }).click();
+  await host.getByRole("button", { name: "Box", exact: true }).click();
+  const depth = host.getByRole("slider", { name: "Figure depth" });
+  assert.equal(await depth.inputValue(), "0.62");
+  await depth.press("End");
+  assert.equal(await depth.inputValue(), "0.9");
+  await guestModel.and(guest.locator('[data-depth="0.9"]')).waitFor();
+  await guestModel
+    .and(guest.locator('[data-orientation="0.0000,0.0000,0.0000,1.0000"]'))
+    .waitFor();
+  console.log(
+    "Both hand modes relayed the settled orientation. The Box starter supports adjustable depth.",
+  );
+
   console.log("Button and chutki drawing produced shared 3D solids.");
   await host.evaluate(() => {
     window.callCanvas = document.querySelector(".call-canvas");
@@ -394,6 +464,10 @@ try {
   await landing.getByRole("button", { name: "Show shared card step" }).click();
   await landing.locator(".tour-card .stage-fact").waitFor();
   assert.equal(await landing.locator(".idea-garden .garden-bird").count(), 0);
+  assert.equal(
+    await landing.locator(".idea-garden [data-three-subject]").count(),
+    0,
+  );
   assert.equal(await landing.locator(".juggle-ball").count(), 3);
   if (process.env.STASH_CAPTURE_DIR)
     await landing.locator(".idea-garden").screenshot({

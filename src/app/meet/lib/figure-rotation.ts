@@ -36,3 +36,16 @@ export function rollFigure(
   if (length < 0.00001) return rotation;
   return turnFigure(rotation, product.map((x) => x / length) as FigureRotation);
 }
+
+/** Screen space angles cross the ±π branch during a turn. */
+export function twistFigure(
+  rotation: FigureRotation,
+  screenAngle: number,
+): FigureRotation {
+  return turnFigure(rotation, [
+    0,
+    0,
+    -Math.sin(screenAngle / 2),
+    Math.cos(screenAngle / 2),
+  ]);
+}

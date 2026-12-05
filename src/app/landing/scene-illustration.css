@@ -50,8 +50,8 @@
 }
 .sculpture-bell {
   position: absolute;
-  left: var(--bell-x, 42%);
-  top: var(--bell-y, 48%);
+  left: var(--bell-x, 77%);
+  top: var(--bell-y, 32%);
   width: 1px;
   height: 1px;
 }
@@ -87,49 +87,13 @@
 .press-horn.sculpted-instrument {
   aspect-ratio: 280 / 220;
 }
-.sculpted-portrait > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.sculpted-portrait:has(.scene-illustration[data-rendered="true"])
-  .portrait-flat-person {
-  visibility: hidden;
-}
-.sculpted-portrait:has(.scene-illustration[data-rendered="true"])
-  .portrait-flat-person
-  *,
-.sculpted-animal:has(.scene-illustration[data-rendered="true"]) > svg * {
-  animation-play-state: paused !important;
-}
-
-/* The floral bell has a different opening from the previous desk horn. */
+/* The composed model supplies its own acoustic opening. */
 .sculpted-instrument:has(.scene-illustration[data-rendered="true"])
   .press-inlets,
 .sculpted-instrument:has(.scene-illustration[data-rendered="true"])
   .bell-proof-pulse {
   visibility: hidden;
 }
-.garden-elephant-guest {
-  position: absolute;
-  top: 6px;
-  left: 9%;
-  width: clamp(106px, 13vw, 182px);
-  z-index: 2;
-  pointer-events: none;
-}
-.garden-elephant-guest::before {
-  content: "";
-  position: absolute;
-  left: 15%;
-  right: 15%;
-  bottom: 9%;
-  height: 6%;
-  border-radius: 50%;
-  background: #81739524;
-}
-
 .scene-illustration > .scene-still {
   position: absolute;
   inset: 0;
@@ -143,4 +107,30 @@
 .sculpted-instrument:has(.scene-illustration[data-preview="true"])
   :is(.horn-flat-body, .press-inlets, .bell-proof-pulse) {
   visibility: hidden;
+}
+
+.gallery-figure {
+  position: absolute;
+  inset: 4% 5% 6%;
+  z-index: 1;
+}
+.creature-portrait:has(.gallery-figure) {
+  background: radial-gradient(
+    ellipse at 46% 36%,
+    #faf2df 0%,
+    #efe4db 52%,
+    #dfd3dd 100%
+  );
+  isolation: isolate;
+}
+.creature-portrait:has(.gallery-figure)::before {
+  inset: 19px;
+  border-color: #bba89965;
+  border-radius: 50% 50% 7px 7px;
+}
+.gallery-thumbnail {
+  height: 55px;
+  width: min(72px, 100%);
+  position: relative;
+  display: block;
 }

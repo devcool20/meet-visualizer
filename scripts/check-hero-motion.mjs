@@ -78,6 +78,10 @@ try {
       const figure = box(".listening-plate"),
         heading = document.querySelector(".press-answer h3");
       return {
+        figureTop: figure.top,
+        figureBottom: figure.bottom,
+        headerBottom: box(".sr-header").bottom,
+        scrollY,
         clearance: controls.top - sheet.bottom,
         contentWidth: document.documentElement.scrollWidth,
         fullTitle:

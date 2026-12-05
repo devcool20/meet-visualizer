@@ -11,15 +11,13 @@ export type Subject =
   | "source"
   | "stage"
   | "proof"
-  | "trail"
-  | "mira"
-  | "jamie"
-  | "alex";
+  | "trail";
 type XYZ = [number, number, number];
 export type Rig = {
   object: T.Group;
   animate: (time: number) => void;
   beak?: T.Object3D;
+  signalOut?: T.Object3D;
 };
 
 export function buildRig(subject: Subject): Rig {
@@ -92,893 +90,730 @@ export function buildRig(subject: Subject): Rig {
       [0.013, 0.015, 0.01],
     );
   }
-  function largeEye(
+  function taper(
     parent: T.Group,
-    x: number,
-    y: number,
-    z: number,
-    iris: string,
-    size: number,
-  ) {
-    const socket = group(parent, [x, y, z]);
-    ell(
-      socket,
-      "#252027",
-      [0, 0, 0],
-      [0.181 * size, 0.221 * size, 0.057 * size],
-    );
-    ell(
-      socket,
-      "#fff9ee",
-      [0, -0.01 * size, 0.032 * size],
-      [0.164 * size, 0.198 * size, 0.063 * size],
-    );
-    ell(
-      socket,
-      iris,
-      [0, -0.025 * size, 0.084 * size],
-      [0.12 * size, 0.145 * size, 0.052 * size],
-    );
-    const pupil = ell(
-      socket,
-      "#130f17",
-      [0, -0.035 * size, 0.117 * size],
-      [0.088 * size, 0.112 * size, 0.041 * size],
-    );
-    pupil.material.roughness = 0.21;
-    ell(
-      socket,
-      "#fffefe",
-      [-0.03 * size, 0.02 * size, 0.155 * size],
-      [0.029 * size, 0.033 * size, 0.014 * size],
-    );
-    ell(
-      socket,
-      "#e1f4ff",
-      [0.034 * size, -0.091 * size, 0.146 * size],
-      [0.013 * size, 0.015 * size, 0.01 * size],
-    );
-    return socket;
-  }
-  function brow(
-    parent: T.Group,
-    x: number,
-    y: number,
-    z: number,
     color: string,
-    flip = 1,
+    points: XYZ[],
+    r0: number,
+    r1: number,
   ) {
-    pipe(
-      parent,
-      color,
-      [
-        [x - 0.1, y - 0.046, z],
-        [x - 0.015, y + 0.017, z + 0.014],
-        [x + 0.075, y + flip * 0.014, z],
-      ],
-      0.02,
+    const curve = new T.CatmullRomCurve3(
+      points.map((p) => new T.Vector3(...p)),
     );
-  }
-  function toes(
-    parent: T.Group,
-    x: number,
-    y: number,
-    z: number,
-    color: string,
-    r: number,
-  ) {
-    for (let i = -1; i <= 1; i++)
-      ell(
-        parent,
-        color,
-        [x + i * r * 0.74, y + Math.abs(i) * 0.019, z],
-        [r * 0.36, r * 0.32, r * 0.36],
-      );
-  }
-  function occasional(duration: number, minimumRest: number) {
-    let start = minimumRest + Math.random() * 2.4;
-    return (time: number) => {
-      if (time >= start + duration)
-        start = time + minimumRest + Math.random() * 3.8;
-      return time >= start ? (time - start) / duration : 0;
-    };
-  }
-  // Thick, tapered ceramic feathers on articulated shoulders and wrists.
-  function pinion(parent: T.Group, side: number, base: XYZ, scale: number) {
-    const shoulder = group(parent, base);
-    shoulder.scale.setScalar(scale);
-    const wrist = group(shoulder, [side * 0.2, -0.22, 0.015]);
-    ell(
-      shoulder,
-      "#2884a5",
-      [side * 0.22, -0.22, 0.006],
-      [0.24, 0.4, 0.13],
-    ).rotation.z = side * 0.46;
-    for (let j = 0; j < 6; j++) {
-      const feather = ell(
-        wrist,
-        j % 2 ? "#397fa1" : "#55a8c5",
-        [side * (0.12 + j * 0.085), -0.245 + j * 0.045, 0.038 - j * 0.012],
-        [0.086, 0.3 - j * 0.017, 0.05],
-      );
-      feather.rotation.z = side * (0.39 + j * 0.18);
+    const geometry = new T.TubeGeometry(curve, 40, 1, 12, false);
+    const positions = geometry.attributes.position;
+    for (let i = 0; i <= 40; i++) {
+      const center = curve.getPointAt(i / 40),
+        radius = T.MathUtils.lerp(r0, r1, i / 40);
+      for (let j = 0; j <= 12; j++) {
+        const n = i * 13 + j;
+        positions.setXYZ(
+          n,
+          center.x + radius * (positions.getX(n) - center.x),
+          center.y + radius * (positions.getY(n) - center.y),
+          center.z + radius * (positions.getZ(n) - center.z),
+        );
+      }
     }
-    for (let j = 0; j < 4; j++)
-      ell(
-        shoulder,
-        "#4297b6",
-        [side * (0.15 + j * 0.071), -0.16 + j * 0.04, 0.115],
-        [0.048, 0.16, 0.04],
-      ).rotation.z = side * (0.35 + j * 0.14);
-    return { shoulder, wrist, side };
+    geometry.computeVertexNormals();
+    return mesh(parent, geometry, color, [0, 0, 0]);
+  }
+  function plate(parent: T.Group, at: XYZ, wide: number, depth: number) {
+    const base = mesh(
+      parent,
+      new T.CylinderGeometry(wide * 0.97, wide, 0.095, 54),
+      "#b3a298",
+      at,
+    );
+    base.scale.z = depth;
+    ell(
+      parent,
+      "#dbc9b7",
+      [at[0], at[1] + 0.047, at[2]],
+      [wide * 0.965, 0.027, wide * depth * 0.96],
+    );
+  }
+  function occasional(duration: number, rest: number) {
+    let start = rest + Math.random() * 1.8;
+    return (t: number) => {
+      if (t >= start + duration) start = t + rest + Math.random() * 3.5;
+      return t >= start ? (t - start) / duration : 0;
+    };
   }
   if (subject === "bird" || subject === "courier") {
     const flying = subject === "courier";
-    const bird = group(object, [0, -0.14, 0]);
-    bird.rotation.y = flying ? 1.18 : -0.25;
-    const body = group(bird, [0, -0.29, 0]);
-    ell(body, "#75b6b7", [0, 0, 0], [0.52, 0.63, 0.43]);
-    ell(body, "#a3d2c2", [0, -0.07, 0.27], [0.391, 0.47, 0.21]);
-    for (let j = 0; j < 4; j++)
-      ell(
-        body,
-        j % 2 ? "#307b9c" : "#4f9cba",
-        [0.16 + j * 0.067, -0.23 + j * 0.037, -0.4],
-        [0.086, 0.36, 0.056],
-      ).rotation.x = -1.04;
-    const head = group(bird, [0, 0.47, 0.067]);
-    const beak = group(head, [0, -0.16, 0.77]);
-    ell(head, "#68c8cf", [0, 0, 0], [0.66, 0.64, 0.51]);
-    ell(head, "#f5c555", [0, -0.253, 0.172], [0.572, 0.35, 0.372]);
-    for (const side of [-1, 1]) {
-      ell(head, "#f0ca54", [0.468 * side, -0.117, 0.295], [0.177, 0.21, 0.112]);
-      for (let i = 0; i < 3; i++)
-        ell(
-          head,
-          "#ebbf48",
-          [side * (0.52 + i * 0.024), -0.21 + i * 0.102, 0.186],
-          [0.164, 0.052, 0.062],
-        ).rotation.z = side * (-0.15 + i * 0.25);
-      largeEye(head, side * 0.285, 0.077, 0.435, "#a46735", 1.3);
-      brow(head, side * 0.285, 0.358, 0.459, "#263338", side);
-    }
-    ell(head, "#7d3837", [0, -0.233, 0.544], [0.192, 0.202, 0.135]);
-    ell(head, "#ee7848", [0, -0.114, 0.602], [0.16, 0.165, 0.166]).rotation.x =
-      -0.23;
-    ell(head, "#f7a66b", [-0.039, -0.065, 0.711], [0.044, 0.084, 0.027]);
-    for (const side of [-1, 1])
-      ell(
-        head,
-        "#9b4a3b",
-        [side * 0.073, -0.116, 0.742],
-        [0.018, 0.027, 0.011],
+    if (!flying) {
+      plate(object, [0, -0.92, 0], 0.98, 0.59);
+      taper(
+        object,
+        "#856750",
+        [
+          [-0.38, -0.86, -0.14],
+          [-0.32, -0.79, -0.06],
+          [-0.21, -0.75, 0.055],
+          [-0.01, -0.749, 0.17],
+          [0.25, -0.76, 0.27],
+          [0.39, -0.75, 0.32],
+        ],
+        0.045,
+        0.026,
       );
-    const wings = [
-      pinion(body, -1, [-0.42, 0.18, 0.044], 0.92),
-      pinion(body, 1, [0.42, 0.18, 0.044], 1.05),
-    ];
-    const feet = [-1, 1].map((side) => {
-      const foot = group(bird, [side * 0.25, -0.833, 0.165]);
-      ell(foot, "#e48145", [0, -0.021, 0], [0.122, 0.098, 0.159]);
-      for (let k = -1; k <= 1; k++)
-        ell(foot, "#f29150", [k * 0.073, -0.047, 0.101], [0.051, 0.057, 0.105]);
-      return foot;
+      taper(
+        object,
+        "#8c7255",
+        [
+          [0.16, -0.765, 0.225],
+          [0.25, -0.72, 0.25],
+          [0.35, -0.69, 0.27],
+        ],
+        0.026,
+        0.01,
+      );
+    }
+    const bird = group(object, [0, flying ? -0.09 : -0.185, 0.045]);
+    const navy = "#29494f",
+      teal = "#4c777a",
+      ginger = "#b76c4a",
+      buff = "#e8cf9b";
+    const body = ell(bird, teal, [-0.16, -0.08, 0], [0.6, 0.365, 0.31]);
+    body.rotation.z = 0.22;
+    ell(bird, buff, [0.08, -0.16, 0.085], [0.372, 0.277, 0.265]).rotation.z =
+      0.37;
+    const head = group(bird, [0.31, 0.155, 0.035]);
+    ell(head, teal, [0, 0, 0], [0.328, 0.304, 0.293]);
+    ell(head, ginger, [0.181, -0.088, 0.153], [0.13, 0.107, 0.121]);
+    ell(head, buff, [0.137, -0.137, 0.066], [0.151, 0.095, 0.198]);
+    eyes(head, 0.102, 0.075, 0.279);
+    const beak = group(head, [0.451, -0.034, 0.021]);
+    const bill = mesh(
+      head,
+      new T.ConeGeometry(0.077, 0.227, 8),
+      "#664b40",
+      [0.33, -0.018, 0.023],
+    );
+    bill.rotation.z = -Math.PI / 2;
+    const tail = group(bird, [-0.49, -0.08, -0.02]);
+    for (let j = 0; j < 3; j++)
+      ell(
+        tail,
+        j === 1 ? navy : teal,
+        [-0.365, -0.092, j * 0.083 - 0.075],
+        [0.394, 0.062, 0.074],
+      ).rotation.z = 0.195 + j * 0.07;
+    const wings = [-1, 1].map((side) => {
+      const shoulder = group(bird, [-0.12, 0.011, side * 0.227]);
+      ell(shoulder, navy, [-0.15, 0, 0], [0.355, 0.174, 0.091]).rotation.z =
+        0.25;
+      for (let j = 0; j < 5; j++)
+        ell(
+          shoulder,
+          j % 2 ? "#5d8683" : "#3f696c",
+          [-0.24 - j * 0.05, 0.035 - j * 0.044, side * 0.069],
+          [0.224, 0.04, 0.021],
+        ).rotation.z = 0.22 + j * 0.115;
+      return { shoulder, side };
     });
-    const nextHop = occasional(0.34, 2.4);
+    const legs = [-1, 1].map((side) => {
+      const leg = group(bird, [-0.09 + 0.065 * side, -0.33, side * 0.122]);
+      pipe(
+        leg,
+        "#935c42",
+        [
+          [0, 0, 0],
+          [0.035, -0.152, 0.009],
+          [0.02, -0.266, 0.021],
+        ],
+        0.027,
+      );
+      for (let i = 0; i < 3; i++)
+        pipe(
+          leg,
+          "#935c42",
+          [
+            [0.02, -0.262, 0.02],
+            [0.09, -0.265, 0.026 + i * 0.024],
+            [0.144, -0.266, 0.025 + i * 0.03],
+          ],
+          0.014,
+        );
+      return leg;
+    });
+    const alert = occasional(0.8, 2.7);
     return {
       object,
       beak: flying ? beak : undefined,
       animate(t) {
-        const beat = Math.sin(t * 18);
-        const hold = 0.53 + 0.47 * Math.pow(Math.max(0, Math.cos(t * 2.1)), 2);
-        head.rotation.z = flying ? -0.035 : 0.12 * Math.sin(t * 1.74) + 0.095;
-        head.rotation.y = flying ? 0 : 0.22 * Math.sin(t * 0.87);
-        if (!flying) {
-          const hop = nextHop(t) * 0.34;
-          bird.position.y = -0.14 + (hop < 0.34 ? 3.3 * hop * (0.34 - hop) : 0);
-        }
-        for (const { shoulder, wrist, side } of wings) {
-          shoulder.rotation.z =
-            side *
-            (flying
-              ? 1.14 + beat * 0.6 * hold
-              : 0.12 + 0.115 * Math.sin(t * 3.1));
-          shoulder.rotation.y = side * (flying ? 0.27 - 0.3 * beat : 0.47);
-          wrist.rotation.z =
-            side * (flying ? -0.17 + 0.38 * Math.sin(t * 18 - 0.8) : 0.12);
-        }
-        feet.forEach((foot, i) => {
-          foot.rotation.x = flying ? -0.82 : 0;
-          foot.position.y = flying
-            ? -0.68
-            : -0.833 + Math.max(0, Math.sin(t * 1.3 + i * 2.6) - 0.91) * 0.21;
-        });
+        const look = Math.sin(Math.PI * alert(t)) ** 2;
+        const stroke = Math.sin(t * 18),
+          glide = 0.42 + 0.58 * Math.pow(Math.max(0, Math.cos(t * 1.7)), 2);
+        head.rotation.y = flying ? 0 : -0.36 * look;
+        head.rotation.z = flying
+          ? 0.022 * Math.sin(t * 18 - 0.7)
+          : -0.11 * look;
+        tail.rotation.z = 0.08 * Math.sin(t * 2.5);
         if (flying) {
-          bird.position.y = -0.09 + 0.03 * beat;
-          bird.rotation.x = 0.38;
+          bird.rotation.z = 0.028 * Math.sin(t * 18 - 0.7);
+          wings.forEach(({ shoulder, side }) => {
+            shoulder.rotation.x = side * (0.71 + stroke * 0.71 * glide);
+            shoulder.rotation.y = side * (0.25 + 0.36 * stroke);
+            shoulder.rotation.z = -0.38 + 0.33 * stroke * glide;
+          });
+          legs.forEach((leg) => (leg.rotation.z = -1));
+        } else {
+          wings.forEach(
+            ({ shoulder, side }) =>
+              (shoulder.rotation.y = 0.045 * side * Math.sin(t * 2.4)),
+          );
         }
       },
     };
   }
   if (subject === "elephant") {
-    const gray = "#a2b0b4",
-      shade = "#829498",
-      pink = "#ff7f8d",
-      lightPink = "#ffadb0";
-    const body = group(object, [0, -0.15, 0.03]);
-    ell(body, gray, [0, -0.36, -0.1], [0.57, 0.61, 0.48]);
-    ell(body, "#b3bdbf", [0, -0.38, 0.21], [0.35, 0.4, 0.22]);
-    function earShape(side: number, size: number) {
-      const curve = new T.Shape();
-      curve.moveTo(0, 0.32);
-      curve.bezierCurveTo(
-        0.29 * side,
-        0.64,
-        0.74 * side,
-        0.59,
-        0.76 * side,
-        0.25,
-      );
-      curve.bezierCurveTo(
-        0.77 * side,
-        0.09,
-        0.61 * side,
-        -0.053,
-        0.64 * side,
-        -0.2,
-      );
-      curve.bezierCurveTo(
-        0.58 * side,
-        -0.4,
-        0.49 * side,
-        -0.55,
-        0.33 * side,
-        -0.49,
-      );
-      curve.bezierCurveTo(
-        0.27 * side,
-        -0.49,
-        0.25 * side,
-        -0.37,
-        0.11 * side,
-        -0.33,
-      );
-      curve.bezierCurveTo(0.016 * side, -0.24, -0.04 * side, -0.02, 0, 0.32);
-      const geometry = new T.ExtrudeGeometry(curve, {
-        depth: 0.09,
-        bevelEnabled: true,
-        bevelSize: 0.037,
-        bevelThickness: 0.024,
-        bevelSegments: 3,
-        curveSegments: 14,
-      });
-      geometry.scale(size, size, 1);
-      return geometry;
-    }
+    plate(object, [0, -0.93, 0], 1.14, 0.62);
+    const animal = group(object, [-0.1, -0.12, 0]);
+    animal.rotation.y = -0.22;
+    const slip = "#868194",
+      sage = "#aba8b9",
+      inside = "#ad7881",
+      warm = "#d1a6a3";
+    ell(animal, slip, [-0.27, -0.26, 0], [0.56, 0.455, 0.398]);
+    const neck = group(animal, [0.26, 0.111, 0.03]);
+    ell(neck, sage, [0.05, 0.036, 0], [0.425, 0.415, 0.36]);
     const ears = [-1, 1].map((side) => {
-      const ear = group(body, [side * 0.527, 0.265, -0.125]);
-      mesh(ear, earShape(side, 1), shade, [0, 0, 0]);
-      mesh(ear, earShape(side, 0.91), pink, [side * 0.02, -0.012, 0.064]);
+      const ear = group(neck, [-0.12, 0.096, side * 0.26]);
       ell(
         ear,
-        lightPink,
-        [side * 0.425, 0.17, 0.171],
-        [0.205, 0.306, 0.068],
-      ).rotation.z = -side * 0.38;
-      pipe(
+        slip,
+        [-0.126, -0.016, side * 0.042],
+        [0.3, 0.34, 0.087],
+      ).rotation.z = 0.29;
+      ell(
         ear,
-        "#db667c",
-        [
-          [side * 0.109, 0.12, 0.163],
-          [side * 0.23, 0.069, 0.169],
-          [side * 0.322, -0.071, 0.173],
-          [side * 0.329, -0.198, 0.174],
-        ],
-        0.011,
-      );
+        warm,
+        [-0.142, -0.026, side * 0.102],
+        [0.245, 0.276, 0.038],
+      ).rotation.z = 0.3;
+      ell(
+        ear,
+        inside,
+        [-0.037, -0.07, side * 0.127],
+        [0.093, 0.141, 0.026],
+      ).rotation.z = -0.29;
       return { ear, side };
     });
-    for (const side of [-1, 1]) {
-      const hip = ell(
-        body,
-        gray,
-        [side * 0.59, -0.61, -0.02],
-        [0.28, 0.34, 0.33],
-      );
-      hip.rotation.z = -side * 0.4;
-      ell(
-        body,
-        shade,
-        [side * 0.68, -0.733, 0.275],
-        [0.275, 0.246, 0.117],
-      ).rotation.z = side * 0.24;
-      toes(body, side * 0.68, -0.666, 0.376, "#eef2ef", 0.17);
-      ell(body, gray, [side * 0.248, -0.59, 0.273], [0.18, 0.37, 0.22]);
-      ell(body, "#aeb9ba", [side * 0.248, -0.81, 0.358], [0.207, 0.153, 0.206]);
-      toes(body, side * 0.248, -0.86, 0.535, "#faf8ef", 0.119);
-    }
-    const face = group(body, [0, 0.36, 0.14]);
-    ell(face, gray, [0, 0.048, 0], [0.69, 0.646, 0.49]);
-    ell(face, "#b0bcbf", [0, -0.119, 0.179], [0.604, 0.465, 0.348]);
-    for (const side of [-1, 1]) {
-      largeEye(face, side * 0.297, 0.06, 0.45, "#3e92d3", 0.9);
-      brow(face, side * 0.315, 0.292, 0.444, "#343d3e", side);
-      pipe(
-        face,
-        "#30373d",
-        [
-          [side * 0.454, 0.135, 0.48],
-          [side * 0.506, 0.153, 0.455],
-          [side * 0.52, 0.194, 0.443],
-        ],
-        0.012,
-      );
-      pipe(
-        face,
-        "#778687",
-        [
-          [side * 0.26, -0.198, 0.475],
-          [side * 0.354, -0.193, 0.429],
-          [side * 0.396, -0.157, 0.414],
-        ],
-        0.013,
-      );
-    }
-    for (let j = 0; j < 3; j++)
-      ell(
-        face,
-        shade,
-        [-0.075 + j * 0.074, 0.663 + j * 0.027, 0.19],
-        [0.07, 0.147, 0.076],
-      ).rotation.z = -0.72 + j * 0.19;
-    const trunk = group(face, [-0.032, -0.057, 0.389]);
-    pipe(
+    const trunk = group(neck, [0.343, -0.078, 0.021]);
+    ell(neck, sage, [0.288, -0.038, 0.036], [0.159, 0.152, 0.133]);
+    taper(
       trunk,
-      gray,
+      sage,
       [
-        [0, 0.03, 0],
-        [0.006, -0.2, 0.143],
-        [0.046, -0.403, 0.196],
-        [0.24, -0.442, 0.216],
-        [0.36, -0.324, 0.224],
-        [0.34, -0.237, 0.224],
+        [0, 0.02, 0],
+        [0.056, -0.143, 0.052],
+        [0.049, -0.397, 0.106],
+        [0.151, -0.503, 0.121],
+        [0.284, -0.421, 0.114],
+        [0.302, -0.313, 0.108],
       ],
-      0.124,
+      0.135,
+      0.06,
     );
-    ell(
-      trunk,
-      "#b5bfc1",
-      [0.355, -0.238, 0.234],
-      [0.132, 0.079, 0.132],
-    ).rotation.z = -0.21;
-    ell(
-      trunk,
-      "#7b3339",
-      [0.365, -0.205, 0.296],
-      [0.083, 0.024, 0.068],
-    ).rotation.x = 0.38;
-    for (const y of [-0.1, -0.19, -0.27])
-      pipe(
-        trunk,
-        shade,
+    ell(trunk, sage, [0.306, -0.308, 0.11], [0.06, 0.058, 0.06]);
+    ell(trunk, "#6d5b6f", [0.332, -0.265, 0.116], [0.024, 0.01, 0.031]);
+    eyes(neck, 0.164, 0.07, 0.321);
+    for (const side of [-1, 1]) {
+      taper(
+        neck,
+        "#e1cdb0",
         [
-          [-0.055, y, 0.135 + (y + 0.1) * -0.37],
-          [0.014, y + 0.012, 0.197 + (y + 0.1) * -0.39],
-          [0.067, y, 0.15 + (y + 0.1) * -0.37],
+          [0.28, -0.125, side * 0.224],
+          [0.402, -0.202, side * 0.228],
+          [0.5, -0.149, side * 0.22],
         ],
+        0.043,
         0.008,
       );
-    const nextFlutter = occasional(0.72, 2.1);
+      ell(animal, slip, [-0.48, -0.59, side * 0.245], [0.172, 0.221, 0.16]);
+      ell(animal, sage, [0.1, -0.53, side * 0.243], [0.142, 0.282, 0.134]);
+      ell(animal, slip, [0.129, -0.727, side * 0.251], [0.167, 0.071, 0.141]);
+      for (let k = 0; k < 3; k++)
+        ell(
+          animal,
+          "#d0bdaf",
+          [0.239, -0.75, side * 0.251 + (k - 1) * 0.049],
+          [0.042, 0.028, 0.018],
+        );
+    }
+    taper(
+      animal,
+      slip,
+      [
+        [-0.74, -0.273, 0],
+        [-0.91, -0.394, 0.037],
+        [-0.89, -0.565, 0.08],
+        [-0.977, -0.613, 0.1],
+      ],
+      0.047,
+      0.012,
+    );
+    ell(animal, "#706779", [-0.984, -0.622, 0.1], [0.038, 0.057, 0.031]);
+    const reach = occasional(1.3, 2.7);
     return {
       object,
       animate(t) {
-        const flutter = Math.sin(Math.PI * nextFlutter(t)) ** 2;
-        trunk.rotation.z = 0.14 * Math.sin(t * 1.8) + 0.09 * flutter;
-        trunk.rotation.y = 0.12 * Math.sin(t * 0.95);
+        const lift = Math.sin(Math.PI * reach(t)) ** 2;
+        trunk.rotation.z = 0.51 * lift + 0.047 * Math.sin(t * 1.35);
+        neck.rotation.z = 0.043 * Math.sin(t * 0.91) + 0.11 * lift;
         ears.forEach(({ ear, side }) => {
           ear.rotation.y =
-            side * (0.14 + 0.17 * Math.sin(t * 1.04) + 0.7 * flutter);
+            side * (0.08 + 0.12 * Math.sin(t * 1.34) + lift * 0.22);
         });
-        body.position.y = -0.15 + 0.021 * Math.sin(t * 1.6);
-        face.rotation.z = 0.055 * Math.sin(t * 0.83);
-      },
-    };
-  }
-  if (subject === "tortoise") {
-    const green = "#8dc44a",
-      leaf = "#a6d35c",
-      rim = "#a76549",
-      toast = "#c88661";
-    const trunk = group(object, [0.24, -0.21, 0]);
-    const dome = mesh(
-      trunk,
-      new T.SphereGeometry(1, 42, 22, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      toast,
-      [0, -0.16, 0],
-    );
-    dome.scale.set(0.846, 0.89, 0.61);
-    ell(trunk, rim, [0, -0.255, 0], [0.941, 0.216, 0.655]);
-    ell(trunk, "#e8c070", [0, -0.437, 0.01], [0.735, 0.115, 0.536]);
-    function seamPoint(x: number, y: number): XYZ {
-      return [
-        x,
-        y,
-        0.614 *
-          Math.sqrt(
-            Math.max(0.009, 1 - (x / 0.846) ** 2 - ((y + 0.16) / 0.89) ** 2),
-          ),
-      ];
-    }
-    for (const [x, y, r] of [
-      [0, 0.6, 0.38],
-      [0, 0.165, 0.365],
-      [-0.67, 0.278, 0.268],
-      [0.67, 0.278, 0.268],
-    ]) {
-      const outline = Array.from({ length: 30 }, (_, i) => {
-        const a = (i / 29) * Math.PI * 2;
-        return seamPoint(x + r * Math.cos(a), y + r * 0.85 * Math.sin(a));
-      }).filter(
-        ([a, b]) =>
-          (a / 0.846) ** 2 + ((b + 0.16) / 0.89) ** 2 < 0.952 && b > -0.13,
-      );
-      if (outline.length > 2) pipe(trunk, "#794633", outline, 0.018);
-    }
-    const neck = group(object, [-0.47, -0.43, 0.0]);
-    pipe(
-      neck,
-      green,
-      [
-        [0, 0, 0],
-        [-0.29, 0.03, 0.04],
-        [-0.458, 0.277, 0.076],
-        [-0.487, 0.482, 0.109],
-      ],
-      0.165,
-    );
-    const head = group(neck, [-0.53, 0.52, 0.116]);
-    head.rotation.z = 0.14;
-    ell(head, leaf, [-0.14, 0, 0], [0.449, 0.375, 0.312]);
-    ell(head, green, [-0.315, -0.123, 0.058], [0.393, 0.244, 0.273]);
-    ell(head, "#162319", [-0.12, 0.103, 0.285], [0.102, 0.142, 0.048]);
-    ell(head, "#fffcec", [-0.155, 0.166, 0.327], [0.039, 0.046, 0.015]);
-    ell(head, "#475639", [-0.582, -0.062, 0.214], [0.02, 0.031, 0.018]);
-    pipe(
-      head,
-      "#4b6b33",
-      [
-        [-0.46, -0.223, 0.247],
-        [-0.3, -0.237, 0.322],
-        [-0.18, -0.175, 0.301],
-      ],
-      0.014,
-    );
-    const feet = [
-      [-0.25, -0.72, 0.37],
-      [0.79, -0.72, 0.371],
-      [-0.2, -0.69, -0.34],
-      [0.75, -0.69, -0.34],
-    ].map((at) => {
-      const f = group(object, at as XYZ);
-      ell(f, green, [0, -0.085, 0], [0.146, 0.194, 0.17]);
-      ell(f, leaf, [-0.06, -0.214, 0.052], [0.206, 0.081, 0.175]);
-      toes(f, -0.075, -0.236, 0.157, "#f6e4ac", 0.105);
-      return { f, x: at[0] };
-    });
-    pipe(
-      object,
-      green,
-      [
-        [0.91, -0.54, 0],
-        [1.11, -0.53, 0.018],
-        [1.22, -0.42, 0.04],
-      ],
-      0.055,
-    );
-    return {
-      object,
-      animate(t) {
-        const phase = t * 1.03;
-        for (let i = 0; i < 4; i++) {
-          const { f, x } = feet[i];
-          const u = (phase + [0, 0.5, 0.75, 0.25][i]) % 1;
-          const swing = Math.max(0, (u - 0.69) / 0.31);
-          f.position.x =
-            x + (u < 0.69 ? -0.095 + (0.19 * u) / 0.69 : 0.095 - 0.19 * swing);
-          f.position.y = -0.72 + 0.11 * Math.sin(Math.PI * swing);
-          f.rotation.z = 0.2 * Math.sin(Math.PI * swing);
-        }
-        neck.rotation.z = 0.07 * Math.sin(phase * Math.PI);
-        head.rotation.y = 0.16 * Math.sin(t * 0.99);
-        trunk.rotation.z = 0.026 * Math.sin(phase * Math.PI * 2);
       },
     };
   }
   if (subject === "monkey") {
-    const brown = "#684332",
-      earthy = "#8d5732",
-      muzzle = "#f0c998",
-      skin = "#db9a6b";
-    const animal = group(object, [0, -0.18, 0.06]);
-    pipe(
+    plate(object, [0, -0.965, 0], 1.12, 0.62);
+    const clay = "#93614e",
+      deepClay = "#754b40",
+      gold = "#d49c76",
+      oat = "#ead0a7";
+    const animal = group(object, [0.06, -0.08, 0.095]);
+    animal.rotation.y = -0.18;
+    ell(animal, deepClay, [0, -0.359, 0], [0.332, 0.39, 0.26]);
+    ell(animal, gold, [0, -0.407, 0.184], [0.227, 0.291, 0.124]);
+    taper(
       animal,
-      brown,
+      deepClay,
       [
-        [-0.36, -0.72, -0.11],
-        [-0.88, -0.69, -0.08],
-        [-1.13, -0.42, -0.04],
-        [-1.06, -0.11, 0.023],
-        [-0.88, -0.08, 0.056],
-        [-0.84, -0.22, 0.089],
-        [-0.945, -0.232, 0.112],
-        [-0.967, -0.155, 0.138],
+        [-0.238, -0.538, -0.11],
+        [-0.59, -0.69, -0.095],
+        [-0.867, -0.421, 0.015],
+        [-0.755, -0.203, 0.14],
+        [-0.578, -0.295, 0.182],
+        [-0.633, -0.405, 0.192],
       ],
-      0.075,
+      0.072,
+      0.031,
     );
-    ell(animal, brown, [-0.965, -0.156, 0.135], [0.069, 0.068, 0.068]);
-    ell(animal, brown, [0, -0.44, 0], [0.46, 0.47, 0.339]);
-    ell(animal, "#c68c52", [0, -0.44, 0.245], [0.265, 0.38, 0.145]);
+    ell(animal, deepClay, [-0.637, -0.41, 0.194], [0.033, 0.032, 0.031]);
+    const head = group(animal, [0, 0.24, 0.027]);
+    ell(head, clay, [0, 0.044, 0], [0.494, 0.448, 0.354]);
     for (const side of [-1, 1]) {
-      ell(
-        animal,
-        brown,
-        [side * 0.4, -0.582, -0.012],
-        [0.243, 0.26, 0.26],
-      ).rotation.z = side * 0.69;
-      ell(animal, skin, [side * 0.41, -0.807, 0.193], [0.249, 0.108, 0.225]);
-      toes(animal, side * 0.43, -0.842, 0.349, "#e6ad76", 0.128);
-    }
-    const head = group(animal, [0, 0.296, 0.096]);
-    ell(head, brown, [0, 0.055, 0], [0.606, 0.607, 0.436]);
-    for (const side of [-1, 1]) {
-      const ear = group(head, [side * 0.57, 0.02, 0.028]);
-      ell(
-        ear,
-        "#bc7e49",
-        [side * 0.13, 0.05, 0],
-        [0.212, 0.273, 0.113],
-      ).rotation.z = -side * 0.33;
-      ell(
-        ear,
-        "#df9679",
-        [side * 0.138, 0.05, 0.089],
-        [0.147, 0.205, 0.073],
-      ).rotation.z = -side * 0.33;
+      ell(head, deepClay, [side * 0.475, 0.057, 0.043], [0.157, 0.169, 0.086]);
+      ell(head, gold, [side * 0.498, 0.055, 0.1], [0.111, 0.12, 0.052]);
       ell(
         head,
-        muzzle,
-        [side * 0.225, 0.119, 0.316],
-        [0.273, 0.327, 0.19],
-      ).rotation.z = side * 0.35;
-      largeEye(head, side * 0.236, 0.081, 0.488, "#6c7061", 0.98);
-      brow(head, side * 0.233, 0.293, 0.461, "#9f6441", side);
-      for (let i = 0; i < 3; i++)
-        ell(
-          head,
-          earthy,
-          [side * (0.455 + 0.041 * i), -0.197 + 0.069 * i, 0.137],
-          [0.123, 0.085, 0.115],
-        ).rotation.z = side * (-0.45 + i * 0.2);
+        oat,
+        [side * 0.167, 0.055, 0.268],
+        [0.214, 0.25, 0.116],
+      ).rotation.z = side * 0.21;
+      eyes(head, side * 0.155, 0.076, 0.385);
+      ell(animal, clay, [side * 0.273, -0.62, 0.072], [0.179, 0.163, 0.166]);
+      ell(animal, gold, [side * 0.284, -0.764, 0.167], [0.136, 0.072, 0.155]);
     }
-    ell(head, muzzle, [0, -0.25, 0.42], [0.383, 0.205, 0.174]);
-    ell(head, "#d28670", [0, -0.105, 0.56], [0.144, 0.073, 0.083]);
-    for (const side of [-1, 1])
-      ell(
-        head,
-        "#935447",
-        [side * 0.047, -0.126, 0.628],
-        [0.038, 0.019, 0.012],
-      );
+    ell(head, oat, [0, -0.15, 0.296], [0.283, 0.158, 0.143]);
+    ell(head, "#a76854", [0, -0.068, 0.425], [0.092, 0.041, 0.039]);
     pipe(
       head,
-      "#9a6545",
+      deepClay,
       [
-        [-0.208, -0.234, 0.545],
-        [-0.15, -0.296, 0.563],
-        [0, -0.318, 0.592],
-        [0.152, -0.284, 0.563],
-        [0.212, -0.22, 0.541],
+        [-0.112, -0.161, 0.423],
+        [-0.031, -0.198, 0.445],
+        [0.073, -0.185, 0.433],
+        [0.121, -0.144, 0.423],
       ],
-      0.014,
+      0.01,
     );
     for (let i = 0; i < 3; i++)
       ell(
         head,
-        earthy,
-        [0.02 + i * 0.053, 0.627 + i * 0.015, 0.075 + i * 0.035],
-        [0.097, 0.192 - i * 0.019, 0.12],
-      ).rotation.z = -0.38 + i * 0.28;
-    const hands = [-1, 1].map((side) => {
-      const arm = group(animal, [side * 0.32, -0.25, 0.23]);
-      ell(arm, brown, [0, -0.249, 0.016], [0.1, 0.298, 0.12]);
-      ell(arm, "#c7854f", [0, -0.5, 0.061], [0.122, 0.1, 0.102]);
-      toes(arm, 0, -0.544, 0.151, "#dc9a5f", 0.087);
-      return { arm, side };
-    });
-    const nextWave = occasional(1.45, 2.2);
+        deepClay,
+        [-0.12 + i * 0.082, 0.447 + i * 0.012, 0.026],
+        [0.071, 0.12, 0.083],
+      ).rotation.z = -0.43 + i * 0.13;
+    const arm = group(animal, [0.282, -0.232, 0.126]);
+    taper(
+      arm,
+      clay,
+      [
+        [0, 0, 0],
+        [0.187, -0.148, 0.017],
+        [0.206, -0.335, 0.119],
+        [0.17, -0.407, 0.163],
+      ],
+      0.094,
+      0.062,
+    );
+    ell(arm, gold, [0.162, -0.408, 0.169], [0.071, 0.085, 0.077]);
+    ell(arm, "#a4a375", [0.164, -0.503, 0.2], [0.092, 0.091, 0.09]);
+    taper(
+      arm,
+      "#77734e",
+      [
+        [0.174, -0.447, 0.2],
+        [0.199, -0.422, 0.205],
+      ],
+      0.012,
+      0.006,
+    );
+    taper(
+      animal,
+      clay,
+      [
+        [-0.263, -0.223, 0.036],
+        [-0.398, -0.389, 0.084],
+        [-0.39, -0.623, 0.233],
+      ],
+      0.087,
+      0.066,
+    );
+    ell(animal, gold, [-0.388, -0.655, 0.252], [0.079, 0.075, 0.085]);
+    const sniff = occasional(1.5, 2.8);
     return {
       object,
       animate(t) {
-        const wave = Math.sin(Math.PI * nextWave(t)) ** 2;
-        head.rotation.z = 0.08 * Math.sin(t * 1.04);
-        head.rotation.y = 0.16 * Math.sin(t * 0.77);
-        hands.forEach(({ arm, side }) => {
-          arm.rotation.z = side * (0.086 + wave * (side === 1 ? 2.35 : 0.25));
-          arm.rotation.x =
-            side === 1 ? wave * (0.46 + 0.38 * Math.sin(t * 12)) : 0;
+        const up = Math.sin(Math.PI * sniff(t)) ** 2;
+        arm.rotation.z = 1.37 * up;
+        arm.rotation.x = -0.65 * up;
+        head.rotation.z = -0.1 + 0.24 * up + 0.049 * Math.sin(t * 1.08);
+        head.rotation.y = 0.25 * up;
+      },
+    };
+  }
+  if (subject === "tortoise") {
+    plate(object, [0, -0.86, 0], 1.27, 0.57);
+    const body = group(object, [0.16, -0.18, -0.012]);
+    const moss = "#7c8965",
+      lightMoss = "#a4a77d",
+      shell = "#ac7556",
+      rim = "#855d4d";
+    const top = mesh(
+      body,
+      new T.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      shell,
+      [0, -0.18, 0],
+    );
+    top.scale.set(0.77, 0.67, 0.55);
+    ell(body, rim, [0, -0.246, 0.006], [0.822, 0.145, 0.587]);
+    ell(body, "#d6ab79", [0, -0.35, 0], [0.721, 0.116, 0.489]);
+    function shellPoint(x: number, y: number): XYZ {
+      return [
+        x,
+        y,
+        0.554 *
+          Math.sqrt(
+            Math.max(0.0, 1 - (x / 0.77) ** 2 - ((y + 0.18) / 0.67) ** 2),
+          ) +
+          0.005,
+      ];
+    }
+    const scutes: [number, number][][] = [
+      [
+        [-0.18, 0.34],
+        [0.18, 0.34],
+        [0.35, 0.14],
+        [0.19, -0.068],
+        [-0.19, -0.068],
+        [-0.35, 0.14],
+        [-0.18, 0.34],
+      ],
+      [
+        [-0.18, 0.34],
+        [-0.267, 0.433],
+        [-0.33, 0.449],
+      ],
+      [
+        [0.18, 0.34],
+        [0.267, 0.433],
+        [0.33, 0.449],
+      ],
+      [
+        [-0.35, 0.14],
+        [-0.5, 0.175],
+        [-0.64, 0.126],
+      ],
+      [
+        [0.35, 0.14],
+        [0.5, 0.175],
+        [0.64, 0.126],
+      ],
+      [
+        [-0.19, -0.068],
+        [-0.245, -0.167],
+        [-0.24, -0.207],
+      ],
+      [
+        [0.19, -0.068],
+        [0.245, -0.167],
+        [0.24, -0.207],
+      ],
+    ];
+    for (const points of scutes) {
+      const line = new T.CatmullRomCurve3(
+        points.map(([x, y]) => new T.Vector3(x, y, 0)),
+      );
+      pipe(
+        body,
+        "#825842",
+        line.getPoints(20).map((p) => shellPoint(p.x, p.y)),
+        0.008,
+      );
+    }
+    const neck = group(body, [-0.54, -0.209, 0.027]);
+    taper(
+      neck,
+      moss,
+      [
+        [0, 0, 0],
+        [-0.236, 0.005, 0.04],
+        [-0.363, 0.183, 0.044],
+        [-0.427, 0.222, 0.09],
+      ],
+      0.156,
+      0.139,
+    );
+    const head = ell(
+      neck,
+      lightMoss,
+      [-0.507, 0.229, 0.103],
+      [0.276, 0.189, 0.208],
+    );
+    head.rotation.z = 0.12;
+    eyes(neck, -0.515, 0.278, 0.303);
+    ell(neck, "#5f6a4e", [-0.742, 0.219, 0.219], [0.017, 0.016, 0.014]);
+    pipe(
+      neck,
+      "#5b6950",
+      [
+        [-0.681, 0.172, 0.235],
+        [-0.598, 0.146, 0.284],
+        [-0.52, 0.174, 0.302],
+      ],
+      0.009,
+    );
+    taper(
+      body,
+      moss,
+      [
+        [0.667, -0.287, 0],
+        [0.891, -0.284, 0.036],
+        [0.944, -0.223, 0.08],
+      ],
+      0.062,
+      0.012,
+    );
+    const feet = [
+      [-0.45, -0.376, 0.328],
+      [0.4, -0.375, 0.32],
+      [-0.46, -0.365, -0.28],
+      [0.43, -0.364, -0.29],
+    ].map(([x, y, z]) => {
+      const leg = group(body, [x, y, z]);
+      ell(leg, moss, [0, -0.053, 0], [0.111, 0.173, 0.13]);
+      ell(leg, lightMoss, [-0.058, -0.212, 0.024], [0.158, 0.071, 0.132]);
+      for (let i = 0; i < 3; i++)
+        ell(
+          leg,
+          "#dac199",
+          [-0.162, -0.231, i * 0.051 - 0.025],
+          [0.038, 0.021, 0.019],
+        );
+      return { leg, x, y };
+    });
+    return {
+      object,
+      animate(t) {
+        const progress = t * 0.79;
+        feet.forEach(({ leg, x, y }, i) => {
+          const stride = (progress + [0, 0.5, 0.75, 0.25][i]) % 1;
+          const swing = Math.max(0, (stride - 0.72) / 0.28);
+          leg.position.x =
+            x +
+            (stride < 0.72
+              ? -0.062 + (0.124 * stride) / 0.72
+              : 0.062 - 0.124 * swing);
+          leg.position.y = y + 0.06 * Math.sin(Math.PI * swing);
         });
+        neck.rotation.z = 0.088 * Math.sin(progress * 2 * Math.PI - 0.6);
+        body.rotation.z = 0.018 * Math.sin(progress * 2 * Math.PI);
       },
     };
   }
   if (subject === "horn") {
-    const purple = "#8c7bb8",
-      light = "#a89acc",
-      deep = "#7464a5",
-      leaves = ["#459458", "#68aa62", "#3e7957"];
-    const bowl = group(object, [-0.49, -0.06, 0]);
-    bowl.rotation.x = 0.36;
-    const profile = [
-      new T.Vector2(0.094, -0.7),
-      new T.Vector2(0.104, -0.53),
-      new T.Vector2(0.147, -0.38),
-      new T.Vector2(0.222, -0.21),
-      new T.Vector2(0.348, -0.075),
-      new T.Vector2(0.527, 0.035),
-      new T.Vector2(0.677, 0.1),
-      new T.Vector2(0.748, 0.154),
-      new T.Vector2(0.749, 0.204),
-      new T.Vector2(0.706, 0.201),
-      new T.Vector2(0.61, 0.123),
-      new T.Vector2(0.465, 0.055),
-      new T.Vector2(0.291, -0.082),
-      new T.Vector2(0.157, -0.332),
-      new T.Vector2(0.081, -0.63),
-    ];
-    const bell = mesh(
-      bowl,
-      new T.LatheGeometry(profile, 72),
-      purple,
+    const wood = "#6d4845",
+      trim = "#9b6f61",
+      brass = "#d0a272",
+      enamel = "#8776a9",
+      inner = "#58415f";
+    const rounded = (w: number, h: number, d: number, r: number) => {
+      const outline = new T.Shape();
+      const x = -w / 2,
+        y = -h / 2;
+      outline
+        .moveTo(x + r, y)
+        .lineTo(x + w - r, y)
+        .quadraticCurveTo(x + w, y, x + w, y + r)
+        .lineTo(x + w, y + h - r)
+        .quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+        .lineTo(x + r, y + h)
+        .quadraticCurveTo(x, y + h, x, y + h - r)
+        .lineTo(x, y + r)
+        .quadraticCurveTo(x, y, x + r, y);
+      const geometry = new T.ExtrudeGeometry(outline, {
+        depth: d,
+        bevelEnabled: true,
+        bevelSize: 0.033,
+        bevelThickness: 0.026,
+        bevelSegments: 3,
+        curveSegments: 10,
+      });
+      geometry.translate(0, 0, -d / 2);
+      return geometry;
+    };
+    const plinth = group(object, [-0.27, -0.88, 0.038]);
+    plinth.rotation.y = -0.16;
+    mesh(plinth, rounded(1.73, 0.3, 0.81, 0.1), wood, [0, 0, 0]);
+    mesh(plinth, rounded(1.78, 0.047, 0.854, 0.09), trim, [0, 0.166, 0]);
+    for (const x of [-0.67, 0.67]) {
+      const foot = mesh(
+        plinth,
+        new T.CylinderGeometry(0.108, 0.124, 0.069, 22),
+        inner,
+        [x, -0.204, 0.27],
+      );
+      foot.scale.z = 0.88;
+    }
+    const strip = mesh(
+      plinth,
+      rounded(0.56, 0.102, 0.02, 0.033),
+      brass,
+      [0.25, 0.006, 0.445],
+    );
+    strip.scale.set(0.84, 0.83, 0.6);
+    for (const x of [-0.068, 0.49])
+      ell(plinth, wood, [x, 0.008, 0.459], [0.025, 0.02, 0.015]);
+    for (let j = 0; j < 3; j++)
+      pipe(
+        plinth,
+        "#b38765",
+        [
+          [0.04, 0.003 + j * 0.017, 0.463],
+          [0.17, 0.003 + j * 0.017, 0.465],
+          [0.35, 0.003 + j * 0.017, 0.463],
+        ],
+        0.003,
+      );
+    const motor = mesh(
+      object,
+      new T.CylinderGeometry(0.103, 0.145, 0.28, 30),
+      brass,
+      [-0.68, -0.6, 0],
+    );
+    motor.rotation.z = -0.08;
+    taper(
+      object,
+      trim,
+      [
+        [-1.33, -0.338, 0.058],
+        [-0.97, -0.368, 0.029],
+        [-0.62, -0.371, -0.043],
+        [-0.29, -0.137, -0.043],
+        [0.03, 0.2, 0.016],
+      ],
+      0.087,
+      0.132,
+    );
+    pipe(
+      object,
+      brass,
+      [
+        [-1.29, -0.28, 0.08],
+        [-0.99, -0.315, 0.086],
+        [-0.611, -0.309, 0.049],
+        [-0.274, -0.079, 0.045],
+      ],
+      0.02,
+    );
+    const sleeve = mesh(
+      object,
+      new T.TorusGeometry(0.079, 0.02, 12, 40),
+      brass,
+      [-1.336, -0.336, 0.058],
+    );
+    sleeve.rotation.y = Math.PI * 0.45;
+    const bell = group(object, [0.41, 0.28, 0.16]);
+    bell.rotation.set(0.36, 0, -0.9);
+    const signalOut = group(bell, [0, 0.42, 0.043]);
+    const surface = mesh(
+      bell,
+      new T.LatheGeometry(
+        new T.SplineCurve([
+          new T.Vector2(0.106, -0.71),
+          new T.Vector2(0.14, -0.49),
+          new T.Vector2(0.236, -0.28),
+          new T.Vector2(0.38, -0.086),
+          new T.Vector2(0.549, 0.096),
+          new T.Vector2(0.7, 0.203),
+          new T.Vector2(0.733, 0.248),
+          new T.Vector2(0.731, 0.289),
+          new T.Vector2(0.697, 0.289),
+          new T.Vector2(0.655, 0.213),
+          new T.Vector2(0.5, 0.1),
+          new T.Vector2(0.325, -0.055),
+          new T.Vector2(0.166, -0.25),
+          new T.Vector2(0.076, -0.59),
+        ]).getPoints(64),
+        74,
+      ),
+      enamel,
       [0, 0, 0],
     );
-    bell.scale.z = 0.82;
-    const lip = mesh(
-      bowl,
-      new T.TorusGeometry(0.737, 0.038, 14, 72),
-      light,
-      [0, 0.166, 0],
+    const cavity = mesh(
+      bell,
+      new T.LatheGeometry(
+        new T.SplineCurve([
+          new T.Vector2(0.065, -0.57),
+          new T.Vector2(0.137, -0.304),
+          new T.Vector2(0.304, -0.075),
+          new T.Vector2(0.498, 0.102),
+          new T.Vector2(0.647, 0.222),
+          new T.Vector2(0.701, 0.28),
+        ]).getPoints(56),
+        68,
+      ),
+      inner,
+      [0, 0.008, 0],
     );
-    lip.rotation.x = Math.PI / 2;
-    lip.scale.y = 0.82;
-    pipe(
-      object,
-      purple,
-      [
-        [-0.49, -0.63, 0],
-        [-0.44, -1.0, -0.003],
-        [-0.22, -1.296, -0.011],
-        [0.11, -1.425, 0.015],
-        [0.525, -1.339, 0.028],
-        [0.806, -1.031, 0.043],
-        [0.86, -0.69, 0.032],
-        [0.69, -0.391, 0.03],
-        [0.431, -0.277, 0.041],
-        [0.154, -0.305, 0.043],
-        [-0.041, -0.492, 0.047],
-        [-0.042, -0.661, 0.05],
-        [0.325, -0.919, 0.058],
-        [0.742, -1.141, 0.069],
-      ],
-      0.059,
-    );
-    pipe(
-      object,
-      purple,
-      [
-        [-0.404, -1.018, 0.064],
-        [-0.18, -0.832, 0.072],
-        [0.028, -0.838, 0.084],
-        [0.305, -1.012, 0.092],
-        [0.876, -1.302, 0.1],
-      ],
-      0.067,
-    );
-    pipe(
-      object,
-      purple,
-      [
-        [-0.331, -1.084, 0.078],
-        [-0.133, -1.194, 0.087],
-        [0.08, -1.173, 0.095],
-        [0.122, -1.048, 0.09],
-      ],
-      0.066,
-    );
-    pipe(
-      object,
-      deep,
-      [
-        [0.71, -1.159, 0.11],
-        [0.85, -0.935, 0.11],
-        [0.985, -0.59, 0.12],
-        [1.09, -0.233, 0.135],
-      ],
-      0.034,
-    );
-    const mouthpiece = mesh(
-      object,
-      new T.CylinderGeometry(0.068, 0.031, 0.082, 28),
-      deep,
-      [1.1, -0.199, 0.139],
-    );
-    mouthpiece.rotation.z = -0.31;
-    for (let i = 0; i < 3; i++) {
-      const valve = group(object, [0.47 + i * 0.115, -0.954 - i * 0.08, 0.138]);
-      pipe(
-        valve,
-        light,
-        [
-          [0, 0, 0],
-          [0.1, 0.152, 0.037],
-        ],
-        0.027,
-      );
-      ell(
-        valve,
-        deep,
-        [0.105, 0.147, 0.048],
-        [0.073, 0.043, 0.055],
-      ).rotation.z = -0.42;
+    cavity.material.side = T.DoubleSide;
+    for (const [radius, y, r] of [
+      [0.727, 0.269, 0.032],
+      [0.692, 0.197, 0.013],
+      [0.205, -0.35, 0.018],
+    ]) {
+      const loop = mesh(bell, new T.TorusGeometry(radius, r, 9, 72), brass, [
+        0,
+        y,
+        0,
+      ]);
+      loop.rotation.x = Math.PI / 2;
     }
-    function flower(
-      parent: T.Group,
-      at: XYZ,
-      r: number,
-      color: string,
-      count: number,
-    ) {
-      const blossom = group(parent, at);
-      for (let i = 0; i < count; i++) {
-        const phase = (i / count) * Math.PI * 2;
-        const petal = ell(
-          blossom,
-          color,
-          [Math.cos(phase) * r * 0.53, Math.sin(phase) * r * 0.51, 0.035],
-          [r * 0.29, r * 0.58, r * 0.13],
-        );
-        petal.rotation.z = phase - Math.PI / 2;
-      }
-      ell(
-        blossom,
-        color === "#f5ce48" ? "#d96340" : "#ecc147",
-        [0, 0, 0.085],
-        [r * 0.26, r * 0.25, r * 0.12],
-      );
-      return blossom;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * 2 * Math.PI;
+      const rib = Array.from({ length: 8 }, (_, j) => {
+        const x = 0.31 + j * 0.048;
+        return [
+          Math.sin(angle) * x,
+          -0.21 + 0.059 * j,
+          Math.cos(angle) * x,
+        ] as XYZ;
+      });
+      pipe(bell, "#b49cc2", rib, 0.01);
     }
-    const sprigs: Array<{ stem: T.Group; phase: number }> = [];
-    for (let i = 0; i < 19; i++) {
-      const side = i % 2 ? 1 : -1,
-        f = i / 18;
-      const stem = group(object, [-0.49, 0.085, 0.13 + (i % 4) * 0.035]);
-      const dx = side * (0.37 + 0.6 * (1 - f)),
-        dy = 0.18 + 0.69 * f;
-      pipe(
-        stem,
-        leaves[i % 3],
-        [
-          [0, 0, 0],
-          [dx * 0.39, dy * 0.55, 0],
-          [dx, dy, 0],
-        ],
-        0.015,
-      );
-      for (let j = 1; j < 5; j++) {
-        const v = j / 5,
-          sgn = j % 2 ? 1 : -1;
-        const blade = ell(
-          stem,
-          leaves[(i + j) % 3],
-          [dx * v + sgn * 0.044, dy * (v + 0.11), 0.015],
-          [0.055, 0.155 - 0.012 * j, 0.024],
-        );
-        blade.rotation.z = -Math.atan2(dx, dy) + sgn * 0.49;
-      }
-      sprigs.push({ stem, phase: i * 0.81 });
-    }
-    const flowers = [
-      flower(object, [-1.07, 0.36, 0.48], 0.22, "#ea7036", 7),
-      flower(object, [-0.05, 0.34, 0.48], 0.207, "#ed913d", 7),
-      flower(object, [-0.48, 0.21, 0.56], 0.156, "#f5ce48", 8),
-      flower(object, [-0.35, -0.11, 0.53], 0.184, "#f5ce48", 8),
-      flower(object, [-1.31, 0.66, 0.32], 0.14, "#ef8a3c", 7),
-      flower(object, [0.13, 0.92, 0.31], 0.172, "#9d84c5", 5),
-      flower(object, [-0.34, 1.17, 0.24], 0.109, "#e95f4f", 7),
-      flower(object, [-1.25, 1.52, 0.23], 0.161, "#f5ce48", 7),
-      flower(object, [0.29, -0.33, 0.181], 0.138, "#e95f4f", 7),
-      flower(object, [0.104, -1.144, 0.221], 0.137, "#ef8a3c", 6),
-      flower(object, [-0.92, 0.74, 0.36], 0.13, "#f3aa75", 6),
-    ];
-    // Three miniature birds follow the same composition as the botanical reference.
-    const tinyBirds = [
-      [-0.67, 1.4],
-      [-1.13, 0.98],
-      [-0.43, 0.65],
-    ].map(([x, y], i) => {
-      const g = group(object, [x, y, 0.34]);
-      ell(g, "#ea86a8", [0, 0, 0], [0.227, 0.108, 0.075]).rotation.z =
-        0.1 - i * 0.11;
-      ell(g, "#76a765", [-0.22, 0.1, 0.017], [0.096, 0.087, 0.073]);
-      ell(g, "#e994b7", [-0.23, 0.108, 0.08], [0.059, 0.053, 0.016]);
-      ell(g, "#51415b", [-0.245, 0.12, 0.096], [0.019, 0.021, 0.012]);
-      const beak = mesh(
-        g,
-        new T.ConeGeometry(0.027, 0.092, 4),
-        "#e4a541",
-        [-0.339, 0.087, 0.028],
-      );
-      beak.rotation.z = Math.PI / 2;
-      const wing = group(g, [0.01, 0.024, 0.052]);
-      for (let k = 0; k < 5; k++) {
-        ell(
-          wing,
-          ["#e68bae", "#626257", "#8c759c", "#eac684", "#62a36b"][k],
-          [0.13 + k * 0.042, 0.132 + k * 0.049, 0.013 - k * 0.01],
-          [0.057, 0.203, 0.031],
-        ).rotation.z = -0.49 - k * 0.15;
-      }
-      for (let k = 0; k < 3; k++)
-        ell(
-          g,
-          k === 1 ? "#526653" : "#d980a5",
-          [0.23 + k * 0.055, 0.012 + k * 0.048, -0.038],
-          [0.134, 0.042, 0.03],
-        ).rotation.z = 0.58 + k * 0.22;
-      return { g, wing, x, y };
-    });
-    const notes = [
-      [-1.53, 1.24],
-      [-0.91, 1.57],
-      [-0.09, 1.43],
-      [-1.57, 0.88],
-      [0.32, 1.08],
-      [-0.81, 0.91],
-    ].map(([x, y], i) => {
-      const n = group(object, [x, y, 0.18]);
-      ell(n, "#55544d", [0, 0, 0], [0.038, 0.028, 0.023]).rotation.z = 0.35;
-      pipe(
-        n,
-        "#55544d",
-        [
-          [0.024, 0.01, 0],
-          [0.017, 0.096, 0],
-          [0.011, 0.151, 0],
-          [0.073, 0.125, 0],
-        ],
-        0.009,
-      );
-      n.rotation.z = i % 2 ? -0.29 : 0.29;
-      return { n, y };
-    });
+    surface.material.roughness = 0.45;
     return {
       object,
+      signalOut,
       animate(t) {
-        sprigs.forEach(
-          ({ stem, phase }) =>
-            (stem.rotation.z = 0.042 * Math.sin(t * 1.65 + phase)),
-        );
-        flowers.forEach((item, i) => {
-          item.rotation.z = 0.09 * Math.sin(t * 1.41 + i);
-          item.rotation.y = 0.12 * Math.sin(t * 1.13 + i);
-        });
-        tinyBirds.forEach(({ g, wing, x, y }, i) => {
-          g.position.x = x + 0.034 * Math.sin(t * 2.4 + i * 2.07);
-          g.position.y = y + 0.031 * Math.sin(t * 2.4 + i * 2.07 - 0.6);
-          wing.rotation.x = 0.32 * Math.sin(t * 13 + i);
-          wing.rotation.z = 0.15 * Math.sin(t * 13 + i - 0.6);
-        });
-        notes.forEach(
-          ({ n, y }, i) => (n.position.y = y + 0.043 * Math.sin(t * 2 - i)),
-        );
+        bell.scale.setScalar(1 + 0.009 * Math.sin(t * 7));
       },
     };
   }
@@ -1007,112 +842,6 @@ export function buildRig(subject: Subject): Rig {
     ell(leaf, "#c6a7cb", [-0.35, -0.2, 0.04], [0.17, 0.29, 0.032]).rotation.z =
       0.65;
     return { object, animate: () => {} };
-  }
-  if (subject === "mira" || subject === "jamie" || subject === "alex") {
-    const presenter = group(object, [0, -0.1, 0]);
-    const hair =
-      subject === "mira"
-        ? "#3d303b"
-        : subject === "jamie"
-          ? "#342e3a"
-          : "#8b5e4a";
-    const skin =
-      subject === "mira"
-        ? "#d7a185"
-        : subject === "jamie"
-          ? "#b88465"
-          : "#ecc4a4";
-    const shirt =
-      subject === "jamie"
-        ? "#677f70"
-        : subject === "alex"
-          ? "#9c7287"
-          : "#756b9b";
-    ell(presenter, shirt, [0, -1.06, -0.1], [0.88, 0.61, 0.38]);
-    ell(presenter, skin, [0, -0.55, 0.036], [0.21, 0.32, 0.21]);
-    const head = group(presenter, [0, 0.13, 0]);
-    ell(
-      head,
-      hair,
-      [0, 0.07, -0.16],
-      [0.53, subject === "jamie" ? 0.66 : 0.77, 0.46],
-    );
-    ell(head, skin, [0, 0.04, 0.12], [0.43, 0.56, 0.365]);
-    for (const side of [-1, 1]) {
-      ell(head, skin, [side * 0.41, 0.047, 0.115], [0.083, 0.127, 0.083]);
-      ell(
-        head,
-        "#b87573",
-        [side * 0.247, -0.075, 0.408],
-        [0.091, 0.056, 0.021],
-      );
-      const brow = ell(
-        head,
-        hair,
-        [side * 0.164, 0.197, 0.448],
-        [0.112, 0.023, 0.019],
-      );
-      brow.rotation.z = -side * 0.085;
-      eyes(head, side * 0.16, 0.102, 0.469);
-    }
-    ell(head, skin, [0.01, -0.021, 0.485], [0.06, 0.108, 0.098]);
-    pipe(
-      head,
-      "#825769",
-      [
-        [-0.121, -0.173, 0.415],
-        [0, -0.215, 0.453],
-        [0.12, -0.177, 0.416],
-      ],
-      0.023,
-    );
-    const mouth = ell(
-      head,
-      "#624054",
-      [0, -0.198, 0.446],
-      [0.084, 0.029, 0.026],
-    );
-    if (subject === "jamie") {
-      for (let i = 0; i < 8; i++)
-        ell(
-          head,
-          hair,
-          [-0.38 + i * 0.108, 0.49 + Math.sin((i / 7) * Math.PI) * 0.15, 0.25],
-          [0.139, 0.17, 0.19],
-        );
-    } else {
-      ell(head, hair, [-0.21, 0.46, 0.31], [0.31, 0.151, 0.155]).rotation.z =
-        0.43;
-      ell(head, hair, [0.23, 0.43, 0.28], [0.28, 0.145, 0.17]).rotation.z =
-        -0.55;
-      if (subject === "mira")
-        ell(head, hair, [-0.405, 0.075, 0.02], [0.14, 0.58, 0.21]).rotation.z =
-          -0.08;
-    }
-    for (const side of [-1, 1]) {
-      pipe(
-        presenter,
-        "#dcd0e3",
-        [
-          [side * 0.24, -0.602, 0.2],
-          [side * 0.13, -0.76, 0.345],
-          [0, -0.82, 0.36],
-        ],
-        0.018,
-      );
-    }
-    return {
-      object,
-      animate(t) {
-        head.rotation.y = 0.1 * Math.sin(t * 1.3);
-        head.rotation.z = 0.037 * Math.sin(t * 2.1);
-        mouth.scale.y =
-          0.012 +
-          0.024 *
-            Math.max(0, Math.sin(t * 9.5)) *
-            (0.5 + 0.5 * Math.sin(t * 2.2));
-      },
-    };
   }
   if (subject === "trail") {
     const route = new T.CubicBezierCurve3(

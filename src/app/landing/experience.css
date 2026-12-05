@@ -428,7 +428,7 @@
   border-radius: 8px;
   padding: 2px 5px;
 }
-.tour-filmstrip svg:not(.demo-portrait, .portrait-backdrop) {
+.tour-filmstrip svg:not(.demo-portrait) {
   width: 9px;
   height: 9px;
 }

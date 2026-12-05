@@ -29,6 +29,7 @@ export function useHandPlacement(
     pinching: boolean,
     span?: number,
     hand?: DrawingHand,
+    detected?: DrawingHand[],
   ) => void,
 ) {
   const [hands, setHands] = useState<Hand[]>([]);
@@ -148,6 +149,7 @@ export function useHandPlacement(
         visible.find((hand) => hand.snap) ??
           visible.find((hand) => hand.pinching || hand.fist) ??
           visible[0],
+        visible,
       );
     };
     const timer = window.setInterval(async () => {

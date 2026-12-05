@@ -244,4 +244,9 @@ export function sanitizeName(raw: unknown, fallback = 'Guest'): string {
   return cleaned || fallback;
 }
 
-export type MeetingSketch = { points: [number, number][]; closed?: boolean };
+export type MeetingSketch = {
+  points: [number, number][];
+  closed?: boolean;
+  depth?: number;
+  rotation?: [number, number, number, number];
+};

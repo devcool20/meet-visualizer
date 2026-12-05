@@ -108,8 +108,8 @@ export function CardLayer({
     usable,
     camera,
     root,
-    (point, pinching, span, hand) => {
-      if (pen.current !== null || drawing.hand(hand)) {
+    (point, pinching, span, hand, detected) => {
+      if (pen.current !== null || drawing.hand(hand, detected)) {
         if (gesture.current) finish();
         return;
       }
@@ -241,6 +241,27 @@ export function CardLayer({
           <Pencil size={15} />{" "}
           {drawing.mode === "drawing" ? "Finish drawing" : "Draw"}
         </button>
+        {drawing.mode !== "drawing" && (
+          <details className="room-starters">
+            <summary>Shapes</summary>
+            <div>
+              {(["box", "round"] as const).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={(event) => {
+                    event.currentTarget
+                      .closest("details")
+                      ?.removeAttribute("open");
+                    drawing.starter(preset);
+                  }}
+                >
+                  {preset === "box" ? "Box" : "Round"}
+                </button>
+              ))}
+            </div>
+          </details>
+        )}
         {drawing.mode !== "solid" && drawing.path.length > 2 && (
           <button type="button" onClick={() => drawing.finish(true)}>
             Make 3D
@@ -267,7 +288,11 @@ export function CardLayer({
             </button>
           </>
         )}
-        {drawing.hint && <span role="status">{drawing.hint}</span>}
+        {drawing.hint && (
+          <span role="status">
+            {drawing.gripped ? "Turning the figure…" : drawing.hint}
+          </span>
+        )}
         {drawing.mode === "drawing" && !drawing.hint && (
           <span>Trace a loop. Pause at the start point to make it 3D.</span>
         )}
@@ -328,8 +353,32 @@ export function CardLayer({
             <Suspense fallback={<span>Preparing 3D view…</span>}>
               <MeetingSolid
                 shape={solid}
-                rotation={drawing.shape ? drawing.rotation : frontRotation}
+                rotation={
+                  drawing.shape
+                    ? drawing.rotation
+                    : (solid.rotation ?? frontRotation)
+                }
+                onOrbit={drawing.shape ? drawing.orient : undefined}
               />
+              {drawing.shape && (
+                <label className="room-model-depth">
+                  Depth
+                  <input
+                    type="range"
+                    aria-label="Figure depth"
+                    min=".1"
+                    max=".9"
+                    step=".02"
+                    value={drawing.shape.depth ?? 0.36}
+                    onChange={(event) =>
+                      drawing.changeDepth(Number(event.target.value))
+                    }
+                    onPointerUp={drawing.share}
+                    onKeyUp={drawing.share}
+                    onBlur={drawing.share}
+                  />
+                </label>
+              )}
             </Suspense>
           )}
         </section>

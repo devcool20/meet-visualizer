@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { GardenAnimal, type AnimalKind } from "./GardenAnimals";
+import type { AnimalKind } from "./GardenAnimals";
+import { SceneIllustration } from "./SceneIllustration";
 
-const creatures: { kind: AnimalKind; name: string; title: string; text: string }[] = [
+const creatures: {
+  kind: AnimalKind;
+  name: string;
+  title: string;
+  text: string;
+}[] = [
   {
     kind: "elephant",
     name: "The carrier",
@@ -33,16 +39,24 @@ export default function CharacterInterlude() {
   const [selected, select] = useState(0);
   const character = creatures[selected];
   return (
-    <section className="sr-creature-section sr-wrap" aria-labelledby="creature-title">
+    <section
+      className="sr-creature-section sr-wrap"
+      aria-labelledby="creature-title"
+    >
       <div className="creature-portrait" data-character={character.kind}>
-        <GardenAnimal kind={character.kind} key={character.kind} />
-        <span className="creature-ground" />
+        <div className="gallery-figure" key={character.kind}>
+          <SceneIllustration subject={character.kind} />
+        </div>
       </div>
       <div className="creature-copy">
         <p className="sr-label">A little curiosity goes a long way</p>
         <h2 id="creature-title">{character.title}</h2>
         <p aria-live="polite">{character.text}</p>
-        <div className="creature-choices" role="group" aria-label="Meet the illustrated characters">
+        <div
+          className="creature-choices"
+          role="group"
+          aria-label="Meet the illustrated characters"
+        >
           {creatures.map((c, i) => (
             <button
               key={c.kind}
@@ -51,12 +65,17 @@ export default function CharacterInterlude() {
               onClick={() => select(i)}
               aria-label={c.name + ", " + c.kind}
             >
-              <GardenAnimal kind={c.kind} active={false} />
+              <span className="gallery-thumbnail">
+                <SceneIllustration subject={c.kind} active={false} />
+              </span>
               <span>{c.name}</span>
             </button>
           ))}
         </div>
-        <a href={selected === 0 ? "#sketchpad" : "#demo"} className="sr-text-link">
+        <a
+          href={selected === 0 ? "#sketchpad" : "#demo"}
+          className="sr-text-link"
+        >
           {selected === 0 ? "Make a shape of your own" : "Try a meeting moment"}
           <ArrowRight />
         </a>
