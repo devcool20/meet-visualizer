@@ -1,0 +1,29 @@
+src/app/landing/CharacterInterlude.tsx
+  s_6b6c307a1ff96a::t_f3561bf4138508 3,5,36,38-39,45,54,59
+src/app/landing/HeroMessenger.tsx
+  s_6b6c307a1ff96a::t_1f337908a08ecc 69-70,107
+src/app/landing/InstrumentScene.tsx
+  s_6b6c307a1ff96a::t_076c026ee161f3 6,9-47,49-94,96-97,100-102,105-108,111-114,117-119,122-125,127,129-142,148-177,179-181,184-200,256
+src/app/landing/SignalArt.tsx
+  s_6b6c307a1ff96a::t_6bcb0bec4dfbf4 38,40-41
+src/app/landing/SignalParticles.tsx
+  s_6b6c307a1ff96a::t_d159c5637000a3 46
+src/app/landing/ThoughtTrail.tsx
+  s_6b6c307a1ff96a::t_0db15da49d25f0 3-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "caf1bb660563d46fd42f674426b29b9aa4683fad",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
