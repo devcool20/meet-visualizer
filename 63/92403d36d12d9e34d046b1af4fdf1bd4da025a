@@ -1,0 +1,60 @@
+packages/meeting-spec/src/validate.ts
+  s_6b6c307a1ff96a::t_1bc74b684a7824 96,99
+  s_6b6c307a1ff96a::t_2014eb27412c35 98,100-101
+src/app/landing/three/rigs.ts
+  s_6b6c307a1ff96a::t_f22de0926cf1d3 145-171,173-196,198-226,228-239,241,246-253,255-266,272-281,283,286-290,292-301,304-306,308,310-315,317-318,320-326,328-330,332,335-359,363-365,368,373-395,397-411,413-414,416-436,439-441,443-444,446-450,452-453,455-456,458-460,462-464,466-467,469-470,474-478,482-493,495-507,509-558,560-582,584-585,587-589,591,593-620,625-634,636-637,642-689,691-705,707-709,711-712,714,716-720,722-723,727,729-732,734,736,738-740,742-768,770-780
+  s_6b6c307a1ff96a::t_513d8622c1363e 14,20,93,95-98,100-101,103-126,128,131-133,136-140,781-797,799-809,811,814,816
+src/app/landing/experience.css
+  s_6b6c307a1ff96a::t_d5822040e16016 431
+src/app/meet/lib/figure-rotation.ts
+  s_6b6c307a1ff96a::t_1bc74b684a7824 40-42,44-48,50-51
+  s_6b6c307a1ff96a::t_14a606d261a544 39,43,49
+src/app/landing/IdeaGarden.tsx
+  s_6b6c307a1ff96a::t_d5822040e16016 7,12-14,16-18,32-42,46-47,49,51-52,60,62-65,68,71,73-75,77-89,92,99,108
+src/app/landing/DemoPortrait.tsx
+  s_6b6c307a1ff96a::t_d5822040e16016 7-9,12,15-27,29-51
+src/app/landing/GardenAnimals.tsx
+  s_6b6c307a1ff96a::t_d5822040e16016 4,6,61
+src/app/meet/hooks/useHandPlacement.ts
+  s_6b6c307a1ff96a::t_1bc74b684a7824 32,152
+src/app/meet/components/MeetingSolid.tsx
+  s_6b6c307a1ff96a::t_1bc74b684a7824 4-6,8,14,18,21-23,25,51,55-56,123-128,130-131,138-141,143-145,147-153,155-158
+  s_6b6c307a1ff96a::t_d9b27c2a5c5a67 7,20,24,26,105,115-116,120-121,129,137,142,146,154
+scripts/check-live-stage.mjs
+  s_6b6c307a1ff96a::t_4060f5ddf4a546 365-424,426-432,467-470
+  s_6b6c307a1ff96a::t_17f0f22be1ac06 258-259,262-264
+  s_6b6c307a1ff96a::t_013c46ab914fc3 425
+packages/meeting-spec/src/types.ts
+  s_6b6c307a1ff96a::t_1bc74b684a7824 247-252
+src/app/meet/hooks/useRoomDrawing.ts
+  s_6b6c307a1ff96a::t_fcda116c9311df 3-6,8,15,21-23,25-26,37-39,43-63,65-69,71,74-78,87-93,95-97,106-112,114-119,121-122,127,129-133,136-143,146,148-151,153-156,160-163,165-167,173,176,179,208-211,214-219,221,223-224,229,238-240,254-256,258-260,262-272,274-283,285-288,290-300,302-304,306,308-312,321,327-329,331-335,337,341-342
+  s_6b6c307a1ff96a::t_0721e043627d3c 7,24,94,105,113,120,128,134-135,144-145,157,164,171,188,191-192,203,206,220,225,237,241-253,257,261,284,289,301,336,338
+scripts/check-hero-motion.mjs
+  s_6b6c307a1ff96a::t_fa87e1826d2250 81-84
+src/app/landing/CharacterInterlude.tsx
+  s_6b6c307a1ff96a::t_25d596230c6b0b 3-4,6-11,42-45,47-49,55-59,68-70,75-78
+src/app/landing/scene-illustration.css
+  s_6b6c307a1ff96a::t_7f7c2ab8e9502a 53-54,90,111-136
+src/app/landing/three/scene.ts
+  s_6b6c307a1ff96a::t_f504f3d18549b4 59,64,75-78,134-135
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_957459eb970386 111-112,244-264,291-295,356-361,363-381
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_83c61231308edf 164-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6392403d36d12d9e34d046b1af4fdf1bd4da025a",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
