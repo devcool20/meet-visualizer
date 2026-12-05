@@ -1,33 +1,141 @@
-import { useEffect, useRef, useState } from "react";
-import { GardenAnimal } from "./GardenAnimals";
-export function HeroMessenger({active}:{active:boolean}){
- const host=useRef<HTMLDivElement>(null),bird=useRef<HTMLDivElement>(null),path=useRef<SVGPathElement>(null);
- const clock=useRef(0),lastDrop=useRef(-20),facing=useRef(1);
- const [letter,setLetter]=useState<{side:string,id:number}|null>(null);
- useEffect(()=>{
-  const root=host.current,line=path.current;if(!root||!line)return;
-  const resize=()=>{const w=root.clientWidth,h=root.clientHeight,r=root.clientWidth<761?4:24;
-   line.setAttribute("d",`M${r*2} 22 H${w-r*2} Q${w-r} 22 ${w-r} 46 V${h-46} Q${w-r} ${h-22} ${w-r*2} ${h-22} H${r*2} Q${r} ${h-22} ${r} ${h-46} V46 Q${r} 22 ${r*2} 22Z`);};
-  resize();const observer=new ResizeObserver(resize);observer.observe(root);
-  if(!active){observer.disconnect();return;}
-  let frame=0,last=performance.now();
-  function tick(now:number){
-   clock.current+=Math.min(.04,(now-last)/1000);last=now;
-   const len=line!.getTotalLength(),distance=(clock.current/38%1)*len;
-   const p=line!.getPointAtLength(distance),next=line!.getPointAtLength((distance+1)%len),dx=next.x-p.x;
-   if(Math.abs(dx)>.05)facing.current=dx>0?1:-1;
-   if(bird.current)bird.current.style.transform=`translate(${p.x-bird.current.offsetWidth/2}px,${p.y-bird.current.offsetHeight/2}px) scaleX(${facing.current})`;
-   if((p.x<30||p.x>root!.clientWidth-30)&&Math.abs(p.y-root!.clientHeight*.5)<8&&clock.current-lastDrop.current>9){
-    lastDrop.current=clock.current;setLetter({side:p.x<30?"left":"right",id:now});
-   }
-   frame=requestAnimationFrame(tick);
-  }
-  frame=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(frame);observer.disconnect();};
- },[active]);
- return <div className="hero-messenger" ref={host} data-active={active} aria-hidden="true">
-  <svg className="messenger-path"><path ref={path}/></svg>
-  <div ref={bird} className="messenger-bird"><GardenAnimal kind="bird"/></div>
-  {letter&&<svg key={letter.id} className={"messenger-letter "+letter.side} viewBox="0 0 30 24"><path d="M2 3h26v18H2Z" fill="#fffaf0" stroke="#a98fb7"/><path d="m2 3 13 11L28 3M2 21l9-10m17 10-9-10" fill="none" stroke="#b29cc0"/></svg>}
- </div>;
+import { useEffect, useRef } from "react";
+
+function Envelope() {
+  return (
+    <g stroke="#68546a" strokeWidth="1.3" strokeLinejoin="round">
+      <path d="M-7 0H7V10H-7Z" fill="#fff4ce" />
+      <path d="m-7 0 7 5 7-5" fill="none" />
+      <circle cy="5" r="1.25" fill="#bd7965" stroke="none" />
+    </g>
+  );
 }
 
+const birdWidth = 64,
+  birdHeight = 44,
+  beakX = 25,
+  beakY = -3;
+
+export function HeroMessenger({ active }: { active: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const courier = useRef<SVGSVGElement>(null);
+  const letter = useRef<SVGSVGElement>(null);
+  const distance = useRef<number | null>(null);
+  const outward = useRef(true);
+  const delivery = useRef<{ x: number; y: number; age: number } | null>(null);
+
+  useEffect(() => {
+    const root = host.current,
+      bird = courier.current,
+      envelope = letter.current;
+    if (!active || !root || !bird || !envelope) return;
+    let width = root.clientWidth,
+      height = root.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const next = root.clientWidth;
+      if (distance.current !== null)
+        distance.current *= (next + 2 * birdWidth) / (width + 2 * birdWidth);
+      width = next;
+      height = root.clientHeight;
+    });
+    observer.observe(root);
+    let last = performance.now(),
+      frame = 0;
+    function fly(now: number) {
+      const dt = Math.min(0.06, (now - last) / 1000);
+      last = now;
+      const length = width + 2 * birdWidth;
+      let travelled =
+        (distance.current ?? length * 0.16) +
+        dt * Math.min(109, Math.max(64, width * 0.075));
+      if (travelled >= length) {
+        travelled -= length;
+        outward.current = !outward.current;
+        delivery.current = null;
+      }
+      distance.current = travelled;
+      const direction = outward.current ? 1 : -1;
+      const progress = travelled / length;
+      const x = outward.current
+        ? travelled - birdWidth
+        : width + birdWidth - travelled;
+      const lane = outward.current ? 28 : height - 28;
+      const y = lane + 7 * Math.sin(progress * 2 * Math.PI);
+      const pitch = Math.atan2(
+        14 * Math.PI * Math.cos(progress * 2 * Math.PI),
+        length,
+      );
+      bird!.style.transform = `translate(${x - birdWidth / 2}px,${y - birdHeight / 2}px) scaleX(${direction}) rotate(${pitch}rad)`;
+      const gripX =
+        x + direction * (beakX * Math.cos(pitch) - beakY * Math.sin(pitch));
+      const gripY = y + beakX * Math.sin(pitch) + beakY * Math.cos(pitch);
+      if (
+        !delivery.current &&
+        (outward.current ? gripX >= width - 19 : gripX <= 19)
+      ) {
+        delivery.current = { x: gripX, y: gripY, age: 0 };
+      }
+      bird!.dataset.carrying = String(!delivery.current);
+      const drop = delivery.current;
+      if (drop) {
+        drop.age += dt;
+        const fall = Math.min(1, drop.age / 1.1);
+        envelope!.style.transform = `translate(${drop.x - 8 + direction * 3 * Math.sin(fall * Math.PI)}px,${drop.y + fall * fall * 22}px) rotate(${direction * fall * 15}deg)`;
+        envelope!.style.opacity = String(Math.min(1, (1 - fall) * 4));
+      } else envelope!.style.opacity = "0";
+      frame = requestAnimationFrame(fly);
+    }
+    frame = requestAnimationFrame(fly);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [active]);
+
+  return (
+    <div
+      ref={host}
+      className="hero-messenger"
+      data-active={active}
+      aria-hidden="true"
+    >
+      <svg
+        ref={courier}
+        className="courier-bird"
+        viewBox="0 0 64 44"
+        fill="none"
+      >
+        <g stroke="#675365" strokeWidth="1.2" strokeLinejoin="round">
+          <path
+            className="courier-far-wing"
+            d="M30 23Q25 12 31 3q2-3 3 3l4 14"
+            fill="#c0abc9"
+          />
+          <path
+            d="m16 24-13 5 9-9-11-2 17 1c8-4 14-1 20 0q6-8 13-4 4 2 3 7-3 3-7 3-9 10-20 7-7-1-12-8Z"
+            fill="#f3d3a7"
+          />
+          <path d="M17 24q11 10 24 3" stroke="#bc977c" strokeWidth=".8" />
+          <path d="m53 17 6 2-6 2" fill="#a97a57" />
+          <circle cx="49.5" cy="17.8" r="1.15" fill="#493b49" stroke="none" />
+          <g className="courier-near-wing">
+            <path
+              d="M31 25Q15 23 9 5q0-2 2 0l8 7-3-9q0-2 2 0l8 9-1-8q0-2 2 1 8 12 8 17Z"
+              fill="#d8c6e1"
+            />
+            <path
+              d="M14 10q4 10 15 13m-8-14 10 13"
+              stroke="#a68dae"
+              strokeWidth=".8"
+            />
+          </g>
+        </g>
+        <g className="carried-mail" transform="translate(57 19) rotate(-8)">
+          <Envelope />
+        </g>
+      </svg>
+      <svg ref={letter} className="dropped-mail" viewBox="-8 0 16 12">
+        <Envelope />
+      </svg>
+    </div>
+  );
+}

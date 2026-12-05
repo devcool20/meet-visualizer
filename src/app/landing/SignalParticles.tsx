@@ -1,33 +1,146 @@
-import { useEffect, useRef } from "react";
-import { useMotionPrefs } from "../motion";
-export function SignalParticles({phase}:{phase:string}){
- const ref=useRef<HTMLCanvasElement>(null), {reduced}=useMotionPrefs();
- useEffect(()=>{
-  const canvas=ref.current;if(!canvas||reduced||!["generating","answer"].includes(phase))return;
-  const ctx=canvas.getContext("2d");if(!ctx)return;
-  let frame=0;const start=performance.now();
-  let target={x:400,y:92,width:211,height:174};
-  const resize=()=>{const r=canvas.getBoundingClientRect();canvas.width=r.width*Math.min(devicePixelRatio,2);canvas.height=r.height*Math.min(devicePixelRatio,2);
-   const answer=canvas.parentElement?.querySelector(".compact-answer")?.getBoundingClientRect();
-   if(answer&&r.width&&r.height)target={x:(answer.x-r.x)/r.width*640,y:(answer.y-r.y)/r.height*380,width:answer.width/r.width*640,height:answer.height/r.height*380};};
-  resize();const observer=new ResizeObserver(resize);observer.observe(canvas);
-  function draw(now:number){
-   const t=(now-start)/1000;ctx!.setTransform(canvas!.width/640,0,0,canvas!.height/380,0,0);ctx!.clearRect(0,0,640,380);
-   for(let i=0;i<2000;i++){
-    const col=i%50,row=Math.floor(i/50),seed=(i*73%997)/997;
-    const p=phase==="answer"?Math.max(0,Math.min(1,(t-seed*.55)/1.65)):((t*.5+seed)%1),q=1-p;
-    const ex=target.x+col*target.width/50,ey=target.y+row*target.height/40;
-    const x=q*q*q*249+3*q*q*p*310+3*q*p*p*344+p*p*p*ex;
-    const y=q*q*q*(151+(seed-.5)*9)+3*q*q*p*(145+(seed-.5)*50)+3*q*p*p*(ey+(seed-.5)*40)+p*p*p*ey;
-    const fade=phase==="answer"?Math.min(1,t*4)*Math.max(0,1-Math.max(0,t-1.9)*3):Math.sin(p*Math.PI)*.42;
-    ctx!.globalAlpha=fade*(.25+seed*.55);ctx!.fillStyle=i%11===0?"#c6ae82":i%7===0?"#9cac97":"#9577ad";
-    ctx!.fillRect(x,y,1.05+p*1.15,1.05+p*1.15);
-   }
-   if(phase!=="answer"||t<2.4)frame=requestAnimationFrame(draw);
-  }
-  frame=requestAnimationFrame(draw);
-  return()=>{cancelAnimationFrame(frame);observer.disconnect();ctx.clearRect(0,0,canvas.width,canvas.height);};
- },[phase,reduced]);
- return <canvas ref={ref} className="signal-particles" aria-hidden="true"/>;
-}
+import { useLayoutEffect, useRef } from "react";
 
+const clamp = (value: number) => Math.max(0, Math.min(1, value));
+const smooth = (value: number) => value * value * (3 - 2 * value);
+
+/** The press and its paper share a clock and CSS-pixel coordinates. */
+export function SignalParticles({
+  phase,
+  active,
+}: {
+  phase: string;
+  active: boolean;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const finished = useRef(false);
+  useLayoutEffect(() => {
+    if (phase !== "answer") finished.current = false;
+    const canvas = ref.current;
+    const bed = canvas?.parentElement;
+    const sheet = bed?.querySelector<HTMLElement>(".receiving-sheet");
+    const bell = bed?.querySelector("[data-bell]");
+    const ctx = canvas?.getContext("2d");
+    if (
+      !canvas ||
+      !bed ||
+      !sheet ||
+      !bell ||
+      !ctx ||
+      phase !== "answer" ||
+      finished.current
+    )
+      return;
+    if (!active) {
+      finished.current = true;
+      return;
+    }
+
+    let frame = 0;
+    let width = 0,
+      height = 0;
+    let from = { x: 0, y: 0 },
+      paper = { x: 0, y: 0, width: 0, height: 0 };
+    function measure() {
+      const bounds = bed!.getBoundingClientRect();
+      const origin = bell!.getBoundingClientRect();
+      const target = sheet!.getBoundingClientRect();
+      width = bounds.width;
+      height = bounds.height;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas!.width = Math.round(width * ratio);
+      canvas!.height = Math.round(height * ratio);
+      ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
+      from = {
+        x: origin.x + origin.width / 2 - bounds.x,
+        y: origin.y + origin.height / 2 - bounds.y,
+      };
+      paper = {
+        x: target.x - bounds.x,
+        y: target.y - bounds.y,
+        width: target.width,
+        height: target.height,
+      };
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(bed);
+    observer.observe(sheet);
+    measure();
+    const start = performance.now();
+    bed.dataset.printing = "true";
+    sheet.style.setProperty("--developed", "-32px");
+    function draw(now: number) {
+      const time = (now - start) / 1000;
+      const progress = smooth(clamp((time - 0.39) / 1.12));
+      const edge = -32 + (paper.width + 34) * progress;
+      sheet!.style.setProperty("--developed", edge + "px");
+      ctx!.clearRect(0, 0, width, height);
+      const ink =
+        clamp(time / 0.12) * (1 - smooth(clamp((time - 1.14) / 0.49)));
+      const stacked = paper.y > from.y + 50 && paper.x < from.x;
+      const reach = smooth(clamp(time / 0.46));
+      for (let strand = -1; strand <= 1; strand++) {
+        // Continuous inlet of ink, broken increasingly finely toward the paper.
+        const endX = paper.x + 4;
+        const endY = paper.y + paper.height * (0.5 + strand * 0.13);
+        const span = endX - from.x;
+        const bend = stacked ? 65 : Math.max(16, span * 0.41);
+        function point(t: number) {
+          const u = 1 - t;
+          return {
+            x:
+              u * u * u * from.x +
+              3 * u * u * t * (from.x + bend) +
+              3 * u * t * t * (endX - (stacked ? -28 : span * 0.26)) +
+              t * t * t * endX,
+            y:
+              u * u * u * from.y +
+              3 * u * u * t * (from.y - 17 + strand * 10) +
+              3 * u * t * t * (endY + 12 - strand * 5) +
+              t * t * t * endY,
+          };
+        }
+        const color = ["#a47e9f", "#826386", "#b59374"][strand + 1];
+        ctx!.strokeStyle = color;
+        ctx!.fillStyle = color;
+        ctx!.lineWidth = 1.15;
+        ctx!.globalAlpha = ink * 0.8;
+        ctx!.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const p = point(Math.min(reach, (i / 40) * 0.39));
+          if (i === 0) ctx!.moveTo(p.x, p.y);
+          else ctx!.lineTo(p.x, p.y);
+        }
+        ctx!.stroke();
+        for (let i = 0; i < 68; i++) {
+          const t = 0.39 + ((i / 68 + time * 0.27) % 1) * 0.61;
+          if (t > reach) continue;
+          const p = point(t);
+          const spread = (t - 0.39) ** 2 * 4;
+          ctx!.globalAlpha = ink * (0.36 + 0.46 * Math.sin(t * Math.PI));
+          ctx!.fillRect(
+            p.x,
+            p.y + Math.sin(i * i * 2.13 + strand) * spread,
+            1.15,
+            1.15,
+          );
+        }
+      }
+      if (time < 1.65) frame = requestAnimationFrame(draw);
+      else {
+        finished.current = true;
+        finish();
+      }
+    }
+    function finish() {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      delete bed!.dataset.printing;
+      sheet!.style.removeProperty("--developed");
+      ctx!.clearRect(0, 0, width, height);
+    }
+    frame = requestAnimationFrame(draw);
+    return finish;
+  }, [phase, active]);
+  return <canvas ref={ref} className="signal-particles" aria-hidden="true" />;
+}

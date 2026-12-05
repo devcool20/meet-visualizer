@@ -8,7 +8,7 @@ Keep Manrope upright throughout. Paper, violet ink, lilac, apricot and sage rema
 
 ## Layout specification
 
-The compact hero gives the headline and listening instrument equal columns. The complete horn fits within its plate. A raised “Press me and speak” button starts optional speech input. The typed field and example action exercise the same visual response without a microphone. A thought travels along the horn's input/output path and emerges as a small card, sketch or paper-carrying bird.
+The headline sits beside a printing bed with a fluted listening horn and a botanical proof. Voice, typing and the example action send a real generation request. The sheet develops into the returned card. Layout, courier routes and print timing follow the [hero motion rules](hero-motion.md).
 
 The signal strip is connected to the listening instrument. During capture its amplitude follows microphone energy. Its status names the active microphone, a captured thought, or the ready state. It releases the microphone when listening ends or the hero leaves view.
 
@@ -22,7 +22,7 @@ The three workflow instruments each have a repeating mechanism. The capture diap
 
 All four animals are original React SVG illustrations. The elephant has articulated wings and ear, a lilac body and an apricot satchel. The monkey has separate tail, arm and leg movement on a tree with wind-driven leaves. The bird carries a paper message on its own flight lane. The tortoise has separate feet and a horizontal walking route.
 
-The path coordinate system is normalized to scene width. Character size adapts separately, keeping the small-screen figures readable. Bird and elephant use different horizontal lanes and altitudes. The hero bird follows its own curved flight above the instrument plate.
+The path coordinate system is normalized to scene width. Character size adapts separately, keeping the small-screen figures readable. Bird and elephant use different horizontal lanes and altitudes. The hero courier uses dedicated upper and lower margins and delivers a letter at alternate edges.
 
 Decorative copies remain outside the accessibility tree. The elephant and monkey use labeled buttons so their reactions can also be triggered by keyboard or touch. Sources, values, tour controls and all instructional text remain selectable HTML.
 
@@ -42,7 +42,7 @@ Decorative copies remain outside the accessibility tree. The elephant and monkey
 | Reduced motion | Freeze decorative motion and show final content states |
 | Component unmount | Stop capture, close audio resources, cancel frames and dispose 3D resources |
 
-The microphone is acquired only after its explicit button is pressed. Browser speech transcription may be unavailable or denied. Both cases have a visible message and a typed fallback. The hero's three output recipes are local presentation examples. They do not perform open-ended AI generation.
+The microphone is acquired only after its explicit button is pressed. Browser speech transcription may be unavailable or denied. Both cases have a visible message and a typed fallback. All three inputs use the public instrument endpoint.
 
 ## Sketch geometry
 
@@ -95,7 +95,7 @@ Check 320, 390, 768 and 1440 px. Check the browser speech-result path and microp
 
 ## Listening instrument revision (5 December 2026)
 
-The listening illustration now requests a real card through /api/demo/generate-card. Curved traces enter the narrow mouth and leave the bell; colored tiles compose into the editorial answer. Typed and transcribed inputs use the same path. Waiting, failure and completion follow the actual request. Generated cards use upright Manrope title and supporting-text roles throughout. No cursive or monospace face is added.
+The listening illustration now requests a real card through /api/demo/generate-card. Curved traces enter the narrow mouth. On arrival of an answer, threads of ink carry its image and type onto the receiving sheet. Typed and transcribed inputs use the same path. Waiting, failure and completion follow the actual request. Generated cards use upright Manrope title and supporting-text roles throughout. No cursive or monospace face is added.
 
 The public endpoint uses a dedicated demo identity and server credentials, without reading a visitor's private library. It accepts 2 to 220 characters and applies a process-local limit of six requests per minute per address and thirty requests per hour overall. A shared limiter is needed to enforce one budget across multiple server instances. Qwen's old Bedrock identifier is normalized to qwen.qwen3-32b for Mantle authentication, including format fallback; IAM keeps its configured identifier.
 
@@ -104,14 +104,3 @@ All four animal vectors were redrawn with separate anatomical joints. Wings, sho
 Sketch cleanup now recognizes rectangular traces, retains polygon corners and ellipse proportions, and rejects widely open or crossed outlines. Bevels and edge ink make the resulting solid easier to read. This remains silhouette extrusion rather than semantic reconstruction of arbitrary multi-stroke drawings.
 
 Verified locally with mock generation disabled: live Bedrock answer with person image, typed submission and voice transcription adapter, generated-card font consistency, desktop and 390px overflow, character reuse and footer layout. Physical voice transcription depends on the browser speech service and was not simulated as a successful human microphone test.
-
-
-## Hero proportion and signal revision
-
-At browser zoom 100%, the desktop hero reserves 100px above content for the capsule navigation and roughly 50px for the signal strip. Its remaining viewport height centers a two-column composition. Headline size is bounded at 68px; the instrument drawing is 230px tall on short desktop screens and 265px otherwise. Section labels keep the heading's Manrope family, using normal case, restrained weight and ordinary letter spacing.
-
-The output signal is a canvas field of 2,000 fine particles, not separate outgoing wave strokes and large rectangular tiles. Each particle follows a cubic path from the bell opening to a cell in the answer's measured bounds. The completed field dissolves as the compact card resolves. A preview contains a title, one short explanation, an optional thumbnail and one source line. It omits article-length paragraphs, lists, duplicate subtitles and decorative header/footer copy. Full CardSpec data remains intact for other product surfaces.
-
-HeroMessenger uses a rounded perimeter route with reserved top/bottom lanes and side gutters. Its geometry responds to the hero size; dropped envelopes stay at the left and right edges. Animation pauses outside the viewport and under reduced-motion preferences. The demo garden's elephant and bird now travel along separate forward routes, fading at their endpoints instead of squashing or abruptly mirroring at turns. Monkey movement pivots at the branch grip.
-
-Verification covers hero bounds at 1280x720, 1366x768, 1440x900 and 1920x1080, a 390px mobile overflow check, compact content, and sampled bird movement without overlap with navigation, copy or instrument. Layout fixtures exercise long generated content without using live requests as a substitute for deterministic visual checks.

@@ -1,53 +1,264 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { CardSpec } from "@stash/card-spec";
 import { SignalParticles } from "./SignalParticles";
 import "./illustration-studio.css";
 
-export function InstrumentScene({ phase, card }: { phase: string; card: CardSpec | null }) {
+function ListeningHorn() {
   const id = useId().replace(/:/g, "");
-  const image = card?.blocks.find(b=>b.kind === "image");
-  const metricBlock = card?.blocks.find(b=>b.kind === "metric_row");
-  const metric = metricBlock?.kind === "metric_row" ? metricBlock.items[0] : null;
-  const paragraph = card?.blocks.flatMap(b=>b.kind === "text" ? b.paragraphs : []).find(Boolean) ?? card?.subtitle ?? "";
-  const sentence = paragraph.split(/(?<=[.!?])\s/)[0];
-  const summary = sentence.length > 136 ? sentence.slice(0,133).replace(/\s+\S*$/, "") + "…" : sentence;
-  const source = card?.blocks.flatMap(b=>b.kind === "status_list" ? b.rows.map(r=>r.text) : []).find(t=>/^source:/i.test(t));
-  return <div className="instrument-scene" data-state={phase} aria-label="A listening horn gathering a thought and composing an answer">
-    <svg className="instrument-drawing" viewBox="0 0 640 380" fill="none" preserveAspectRatio="none" aria-hidden="true">
+  return (
+    <svg
+      className="press-horn"
+      viewBox="0 0 280 220"
+      fill="none"
+      aria-hidden="true"
+    >
       <defs>
-        <linearGradient id={id+"metal"} x1="80" y1="240" x2="370" y2="95" gradientUnits="userSpaceOnUse"><stop stopColor="#ad97bf"/><stop offset=".45" stopColor="#f0e6f5"/><stop offset="1" stopColor="#bba3cd"/></linearGradient>
-        <radialGradient id={id+"bell"}><stop stopColor="#695178"/><stop offset=".6" stopColor="#bca1d1"/><stop offset="1" stopColor="#e2d1ed"/></radialGradient>
-        <pattern id={id+"grain"} width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke="#6c507b" strokeWidth=".45" opacity=".32"/></pattern>
+        <linearGradient
+          id={id + "brass"}
+          x2=".32"
+          y2="1"
+          gradientUnits="objectBoundingBox"
+        >
+          <stop stopColor="#956b51" />
+          <stop offset=".24" stopColor="#e6ba87" />
+          <stop offset=".49" stopColor="#ffe9b9" />
+          <stop offset=".72" stopColor="#d6a17c" />
+          <stop offset="1" stopColor="#936050" />
+        </linearGradient>
+        <radialGradient
+          id={id + "petal"}
+          cx="191"
+          cy="85"
+          r="85"
+          gradientUnits="userSpaceOnUse"
+          gradientTransform="translate(50 -7) skewX(-12) scale(.84 1.08)"
+        >
+          <stop stopColor="#65486b" />
+          <stop offset=".28" stopColor="#87658e" />
+          <stop offset=".65" stopColor="#b89bc0" />
+          <stop offset=".94" stopColor="#e4cee4" />
+          <stop offset="1" stopColor="#c2a7c6" />
+        </radialGradient>
+        <pattern
+          id={id + "hatch"}
+          width="4"
+          height="4"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(29)"
+        >
+          <path d="M0 0v4" stroke="#674966" strokeWidth=".5" />
+        </pattern>
       </defs>
-      <g transform="translate(0 35) scale(.75)">
-      <ellipse cx="250" cy="328" rx="172" ry="14" fill="#715180" opacity=".07"/>
-      <g className="instrument-input-lines" stroke="#9470ac" strokeWidth="1.3">
-        {[-2,-1,0,1,2].map((n,i)=><path key={n} style={{animationDelay:i*.16+"s"}} d={`M15 ${135+n*38} C50 ${120+n*38} 60 ${213+n*12} 128 215`}/>)}
+      <ellipse cx="139" cy="203" rx="91" ry="5" fill="#a293a5" opacity=".16" />
+      <g className="press-inlets" stroke="#a283ad" strokeWidth="1.25">
+        {[-1, 0, 1].map((i) => (
+          <path
+            key={i}
+            pathLength="1"
+            d={`M1 ${137 + i * 23} Q20 ${134 + i * 12} 46 144`}
+          />
+        ))}
       </g>
-      <g stroke="#735982" strokeWidth="1.3" strokeLinejoin="round">
-        <path d="m196 282-36 37 153 0-44-37z" fill="#e6d9ee"/>
-        <path d="m160 319 0 8h153v-8M182 311h108" />
-        <path d="M225 272v-57h21v57l19 16h-59z" fill="#c7b3d5"/>
-        <path d="M115 199C172 199 208 174 257 119l62-54 37 176-71-20c-76-8-101 20-169 13z" fill={`url(#${id}metal)`}/>
-        <path d="M121 205c74 2 100-48 151-83M127 225c66-3 97-25 154-23" opacity=".55"/>
-        <path d="M140 204c47-5 92-55 117-85l62-54 37 176-71-20c-62-7-95 13-145 13z" fill={`url(#${id}grain)`} stroke="none"/>
-        <ellipse cx="120" cy="216" rx="10" ry="18" fill="#c5aed6"/>
-        <ellipse cx="120" cy="216" rx="5" ry="12" fill="#725781"/>
-        <ellipse cx="326" cy="153" rx="65" ry="102" transform="rotate(-19 326 153)" fill="#d7c4e6"/>
-        <ellipse cx="326" cy="153" rx="56" ry="92" transform="rotate(-19 326 153)" fill={`url(#${id}bell)`}/>
-        <ellipse cx="316" cy="161" rx="13" ry="28" transform="rotate(-19 316 161)" fill="#5e426f"/>
-        {Array.from({length:13},(_,i)=><path key={i} d={`M317 161Q${320+i*3} ${83+i*9} ${304+i*4} ${65+i*14}`} opacity=".3" strokeWidth=".6"/>)}
-        <path d="M305 66c-58 25-47 165 29 181" stroke="#fffafc" strokeWidth="3" opacity=".7"/>
-        <circle cx="232" cy="264" r="4" fill="#f0c990"/>
+      <g stroke="#634b60" strokeWidth="1.45" strokeLinejoin="round">
+        <path
+          d="M87 193q4-6 13-7l21-3 2-44h10l2 44 22 3q10 2 12 7v5H87Z"
+          fill={`url(#${id}brass)`}
+        />
+        <path d="M80 197q45-3 95 0v6H80Z" fill="#786276" />
+        <path
+          d="M92 192h71m-40-32 1 21m5-22 1 22"
+          stroke="#a77a66"
+          strokeWidth=".85"
+        />
+        <path
+          d="M40 138c41 2 73-6 94-29 17-18 26-46 33-68l57 93c-24-4-49-3-75 3-36 9-68 17-109 13Z"
+          fill={`url(#${id}brass)`}
+        />
+        <path
+          d="M52 141c58 2 100-28 119-79m-120 84c59-2 108-28 147-39"
+          stroke="#825e54"
+          strokeWidth=".9"
+        />
+        <path
+          d="M85 141c42-11 64-24 85-57m-80 61c48-8 81-29 103-42"
+          stroke="#fff0c9"
+          strokeWidth="1.4"
+        />
+        <path d="M40 136q-7 0-7 8t7 8h6q4-9-1-16Z" fill="#d5b18d" />
+        <ellipse cx="38" cy="144" rx="3.2" ry="6.5" fill="#624955" />
+        <path
+          d="M144 116c-2-7 2-13 8-19m-2 36 9-6"
+          strokeWidth="4"
+          stroke="#856379"
+        />
+        <g transform="rotate(-24 199 81)">
+          <path
+            d="M198 10c11-6 21 3 26 15 13 2 20 16 19 31 10 10 10 27 4 41 5 15-2 30-14 36-4 14-17 21-30 16-12 7-25 0-31-13-13-3-20-17-17-31-10-13-8-29-2-40-4-15 4-29 16-34 5-14 17-22 29-21Z"
+            fill={`url(#${id}petal)`}
+          />
+          <path
+            d="M198 10q-20 33-7 76-27-29-22-55m22 55q-30-11-38-21m38 21q-21 7-36 19m36-19q-11 31-19 50m19-50q7 36 12 63m-12-63q26 31 42 47m-42-47q40 6 56 11m-56-11q37-14 52-30m-52 30q22-31 33-61"
+            stroke="#795c7d"
+            strokeWidth=".95"
+          />
+          <path
+            d="M164 44q-10 18-5 27-8 22 0 32-3 18 16 29 7 15 25 13"
+            stroke="#f3e5ef"
+            opacity=".8"
+            strokeWidth="1.8"
+          />
+          <path
+            d="M197 84q28-12 40-25m-39 27q34-6 44-12m-44 15q25 6 44 9m-46-4q22 18 39 27m-43-22q12 26 24 39"
+            opacity=".38"
+            stroke="#856589"
+            strokeWidth=".7"
+          />
+          <path
+            d="M198 13q-17 34-5 68 20-32 29-53M156 66q9-22 18-30m31 109q14 2 22-13"
+            stroke="#f4e2ef"
+            strokeWidth="1.8"
+          />
+          <path
+            d="M190 86q18 21 38 42-12 14-24 17Z"
+            fill={`url(#${id}hatch)`}
+            stroke="none"
+            opacity=".5"
+          />
+          <ellipse cx="191" cy="85" rx="7" ry="12" fill="#5d425e" />
+        </g>
+        <circle cx="128" cy="150" r="5.5" fill="#cf9e76" />
+        <circle cx="128" cy="150" r="1.7" fill="#684c60" />
       </g>
+      <ellipse
+        className="bell-proof-pulse"
+        cx="193"
+        cy="88"
+        rx="11"
+        ry="15"
+        stroke="#af866d"
+        strokeWidth="1.1"
+      />
+      <circle data-bell="" cx="193" cy="88" r="1" fill="transparent" />
+    </svg>
+  );
+}
+
+function BotanicalProof() {
+  return (
+    <svg
+      className="botanical-proof"
+      viewBox="0 0 200 128"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="133" cy="48" r="28" fill="#f1dcba" />
+      <g stroke="#727865" strokeLinecap="round" strokeLinejoin="round">
+        <path
+          d="M60 118q25-20 47-56m-32 41q-5-11-15-20m26 8q17-8 36-4"
+          strokeWidth="2"
+        />
+        <path
+          d="M107 66C93 58 74 51 72 37q3-7 9-7 2-7 9-6 3-8 11-7 5-6 11-3l-3 24 12-24q7-3 12 3 9-2 12 5 8-1 10 7 6 4 4 10-18 8-52 27Z"
+          fill="#c4cdac"
+        />
+        {[
+          [-32, -30],
+          [-27, -34],
+          [-21, -40],
+          [-16, -41],
+          [-10, -46],
+          [-4, -49],
+          [17, -48],
+          [23, -45],
+          [31, -45],
+          [34, -38],
+          [43, -35],
+          [47, -30],
+        ].map(([x, y]) => (
+          <path
+            key={x}
+            d={`M107 66q${x * 0.28} ${y * 0.44} ${x} ${y}`}
+            stroke="#879375"
+            strokeWidth=".8"
+          />
+        ))}
+        <path
+          d="M65 88Q43 89 35 72q0-5 5-5 1-8 8-6l7 8-3-11q5-5 10-1 8 0 8 8Z"
+          fill="#d8c8d9"
+          stroke="#927b94"
+        />
+        <path
+          d="m65 88-24-18m24 18-8-28m8 28 1-24"
+          stroke="#a18ba3"
+          strokeWidth=".8"
+        />
+        <path d="M117 87q14-14 27-11-4 14-27 11Z" fill="#c2c7a8" />
+      </g>
+      <g stroke="#c3b6a8" strokeWidth=".8">
+        <path d="M15 26v-8h9m152 82h9v-8M22 110h28m-28 4h13" />
       </g>
     </svg>
-    <SignalParticles phase={phase}/>
-    {card && <article className={"instrument-answer compact-answer"+(image ? " has-image" : "")} aria-label="Generated answer">
-      <span className="compact-answer-label">An idea, in view</span>
-      <div className="compact-answer-body"><div><h3 title={card.title}>{card.title}</h3>{metric ? <strong className="compact-answer-metric">{metric.value}<small>{metric.label}</small></strong> : <p>{summary}</p>}</div>
-      {image?.kind === "image" && <img src={image.url} alt={image.alt ?? card.title} onError={e=>{e.currentTarget.style.display="none";}}/>}</div>
-      {source && <footer>{source.replace(/^source:\s*/i, "")}</footer>}
-    </article>}
-  </div>;
+  );
+}
+
+function PrintedAnswer({ card }: { card: CardSpec }) {
+  const image = card.blocks.find((block) => block.kind === "image");
+  const [failed, setFailed] = useState("");
+  const metric = card.blocks.find((block) => block.kind === "metric_row")
+    ?.items[0];
+  const paragraph =
+    card.blocks.find((block) => block.kind === "text")?.paragraphs[0] ||
+    card.subtitle ||
+    card.blocks.find((block) => block.kind === "bullets")?.items[0] ||
+    "";
+  const sentence =
+    paragraph.match(/^.*?[.!?](?:\s|$)/)?.[0].trim() || paragraph;
+  const source = card.blocks
+    .flatMap((block) => (block.kind === "status_list" ? block.rows : []))
+    .find((row) => /^(source:|unverified)/i.test(row.text))
+    ?.text.replace(/^source:\s*/i, "");
+  return (
+    <article className="press-answer" aria-label="Generated answer">
+      <h3>{card.title}</h3>
+      <div className="press-fact">
+        {image && failed !== image.url && (
+          <img
+            src={image.url}
+            alt={image.alt || ""}
+            onError={() => setFailed(image.url)}
+          />
+        )}
+        {metric ? (
+          <p>
+            <small>{metric.label}</small>
+            <strong>{metric.value}</strong>
+          </p>
+        ) : (
+          <p>{sentence}</p>
+        )}
+      </div>
+      {source && <footer>{source}</footer>}
+    </article>
+  );
+}
+
+export function InstrumentScene({
+  phase,
+  card,
+  active,
+}: {
+  phase: string;
+  card: CardSpec | null;
+  active: boolean;
+}) {
+  return (
+    <div className="printing-bed" data-state={phase}>
+      <ListeningHorn />
+      <div className="receiving-sheet">
+        <BotanicalProof />
+        {card && <PrintedAnswer key={card.id} card={card} />}
+      </div>
+      <SignalParticles phase={phase} active={active} />
+    </div>
+  );
 }

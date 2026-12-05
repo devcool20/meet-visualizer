@@ -15,8 +15,7 @@ export default function ListeningHero() {
   const { ref, active, visible, seen } = useSceneActive<HTMLDivElement>();
   const [phase, setPhase] = useState<"idle" | "listening" | "generating" | "answer" | "error">("idle"),
     [text, setText] = useState(""),
-    [thought, setThought] = useState(""),
-    [message, setMessage] = useState("Press the button, or type a thought below.");
+    [message, setMessage] = useState("Use your microphone or send a question.");
   const resources = useRef<{
     stream: MediaStream | null;
     audio: AudioContext | null;
@@ -58,8 +57,8 @@ export default function ListeningHero() {
     if (!phrase) { setPhase("idle"); setMessage("Say or type a question to begin."); return; }
     heard.current = true;
     const request = ++generation.current;
-    setText(phrase); setThought(phrase); setCard(null);
-    setPhase("generating"); setMessage("Following your thought. Finding the useful detail…");
+    setText(phrase); setCard(null);
+    setPhase("generating"); setMessage("Finding a detail for your card…");
     try {
       const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -71,7 +70,7 @@ export default function ListeningHero() {
       const parsed = parseCardSpec(result.card);
       if (!parsed.ok) throw new Error("The answer could not be displayed. Please try again.");
       setCard(parsed.value); setPhase("answer");
-      setMessage("Your answer, brought into view. Ask another question to try again.");
+      setMessage("Your card is ready.");
     } catch (error) {
       if (request !== generation.current) return;
       setPhase("error"); setMessage(error instanceof Error ? error.message : "Could not find an answer. Try again.");
@@ -83,6 +82,8 @@ export default function ListeningHero() {
       return;
     }
     stop();
+    generation.current++;
+    setCard(null);
     heard.current = false;
     setText("");
     setMessage("Allow the microphone, then say a short thought.");
@@ -162,80 +163,83 @@ export default function ListeningHero() {
   }
   return (
     <div className="listening-hero" ref={ref} data-phase={phase} data-active={active}>
-      <HeroMessenger active={active}/>
-      <section id="about" className="sr-wrap sr-hero">
-        <div className="sr-hero-copy">
-          <p className="sr-label">
-            <AudioLines /> Meeting instruments
-          </p>
-          <h1>
-            Give the room
-            <br />
-            <span>an answer.</span>
-          </h1>
-          <p className="sr-lede">
-            Bring the right fact into the conversation, with its source close at hand.
-          </p>
-          <div className="sr-actions">
-            <a href="#demo" className="sr-primary">
-              See a meeting unfold <ArrowDown />
-            </a>
+      <div className="hero-flight-field">
+        <HeroMessenger active={active}/>
+        <section id="about" className="sr-wrap sr-hero">
+          <div className="sr-hero-copy">
+            <p className="sr-label">
+              <AudioLines /> Meeting instruments
+            </p>
+            <h1>
+              Give the room
+              <br />
+              <span>an answer.</span>
+            </h1>
+            <p className="sr-lede">
+              Bring the right fact into the conversation, with its source close at hand.
+            </p>
+            <div className="sr-actions">
+              <a href="#demo" className="sr-primary">
+                See a meeting unfold <ArrowDown />
+              </a>
+            </div>
           </div>
-        </div>
-        <figure className="sr-plate listening-plate">
-          <div className="sr-plate-head">
-            <span>
-              <span className="sr-index-square" />
-              The listening instrument
-            </span>
-            <span>Voice → idea</span>
-          </div>
-          <InstrumentScene phase={phase} card={card} key={phase === "answer" ? card?.id + thought : "instrument"} />
-          <div className="listening-controls">
-            <button
-              className="listen-button"
-              type="button"
-              disabled={phase === "generating"}
-              aria-pressed={phase === "listening"}
-              onClick={() => void listen()}
-            >
-              {phase === "listening" ? <Square /> : <Mic />}
-              {phase === "listening" ? "Finish listening" : "Press me and speak"}
-            </button>
-            <button
-              className="listen-example"
-              type="button"
-              onClick={() => answer("Nine days to build the next prototype.")}
-            >
-              Try an example ↗
-            </button>
-          </div>
-          <form
-            className="listening-input"
-            onSubmit={(e) => {
-              e.preventDefault();
-              answer(text);
-            }}
-          >
-            <label htmlFor="hero-thought">Or type a thought</label>
-            <div>
-              <input
-                id="hero-thought"
-                value={text}
-                maxLength={140}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="An idea, a question, a shape…"
-              />
-              <button aria-label="Send thought" type="submit" disabled={!text.trim() || phase === "generating"}>
-                <Send />
+          <figure className="sr-plate listening-plate">
+            <div className="sr-plate-head">
+              <span>
+                <span className="sr-index-square" />
+                The listening instrument
+              </span>
+              <span>Voice → idea</span>
+            </div>
+            <InstrumentScene phase={phase} card={card} active={active} />
+            <div className="listening-controls">
+              <button
+                className="listen-button"
+                type="button"
+                disabled={phase === "generating"}
+                aria-pressed={phase === "listening"}
+                onClick={() => void listen()}
+              >
+                {phase === "listening" ? <Square /> : <Mic />}
+                {phase === "listening" ? "Finish listening" : "Press me and speak"}
+              </button>
+              <button
+                className="listen-example"
+                type="button"
+                disabled={phase === "generating"}
+                onClick={() => answer("Ginkgo biloba")}
+              >
+                Try an example ↗
               </button>
             </div>
-          </form>
-          <figcaption className="listening-status" role="status">
-            {message}
-          </figcaption>
-        </figure>
-      </section>
+            <form
+              className="listening-input"
+              onSubmit={(e) => {
+                e.preventDefault();
+                answer(text);
+              }}
+            >
+              <label htmlFor="hero-thought">Or type a thought</label>
+              <div>
+                <input
+                  id="hero-thought"
+                  value={text}
+                  maxLength={140}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="An idea, a question, a shape…"
+                />
+                <button aria-label="Send thought" type="submit" disabled={!text.trim() || phase === "generating"}>
+                  <Send />
+                </button>
+              </div>
+            </form>
+            <figcaption className="listening-status" role="status">
+              {message}
+            </figcaption>
+          </figure>
+        </section>
+      </div>
       <div className="sr-frequency">
         <div className="sr-wrap">
           <span>{phase === "listening" ? "Microphone input" : "Listening instrument"}</span>
