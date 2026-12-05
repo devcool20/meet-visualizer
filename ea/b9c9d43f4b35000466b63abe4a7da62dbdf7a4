@@ -1,0 +1,19 @@
+src/app/landing/three/rigs.ts
+  s_6b6c307a1ff96a::t_162109e570dd23 178-185,267,277,471,475,698,702,706
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eab9c9d43f4b35000466b63abe4a7da62dbdf7a4",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
