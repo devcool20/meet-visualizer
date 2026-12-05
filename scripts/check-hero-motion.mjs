@@ -183,7 +183,9 @@ try {
         const l = letter.getBoundingClientRect(),
           lx = l.x + l.width / 2;
         sides.add(lx < innerWidth / 2 ? "left" : "right");
-        const beak = new DOMPoint(57, 19).matrixTransform(bird.getScreenCTM());
+        const beak = new DOMPoint(0, 0).matrixTransform(
+          bird.querySelector(".carried-mail").getScreenCTM(),
+        );
         if (
           Math.min(lx, innerWidth - lx) > 25 ||
           Math.hypot(beak.x - lx, beak.y - l.y) > 4

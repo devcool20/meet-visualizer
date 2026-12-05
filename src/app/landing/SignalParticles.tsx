@@ -44,7 +44,9 @@ export function SignalParticles({
     function measure() {
       const bounds = bed!.getBoundingClientRect();
       const origin = (
-        bed!.querySelector('[data-rendered="true"] [data-bell-three]') ?? bell!
+        bed!.querySelector(
+          ':is([data-rendered="true"],[data-preview="true"]) [data-bell-three]',
+        ) ?? bell!
       ).getBoundingClientRect();
       const target = sheet!.getBoundingClientRect();
       stacked =

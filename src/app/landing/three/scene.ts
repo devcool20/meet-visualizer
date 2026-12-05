@@ -53,15 +53,15 @@ function draw(now: number) {
     }
     const aspect = w / h;
     const subjectWidth =
-      v.subject === "bird"
-        ? 2.55
+      v.subject === "courier"
+        ? 2.48
         : v.subject === "horn"
-          ? 3.45
+          ? 3.3
           : v.subject === "trail"
             ? 3.6
             : 3.08;
     const half = Math.max(
-      v.subject === "bird" ? 0.77 : v.subject === "monkey" ? 1.56 : 1.28,
+      v.subject === "courier" ? 1.01 : v.subject === "horn" ? 1.76 : 1.26,
       subjectWidth / (2 * aspect),
     );
     v.camera.left = -half * aspect;
@@ -73,9 +73,22 @@ function draw(now: number) {
     v.context.clearRect(0, 0, w, h);
     v.context.drawImage(renderer.domElement, 0, 0);
     if (v.subject === "horn") {
-      const point = new T.Vector3(0.38, 0.26, 0.1).project(v.camera);
+      const point = new T.Vector3(-0.49, 0.18, 0.48).project(v.camera);
       v.host.style.setProperty("--bell-x", (1 + point.x) * 50 + "%");
       v.host.style.setProperty("--bell-y", (1 - point.y) * 50 + "%");
+    }
+    if (v.rig.beak) {
+      const point = v.rig.beak
+        .getWorldPosition(new T.Vector3())
+        .project(v.camera);
+      v.host.style.setProperty(
+        "--beak-x",
+        (((1 + point.x) * v.width) / 2).toFixed(2),
+      );
+      v.host.style.setProperty(
+        "--beak-y",
+        (((1 - point.y) * v.height) / 2).toFixed(2),
+      );
     }
     v.host.dataset.rendered = "true";
   }
@@ -116,8 +129,8 @@ export function attachScene(
     rig = buildRig(subject);
   camera.position.set(subject === "monkey" ? 0.15 : 0, 0.73, 5.7);
   camera.lookAt(
-    subject === "bird" ? -0.2 : 0,
-    subject === "bird" ? 0.14 : 0,
+    subject === "horn" ? -0.19 : subject === "courier" ? -0.12 : 0,
+    subject === "horn" ? 0.1 : 0,
     0,
   );
   const key = new T.DirectionalLight("#fff1d9", 2.8);

@@ -52,8 +52,22 @@ export function SceneIllustration({
   useEffect(() => {
     scene.current?.refresh();
   }, [active, reduced]);
+  const hasStill = ["elephant", "bird", "monkey", "tortoise", "horn"].includes(
+    subject,
+  );
   return (
     <span ref={host} className="scene-illustration" aria-hidden="true">
+      {hasStill && (
+        <img
+          className="scene-still"
+          src={`/signal/sculptures/${subject}.webp`}
+          alt=""
+          loading="lazy"
+          onLoad={() => {
+            if (host.current) host.current.dataset.preview = "true";
+          }}
+        />
+      )}
       <canvas ref={canvas} data-three-subject={subject} />
       {anchor && <i className="sculpture-bell" data-bell-three="" />}
     </span>

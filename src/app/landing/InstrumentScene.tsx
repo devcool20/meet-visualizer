@@ -267,9 +267,7 @@ export function InstrumentScene({
 }) {
   return (
     <div className="printing-bed" data-state={phase}>
-      <ListeningHorn
-        active={active && (phase === "listening" || phase === "generating")}
-      />
+      <ListeningHorn active={active} />
       <div className="receiving-sheet">
         <BotanicalProof />
         {card && <PrintedAnswer key={card.id} card={card} />}
