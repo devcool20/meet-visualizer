@@ -175,6 +175,14 @@ export function buildRig(subject: Subject): Rig {
         [r * 0.36, r * 0.32, r * 0.36],
       );
   }
+  function occasional(duration: number, minimumRest: number) {
+    let start = minimumRest + Math.random() * 2.4;
+    return (time: number) => {
+      if (time >= start + duration)
+        start = time + minimumRest + Math.random() * 3.8;
+      return time >= start ? (time - start) / duration : 0;
+    };
+  }
   // Thick, tapered ceramic feathers on articulated shoulders and wrists.
   function pinion(parent: T.Group, side: number, base: XYZ, scale: number) {
     const shoulder = group(parent, base);
@@ -256,6 +264,7 @@ export function buildRig(subject: Subject): Rig {
         ell(foot, "#f29150", [k * 0.073, -0.047, 0.101], [0.051, 0.057, 0.105]);
       return foot;
     });
+    const nextHop = occasional(0.34, 2.4);
     return {
       object,
       beak: flying ? beak : undefined,
@@ -265,7 +274,7 @@ export function buildRig(subject: Subject): Rig {
         head.rotation.z = flying ? -0.035 : 0.12 * Math.sin(t * 1.74) + 0.095;
         head.rotation.y = flying ? 0 : 0.22 * Math.sin(t * 0.87);
         if (!flying) {
-          const hop = (t + 1.8) % 6.4;
+          const hop = nextHop(t) * 0.34;
           bird.position.y = -0.14 + (hop < 0.34 ? 3.3 * hop * (0.34 - hop) : 0);
         }
         for (const { shoulder, wrist, side } of wings) {
@@ -459,10 +468,11 @@ export function buildRig(subject: Subject): Rig {
         ],
         0.008,
       );
+    const nextFlutter = occasional(0.72, 2.1);
     return {
       object,
       animate(t) {
-        const flutter = Math.max(0, Math.sin(t * 1.58) - 0.69);
+        const flutter = Math.sin(Math.PI * nextFlutter(t)) ** 2;
         trunk.rotation.z = 0.14 * Math.sin(t * 1.8) + 0.09 * flutter;
         trunk.rotation.y = 0.12 * Math.sin(t * 0.95);
         ears.forEach(({ ear, side }) => {
@@ -685,14 +695,15 @@ export function buildRig(subject: Subject): Rig {
       toes(arm, 0, -0.544, 0.151, "#dc9a5f", 0.087);
       return { arm, side };
     });
+    const nextWave = occasional(1.45, 2.2);
     return {
       object,
       animate(t) {
-        const wave = Math.max(0, Math.sin(t * 0.78) - 0.55);
+        const wave = Math.sin(Math.PI * nextWave(t)) ** 2;
         head.rotation.z = 0.08 * Math.sin(t * 1.04);
         head.rotation.y = 0.16 * Math.sin(t * 0.77);
         hands.forEach(({ arm, side }) => {
-          arm.rotation.z = side * (0.086 + wave * (side === 1 ? 3.65 : 0.25));
+          arm.rotation.z = side * (0.086 + wave * (side === 1 ? 2.35 : 0.25));
           arm.rotation.x =
             side === 1 ? wave * (0.46 + 0.38 * Math.sin(t * 12)) : 0;
         });
