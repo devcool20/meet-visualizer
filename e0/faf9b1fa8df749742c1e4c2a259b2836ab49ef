@@ -1,0 +1,28 @@
+docs/hero-motion.md
+  s_6b6c307a1ff96a::t_1af8ab8d047aea 11,13
+src/app/landing/SignalParticles.tsx
+  s_6b6c307a1ff96a::t_1af8ab8d047aea 43,48-50,79-80,88-92,106
+src/app/landing/ListeningHero.tsx
+  s_6b6c307a1ff96a::t_5229220cd068bf 3-4,6,18,20-22,52-57,59,70-74,77-88,90-96,98,100-101,103,106-109,113-118,120-124,134,142-143,145,161-162,164-166,168,189-190,220,222,226-231,233,245-246,272-274,301-305,318-322
+  s_6b6c307a1ff96a::t_1682c68593be23 5,58,97,102,119,144,163,167,191-192,221
+src/app/landing/hero-refinement.css
+  s_6b6c307a1ff96a::t_143830d51daa6c 103,107,111,119-120,180,184,190-191,334-337
+scripts/check-hero-motion.mjs
+  s_6b6c307a1ff96a::t_25129ca0bfa5d7 211-230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e0faf9b1fa8df749742c1e4c2a259b2836ab49ef",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
