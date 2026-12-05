@@ -40,10 +40,14 @@ export function SignalParticles({
       height = 0;
     let from = { x: 0, y: 0 },
       paper = { x: 0, y: 0, width: 0, height: 0 };
+    let stacked = false;
     function measure() {
       const bounds = bed!.getBoundingClientRect();
       const origin = bell!.getBoundingClientRect();
       const target = sheet!.getBoundingClientRect();
+      stacked =
+        getComputedStyle(sheet!).getPropertyValue("--ink-direction").trim() ===
+        "to bottom";
       width = bounds.width;
       height = bounds.height;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -72,17 +76,20 @@ export function SignalParticles({
     function draw(now: number) {
       const time = (now - start) / 1000;
       const progress = smooth(clamp((time - 0.39) / 1.12));
-      const edge = -32 + (paper.width + 34) * progress;
+      const dimension = stacked ? paper.height : paper.width;
+      const edge = -32 + (dimension + 34) * progress;
       sheet!.style.setProperty("--developed", edge + "px");
       ctx!.clearRect(0, 0, width, height);
       const ink =
         clamp(time / 0.12) * (1 - smooth(clamp((time - 1.14) / 0.49)));
-      const stacked = paper.y > from.y + 50 && paper.x < from.x;
       const reach = smooth(clamp(time / 0.46));
       for (let strand = -1; strand <= 1; strand++) {
         // Continuous inlet of ink, broken increasingly finely toward the paper.
-        const endX = paper.x + 4;
-        const endY = paper.y + paper.height * (0.5 + strand * 0.13);
+        const endX =
+          paper.x + (stacked ? paper.width * (0.64 + strand * 0.08) : 4);
+        const endY = stacked
+          ? paper.y - 2
+          : paper.y + paper.height * (0.5 + strand * 0.13);
         const span = endX - from.x;
         const bend = stacked ? 65 : Math.max(16, span * 0.41);
         function point(t: number) {
@@ -96,7 +103,7 @@ export function SignalParticles({
             y:
               u * u * u * from.y +
               3 * u * u * t * (from.y - 17 + strand * 10) +
-              3 * u * t * t * (endY + 12 - strand * 5) +
+              3 * u * t * t * (endY + (stacked ? -5 : 12 - strand * 5)) +
               t * t * t * endY,
           };
         }

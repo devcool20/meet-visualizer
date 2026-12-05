@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, AudioLines, Mic, Send, Square } from "lucide-react";
-import type { SpeechRecognitionCtor, SpeechRecognitionLike } from "../meet/hooks/useStashLiveCards";
+import type {
+  SpeechRecognitionCtor,
+  SpeechRecognitionLike,
+} from "../meet/hooks/useStashLiveCards";
 import { meetingApiBase } from "../meet/lib/meeting-url";
 import { parseCardSpec, type CardSpec } from "@stash/card-spec";
 import { InstrumentScene } from "./InstrumentScene";
@@ -12,8 +15,11 @@ import { useSceneActive } from "./useSceneActive";
 export default function ListeningHero() {
   const [card, setCard] = useState<CardSpec | null>(null);
   const generation = useRef(0);
+  const pending = useRef<AbortController | null>(null);
   const { ref, active, visible, seen } = useSceneActive<HTMLDivElement>();
-  const [phase, setPhase] = useState<"idle" | "listening" | "generating" | "answer" | "error">("idle"),
+  const [phase, setPhase] = useState<
+      "idle" | "listening" | "generating" | "answer" | "error"
+    >("idle"),
     [text, setText] = useState(""),
     [message, setMessage] = useState("Use your microphone or send a question.");
   const resources = useRef<{
@@ -43,7 +49,14 @@ export default function ListeningHero() {
     }
     ref.current?.style.setProperty("--voice-level", ".12");
   }
-  useEffect(() => () => { generation.current++; stop(); }, []);
+  useEffect(
+    () => () => {
+      generation.current++;
+      pending.current?.abort();
+      stop();
+    },
+    [],
+  );
   useEffect(() => {
     if (seen && !visible && phase === "listening") {
       stop();
@@ -54,26 +67,61 @@ export default function ListeningHero() {
   async function answer(value: string) {
     stop();
     const phrase = value.trim();
-    if (!phrase) { setPhase("idle"); setMessage("Say or type a question to begin."); return; }
+    if (!phrase) {
+      setPhase("idle");
+      setMessage("Say or type a question to begin.");
+      return;
+    }
     heard.current = true;
     const request = ++generation.current;
-    setText(phrase); setCard(null);
-    setPhase("generating"); setMessage("Finding a detail for your card…");
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    const notice = window.setTimeout(() => {
+      if (request === generation.current)
+        setMessage("Still waiting for the answer. You can leave this open.");
+    }, 8_000);
+    const deadline = window.setTimeout(() => controller.abort(), 75_000);
+    setText(phrase);
+    setCard(null);
+    setPhase("generating");
+    setMessage("Finding a detail for your card…");
     try {
-      const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript: phrase }), signal: AbortSignal.timeout(20_000),
-      });
+      const response = await fetch(
+        meetingApiBase() + "/api/demo/generate-card",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transcript: phrase }),
+          signal: controller.signal,
+        },
+      );
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message ?? "Could not find an answer. Try again.");
+      if (!response.ok)
+        throw new Error(
+          result.message ?? "Could not find an answer. Try again.",
+        );
       if (request !== generation.current) return;
       const parsed = parseCardSpec(result.card);
-      if (!parsed.ok) throw new Error("The answer could not be displayed. Please try again.");
-      setCard(parsed.value); setPhase("answer");
+      if (!parsed.ok)
+        throw new Error("The answer could not be displayed. Please try again.");
+      setCard(parsed.value);
+      setPhase("answer");
       setMessage("Your card is ready.");
     } catch (error) {
       if (request !== generation.current) return;
-      setPhase("error"); setMessage(error instanceof Error ? error.message : "Could not find an answer. Try again.");
+      setPhase("error");
+      setMessage(
+        controller.signal.aborted
+          ? "The instrument took too long to answer. Please try again."
+          : error instanceof Error
+            ? error.message
+            : "Could not find an answer. Try again.",
+      );
+    } finally {
+      clearTimeout(notice);
+      clearTimeout(deadline);
+      if (pending.current === controller) pending.current = null;
     }
   }
   async function listen() {
@@ -83,6 +131,7 @@ export default function ListeningHero() {
     }
     stop();
     generation.current++;
+    pending.current?.abort();
     setCard(null);
     heard.current = false;
     setText("");
@@ -90,7 +139,10 @@ export default function ListeningHero() {
     setPhase("listening");
     const attempt = session.current;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: false,
+      });
       if (attempt !== session.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -106,8 +158,14 @@ export default function ListeningHero() {
       const bytes = new Uint8Array(analyser.frequencyBinCount);
       function sample() {
         analyser.getByteTimeDomainData(bytes);
-        const energy = Math.sqrt(bytes.reduce((sum, n) => sum + (n - 128) ** 2, 0) / bytes.length) / 35;
-        ref.current?.style.setProperty("--voice-level", String(Math.min(1, Math.max(0.12, energy))));
+        const energy =
+          Math.sqrt(
+            bytes.reduce((sum, n) => sum + (n - 128) ** 2, 0) / bytes.length,
+          ) / 35;
+        ref.current?.style.setProperty(
+          "--voice-level",
+          String(Math.min(1, Math.max(0.12, energy))),
+        );
         resources.current.frame = requestAnimationFrame(sample);
       }
       sample();
@@ -128,9 +186,10 @@ export default function ListeningHero() {
       recognition.interimResults = true;
       recognition.lang = "en-US";
       recognition.onresult = (e) => {
-        const phrase = Array.from({ length: e.results.length }, (_, i) => e.results[i][0].transcript).join(
-          " ",
-        );
+        const phrase = Array.from(
+          { length: e.results.length },
+          (_, i) => e.results[i][0].transcript,
+        ).join(" ");
         setText(phrase);
         if (e.results[e.results.length - 1].isFinal) {
           heard.current = true;
@@ -158,13 +217,20 @@ export default function ListeningHero() {
     } catch {
       stop();
       setPhase("idle");
-      setMessage("Microphone unavailable. Type a thought to try the instrument.");
+      setMessage(
+        "Microphone unavailable. Type a thought to try the instrument.",
+      );
     }
   }
   return (
-    <div className="listening-hero" ref={ref} data-phase={phase} data-active={active}>
+    <div
+      className="listening-hero"
+      ref={ref}
+      data-phase={phase}
+      data-active={active}
+    >
       <div className="hero-flight-field">
-        <HeroMessenger active={active}/>
+        <HeroMessenger active={active} />
         <section id="about" className="sr-wrap sr-hero">
           <div className="sr-hero-copy">
             <p className="sr-label">
@@ -176,7 +242,8 @@ export default function ListeningHero() {
               <span>an answer.</span>
             </h1>
             <p className="sr-lede">
-              Bring the right fact into the conversation, with its source close at hand.
+              Bring the right fact into the conversation, with its source close
+              at hand.
             </p>
             <div className="sr-actions">
               <a href="#demo" className="sr-primary">
@@ -202,7 +269,9 @@ export default function ListeningHero() {
                 onClick={() => void listen()}
               >
                 {phase === "listening" ? <Square /> : <Mic />}
-                {phase === "listening" ? "Finish listening" : "Press me and speak"}
+                {phase === "listening"
+                  ? "Finish listening"
+                  : "Press me and speak"}
               </button>
               <button
                 className="listen-example"
@@ -229,7 +298,11 @@ export default function ListeningHero() {
                   onChange={(e) => setText(e.target.value)}
                   placeholder="An idea, a question, a shape…"
                 />
-                <button aria-label="Send thought" type="submit" disabled={!text.trim() || phase === "generating"}>
+                <button
+                  aria-label="Send thought"
+                  type="submit"
+                  disabled={!text.trim() || phase === "generating"}
+                >
                   <Send />
                 </button>
               </div>
@@ -242,7 +315,11 @@ export default function ListeningHero() {
       </div>
       <div className="sr-frequency">
         <div className="sr-wrap">
-          <span>{phase === "listening" ? "Microphone input" : "Listening instrument"}</span>
+          <span>
+            {phase === "listening"
+              ? "Microphone input"
+              : "Listening instrument"}
+          </span>
           <div className="sr-track" aria-hidden="true">
             <Waveform />
             <i />

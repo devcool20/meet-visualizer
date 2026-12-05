@@ -100,15 +100,15 @@
 .printing-bed[data-printing] .botanical-proof {
   visibility: visible;
   height: 100%;
-  max-height: 150px;
+
   mask-image:
     linear-gradient(black, black),
     linear-gradient(
-      to right,
+      var(--ink-direction, to right),
       black var(--developed),
       transparent var(--developed)
     ),
-    url("/signal/ink-edge.png");
+    var(--ink-grain, url("/signal/ink-edge.png"));
   mask-size:
     100% 100%,
     100% 100%,
@@ -116,8 +116,8 @@
   mask-position:
     0 0,
     0 0,
-    var(--developed) 0;
-  mask-repeat: no-repeat, no-repeat, repeat-y;
+    var(--ink-offset, var(--developed) 0);
+  mask-repeat: no-repeat, no-repeat, var(--ink-repeat, repeat-y);
   mask-composite: exclude, add;
 }
 .press-answer {
@@ -177,18 +177,18 @@
 .printing-bed[data-printing] .press-answer {
   mask-image:
     linear-gradient(
-      to right,
+      var(--ink-direction, to right),
       black var(--developed),
       transparent var(--developed)
     ),
-    url("/signal/ink-edge.png");
+    var(--ink-grain, url("/signal/ink-edge.png"));
   mask-size:
     100% 100%,
     32px 32px;
   mask-position:
     0 0,
-    var(--developed) 0;
-  mask-repeat: no-repeat, repeat-y;
+    var(--ink-offset, var(--developed) 0);
+  mask-repeat: no-repeat, var(--ink-repeat, repeat-y);
 }
 .signal-particles {
   position: absolute;
@@ -331,6 +331,10 @@
   .receiving-sheet {
     width: 100%;
     min-height: 104px;
+    --ink-direction: to bottom;
+    --ink-grain: url("/signal/ink-edge-down.png");
+    --ink-offset: 0 var(--developed);
+    --ink-repeat: repeat-x;
   }
   .botanical-proof {
     height: 104px;

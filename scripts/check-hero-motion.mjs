@@ -208,6 +208,26 @@ try {
     turnsInView: 0,
     dropsAttached: true,
   });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  let release;
+  const delayedResponse = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/demo/generate-card", async (route) => {
+    await delayedResponse;
+    await route.fulfill({ json: { card: metric } });
+  });
+  const submitted = page.waitForRequest("**/api/demo/generate-card");
+  await page.getByRole("button", { name: "Try an example" }).click();
+  await submitted;
+  await page.clock.fastForward(25_000);
+  assert.match(
+    await page.locator(".listening-status").innerText(),
+    /Still waiting/,
+  );
+  release();
+  await page.getByRole("heading", { name: metric.title }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Both directions, safe lanes, envelope transfers, failed image and reduced motion passed.",

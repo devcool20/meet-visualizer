@@ -8,9 +8,9 @@ The sheet owns a column in the layout. Let the card determine its height and kee
 
 ## A thought becoming a print
 
-1. Listen. Thin curves converge on the small brass intake. The input and caption reflect the microphone or typed request.
+1. Listen. Thin curves converge on the small brass intake. The input and caption reflect the microphone or typed request. If a response takes more than eight seconds, show a waiting message while the same request continues.
 2. Wait. While the request is pending, a quiet pulse stays by the bell. The proof occupies the receiving bed until real content arrives.
-3. Print. Trace three ink filaments from inside the bell. Along their final stretch the ink breaks into grains about one CSS pixel wide. The same moving edge develops the actual title, fact and photograph on the sheet. A single clock drives the ink and reveal.
+3. Print. Trace three ink filaments from inside the bell. Along their final stretch the ink breaks into grains about one CSS pixel wide. The same moving edge develops the actual title, fact and photograph on the sheet. A single clock drives the ink and reveal. The sheet develops from left to right beside the horn, or from top to bottom when stacked on a narrow screen.
 4. Settle. Finish in under two seconds after the response. Leave legible paper and a quiet instrument. Starting another request clears the previous print. An error leaves a retryable instrument.
 
 ## The courier
