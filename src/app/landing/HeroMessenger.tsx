@@ -1,4 +1,3 @@
-import { SceneIllustration } from "./SceneIllustration";
 import { useEffect, useRef } from "react";
 
 function Envelope() {
@@ -19,7 +18,6 @@ const birdWidth = 64,
 export function HeroMessenger({ active }: { active: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const courier = useRef<SVGSVGElement>(null);
-  const sculpture = useRef<HTMLDivElement>(null);
   const letter = useRef<SVGSVGElement>(null);
   const distance = useRef<number | null>(null);
   const outward = useRef(true);
@@ -30,10 +28,6 @@ export function HeroMessenger({ active }: { active: boolean }) {
       bird = courier.current,
       envelope = letter.current;
     if (!active || !root || !bird || !envelope) return;
-    const anchor = sculpture.current?.querySelector<HTMLElement>(
-      ".scene-illustration",
-    );
-    const carried = bird.querySelector(".carried-mail");
     let width = root.clientWidth,
       height = root.clientHeight;
     const observer = new ResizeObserver(() => {
@@ -71,23 +65,9 @@ export function HeroMessenger({ active }: { active: boolean }) {
         length,
       );
       bird!.style.transform = `translate(${x - birdWidth / 2}px,${y - birdHeight / 2}px) scaleX(${direction}) rotate(${pitch}rad)`;
-      if (sculpture.current)
-        sculpture.current.style.transform = bird!.style.transform;
-      const localX = Number.parseFloat(
-        anchor?.style.getPropertyValue("--beak-x") ?? "",
-      );
-      const localY = Number.parseFloat(
-        anchor?.style.getPropertyValue("--beak-y") ?? "",
-      );
-      const bx = Number.isFinite(localX) ? localX - birdWidth / 2 : beakX;
-      const by = Number.isFinite(localY) ? localY - birdHeight / 2 : beakY;
-      carried?.setAttribute(
-        "transform",
-        `translate(${bx + birdWidth / 2} ${by + birdHeight / 2}) rotate(-8)`,
-      );
       const gripX =
-        x + direction * (bx * Math.cos(pitch) - by * Math.sin(pitch));
-      const gripY = y + bx * Math.sin(pitch) + by * Math.cos(pitch);
+        x + direction * (beakX * Math.cos(pitch) - beakY * Math.sin(pitch));
+      const gripY = y + beakX * Math.sin(pitch) + beakY * Math.cos(pitch);
       if (
         !delivery.current &&
         (outward.current ? gripX >= width - 19 : gripX <= 19)
@@ -124,12 +104,7 @@ export function HeroMessenger({ active }: { active: boolean }) {
         viewBox="0 0 64 44"
         fill="none"
       >
-        <g
-          className="courier-flat"
-          stroke="#675365"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        >
+        <g stroke="#675365" strokeWidth="1.2" strokeLinejoin="round">
           <path
             className="courier-far-wing"
             d="M30 23Q25 12 31 3q2-3 3 3l4 14"
@@ -158,9 +133,6 @@ export function HeroMessenger({ active }: { active: boolean }) {
           <Envelope />
         </g>
       </svg>
-      <div className="courier-sculpture" ref={sculpture}>
-        <SceneIllustration subject="courier" active={active} />
-      </div>
       <svg ref={letter} className="dropped-mail" viewBox="-8 0 16 12">
         <Envelope />
       </svg>

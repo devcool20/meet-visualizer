@@ -1,4 +1,3 @@
-import { SceneIllustration } from "./SceneIllustration";
 import { useId } from "react";
 import { useSceneActive } from "./useSceneActive";
 
@@ -36,10 +35,10 @@ export function Waveform() {
 
 export function Instrument({ kind }: { kind: "capture" | "source" | "stage" }) {
   const id = useId();
-  const {ref,active}=useSceneActive<HTMLDivElement>();
+  const {ref,active}=useSceneActive<SVGSVGElement>();
   return (
-    <div ref={ref} data-active={active} className="sr-instrument sculpted-instrument">
-    <svg className="flat-instrument"
+    <svg
+      ref={ref} data-active={active} className="sr-instrument"
       viewBox="0 0 300 150"
       aria-hidden="true"
       fill="none"
@@ -95,7 +94,5 @@ export function Instrument({ kind }: { kind: "capture" | "source" | "stage" }) {
         </g>
       )}
     </svg>
-    <SceneIllustration subject={kind} active={active}/>
-    </div>
   );
 }
