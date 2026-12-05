@@ -24,6 +24,7 @@ import { EASE } from '@/app/motion';
 import { normalizeCode } from '@stash/meeting-spec';
 import { MeetingProvider, useMeetingContext } from './MeetingProvider';
 import { MeetFrame, MeetScrim } from './components/MeetFrame';
+import './live-stage.css';
 import { PreJoin } from './components/PreJoin';
 import { RoomBrand } from './components/RoomBrand';
 import { RoomDevices } from './components/RoomDevices';
@@ -38,7 +39,7 @@ import { CardsRail } from './components/CardsRail';
 import { CaptionsOverlay, CaptionTranscript, ReactionsLayer } from './components/CaptionsOverlay';
 import { InviteDialog } from './components/InviteDialog';
 import { formatElapsed } from './hooks/useMeetingClock';
-import { MeetingUnavailableError, diagnoseMeetingOutage } from './lib/meeting-url';
+import { MeetingUnavailableError, diagnoseMeetingOutage, engineReachable } from './lib/meeting-url';
 
 export default function MeetRoomPage() {
   const params = useParams<{ code?: string }>();
@@ -55,7 +56,7 @@ export default function MeetRoomPage() {
   }
 
   return (
-    // `?host=1` means the gate just reserved this code and is handing it to its
+    // `?host=1` means the gate proposed this code and is handing it to its
     // own host, so claim it. Anything else is a link: join the meeting if one is
     // there, and start it if not.
     <MeetingProvider intent={{ mode: creating ? 'create' : 'enter', code }}>
@@ -69,6 +70,8 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
   const navigate = useNavigate();
   const [inviteOpen, setInviteOpen] = useState(false);
   const outage = useJoinStall(ctx.joined, ctx.status, ctx.selfId);
+
+  useEffect(() => { void engineReachable(); }, [code]);
 
   /**
    * The address bar is the canonical link to this meeting.
@@ -123,11 +126,11 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
   }
 
   return (
-    <MeetFrame className={ctx.panel !== "none" ? "room-panel-open" : ""}>
+    <MeetFrame className={"live-stage-room" + (ctx.panel !== "none" ? " room-panel-open" : "")}>
       <MeetingTopBar onOpenInvite={() => setInviteOpen(true)} />
       <MeetingWarnings />
       <RemoteAudio/>
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="call-canvas">
         <MeetingStage />
         <NativeCardLayer />
         <ReactionsLayer />

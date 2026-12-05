@@ -103,7 +103,7 @@ export function useAudioLevel(stream: MediaStream | null, options: { enabled?: b
     }
     const timer = setInterval(() => {
       levelRef.current = probe.read();
-      setLevel(levelRef.current);
+      setLevel(Math.round(levelRef.current * 25) / 25);
     }, POLL_MS);
     return () => {
       clearInterval(timer);
@@ -142,7 +142,11 @@ export function useRemoteLevels(streams: Record<string, MediaStream | null | und
         smoothed[id] = smoothed[id] === undefined ? raw : smoothed[id] * 0.7 + raw * 0.3;
         next[id] = { level: smoothed[id], speaking: smoothed[id] > SPEAKING_THRESHOLD };
       }
-      setLevels(next);
+      setLevels(previous =>
+        Object.keys(next).length === Object.keys(previous).length &&
+        Object.entries(next).every(([id, value]) => previous[id]?.speaking === value.speaking &&
+          Math.abs(previous[id].level - value.level) < .04) ? previous : next,
+      );
     }, POLL_MS);
 
     return () => {

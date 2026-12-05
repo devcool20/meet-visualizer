@@ -1,156 +1,160 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { bound, type RoomPlacement } from "../lib/card-layout";
+import { cameraProjection } from "../lib/camera-projection";
 
-export function pinchRatio(points: { x: number; y: number }[]): number {
-  const distance = (a: number, b: number) => Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y);
+export function pinchRatio(points: RoomPlacement[]): number {
+  const distance = (a: number, b: number) =>
+    Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y);
   return distance(4, 8) / Math.max(0.01, distance(0, 9));
 }
+type Hand = { points: RoomPlacement[]; pinching: boolean };
+type Landmark = RoomPlacement & { z?: number };
 
 export function useHandPlacement(
   enabled: boolean,
   stream: MediaStream | null,
+  root: RefObject<HTMLDivElement>,
   onGesture: (point: RoomPlacement, pinching: boolean, span?: number) => void,
 ) {
-  const [status, setStatus] = useState("Hand control off");
-  const [cursor, setCursor] = useState<(RoomPlacement & { pinching: boolean }) | null>(null);
-  const [cursors, setCursors] = useState<(RoomPlacement & { pinching: boolean })[]>([]);
+  const [hands, setHands] = useState<Hand[]>([]);
   const callback = useRef(onGesture);
   callback.current = onGesture;
   useEffect(() => {
-    if (!enabled) {
-      setStatus("Hand control off");
-      setCursor(null);
-      setCursors([]);
-      return;
-    }
-    let disposed = false,
-      worker: Worker | null = null,
-      timer: ReturnType<typeof setTimeout> | null = null,
+    setHands([]);
+    if (!enabled || !stream?.getVideoTracks().length) return;
+    let video: HTMLVideoElement | null = null;
+    const worker = new Worker(
+      new URL("../lib/hand.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    let stopped = false,
+      ready = false,
       busy = false,
-      pinching: boolean[] = [];
-    const video = document.createElement("video");
-    video.muted = true;
-    video.playsInline = true;
+      priorTime = -1,
+      holdUntil = 0;
+    const tracked = new Map<string, Hand>();
     function release() {
+      if (!tracked.size) return;
+      tracked.clear();
+      setHands([]);
       callback.current({ x: 0, y: 0 }, false);
-      pinching = [];
-      setCursors([]);
-      setCursor(null);
     }
-    function stop() {
-      if (timer) clearTimeout(timer);
-      worker?.terminate();
-      video.pause();
-      video.srcObject = null;
-    }
-    async function start() {
+    worker.onmessage = ({ data }) => {
+      if (stopped) return;
+      busy = false;
+      if (data.type === "ready") {
+        ready = true;
+        return;
+      }
+      if (data.type === "error") {
+        ready = false;
+        release();
+        return;
+      }
+      if (document.hidden || !video?.videoWidth) return;
+      const area = root.current?.getBoundingClientRect();
+      if (!area?.width || !area.height) return;
+      const stage = root.current?.parentElement;
+      const self = stage?.querySelector<HTMLVideoElement>(
+        '.native-lead video[data-camera="self"], .native-grid[data-count="1"] video[data-camera="self"]',
+      );
+      const project = self ? cameraProjection(self) : null;
+      const now = performance.now();
+      const next = new Map<string, Hand>();
+      for (const [index, raw] of (data.hands as Landmark[][]).entries()) {
+        if (raw.length < 21) continue;
+        const id: string = data.labels?.[index] || String(index);
+        const previous = tracked.get(id);
+        const aspect = video.videoWidth / video.videoHeight;
+        const ratio = pinchRatio(raw.map((p) => ({ x: p.x * aspect, y: p.y })));
+        const points = raw.map((p, i) => {
+          const projected = project?.(p) ?? {
+            x: area.left + (1 - p.x) * area.width,
+            y: area.top + p.y * area.height,
+          };
+          const x = (projected.x - area.left) / area.width,
+            y = (projected.y - area.top) / area.height;
+          const old = previous?.points[i];
+          return old
+            ? { x: old.x * 0.28 + x * 0.72, y: old.y * 0.28 + y * 0.72 }
+            : { x, y };
+        });
+        next.set(id, {
+          points,
+          pinching: ratio < (previous?.pinching ? 0.47 : 0.34),
+        });
+      }
+      if (!next.size) {
+        if (now >= holdUntil) release();
+        return;
+      }
+      if (now < holdUntil)
+        for (const [id, hand] of tracked) {
+          if (hand.pinching && !next.has(id)) next.set(id, hand);
+        }
+      if (next.size === (data.hands as Landmark[][]).length)
+        holdUntil = now + 230;
+      tracked.clear();
+      for (const [id, hand] of next) tracked.set(id, hand);
+      const visible = [...next.values()];
+      setHands(visible);
+      const closed = visible
+        .filter((hand) => hand.pinching)
+        .map((hand) => ({
+          x: (hand.points[4].x + hand.points[8].x) / 2,
+          y: (hand.points[4].y + hand.points[8].y) / 2,
+        }));
+      const [first, second] = closed;
+      const point = second
+        ? { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 }
+        : (first ?? visible[0].points[8]);
+      callback.current(
+        { x: bound(point.x), y: bound(point.y) },
+        !!first,
+        second ? Math.hypot(first.x - second.x, first.y - second.y) : undefined,
+      );
+    };
+    const timer = window.setInterval(async () => {
+      if (!ready || busy || document.hidden) return;
+      const source =
+        root.current?.parentElement?.querySelector<HTMLVideoElement>(
+          'video[data-camera="self"]',
+        ) ?? null;
+      if (source !== video) {
+        video = source;
+        priorTime = -1;
+        release();
+      }
+      if (!source || source.readyState < 2 || priorTime === source.currentTime)
+        return;
+      priorTime = source.currentTime;
+      busy = true;
       try {
-        setStatus("Loading hand control…");
-        if (!stream?.getVideoTracks().some((track) => track.readyState === "live" && track.enabled)) {
-          setStatus("Turn your camera on to use finger controls.");
-          release();
-          return;
-        }
-        const source = stream;
-        if (disposed) return;
-        video.srcObject = source;
-        await video.play();
-        if (disposed) return;
-        worker = new Worker(new URL("../lib/hand.worker.ts", import.meta.url), { type: "module" });
-        worker.onmessage = (e) => {
-          if (disposed) return;
-          if (e.data.type === "error") {
-            setStatus("Hand control unavailable. " + e.data.message);
-            release();
-            stop();
-            return;
-          }
-          if (e.data.type === "ready") {
-            busy = false;
-            setStatus("Point at your card, then pinch to grab.");
-            schedule();
-            return;
-          }
-          busy = false;
-          if (document.hidden) {
-            release();
-            return;
-          }
-          const hands: { x: number; y: number }[][] = (e.data.hands ?? (e.data.points ? [e.data.points] : []))
-            .filter((points: { x: number; y: number }[]) => points.length >= 21)
-            .sort((a: { x: number }[], b: { x: number }[]) => a[8].x - b[8].x);
-          if (!hands.length) {
-            release();
-            setStatus("Show your hand to the camera.");
-            return;
-          }
-          const points = hands.map((hand, i) => {
-            const ratio = pinchRatio(hand);
-            const closed = pinching[i] ? ratio < 0.42 : ratio < 0.28;
-            return { x: bound(1 - hand[8].x), y: bound(hand[8].y), pinching: closed };
-          });
-          pinching = points.map((point) => point.pinching);
-          setCursors(points);
-          const both = points.length === 2 && points.every((point) => point.pinching);
-          const point = both
-            ? { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
-            : (points.find((point) => point.pinching) ?? points[0]);
-          const closed = both || points.some((point) => point.pinching);
-          const span = both ? Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) : undefined;
-          setCursor({ ...point, pinching: closed });
-          callback.current(point, closed, span);
-          setStatus(
-            both
-              ? "Two pinches · pull apart or bring together to resize"
-              : closed
-                ? "One pinch · move your hand to place the card"
-                : "Point at your card, then pinch. Use two pinches to resize.",
+        const frame = await createImageBitmap(source, {
+          resizeWidth: 480,
+          resizeHeight: Math.max(
+            1,
+            Math.round((source.videoHeight * 480) / source.videoWidth),
+          ),
+        });
+        if (stopped) frame.close();
+        else
+          worker.postMessage(
+            { type: "frame", image: frame, time: performance.now() },
+            [frame],
           );
-        };
-        worker.onerror = () => {
-          setStatus("Hand control could not start. Try again.");
-          release();
-          stop();
-        };
-        worker.postMessage({ type: "init", base: location.origin });
-      } catch (error) {
-        if (!disposed) {
-          setStatus(error instanceof Error ? error.message : "Could not access the camera.");
-          stop();
-        }
+      } catch {
+        busy = false;
       }
-    }
-    async function tick() {
-      if (disposed) return;
-      if (!busy && worker && video.readyState >= 2 && !document.hidden) {
-        busy = true;
-        try {
-          const image = await createImageBitmap(video);
-          if (disposed) {
-            image.close();
-            return;
-          }
-          worker.postMessage({ type: "frame", image, time: performance.now() }, [image]);
-        } catch {
-          busy = false;
-        }
-      }
-      schedule();
-    }
-    function schedule() {
-      if (timer) clearTimeout(timer);
-      if (!disposed) timer = setTimeout(tick, 90);
-    }
-    const onVisibility = () => {
-      if (document.hidden) release();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    void start();
+    }, 46);
+    document.addEventListener("visibilitychange", release);
+    worker.postMessage({ type: "init", base: location.origin });
     return () => {
-      disposed = true;
-      document.removeEventListener("visibilitychange", onVisibility);
-      stop();
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", release);
+      worker.terminate();
     };
-  }, [enabled, stream]);
-  return { status, cursor, cursors };
+  }, [enabled, stream, root]);
+  return hands;
 }

@@ -29,12 +29,7 @@ Rules:
 10. When grounded context is provided (enclosed in <grounding>...</grounding> tags from Google Drive docs or encyclopedia), use it as the factual foundation.
 11. If grounded context matches the topic, set sourceIndex to its index (0, 1, etc.).
 12. Include a concise subtitle (≤ 70 chars) describing what/who it is.
-13. Set imageWanted to true ONLY for the following entity categories:
-     - Person (e.g. actors, historical figures, founders, athletes, leaders)
-     - Place / Location (e.g. cities, monuments, countries, landmarks)
-     - Historical Event (e.g. missions, battles, revolutions, launches)
-     - Individual Physical Item / Device / Vehicle (e.g. iPhone, Mars Rover, sports car, telescope)
-     For abstract concepts, metrics, financial stats, generic workflows, or company overviews without specific physical items, set imageWanted to false.
+13. Set imageWanted to true when a matching source can illustrate the subject, including people, places, books, artworks, species, events, and identifiable objects. For a metric, workflow, or abstract concept without a relevant illustration, set it to false.
 14. SUBJECT vs CONTEXT. Spoken requests are often relational: "aditya roy kapur in aashiqui 2", "the CEO of Stripe", "Einstein at Princeton". The engine uses subjectIndex to choose which candidate supplies the card's photo and which entity the title names.
      - subjectIndex = the candidate for the entity the speaker is ASKING ABOUT (the person, not the film).
      - sourceIndex = the candidate that best supports the specific facts (often the film, which describes the role).

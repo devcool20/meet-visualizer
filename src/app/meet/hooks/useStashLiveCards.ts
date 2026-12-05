@@ -1,34 +1,9 @@
-/**
- * Stash Live cards inside a meeting.
- *
- * This is the layer that turns a presenter *speaking* into a card burned into
- * the video they are transmitting. It reuses the exact machinery the rehearsal
- * page and the Chrome extension already use — `api.generateCard` against
- * `POST /api/ai/generate-card`, then a validated `CardSpec` — and adds what a
- * live room needs on top:
- *
- *  - **Four ways to put a card up.** Hold-to-talk (the rehearsal gesture,
- *    bound to a bar and to `Alt+Shift+Space`), ambient speech (the presenter
- *    just talks and the room decides), a card from the library, or a typed
- *    topic. Voice is the product; the rest are there because a demo has to be
- *    reproducible.
- *  - **Visible state.** `idle → listening → generating → live → dismissed` plus
- *    a typed failure, so the HUD never lies about what is happening.
- *  - **Latency hygiene.** Interim speech is debounced before it can trigger
- *    generation, a generation is capped by a timeout, and a newer request
- *    supersedes an older one. Without that, two people talking over each other
- *    produce two cards and the wrong one wins.
- *  - **Nothing invented.** The card comes from the engine, is validated with
- *    `parseCardSpec`, and a rejected card never reaches the compositor.
- *
- * Audio privacy: the Web Speech recogniser runs in this browser and its output
- * is sent to the engine as a short utterance for grounding. The room's audio
- * stream is never read by this hook.
- */
+/** Capture a spoken or typed prompt and relay its validated card to the room. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseCardSpec, type CardSpec, type UserSettings } from '@stash/card-spec';
 import { getApiClient, ApiError, type ApiCard } from '@/lib/api';
 import { recordGeneratedCard } from '@/lib/rehearsal';
+import { meetingApiBase } from '../lib/meeting-url';
 
 export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' | 'unsupported';
 
@@ -36,7 +11,7 @@ export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' 
 const INTERIM_DEBOUNCE_MS = 450;
 
 /** Hard ceiling on one generation. Beyond this the placeholder goes to error. */
-const GENERATE_TIMEOUT_MS = 12_000;
+const GENERATE_TIMEOUT_MS = 25_000;
 
 /** Don't show the "generating" placeholder until the wait is actually visible. */
 const PLACEHOLDER_DELAY_MS = 250;
@@ -68,6 +43,7 @@ export interface UseStashLiveCardsOptions {
   /** Resolves once the compositor can accept a card. */
   settings: Pick<UserSettings, 'reducedMotion' | 'position' | 'autoDismissMs'>;
   userId?: string;
+  active: boolean;
   /** Injectable for tests. */
   RecognitionCtor?: SpeechRecognitionCtor;
 }
@@ -99,7 +75,8 @@ export interface UseStashLiveCardsResult extends StashCardState {
   supported: boolean;
   /** Begin listening. Safe to call when already listening. */
   startListening: () => void;
-  stopListening: () => void;
+  toggleListening: () => void;
+  stopListening: (submit?: boolean) => void;
   /** Generate from an explicit utterance (typed topic, library phrase, tests). */
   generateFrom: (text: string, opts?: { topicLabel?: string }) => Promise<CardSpec | null>;
   /** Put an existing card on air. */
@@ -110,7 +87,7 @@ export interface UseStashLiveCardsResult extends StashCardState {
   library: ApiCard[];
   libraryError: string | null;
   refreshLibrary: () => Promise<void>;
-  /** Arm/disarm ambient mode: every final utterance generates a card. */
+  /** Let a stable partial phrase submit before the recogniser returns a final result. */
   ambient: boolean;
   setAmbient: (on: boolean) => void;
 }
@@ -120,12 +97,6 @@ function defaultRecognition(): SpeechRecognitionCtor | undefined {
   const w = window as unknown as Record<string, unknown>;
   const ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
   return typeof ctor === 'function' ? (ctor as SpeechRecognitionCtor) : undefined;
-}
-
-/** The same chord set the rehearsal page uses, so the muscle memory carries. */
-function isPushToTalkChord(e: KeyboardEvent): boolean {
-  if (e.code !== 'Space') return false;
-  return (e.altKey && !e.ctrlKey) || (e.ctrlKey && !e.altKey) || (e.altKey && e.shiftKey);
 }
 
 /** Plain-language copy for the engine's generation failure codes. */
@@ -144,6 +115,18 @@ export function describeFailure(code: string): string {
     default:
       return 'Card generation failed. Try rephrasing, or pick a card from your library.';
   }
+}
+
+async function generateGuestCard(text: string): Promise<{card: unknown; provider?: string}> {
+  const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({transcript:text}),
+    signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new ApiError(response.status, response.status === 429 ? "rate_limited" : "internal", result.message);
+  return result;
 }
 
 export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveCardsResult {
@@ -222,7 +205,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
       try {
         const api = getApiClient(opts.getAccessToken);
-        const result = await api.generateCard(text, 'meeting');
+        const token = await opts.getAccessToken();
+        const result = token ? await api.generateCard(text, 'meeting') : await generateGuestCard(text);
         if (captureRef.current !== capture) return null; // superseded
 
         clearTimers();
@@ -305,11 +289,18 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   /* Speech                                                             */
   /* ------------------------------------------------------------------ */
 
-  const stopListening = useCallback(() => {
+  const stopListening = useCallback((submit = false) => {
     heldRef.current = false;
     const rec = recognitionRef.current;
-    recognitionRef.current = null;
     if (!rec) return;
+    if (!submit) {
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = () => {
+        if (recognitionRef.current === rec) recognitionRef.current = null;
+        setPhase(p => p === 'listening' ? 'idle' : p);
+      };
+    }
     try {
       rec.stop();
     } catch {
@@ -322,7 +313,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       setPhase('unsupported');
       return;
     }
-    if (heldRef.current) return;
+    if (heldRef.current || recognitionRef.current) return;
     heldRef.current = true;
     setInterim('');
     setError(null);
@@ -341,7 +332,10 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     rec.interimResults = true;
     rec.lang = 'en-US';
 
+    let submitted = false;
+    let latest = "";
     rec.onresult = (event) => {
+      if (submitted || recognitionRef.current !== rec) return;
       let full = '';
       let finalText = '';
       for (let i = 0; i < event.results.length; i++) {
@@ -350,6 +344,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         if (result.isFinal) finalText += result[0].transcript;
       }
       const trimmed = full.trim();
+      latest = trimmed;
       setInterim(trimmed);
 
       // Interim text must not trigger a generation on its own: the recogniser
@@ -361,12 +356,15 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         if (ambientRef.current && trimmed.length > 8) {
           interimTimerRef.current = setTimeout(() => {
             interimTimerRef.current = null;
+            submitted = true;
+            stopListening();
             void generateFrom(trimmed);
           }, INTERIM_DEBOUNCE_MS);
         }
         return;
       }
 
+      submitted = true;
       const utterance = finalText.trim();
       setInterim(utterance);
       stopListening();
@@ -374,6 +372,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     };
 
     rec.onerror = (event) => {
+      latest = '';
       heldRef.current = false;
       if (event.error === 'no-speech' || event.error === 'aborted') {
         setPhase((p) => (p === 'listening' ? 'idle' : p));
@@ -390,8 +389,10 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     };
 
     rec.onend = () => {
+      const finishedByUser = !heldRef.current && !submitted;
       heldRef.current = false;
-      recognitionRef.current = null;
+      if (recognitionRef.current === rec) recognitionRef.current = null;
+      if (finishedByUser && latest.length >= 2) { void generateFrom(latest); return; }
       setPhase((p) => (p === 'listening' ? 'idle' : p));
     };
 
@@ -405,31 +406,35 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     }
   }, [RecognitionCtor, generateFrom, stopListening]);
 
-  // Push-to-talk chord. Held, not tapped, matching the rehearsal page so the
-  // gesture is identical everywhere in the product.
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!isPushToTalkChord(e)) return;
-      const target = e.target as HTMLElement | null;
-      // Never hijack the chord while someone is typing.
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
-      const busy = phase === 'generating' || phase === 'listening';
-      if (busy) return;
-      e.preventDefault();
-      startListening();
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (!isPushToTalkChord(e) && e.code !== 'Alt' && e.code !== 'Shift' && e.code !== 'Control') return;
-      if (phase === 'listening') stopListening();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-    };
+  const toggleListening = useCallback(() => {
+    if (phase === 'listening') stopListening(true);
+    else if (phase !== 'generating') startListening();
   }, [phase, startListening, stopListening]);
+
+  useEffect(() => {
+    if (!opts.active) return;
+    let shift: string | null = null;
+    function down(event: KeyboardEvent) {
+      if (event.repeat) return;
+      const editing = event.target instanceof HTMLElement &&
+        event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"]');
+      shift = event.key === 'Shift' && !shift && !editing && !event.altKey && !event.ctrlKey && !event.metaKey
+        ? event.code : null;
+    }
+    function up(event: KeyboardEvent) {
+      if (shift === event.code) toggleListening();
+      shift = null;
+    }
+    const reset = () => { shift = null; };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', reset);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', reset);
+    };
+  }, [opts.active, toggleListening]);
 
   /* ------------------------------------------------------------------ */
   /* Library                                                            */
@@ -469,9 +474,11 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
   useEffect(() => {
     return () => {
+      captureRef.current++;
       clearTimers();
       try {
-        recognitionRef.current?.abort?.();
+        const rec = recognitionRef.current;
+        if (rec) { rec.onend = null; rec.onresult = null; rec.onerror = null; rec.abort?.(); }
       } catch {
         /* best effort */
       }
@@ -486,6 +493,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     error,
     supported: !!RecognitionCtor,
     startListening,
+    toggleListening,
     stopListening,
     generateFrom,
     show,

@@ -1,7 +1,7 @@
 import { useId } from "react";
 export type AnimalKind = "elephant" | "monkey" | "bird" | "tortoise";
 /** Original paper-and-ink characters; joints are separate so motion follows anatomy. */
-export function GardenAnimal({kind,className=""}:{kind:AnimalKind;className?:string}){
+export function GardenAnimal({kind,className="",juggling=false}:{kind:AnimalKind;className?:string;juggling?:boolean}){
  const id=useId().replace(/:/g,"");
  return <svg className={"garden-animal studio-characters garden-"+kind+" "+className} viewBox={kind==="monkey"?"0 0 240 330":"0 0 360 260"} fill="none" stroke="#64516e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
  <defs><pattern id={id+"ink"} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M0 0v7" stroke="#715080" strokeWidth=".6" opacity=".22"/></pattern></defs>
@@ -41,6 +41,10 @@ export function GardenAnimal({kind,className=""}:{kind:AnimalKind;className?:str
  </g>}
  {kind==="monkey"&&<g>
   <path d="M190 325c-29-95 14-172-2-294" stroke="#b69f7b" strokeWidth="23"/><path d="M188 319c-18-97 14-172-2-282" stroke="#e3cda7" strokeWidth="18"/><path d="M192 96q-48-30-90-9m84 67 34-30" stroke="#b69f7b" strokeWidth="12"/>
+  {juggling && <g className="monkey-juggle">
+    {["#edc491","#b9c7a0","#d2b4dc"].map((color,i)=><circle key={color} className="juggle-ball" r="8" fill={color}
+      style={{animationDelay:-(i*1.2)+"s"}}/>)}
+  </g>}
   <g className="studio-monkey">
    <path d="M110 192c-69 22-79-39-46-43 23-3 29 22 13 26" stroke="#9b7da7" strokeWidth="12"/>
    <path d="M128 143q-36-28-21-63m40 67q36-8 41-50" stroke="#a98cb5" strokeWidth="15"/><path d="m102 82 7-10m75 26 8-7" stroke="#d5b8b5" strokeWidth="9"/>

@@ -71,14 +71,14 @@ export function CardsRail() {
                 </div>
                 <RoomCard card={ctx.stash.card} />
                 <p>
-                  Use the grip to move it, the corner to resize it, or enable finger controls on the stage.
+                  Drag your card or pinch it on stage. Use two pinches to resize.
                 </p>
               </section>
             ) : (
               <div className="stash-empty">
                 <BookOpen />
                 <h3>A place for the useful part.</h3>
-                <p>Ask for a card, choose one from your library, or start with a prepared example.</p>
+                <p>Tap Shift to speak, type a question, or share a saved card.</p>
               </div>
             )}
             <details className="stash-prepared">

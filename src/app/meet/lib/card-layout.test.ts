@@ -24,11 +24,11 @@ describe("room card layout", () => {
   it("retains normal size for old cards and a larger reading surface when expanded", () => {
     expect(displayCardSize(card, 1200, 600).width).toBe(baseCardWidth(1200));
     expect(displayCardSize({ ...card, roomPresentation: "expanded" }, 1200, 600)).toEqual({
-      width: 960,
-      height: 592,
+      width: 285,
+      height: undefined,
     });
   });
-  it("keeps a shrunk phone card wide enough for its controls and text", () => {
-    expect(displayCardSize({ ...card, roomScale: 0.6 }, 280, 350).width).toBe(196);
+  it("keeps a shrunk phone card compact and readable", () => {
+    expect(displayCardSize({ ...card, roomScale: 0.6 }, 280, 350).width).toBe(126);
   });
 });

@@ -10,10 +10,8 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
   const [paused, setPaused] = useState(false),
     [shy, setShy] = useState(false);
   const elephant = useRef<HTMLButtonElement>(null),
-    bird = useRef<HTMLDivElement>(null),
     turtle = useRef<HTMLDivElement>(null);
-  const elephantPath = useRef<SVGPathElement>(null),
-    birdPath = useRef<SVGPathElement>(null);
+  const elephantPath = useRef<SVGPathElement>(null);
   const ambient = useRef(0),
     elapsed = useRef(0),
     burst = useRef(0),
@@ -49,7 +47,6 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
       elapsed.current += dt * speed.current;
       ambient.current += dt;
       place(elephant.current, elephantPath.current, elapsed.current / 22);
-      place(bird.current, birdPath.current, ambient.current / 20);
       if (turtle.current && ref.current) {
         const t = (ambient.current / 40) % 1, width = turtle.current.offsetWidth;
         turtle.current.style.transform = `translateX(${-width + t * (ref.current.clientWidth + width * 2)}px)`;
@@ -68,17 +65,13 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
           <path d="M33 536Q382 452 651 553t700-6" fill="none" stroke="#b3c2ad" />
         </svg>
         <div className="garden-tree" data-shy={shy}>
-          <GardenAnimal kind="monkey" />
+          <GardenAnimal kind="monkey" juggling />
         </div>
         <div className="garden-ground-friend" ref={turtle}>
           <GardenAnimal kind="tortoise" />
         </div>
-        <div className="garden-bird-flight" ref={bird}>
-          <GardenAnimal kind="bird" />
-        </div>
         <svg className="garden-flight-routes" viewBox="0 0 1000 180" preserveAspectRatio="none">
           <path ref={elephantPath} d="M150 110C245 42 450 50 600 100" />
-          <path ref={birdPath} className="garden-bird-route" d="M730 45C780 5 850 10 910 35" />
         </svg>
       </div>
       <button
@@ -96,7 +89,7 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
       </button>
       <button
         className="garden-monkey-target"
-        aria-label="Find the shy monkey"
+        aria-label="Play with the juggling monkey"
         onPointerEnter={hide}
         onClick={hide}
       />

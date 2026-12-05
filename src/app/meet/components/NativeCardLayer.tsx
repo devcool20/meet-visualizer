@@ -26,8 +26,7 @@ export function NativeCardLayer() {
     <CardLayer
       cards={cards}
       camera={ctx.preview}
-      handsEnabled={ctx.handControlEnabled}
-      onHandsChange={ctx.setHandControlEnabled}
+      handsEnabled={ctx.media.camOn}
       onUpdate={(patch) => {
         if (ctx.stash.card)
           ctx.stash.show(
@@ -35,7 +34,6 @@ export function NativeCardLayer() {
             ctx.stash.lastPrompt ?? undefined,
           );
       }}
-      onDismiss={ctx.dismissCard}
     />
   );
 }

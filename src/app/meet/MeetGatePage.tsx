@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, ArrowUpRight, Hand, Loader2, Video } from "lucide-react";
-import { normalizeCode, CODE_PLACEHOLDER } from "@stash/meeting-spec";
+import { ArrowRight, ArrowUpRight, Hand, Video } from "lucide-react";
+import { normalizeCode, CODE_PLACEHOLDER, createCodeGenerator } from "@stash/meeting-spec";
 import { MeetFrame } from "./components/MeetFrame";
 import { RoomBrand } from "./components/RoomBrand";
-import { MeetingUnavailableError, reserveRoom } from "./lib/meeting-url";
+
+const nextCode = createCodeGenerator(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
 
 function inviteCode(input: string) {
   const direct = normalizeCode(input);
@@ -19,23 +20,10 @@ function inviteCode(input: string) {
 }
 export default function MeetGatePage() {
   const navigate = useNavigate();
-  const [code, setCode] = useState(""),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+  const [code, setCode] = useState("");
   const normalized = inviteCode(code);
-  async function create() {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const room = await reserveRoom();
-      navigate("/meet/" + room.code + "?host=1");
-    } catch (e) {
-      setError(
-        e instanceof MeetingUnavailableError ? e.message : "The room could not be opened. Please try again.",
-      );
-      setBusy(false);
-    }
+  function create() {
+    navigate("/meet/" + nextCode() + "?host=1");
   }
   return (
     <MeetFrame className="meeting-entry">
@@ -93,9 +81,9 @@ export default function MeetGatePage() {
           <span className="flow-eyebrow">Come on in</span>
           <h2 id="entry-title">Your next conversation.</h2>
           <p>Create a room, then check your camera and microphone before anyone sees you.</p>
-          <button className="flow-primary" onClick={() => void create()} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <Video />}
-            {busy ? "Preparing your room…" : "New meeting"}
+          <button className="flow-primary" onClick={create}>
+            <Video />
+            New meeting
             <ArrowRight />
           </button>
           <div className="entry-or">
@@ -106,7 +94,7 @@ export default function MeetGatePage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (normalized && !busy) navigate("/meet/" + normalized);
+              if (normalized) navigate("/meet/" + normalized);
             }}
           >
             <label htmlFor="room-code">Meeting code or invite link</label>
@@ -115,7 +103,6 @@ export default function MeetGatePage() {
               value={code}
               onChange={(e) => {
                 setCode(e.target.value);
-                setError("");
               }}
               placeholder={CODE_PLACEHOLDER}
               autoCapitalize="none"
@@ -128,19 +115,11 @@ export default function MeetGatePage() {
                 ? "Check the code or paste the full invite link."
                 : "Use the code your host shared with you."}
             </p>
-            <button className="flow-secondary" disabled={!normalized || busy} type="submit">
+            <button className="flow-secondary" disabled={!normalized} type="submit">
               Join meeting
               <ArrowRight />
             </button>
           </form>
-          {error && (
-            <div className="flow-error" role="alert">
-              <p>{error}</p>
-              <button type="button" onClick={() => void create()}>
-                Try again
-              </button>
-            </div>
-          )}
           <small>Your device check opens next. You can join with your camera off.</small>
         </section>
       </main>

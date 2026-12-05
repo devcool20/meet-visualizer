@@ -6,10 +6,7 @@
  * fixed aspect box with the video absolutely filling it, so the grid never
  * reflows as streams resolve.
  *
- * Note there is no mirroring transform anywhere. The outbound stream is what it
- * is — un-mirrored, exactly as Google Meet transmits it — and if the self-view
- * were flipped, the compositing decision could not be verified by looking at
- * yourself. The presenter sees their true broadcast; so does everyone else.
+ * Mirror the local camera in CSS while keeping the sent track unchanged.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Hand, MicOff, MonitorUp, WifiOff } from 'lucide-react';
@@ -89,7 +86,7 @@ export function MeetingTile(props: MeetingTileProps) {
   const degraded = props.connectionState === 'failed' || props.connectionState === 'disconnected';
 
   return (
-    <figure
+    <figure data-participant-tile=""
       className={cn(
         'group relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel border transition-[border-color,box-shadow] duration-300',
         props.speaking ? 'border-brand/70 shadow-brand-lg' : 'border-border',
@@ -105,7 +102,8 @@ export function MeetingTile(props: MeetingTileProps) {
           playsInline
           muted
           aria-label={`${name}'s camera`}
-          className="absolute inset-0 size-full bg-foreground object-cover"
+          data-camera={props.sharing ? undefined : props.isSelf ? "self" : "peer"}
+          className={cn("absolute inset-0 size-full bg-foreground", props.sharing ? "object-contain" : "object-cover")}
         />
       ) : (
         <div
@@ -151,7 +149,7 @@ export function MeetingTile(props: MeetingTileProps) {
       {/* Label */}
       <figcaption
         className={cn(
-          'pointer-events-none absolute bottom-2 flex max-w-[80%] items-center gap-1.5 rounded-full bg-background/70 px-2.5 py-1 text-[0.75rem] text-foreground backdrop-blur-md',
+          'camera-nameplate pointer-events-none absolute bottom-2 flex max-w-[80%] items-center gap-1.5 rounded-full bg-background/70 px-2.5 py-1 text-[0.75rem] text-foreground backdrop-blur-md',
           props.alignLabel === 'right' ? 'right-2' : 'left-2',
         )}
       >

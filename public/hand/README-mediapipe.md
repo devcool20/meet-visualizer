@@ -226,3 +226,6 @@ described in our [Privacy Policy](https://policies.google.com/privacy).
 **You are responsible for obtaining informed consent from your app users about
 Google's processing of MediaPipe metrics data as required by applicable law.**
 
+Face clearance uses the unmodified Google MediaPipe BlazeFace Short Range model (float16/1).
+Model source: https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite
+Documentation: https://developers.google.com/edge/mediapipe/solutions/vision/face_detector

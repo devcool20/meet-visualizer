@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CardSpec } from "@stash/card-spec";
-import { Hand } from "lucide-react";
+import { useFaceClearance } from "../hooks/useFaceClearance";
 import { MovableRoomCard } from "./RoomCard";
 import {
   baseCardWidth,
@@ -24,16 +24,12 @@ export function CardLayer({
   cards,
   camera,
   onUpdate,
-  onDismiss,
   handsEnabled,
-  onHandsChange,
 }: {
   cards: StageCard[];
   camera: MediaStream | null;
   onUpdate: (patch: CardUpdate) => void;
-  onDismiss: () => void;
   handsEnabled: boolean;
-  onHandsChange: (enabled: boolean) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<CardUpdate | null>(null);
@@ -46,7 +42,6 @@ export function CardLayer({
     waitForRelease = useRef(false);
   const usable =
     handsEnabled &&
-    !!own &&
     !!camera?.getVideoTracks().some((track) => track.enabled && track.readyState === "live");
   function finish() {
     if (gesture.current && draftRef.current) {
@@ -82,9 +77,13 @@ export function CardLayer({
       previousCard.current = own?.card.id;
     } else if (!usable) finishRef.current();
   }, [usable, own?.card.id]);
-  const { status, cursors } = useHandPlacement(usable, camera, (point, pinching, span) => {
+  useFaceClearance(root, cards.length > 0);
+  const wasPinching = useRef(false);
+  const hands = useHandPlacement(usable, camera, root, (point, pinching, span) => {
+    const newPinch = pinching && !wasPinching.current;
+    wasPinching.current = pinching;
     const stage = root.current,
-      element = stage?.querySelector<HTMLElement>('[data-card-id="' + CSS.escape(own?.card.id ?? "") + '"]');
+      element = stage?.querySelector<HTMLElement>('[data-editable="true"][data-card-id="' + CSS.escape(own?.card.id ?? "") + '"]');
     if (!stage || !element) return;
     if (!pinching) {
       finish();
@@ -104,16 +103,20 @@ export function CardLayer({
       }
     }
     if (!gesture.current) {
+      if ((!newPinch && mode !== "resize") || element.dataset.faceCovered === "true") return;
       const x = bounds.left + point.x * bounds.width,
         y = bounds.top + point.y * bounds.height;
       if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
       gesture.current =
         mode === "resize"
-          ? { mode, span: Math.max(0.03, span!), scale: rect.width / baseCardWidth(bounds.width) }
+          ? { mode, span: Math.max(0.03, span!), scale: own?.card.roomScale ?? rect.width / baseCardWidth(bounds.width) }
           : {
               mode,
               start: point,
-              origin: own?.card.roomPlacement ?? { x: own?.card.position === "left" ? 0 : 1, y: 0.24 },
+              origin: {
+                x:bound((rect.left-bounds.left)/Math.max(1,bounds.width-rect.width)),
+                y:bound((rect.top-bounds.top)/Math.max(1,bounds.height-rect.height)),
+              },
             };
     }
     const current = gesture.current;
@@ -142,48 +145,20 @@ export function CardLayer({
       lastSend.current = performance.now();
     }
   });
-  return (
-    <>
-      <div className="room-card-layer" ref={root}>
-        {cards.map((entry) => (
-          <MovableRoomCard
-            key={entry.ownerId + ":" + entry.card.id}
-            card={entry.card}
-            editable={entry.isSelf}
-            override={entry.isSelf ? draft : null}
-            onUpdate={onUpdate}
-            onDismiss={onDismiss}
-          />
-        ))}
-        {usable &&
-          cursors.map((cursor, i) => (
-            <span
-              className="room-hand-cursor"
-              key={i}
-              data-pinching={cursor.pinching}
-              style={{ left: cursor.x * 100 + "%", top: cursor.y * 100 + "%" }}
-              aria-hidden="true"
-            />
-          ))}
-      </div>
-      {own && (
-        <div className="room-hand-tools">
-          <button
-            type="button"
-            title="Use one pinched hand to move, and two to resize. Your camera must be on."
-            aria-pressed={handsEnabled}
-            onClick={() => {
-              finish();
-              onHandsChange(!handsEnabled);
-            }}
-            disabled={!camera?.getVideoTracks().some((track) => track.enabled && track.readyState === "live")}
-          >
-            <Hand />
-            {handsEnabled ? "Stop hand control" : "Use finger controls"}
-          </button>
-          {handsEnabled && <span role="status">{status}</span>}
-        </div>
-      )}
-    </>
-  );
+  const fingers = [[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20],[5,9,13,17]];
+  return <div className="room-card-layer" ref={root}>
+    {cards.map(entry => <MovableRoomCard
+      key={entry.ownerId + ":" + entry.card.id}
+      card={entry.card}
+      editable={entry.isSelf}
+      override={entry.isSelf ? draft : null}
+      onUpdate={onUpdate}
+    />)}
+    {usable && hands.length>0 && <svg className="room-finger-traces" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+      {hands.map((hand,i)=><g key={i} data-pinching={hand.pinching}>
+        {fingers.map((finger,j)=><polyline key={j} vectorEffect="non-scaling-stroke"
+          points={finger.map(index=>hand.points[index].x*1000+","+hand.points[index].y*1000).join(" ")}/>)}
+      </g>)}
+    </svg>}
+  </div>;
 }

@@ -1,0 +1,126 @@
+.stage-fact {
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  padding: 15px 14px 16px;
+  color: #302641;
+  background: #fffcf4;
+  border: 1px solid #d8c9db;
+  border-radius: 12px;
+  font-family: var(--signal-font);
+  min-height: 136px;
+  box-sizing: border-box;
+}
+.stage-fact[data-collapsed="true"] {
+  min-height: 0;
+  padding-block: 9px;
+}
+.stage-fact h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.17;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.stage-fact-body {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.stage-fact-body img {
+  flex: 0 0 auto;
+  width: 33%;
+  height: 78px;
+  object-fit: contain;
+  object-position: center;
+  background: #eee7eb;
+  border-radius: 5px;
+}
+.stage-fact-body > div {
+  min-width: 0;
+}
+.stage-fact p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.stage-fact p + p {
+  margin-top: 7px;
+}
+.stage-fact strong {
+  display: block;
+  font-weight: 750;
+  font-size: 16px;
+  line-height: 1.15;
+}
+.stage-fact small {
+  display: block;
+  color: #665774;
+  font-size: 10px;
+  margin-top: 3px;
+}
+.room-card-position.stage-fact-position {
+  overflow: clip;
+  max-height: none;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.stage-fact-position[data-editable="true"] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.stage-fact-position[data-editable="true"]:active {
+  cursor: grabbing;
+}
+.room-card-position.stage-fact-position[data-face-covered="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.stage-fact-position:focus-visible {
+  outline: 3px solid #bea1e3;
+  outline-offset: 3px;
+}
+@media (max-height: 500px) {
+  .stage-fact {
+    min-height: 0;
+    gap: 7px;
+    padding: 9px;
+  }
+  .stage-fact h3 {
+    font-size: 15px;
+  }
+  .stage-fact-body img {
+    height: 52px;
+  }
+}
+
+.stage-fact h3,
+.stage-fact-body > div > p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.stage-fact:has(img) {
+  min-height: 175px;
+}
+@media (max-width: 650px) {
+  .stage-fact:has(img) {
+    padding-inline: 12px;
+  }
+  .stage-fact-body {
+    gap: 8px;
+  }
+  .stage-fact-body > div > p {
+    -webkit-line-clamp: 4;
+  }
+}
+@media (max-height: 540px) {
+  .stage-fact:has(img) {
+    min-height: 0;
+  }
+}

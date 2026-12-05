@@ -129,23 +129,10 @@ export function PreJoin({
                 </select>
               </label>
             </div>
-            <label className="preflight-hands">
-              <span className="preflight-hand-icon">
-                <Hand />
-              </span>
-              <span>
-                <b>Finger controls</b>
-                <small>
-                  Pinch to move a card. Pinch with both hands to resize it. Starts when a card is on stage.
-                </small>
-              </span>
-              <input
-                type="checkbox"
-                checked={ctx.handControlEnabled}
-                disabled={!media.camOn || joiningNow}
-                onChange={(e) => ctx.setHandControlEnabled(e.target.checked)}
-              />
-            </label>
+            <div className="preflight-hands">
+              <span className="preflight-hand-icon"><Hand /></span>
+              <span><b>Finger controls</b><small>With your camera on, pinch a card to move it. Two pinches resize it.</small></span>
+            </div>
             <div className="preflight-checks">
               {!joining && <label className="preflight-admission">
                 <input type="checkbox" checked={ctx.requireApproval} disabled={joiningNow} onChange={e => ctx.setRequireApproval(e.target.checked)} />

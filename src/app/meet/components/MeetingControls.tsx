@@ -12,7 +12,7 @@
  * A bar that communicates only through colour is unusable in a bright room,
  * which is exactly where this product is used.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -101,13 +101,14 @@ export function MeetingControls({
         </div>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <StashLiveButton
-            phase={stash.phase}
-            label={stashLabel(stash.phase, stash.interim)}
-            disabled={!stash.supported}
-            onHoldStart={stash.startListening}
-            onHoldEnd={stash.stopListening}
-            onTap={() => togglePanel('cards')}
+          <ControlButton
+            label={stash.supported ? stashLabel(stash.phase, stash.interim) + ' · Shift' : 'Voice cards unavailable'}
+            pressed={stash.phase === 'listening'}
+            active={stash.phase === 'listening'}
+            disabled={!stash.supported || stash.phase === 'generating'}
+            onClick={stash.toggleListening}
+            icon={<><Sparkles className="size-4" /><span className="hidden sm:inline">{stashLabel(stash.phase, stash.interim)}</span></>}
+            className="voice-card-toggle"
           />
           <ControlButton
             label="Invite people"
@@ -192,131 +193,6 @@ export function MeetingControls({
 /* ------------------------------------------------------------------ */
 /* Stash Live                                                          */
 /* ------------------------------------------------------------------ */
-
-/**
- * The Stash Live control.
- *
- * Press-and-hold, like the rehearsal page and like every push-to-talk ever
- * shipped. A tap under 250ms opens the card rail instead — so the live card,
- * the library and a typed topic are all one press away — and the two gestures
- * cannot collide because a hold is defined by the pointer staying down.
- */
-function StashLiveButton({
-  label,
-  phase,
-  disabled,
-  onHoldStart,
-  onHoldEnd,
-  onTap,
-}: {
-  label: string;
-  phase: CardPhase;
-  disabled: boolean;
-  onHoldStart: () => void;
-  onHoldEnd: () => void;
-  onTap: () => void;
-}) {
-  const [held, setHeld] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const talking = useRef(false), suppressTap = useRef(false);
-  const holdEnd = useRef(onHoldEnd);
-  holdEnd.current = onHoldEnd;
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-    if (talking.current) holdEnd.current();
-  }, []);
-  function press() {
-    if (disabled || timer.current || talking.current) return;
-    suppressTap.current = false;
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      talking.current = true;
-      suppressTap.current = true;
-      setHeld(true);
-      onHoldStart();
-    }, 250);
-  }
-  function release() {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    if (talking.current) onHoldEnd();
-    talking.current = false;
-    setHeld(false);
-  }
-  const live = phase === 'live';
-  const busy = phase === 'generating' || phase === 'listening';
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={`Stash Live — ${label}`}
-          aria-pressed={live}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.currentTarget.setPointerCapture(e.pointerId);
-            press();
-          }}
-          onPointerUp={release}
-          onPointerCancel={release}
-          onClick={() => {
-            if (!suppressTap.current) onTap();
-            suppressTap.current = false;
-          }}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            e.preventDefault();
-            if (e.repeat) return;
-            if (e.key === 'Enter') onTap();
-            else press();
-          }}
-          onKeyUp={(e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            e.preventDefault();
-            if (e.key === ' ') {
-              release();
-              if (!suppressTap.current) onTap();
-              suppressTap.current = false;
-            }
-          }}
-          className={cn(
-            'relative inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.875rem] font-medium transition-all duration-150',
-            live
-              ? 'bg-brand text-primary-foreground shadow-brand-lg'
-              : busy || held
-                ? 'bg-brand/25 text-brand'
-                : 'bg-brand/12 text-brand hover:bg-brand/20',
-            disabled && 'cursor-not-allowed opacity-45',
-          )}
-        >
-          <Sparkles
-            className={cn('size-4.5 shrink-0', busy && 'animate-pulse')}
-          />
-          <span className="hidden lg:inline">{label}</span>
-          <span className="lg:hidden">
-            {live
-              ? 'Live'
-              : busy
-                ? phase === 'listening'
-                  ? 'Listening'
-                  : 'Wait'
-                : 'Stash'}
-          </span>
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-[260px] text-center">
-        {label}
-        <br />
-        <span className="text-muted-foreground">
-          {disabled
-            ? 'Speech recognition is unavailable in this browser'
-            : 'Hold to talk · tap for cards'}
-        </span>
-      </TooltipContent>
-    </Tooltip>
-  );
-}
 
 function Dot({ className }: { className?: string }) {
   return (
@@ -530,7 +406,7 @@ function MoreMenu({ onOpenInvite }: { onOpenInvite: () => void }) {
                   <MenuRow
                     icon={<Sparkles className="size-4" />}
                     label="Earlier voice cards"
-                    detail="Use partial phrases while holding to talk"
+                    detail="Use partial phrases during voice capture"
                     on={ctx.ambient}
                     onClick={() => ctx.setAmbient(!ctx.ambient)}
                   />
@@ -637,12 +513,12 @@ function stashLabel(phase: CardPhase, interim: string): string {
     case 'generating':
       return 'Building card…';
     case 'live':
-      return 'Card on air';
+      return 'Ask again';
     case 'failed':
       return 'Card failed';
     case 'unsupported':
       return 'Voice cards unavailable';
     default:
-      return 'Stash Live';
+      return 'Ask with voice';
   }
 }

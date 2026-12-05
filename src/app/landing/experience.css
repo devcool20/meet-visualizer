@@ -560,7 +560,7 @@
   position: absolute;
   right: 14px;
   top: 24px;
-  width: min(250px, 41%);
+  width: min(215px, 43%);
   box-shadow: 0 14px 30px #352a4924;
   border-radius: 13px;
 }

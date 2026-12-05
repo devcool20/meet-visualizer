@@ -34,8 +34,6 @@ export type Panel = 'none' | 'people' | 'chat' | 'cards';
 export interface MeetingContextValue {
   /* ---- identity & lifecycle ---- */
   /** False until "Join now"; the socket does not exist before it. */
-  handControlEnabled: boolean;
-  setHandControlEnabled: (enabled:boolean)=>void;
   layout: "speaker"|"grid";
   setLayout: (layout:"speaker"|"grid")=>void;
   requireApproval: boolean;
@@ -183,7 +181,6 @@ export function MeetingProvider({ intent, children }: MeetingProviderProps) {
 
   const [displayName, setDisplayNameState] = useState<string>(() => loadName());
   const [joined, setJoined] = useState(false);
-  const [handControlEnabled,setHandControlEnabled]=useState(false);
   const [layout,setLayout]=useState<"speaker"|"grid">("speaker");
   const [requireApproval,setRequireApproval]=useState(intent.lockOnJoin ?? false);
   const [joinedAt, setJoinedAt] = useState(0);
@@ -219,7 +216,6 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const share = useScreenShare();
   const levelSource = useMemo(() => media.micTrack ? new MediaStream([media.micTrack]) : null, [media.micTrack]);
   const micLevel = useAudioLevel(levelSource, { enabled: media.micOn });
-  useEffect(()=>{if(!media.camOn)setHandControlEnabled(false);},[media.camOn]);
 
   /* ------------------------------------------------------------------ */
   /* Signalling                                                         */
@@ -227,23 +223,22 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   const broadcastRef = useRef<(spec: CardSpec, topic?: string) => void>(() => {});
   const clearRef = useRef<() => void>(() => {});
-  // The Stash hook is declared above the socket (it needs the socket's `send`),
-  // but it receives signalling frames before the mesh exists. This ref is
-  // filled as soon as the mesh is built and is the seam between the two.
+  // The socket can receive signalling frames before the mesh exists.
   const meshSignalRef = useRef<(from: string, data: SignalPayload) => void>(() => {});
-
-  const stash = useStashLiveCards({
-    getAccessToken,
-    userId: session?.user.id,
-    settings,
-    onBroadcast: (spec, topic) => broadcastRef.current(spec, topic),
-    onCleared: () => clearRef.current(),
-  });
 
   const socket = useMeetingSocket({
     intent: joinIntent,
     enabled: joined,
     onSignal: (from, data) => meshSignalRef.current(from, data),
+  });
+
+  const stash = useStashLiveCards({
+    active: joined && socket.status === 'open',
+    getAccessToken,
+    userId: session?.user.id,
+    settings,
+    onBroadcast: (spec, topic) => broadcastRef.current(spec, topic),
+    onCleared: () => clearRef.current(),
   });
 
   useEffect(() => {
@@ -481,7 +476,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
    * nothing is sent to an ASR provider.
    */
   useCaptionBroadcast({
-    enabled: captionsOn && joined,
+    enabled: captionsOn && joined && stash.phase !== 'listening',
     onCaption: (text, final) => socket.send({ t: 'caption', text, final }),
     onError: setCaptionError,
   });
@@ -533,7 +528,6 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const leave = useCallback(() => {
     media.stop();
     share.stop();
-    setHandControlEnabled(false);
     setCaptionsOn(false);
     stash.setAmbient(false);
     stash.stopListening();
@@ -544,7 +538,6 @@ const joinIntent = useMemo<JoinIntent>(() => {
     if (socket.status !== 'ended' && socket.error?.code !== 'denied') return;
     media.stop();
     share.stop();
-    setHandControlEnabled(false);
     setCaptionsOn(false);
     stash.setAmbient(false);
     stash.stopListening();
@@ -554,7 +547,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   const value = useMemo<MeetingContextValue>(
     () => ({
-      handControlEnabled,setHandControlEnabled,layout,setLayout,requireApproval,setRequireApproval,endMeeting,
+      layout,setLayout,requireApproval,setRequireApproval,endMeeting,
       joined,
       setJoined,
       displayName: effectiveName,
@@ -622,7 +615,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       leave,
     }),
     [
-      handControlEnabled,layout,requireApproval,endMeeting,
+      layout,requireApproval,endMeeting,
       joined,
       effectiveName,
       setDisplayName,
