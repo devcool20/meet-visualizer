@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { bound, type RoomPlacement } from "../lib/card-layout";
+import { handSignals } from "../lib/hand-signals";
 import { cameraProjection } from "../lib/camera-projection";
 
 export function pinchRatio(points: RoomPlacement[]): number {
@@ -7,14 +8,15 @@ export function pinchRatio(points: RoomPlacement[]): number {
     Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y);
   return distance(4, 8) / Math.max(0.01, distance(0, 9));
 }
-type Hand = { points: RoomPlacement[]; pinching: boolean };
+export type DrawingHand = { id:string; index:RoomPlacement; snap:boolean; fist:boolean; pinching:boolean };
+type Hand = DrawingHand & { points: RoomPlacement[] };
 type Landmark = RoomPlacement & { z?: number };
 
 export function useHandPlacement(
   enabled: boolean,
   stream: MediaStream | null,
   root: RefObject<HTMLDivElement>,
-  onGesture: (point: RoomPlacement, pinching: boolean, span?: number) => void,
+  onGesture: (point: RoomPlacement, pinching: boolean, span?: number, hand?: DrawingHand) => void,
 ) {
   const [hands, setHands] = useState<Hand[]>([]);
   const callback = useRef(onGesture);
@@ -66,7 +68,7 @@ export function useHandPlacement(
         const id: string = data.labels?.[index] || String(index);
         const previous = tracked.get(id);
         const aspect = video.videoWidth / video.videoHeight;
-        const ratio = pinchRatio(raw.map((p) => ({ x: p.x * aspect, y: p.y })));
+        const signals = handSignals(raw.map((p) => ({ x: p.x * aspect, y: p.y })));
         const points = raw.map((p, i) => {
           const projected = project?.(p) ?? {
             x: area.left + (1 - p.x) * area.width,
@@ -80,8 +82,10 @@ export function useHandPlacement(
             : { x, y };
         });
         next.set(id, {
-          points,
-          pinching: ratio < (previous?.pinching ? 0.47 : 0.34),
+          id, points, index: points[8],
+          snap: !signals.closedPalm && signals.middleContact < (previous?.snap ? .49 : .28) && signals.indexContact > .47,
+          fist: signals.closedPalm,
+          pinching: signals.indexContact < (previous?.pinching ? 0.47 : 0.34),
         });
       }
       if (!next.size) {
@@ -90,7 +94,7 @@ export function useHandPlacement(
       }
       if (now < holdUntil)
         for (const [id, hand] of tracked) {
-          if (hand.pinching && !next.has(id)) next.set(id, hand);
+          if ((hand.pinching || hand.fist) && !next.has(id)) next.set(id, hand);
         }
       if (next.size === (data.hands as Landmark[][]).length)
         holdUntil = now + 230;
@@ -99,10 +103,10 @@ export function useHandPlacement(
       const visible = [...next.values()];
       setHands(visible);
       const closed = visible
-        .filter((hand) => hand.pinching)
+        .filter((hand) => (hand.pinching || hand.fist) && !hand.snap)
         .map((hand) => ({
-          x: (hand.points[4].x + hand.points[8].x) / 2,
-          y: (hand.points[4].y + hand.points[8].y) / 2,
+          x: hand.fist ? hand.points[9].x : (hand.points[4].x + hand.points[8].x) / 2,
+          y: hand.fist ? hand.points[9].y : (hand.points[4].y + hand.points[8].y) / 2,
         }));
       const [first, second] = closed;
       const point = second
@@ -112,6 +116,7 @@ export function useHandPlacement(
         { x: bound(point.x), y: bound(point.y) },
         !!first,
         second ? Math.hypot(first.x - second.x, first.y - second.y) : undefined,
+        visible.find(hand=>hand.snap) ?? visible.find(hand=>hand.pinching || hand.fist) ?? visible[0],
       );
     };
     const timer = window.setInterval(async () => {

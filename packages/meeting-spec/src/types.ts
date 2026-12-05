@@ -136,6 +136,7 @@ export type MeetingClientMsg =
   | { t: 'caption'; text: string; final: boolean }
   | { t: 'reaction'; emoji: string }
   | { t: 'card'; card: unknown; topic?: string }
+  | { t: 'sketch'; sketch: MeetingSketch | null }
   | { t: 'card-cleared' }
   | { t: 'moderate'; action: 'admit' | 'deny' | 'remove' | 'mute-request'; id: string }
   | { t: 'leave' }
@@ -190,6 +191,7 @@ export type MeetingServerMsg =
   | { t: 'caption'; id: string; name: string; text: string; final: boolean; at: number }
   | { t: 'reaction'; id: string; name: string; emoji: string; at: number }
   | ({ t: 'card'; id: string; name: string } & MeetingCardFrame)
+  | { t: 'sketch'; id: string; sketch: MeetingSketch | null }
   | { t: 'card-cleared'; id: string }
   | { t: 'admit-request'; request: AdmitRequestFrame }
   | { t: 'admit-resolved'; id: string }
@@ -241,3 +243,5 @@ export function sanitizeName(raw: unknown, fallback = 'Guest'): string {
     .slice(0, MEETING_LIMITS.nameMax);
   return cleaned || fallback;
 }
+
+export type MeetingSketch = { points: [number, number][]; closed?: boolean };

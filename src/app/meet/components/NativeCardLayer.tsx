@@ -27,6 +27,9 @@ export function NativeCardLayer() {
       cards={cards}
       camera={ctx.preview}
       handsEnabled={ctx.media.camOn}
+      publishSketch={ctx.publishSketch}
+      seatId={ctx.selfId}
+      sharedSketch={Object.entries(ctx.sketches).filter(([id])=>id!==ctx.selfId).at(-1)?.[1]}
       onUpdate={(patch) => {
         if (ctx.stash.card)
           ctx.stash.show(

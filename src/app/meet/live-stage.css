@@ -150,3 +150,14 @@
     bottom: calc(var(--bottom-dock) + 68px);
   }
 }
+.room-draw-ui { position:absolute; z-index:9; top:3px; left:3px; max-width:min(440px,100%); display:flex; gap:5px; flex-wrap:wrap; align-items:center; pointer-events:auto; }
+.room-draw-ui button,.room-draw-ui span { display:inline-flex; align-items:center; gap:5px; border-radius:20px; background:#fffdf8; color:#392956; border:1px solid #d9cbe6; padding:6px 10px; font-size:12px; }
+.room-draw-ui button[aria-pressed=true] { background:#ad344c;color:white;border-color:#ad344c; }
+.room-ink { position:absolute; z-index:7; inset:0; width:100%; height:100%; fill:none; stroke:#ed405f;stroke-width:3; stroke-linecap:round;stroke-linejoin:round;pointer-events:none; }
+.room-ink[data-active=true] { pointer-events:auto;touch-action:none;cursor:crosshair; }
+.room-pencil-tip { position:absolute; z-index:8; width:13px;height:13px;translate:-50% -50%;border-radius:50%;background:#ec3355;box-shadow:0 0 0 2px white;pointer-events:none; }
+.room-sketch-model { position:absolute; left:4px; top:52px; width:min(260px,58%); height:min(215px,65%); background:#f9f4fff5; border:1px solid #d9cbe6; border-radius:15px; overflow:hidden; pointer-events:auto; z-index:6; }
+.meeting-solid-view,.meeting-solid-view svg { width:100%;height:100%; }
+.meeting-solid-view canvas { display:block;touch-action:none; }
+
+.shared-open-sketch { width:100%;height:100%;fill:none;stroke:#ad344c;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round; }

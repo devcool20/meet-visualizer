@@ -73,6 +73,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
   function replayCards(conn: MeetingConnection) {
     const found = registry.locateParticipant(conn.id);
     if (!found) return;
+    for (const [id, sketch] of found.room.sketches) conn.send({ t: 'sketch', id, sketch });
     for (const card of found.room.cards) {
       if (found.room.participants.has(card.byId)) conn.send({
         t: 'card', id: card.byId, name: card.byName,
@@ -306,6 +307,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
         case 'chat':
         case 'caption':
         case 'reaction':
+        case 'sketch':
         case 'card':
         case 'card-cleared':
         case 'ping':
@@ -367,6 +369,7 @@ const KNOWN_TYPES = new Set([
   'chat',
   'caption',
   'reaction',
+  'sketch',
   'card',
   'card-cleared',
   'moderate',

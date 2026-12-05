@@ -100,7 +100,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
     navigate('/meet/ended', {state:{code:ctx.code,elapsed:ctx.elapsedMs}});
   }, [ctx, navigate]);
 
-  if (outage) {
+  if (outage && !ctx.selfId) {
     return <JoinFailure failure={{ code: outage.outage, message: outage.message }} code={code} outage={outage} />;
   }
 
@@ -116,7 +116,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
     return <WaitingRoom name={ctx.displayName || 'You'} />;
   }
 
-  if (!ctx.joined || ctx.status !== 'open') {
+  if (!ctx.joined || (!ctx.selfId && ctx.status !== 'open')) {
     return (
       <MeetFrame>
         <MeetScrim />
@@ -289,7 +289,7 @@ function panelLabel(panel: string): string {
  * So after a grace period, probe the engine directly and report what is
  * actually wrong rather than spinning.
  */
-const JOIN_GRACE_MS = 8000;
+const JOIN_GRACE_MS = 45_000;
 
 function useJoinStall(joined: boolean, status: string, selfId: string | null): MeetingUnavailableError | null {
   const [outage, setOutage] = useState<MeetingUnavailableError | null>(null);

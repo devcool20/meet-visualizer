@@ -1,3 +1,4 @@
+import type { MeetingSketch } from '@stash/meeting-spec';
 /**
  * The `/ws/meeting` client.
  *
@@ -142,6 +143,7 @@ export interface UseMeetingSocketResult {
   chat: ChatEntry[];
   captions: CaptionEntry[];
   cards: RoomCardEntry[];
+  sketches: Record<string, MeetingSketch>;
   reactions: ReactionEntry[];
   pendingJoiners: PendingJoiner[];
   /** Set while this client is parked in the host gate. */
@@ -180,6 +182,9 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
   const [rtc, setRtc] = useState<RtcConfig | null>(null);
   const [chat, setChat] = useState<ChatEntry[]>([]);
   const [captions, setCaptions] = useState<CaptionEntry[]>([]);
+  const [sketches, setSketches] = useState<Record<string, MeetingSketch>>({});
+  const admissionRef = useRef<string | null>(null);
+  const fallbackRef = useRef(false);
   const [cards, setCards] = useState<RoomCardEntry[]>([]);
   const [reactions, setReactions] = useState<ReactionEntry[]>([]);
   const [pendingJoiners, setPendingJoiners] = useState<PendingJoiner[]>([]);
@@ -229,6 +234,9 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
     switch (msg.t) {
       case 'joined':
       case 'admitted': {
+        if (selfIdRef.current !== msg.selfId) { setSketches({}); setCards([]); }
+        admissionRef.current = msg.code;
+        attemptRef.current = 0;
         seatedRef.current = true;
         terminalRef.current = false;
         setSelfId(msg.selfId);
@@ -261,7 +269,11 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         setPendingJoiners(prev => prev.filter(entry => entry.id !== msg.participant.id));
         setParticipants((prev) => (prev.some((p) => p.id === msg.participant.id) ? prev : [...prev, msg.participant]));
         return;
+      case 'sketch':
+        setSketches(prev => { const next = { ...prev }; if (msg.sketch) next[msg.id] = msg.sketch; else delete next[msg.id]; return next; });
+        return;
       case 'peer-left':
+        setSketches(prev => { const next = { ...prev }; delete next[msg.id]; return next; });
         setParticipants((prev) => prev.filter((p) => p.id !== msg.id));
         setCards((prev) => prev.filter((c) => c.id !== msg.id));
         setPendingJoiners((prev) => prev.filter((p) => p.id !== msg.id));
@@ -317,20 +329,24 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         setParticipants([]);
         setCards([]);
         setWaitingForHost(false);
+        setSketches({});
         setEndedBy(msg.t === 'removed' ? 'removed' : msg.by);
         setStatus('ended');
         wsRef.current?.close();
         return;
       case 'error': {
+        if (msg.code === 'room_ended') {
+          applyFrame({ t: 'ended', by: 'the host' });
+          return;
+        }
         const terminal = TERMINAL_CODES.has(msg.code);
+        if (!terminal && seatedRef.current) return;
         lastErrorCodeRef.current = msg.code;
         if (terminal) {
-          // A link whose meeting has ended is not an error the visitor can act
-          // on — the whole point of a link is that it keeps working. Reconnect so
-          // `nextJoinFrame` can turn the `enter` into a create for the same
-          // code. Every other terminal error really is terminal.
-          const recoverable = intentRef.current.mode === 'enter' && msg.code === 'room_not_found';
+          const recoverable = !fallbackRef.current && msg.code === 'room_not_found' &&
+            (intentRef.current.mode === 'enter' && !admissionRef.current || intentRef.current.mode === 'create');
           if (recoverable) {
+            fallbackRef.current = true;
             terminalRef.current = false;
             seatedRef.current = false;
             // Reconnect so `nextJoinFrame` sees the failure and retries as a
@@ -380,13 +396,16 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
     wsRef.current = ws;
 
     ws.onopen = () => {
-      attemptRef.current = 0;
+      if (wsRef.current !== ws) return;
       seatedRef.current = false;
       // Re-seat on every open: after a reconnect the server has no record of
       // this socket, so the join frame is what re-establishes membership.
       const errorRef = lastErrorCodeRef.current;
       lastErrorCodeRef.current = null;
-      send(nextJoinFrame(intentRef.current, errorRef));
+      const resume = admissionRef.current;
+      send(resume && errorRef !== 'room_not_found'
+        ? { t: 'join', code: resume, name: intentRef.current.name }
+        : nextJoinFrame(intentRef.current, errorRef));
 
 
 
@@ -395,6 +414,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
     };
 
     ws.onmessage = (event: MessageEvent<string>) => {
+      if (wsRef.current !== ws) return;
       let raw: unknown;
       try {
         raw = JSON.parse(event.data);
@@ -407,14 +427,11 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
     };
 
     ws.onclose = () => {
+      if (wsRef.current !== ws) return;
       if (heartbeatRef.current) clearInterval(heartbeatRef.current);
       heartbeatRef.current = null;
       if (disposedRef.current || terminalRef.current) return;
-      // Only a client that was actually seated tries to recover. A client
-      // whose join was refused should land on the error screen instead of
-      // retrying the same invitation forever.
-      if (seatedRef.current) scheduleReconnectRef.current();
-      else setStatus((s) => (s === 'error' ? s : 'closed' as SocketStatus));
+      scheduleReconnectRef.current();
     };
 
     ws.onerror = () => {
@@ -487,6 +504,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       chat,
       captions,
       cards,
+      sketches,
       reactions,
       pendingJoiners,
       waitingForHost,
@@ -509,6 +527,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       chat,
       captions,
       cards,
+      sketches,
       reactions,
       pendingJoiners,
       waitingForHost,

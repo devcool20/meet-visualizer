@@ -93,6 +93,11 @@ const signalPayloadSchema = z.discriminatedUnion('kind', [
 /* Client -> Server                                                    */
 /* ------------------------------------------------------------------ */
 
+const meetingSketchSchema = z.object({
+  closed: z.boolean().optional(),
+  points: z.array(z.tuple([z.number().min(0).max(240), z.number().min(0).max(240)])).min(3).max(256),
+});
+
 export const meetingClientMsgSchema = z.discriminatedUnion('t', [
   z.object({
     t: z.literal('create'),
@@ -115,6 +120,7 @@ export const meetingClientMsgSchema = z.discriminatedUnion('t', [
     card: z.unknown(),
     topic: z.string().max(MEETING_LIMITS.captionMax * 2).optional(),
   }),
+  z.object({ t: z.literal('sketch'), sketch: meetingSketchSchema.nullable() }),
   z.object({ t: z.literal('card-cleared') }),
   z.object({
     t: z.literal('moderate'),
@@ -173,6 +179,7 @@ export const meetingServerMsgSchema = z.discriminatedUnion('t', [
     at: z.number(),
   }),
   z.object({ t: z.literal('card'), id: z.string().min(1).max(64), name: z.string(), card: z.unknown(), topic: z.string().optional(), at: z.number() }),
+  z.object({ t: z.literal('sketch'), id: z.string().min(1).max(64), sketch: meetingSketchSchema.nullable() }),
   z.object({ t: z.literal('card-cleared'), id: z.string().min(1).max(64) }),
   z.object({ t: z.literal('admit-request'), request: z.object({ id: z.string(), name: z.string() }) }),
   z.object({ t: z.literal('removed'), by: z.string() }),

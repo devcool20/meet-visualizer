@@ -86,8 +86,7 @@ type SeatedParticipant = MeetingParticipant & { lastSeenAt: number };
 
 /**
  * A seated participant. The connection is stored unwrapped so callers get back the
- * exact object they handed in, which is what makes emove() and equestMute() able to
- * deliver to it.
+ * exact connection they handed in so moderation can deliver to it.
  */
 interface Seated {
   conn: MeetingConnection;
@@ -115,6 +114,7 @@ interface Room {
   waiting: WaitingEntry[];
   chat: ChatMessage[];
   captions: CaptionLine[];
+  sketches: Map<string, import('@stash/meeting-spec').MeetingSketch>;
   cards: RoomCardEntry[];
   lastActivityAt: number;
 }
@@ -163,6 +163,15 @@ const MAX_CODE_PROBES = 40;
  */
 export class MeetingRegistry {
   private rooms = new Map<string, Room>();
+  private endedCodes = new Map<string, number>();
+
+  private recentlyEnded(code: string): boolean {
+    const until = this.endedCodes.get(code);
+    if (until === undefined) return false;
+    if (until > this.now()) return true;
+    this.endedCodes.delete(code);
+    return false;
+  }
   private nextCode: () => string;
   private now: () => number;
   private newId: () => string;
@@ -296,6 +305,7 @@ export class MeetingRegistry {
       waiting: [],
       chat: [],
       captions: [],
+      sketches: new Map(),
       cards: [],
       lastActivityAt: now,
     });
@@ -357,6 +367,7 @@ create(
       if (!key) {
         return { kind: 'error', code: 'invalid_code', message: 'That is not a valid meeting code' };
       }
+      if (this.recentlyEnded(key)) return { kind: 'error', code: 'room_ended', message: 'That meeting has ended' };
       const existing = this.rooms.get(key);
       if (existing) {
         if (existing.hostId !== null || existing.participants.size > 0) {
@@ -400,6 +411,7 @@ create(
         waiting: [],
         chat: [],
         captions: [],
+      sketches: new Map(),
         cards: [],
         lastActivityAt: now,
       };
@@ -428,7 +440,9 @@ room.participants.set(id, { conn, participant });
       return { kind: 'error', code: 'invalid_message', message: 'This connection is already in a meeting' };
     }
     const room = this.room(rawCode);
-    if (!room) return { kind: 'error', code: 'room_not_found', message: 'No meeting with that code' };
+    if (!room) return this.recentlyEnded(normalizeCode(rawCode) ?? '')
+      ? { kind: 'error', code: 'room_ended', message: 'That meeting has ended' }
+      : { kind: 'error', code: 'room_not_found', message: 'No meeting with that code' };
     if (room.ended) return { kind: 'error', code: 'room_ended', message: 'That meeting has ended' };
 
     const name = sanitizeName(rawName);
@@ -477,7 +491,9 @@ const id = conn.id;
   /** Approves a queued joiner. Only the host may call this. */
   admit(code: string, connId: string, targetId: string): CreateResult | { kind: 'none' } {
     const room = this.room(code);
-    if (!room) return { kind: 'error', code: 'room_not_found', message: 'No meeting with that code' };
+    if (!room) return this.recentlyEnded(normalizeCode(code) ?? '')
+      ? { kind: 'error', code: 'room_ended', message: 'That meeting has ended' }
+      : { kind: 'error', code: 'room_not_found', message: 'No meeting with that code' };
     if (room.hostId !== connId) return { kind: 'error', code: 'not_host', message: 'Only the host can admit people' };
 
     const idx = room.waiting.findIndex((w) => w.id === targetId);
@@ -549,7 +565,9 @@ this.detach(room, targetId);
     if (!room) return { ok: false, everyone: [] };
     if (room.hostId !== null && room.hostId !== connId) return { ok: false, everyone: [] };
     room.ended = true;
-    const everyone = [...room.participants.values()].map((e) => e.conn);
+    const everyone = [...[...room.participants.values()].map(entry=>entry.conn), ...room.waiting.map(entry=>entry.conn)];
+    this.endedCodes.set(room.code, this.now() + 30 * 60_000);
+    if (this.endedCodes.size > 2000) this.endedCodes.delete(this.endedCodes.keys().next().value!);
     this.rooms.delete(room.code);
     return { ok: true, everyone };
   }
@@ -568,6 +586,7 @@ this.detach(room, targetId);
       return frames;
     }
     room.participants.delete(connId);
+    room.sketches.delete(connId);
     room.lastActivityAt = this.now();
 
     if (room.hostId === connId) {
@@ -692,6 +711,11 @@ this.detach(room, targetId);
         if (!MEETING_REACTIONS.includes(frame.emoji as MeetingReaction)) return [];
         return [{ t: 'reaction', id: connId, name: entry.participant.name, emoji: frame.emoji, at: this.now() }];
       }
+      case 'sketch': {
+        if (frame.sketch) room.sketches.set(connId, frame.sketch);
+        else room.sketches.delete(connId);
+        return [{ t: 'sketch', id: connId, sketch: frame.sketch }];
+      }
       case 'card': {
         // Cards are validated with the card-spec authority before fan-out. A
         // rejected card never reaches another participant's screen.
@@ -777,7 +801,7 @@ for (const entry of room.participants.values()) {
     if (requested) {
       const key = normalizeCode(requested);
       if (!key) return { ok: false, code: 'invalid_code', message: 'That is not a valid meeting code' };
-      if (this.rooms.has(key)) {
+      if (this.rooms.has(key) || this.recentlyEnded(key)) {
         return { ok: false, code: 'room_full', message: 'That meeting code is already in use' };
       }
       return { ok: true, code: key };
@@ -786,7 +810,7 @@ for (const entry of room.participants.values()) {
     for (let probe = 0; probe < this.maxCodeProbes; probe++) {
       const candidate = probe === 0 ? this.nextCode() : offsetCode(this.nextCode(), probe);
       const key = normalizeCode(candidate) ?? formatCode(candidate);
-      if (!this.rooms.has(key)) return { ok: true, code: key };
+      if (!this.rooms.has(key) && !this.recentlyEnded(key)) return { ok: true, code: key };
     }
     return { ok: false, code: 'room_full', message: 'Could not allocate a meeting code, please try again' };
   }
@@ -798,6 +822,7 @@ export type ParticipantFrame =
   | { t: 'chat'; text: string }
   | { t: 'caption'; text: string; final: boolean }
   | { t: 'reaction'; emoji: string }
+  | { t: 'sketch'; sketch: import('@stash/meeting-spec').MeetingSketch | null }
   | { t: 'card'; card: unknown; topic?: string }
   | { t: 'card-cleared' }
   | { t: 'ping' }

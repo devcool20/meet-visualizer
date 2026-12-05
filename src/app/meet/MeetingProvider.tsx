@@ -1,3 +1,4 @@
+import type { MeetingSketch } from '@stash/meeting-spec';
 /**
  * The meeting context — one place where media, signalling, mesh and Stash Live
  * cards are wired together.
@@ -75,6 +76,8 @@ export interface MeetingContextValue {
 
   /* ---- stash live ---- */
   stash: ReturnType<typeof useStashLiveCards>;
+  sketches: Record<string, MeetingSketch>;
+  publishSketch: (sketch: MeetingSketch | null) => boolean;
   /** The stream other participants receive. */
 outbound: MediaStream | null;
   /**
@@ -147,7 +150,7 @@ const NAME_KEY = 'stash_meeting_name';
 function loadName(): string {
   try {
     const stored = localStorage.getItem(NAME_KEY)?.trim();
-    if (stored) return stored;
+    if (stored && stored !== 'Local Dev') return stored;
   } catch {
     /* private mode */
   }
@@ -191,7 +194,7 @@ export function MeetingProvider({ intent, children }: MeetingProviderProps) {
   const [mutedByHost, setMutedByHost] = useState(false);
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
 
-  const effectiveName = displayName || session?.user.name || session?.user.email?.split('@')[0] || '';
+  const effectiveName = displayName;
 
   const setDisplayName = useCallback((v: string) => {
     setDisplayNameState(v);
@@ -249,6 +252,14 @@ const joinIntent = useMemo<JoinIntent>(() => {
       socket.send({ t: 'card-cleared' });
     };
   }, [socket.send]);
+
+  const lastLocalCard = useRef(stash.card);
+  lastLocalCard.current = stash.card;
+  useEffect(() => {
+    if (socket.selfId && lastLocalCard.current) {
+      socket.send({ t: 'card', card: lastLocalCard.current });
+    }
+  }, [socket.selfId, socket.send]);
 
   /* ------------------------------------------------------------------ */
   /* Stash Live -> outbound track arbitration                           */
@@ -580,6 +591,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
       toggleShare,
 
       stash,
+      sketches: socket.sketches,
+      publishSketch: sketch => socket.send({ t: 'sketch', sketch }),
       outbound,
       preview,
       compositing: !!stash.card,
@@ -632,6 +645,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
       selfState,
       toggleShare,
       stash,
+      socket.sketches,
+      socket.send,
       outbound,
       preview,
       stash.card,

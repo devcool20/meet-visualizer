@@ -362,7 +362,7 @@ describe('moderation', () => {
     const h = makeRegistry({ ids: [] });
     const { code, selfId } = seatHost(h);
     h.registry.end(code, selfId);
-    expect(h.registry.join(h.connect(), code, 'Ana')).toMatchObject({ kind: 'error', code: 'room_not_found' });
+    expect(h.registry.join(h.connect(), code, 'Ana')).toMatchObject({ kind: 'error', code: 'room_ended' });
   });
 });
 

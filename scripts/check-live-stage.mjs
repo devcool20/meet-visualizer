@@ -41,6 +41,14 @@ try {
         }
         window.SpeechRecognition = TestRecognition;
         window.detectors = {};
+        window.WebSocket = new Proxy(window.WebSocket, {
+          construct(target, args) {
+            const socket = new target(...args);
+            if (String(args[0]).includes("/ws/meeting"))
+              window.meetingSocket = socket;
+            return socket;
+          },
+        });
         window.Worker = new Proxy(window.Worker, {
           construct(target, args) {
             const worker = new target(...args);
@@ -73,7 +81,7 @@ try {
   );
   const errors = [];
   for (const page of [host, guest])
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", (error) => { errors.push(error.message); console.error(error.stack); });
   await host.goto(base + "/meet");
   await host.getByRole("button", { name: "New meeting", exact: true }).click();
   await host.getByPlaceholder("How others will see you").fill("Asha");
@@ -148,6 +156,7 @@ try {
       const point = { x: window.testPoint.x + dx, y: window.testPoint.y };
       const points = Array.from({ length: 21 }, () => ({ ...point }));
       points[0].y += 0.16;
+      if (!closed) for (const tip of [8,12,16,20]) points[tip].y -= .14;
       points[4].x += closed ? 0.003 : 0.12;
       entry.worker.dispatchEvent(
         new MessageEvent("message", {
@@ -168,7 +177,10 @@ try {
   await host.evaluate(() => window.emitHand(0.18, false));
   await guest.waitForFunction(
     (value) =>
-      document.querySelector(".stage-fact-position").style.left !== value,
+      Boolean(
+        document.querySelector(".stage-fact-position") &&
+          document.querySelector(".stage-fact-position").style.left !== value,
+      ),
     before,
   );
   const remoteCard = await shared.boundingBox();
@@ -233,6 +245,101 @@ try {
     ),
   );
   assert.equal(await shared.getAttribute("data-face-covered"), "false");
+  function activeDraw(page) {
+    return page.getByRole("button", { name: "Finish drawing", exact: true });
+  }
+  await host.getByRole("button", { name: "Draw", exact: true }).click();
+  const ink = host.locator(".room-ink");
+  const box = await ink.boundingBox();
+  const points = [
+    [0.25, 0.28],
+    [0.43, 0.28],
+    [0.43, 0.54],
+    [0.25, 0.54],
+    [0.25, 0.28],
+  ];
+  await host.mouse.move(
+    box.x + points[0][0] * box.width,
+    box.y + points[0][1] * box.height,
+  );
+  await host.mouse.down();
+  for (const [x, y] of points.slice(1))
+    await host.mouse.move(box.x + x * box.width, box.y + y * box.height, {
+      steps: 9,
+    });
+  await host.mouse.up();
+  await activeDraw(host).click();
+  await host.locator(".own-meeting-solid canvas").waitFor();
+  await guest.locator(".room-sketch-model canvas").waitFor();
+  await host.getByRole("button", { name: "Turn 3D sketch" }).click();
+  await host.getByRole("button", { name: "Clear", exact: true }).click();
+  await guest.locator(".room-sketch-model").waitFor({ state: "detached" });
+
+  // Inject finger landmarks through the real worker's event boundary.
+  await host.evaluate(() => {
+    window.emitPen = (x, y, contact = false) => {
+      const i = { x: 1 - x, y };
+      const points = Array.from({ length: 21 }, () => ({
+        x: i.x + 0.03,
+        y: y + 0.15,
+      }));
+      points[0] = { x: i.x + 0.03, y: y + 0.26 };
+      points[8] = i;
+      points[4] = { x: i.x + 0.085, y: y + 0.14 };
+      points[12] = { x: i.x + (contact ? 0.086 : 0.14), y: y + 0.142 };
+      const entry = window.detectors.hand;
+      entry.injected = true;
+      entry.worker.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "hand", hands: [points], labels: ["Right"] },
+        }),
+      );
+    };
+    window.emitPen(0.36, 0.4, true);
+    window.emitPen(0.36, 0.4);
+  });
+  await activeDraw(host).waitFor();
+  await host.waitForTimeout(130);
+  await host.evaluate(() => window.emitPen(0.36, 0.4));
+  await host.locator(".room-pencil-tip").waitFor();
+  for (let i = 1; i <= 52; i++) {
+    const theta = (i * Math.PI) / 26;
+    await host.evaluate(
+      ([x, y]) => window.emitPen(x, y),
+      [0.28 + 0.08 * Math.cos(theta), 0.4 + 0.15 * Math.sin(theta)],
+    );
+  }
+  await activeDraw(host).click();
+  await guest.locator(".room-sketch-model canvas").waitFor();
+
+  await host.evaluate(() => {
+    window.callCanvas = document.querySelector(".call-canvas");
+    window.meetingSocket.close();
+  });
+  await host.waitForFunction(
+    () =>
+      document.querySelector(".live-connection")?.textContent === "Connected" &&
+      window.meetingSocket.readyState === 1,
+  );
+  assert(
+    await host.evaluate(
+      () => window.callCanvas === document.querySelector(".call-canvas"),
+    ),
+  );
+  await guest.getByRole("button", { name: "People", exact: true }).click();
+  await guest
+    .getByRole("button", { name: "End meeting for everyone", exact: true })
+    .click();
+  await guest
+    .getByRole("button", { name: "End for everyone", exact: true })
+    .click();
+  await host.getByRole("heading", { name: "The meeting has ended" }).waitFor();
+  const late = await clients[0].newPage();
+  await late.goto(host.url().split("?")[0]);
+  await late.getByPlaceholder("How others will see you").fill("Late guest");
+  await late.getByRole("button", { name: "Join now", exact: true }).click();
+  await late.getByRole("heading", { name: "The meeting has ended" }).waitFor();
+
   const landing = await clients[0].newPage();
   await landing.goto(base);
   await landing.getByRole("button", { name: "Show shared card step" }).click();
@@ -240,14 +347,12 @@ try {
   assert.equal(await landing.locator(".idea-garden .garden-bird").count(), 0);
   assert.equal(await landing.locator(".juggle-ball").count(), 3);
   if (process.env.STASH_CAPTURE_DIR)
-    await landing
-      .locator(".idea-garden")
-      .screenshot({
-        path: path.join(process.env.STASH_CAPTURE_DIR, "stage-preview.png"),
-      });
+    await landing.locator(".idea-garden").screenshot({
+      path: path.join(process.env.STASH_CAPTURE_DIR, "stage-preview.png"),
+    });
   assert.deepEqual(errors, []);
   console.log(
-    "Edge-to-edge video, local mirror, Shift, live card, both workers, pinch relay and local face clearance passed.",
+    "Two-client video, voice, closed-palm card relay, drawing/3D, reconnect and ended-link checks passed.",
   );
 } finally {
   await browser.close();
