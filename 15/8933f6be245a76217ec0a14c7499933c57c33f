@@ -1,0 +1,37 @@
+src/app/landing/IdeaGarden.tsx
+  s_6b6c307a1ff96a::t_e1937d05c3302e 39-42,51-52,80-81
+src/app/landing/hero-refinement.css
+  s_6b6c307a1ff96a::t_82371c23395753 44-48
+  s_6b6c307a1ff96a::t_283a7562dc73b4 26,34
+  s_6b6c307a1ff96a::t_e1937d05c3302e 1-25,27-33,35-41
+  s_6b6c307a1ff96a::t_39421f3a86e4dc 42-43
+docs/landing-art-direction.md
+  s_6b6c307a1ff96a::t_1fbc572da33fb6 107-117
+src/app/landing/SignalParticles.tsx
+  s_6b6c307a1ff96a::t_93c6adca54baa3 33
+  s_6b6c307a1ff96a::t_1fbc572da33fb6 1-32
+src/app/landing/ListeningHero.tsx
+  s_6b6c307a1ff96a::t_e83135803a6af7 7-8,165
+src/app/landing/HeroMessenger.tsx
+  s_6b6c307a1ff96a::t_98e4b8ee5390aa 33
+  s_6b6c307a1ff96a::t_283a7562dc73b4 1-32
+src/app/landing/InstrumentScene.tsx
+  s_6b6c307a1ff96a::t_3053c2d213f69f 9-10,48
+  s_6b6c307a1ff96a::t_0a68aebaf7127e 3,8,11-14,16,22,45-47,49-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "158933f6be245a76217ec0a14c7499933c57c33f",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
