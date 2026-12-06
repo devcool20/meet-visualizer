@@ -1,0 +1,73 @@
+src/app/meet/lib/hand-signals.ts
+  s_6b6c307a1ff96a::t_291e7fcb9db54b 13
+engine/src/generation/card-generator.ts
+  s_6b6c307a1ff96a::t_291e7fcb9db54b 124
+  s_6b6c307a1ff96a::t_a47aaec6d89ceb 25,96-105,113-121,123,125,127-133,163
+  s_6b6c307a1ff96a::t_8e6efcdd5a3bdf 77,126
+engine/src/test/card-generator.test.ts
+  s_6b6c307a1ff96a::t_9ec303c923aa51 11,40,63,72-97
+engine/src/generation/prompt.ts
+  s_6b6c307a1ff96a::t_8e6efcdd5a3bdf 19
+  s_6b6c307a1ff96a::t_a47aaec6d89ceb 17-18,20
+  s_6b6c307a1ff96a::t_e509da4ebdf4c7 63,81
+src/app/meet/lib/card-layout.test.ts
+  s_6b6c307a1ff96a::t_47d148cac13709 36
+  s_6b6c307a1ff96a::t_9ec303c923aa51 13-15,27,31-34
+src/app/meet/components/RoomCard.tsx
+  s_6b6c307a1ff96a::t_e509da4ebdf4c7 11,13-14,41-42,53,103
+  s_6b6c307a1ff96a::t_baad0c9152caa9 40,51-52,82,89
+  s_6b6c307a1ff96a::t_47d148cac13709 47-49,107-109
+engine/src/generation/question-tools.ts
+  s_6b6c307a1ff96a::t_d6f8be809c950a 1-71,74-93
+  s_6b6c307a1ff96a::t_baad0c9152caa9 72-73
+engine/src/config.ts
+  s_6b6c307a1ff96a::t_57bd5543061b08 112
+scripts/check-live-stage.mjs
+  s_6b6c307a1ff96a::t_57bd5543061b08 249-264,272,274-275
+  s_6b6c307a1ff96a::t_92facd848ab9ed 265-266,269-270
+  s_6b6c307a1ff96a::t_b863ce8eae30b1 213-216
+src/app/meet/hooks/useStashLiveCards.ts
+  s_6b6c307a1ff96a::t_a8410c79eaf801 229-236,269-270
+src/app/meet/hooks/useWebRtcMesh.ts
+  s_6b6c307a1ff96a::t_feee0c2d97e2ef 115-121
+engine/src/generation/assemble.ts
+  s_6b6c307a1ff96a::t_a47aaec6d89ceb 26,68
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_040e18fc1f197b 134-135,156,172,297,299,499-505
+  s_6b6c307a1ff96a::t_291e7fcb9db54b 165-171,174,204
+  s_6b6c307a1ff96a::t_03c765e339af57 230
+src/app/meet/lib/card-layout.ts
+  s_6b6c307a1ff96a::t_feee0c2d97e2ef 7,20,24-25,27
+  s_6b6c307a1ff96a::t_03c765e339af57 8-9,23
+src/app/meet/hooks/useFaceClearance.ts
+  s_6b6c307a1ff96a::t_feee0c2d97e2ef 101,104,116
+engine/src/drive/grounding.ts
+  s_6b6c307a1ff96a::t_8e6efcdd5a3bdf 43,53
+src/app/meet/components/room-card.css
+  s_6b6c307a1ff96a::t_c90a088ce44036 173-175
+  s_6b6c307a1ff96a::t_47d148cac13709 163-171
+  s_6b6c307a1ff96a::t_feee0c2d97e2ef 129,140,179-181
+  s_6b6c307a1ff96a::t_e509da4ebdf4c7 156
+src/app/meet/hooks/useHandPlacement.ts
+  s_6b6c307a1ff96a::t_040e18fc1f197b 1,25-28,41,58-70,74,108,173,177,219,222,243
+  s_6b6c307a1ff96a::t_291e7fcb9db54b 19,159
+engine/src/generation/grounding.ts
+  s_6b6c307a1ff96a::t_8e6efcdd5a3bdf 19,108-139,145,158,169,193,203,214
+  s_6b6c307a1ff96a::t_291e7fcb9db54b 55,173-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "796aff57c49d54851ad72ca2f5758b55a5cc5147",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
