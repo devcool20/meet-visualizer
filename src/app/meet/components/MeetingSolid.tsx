@@ -17,7 +17,8 @@ export default function MeetingSolid({
   rotation: FigureRotation;
   onOrbit?: (rotation: FigureRotation, settled: boolean) => void;
 }) {
-  const profileKey = shape.points.map((point) => point.join(",")).join(";");
+  const profileKey = JSON.stringify(shape.strokes ?? [shape.points]);
+  const raisedInk = !!shape.strokes;
   const pointer = useRef<{
     id: number;
     point: ReturnType<typeof surfacePoint>;
@@ -26,7 +27,7 @@ export default function MeetingSolid({
   const depth = shape.depth ?? 0.36;
   const root = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<{
-    mesh: THREE.Mesh;
+    mesh: THREE.Group;
     camera: THREE.PerspectiveCamera;
     render: () => void;
   } | null>(null);
@@ -51,31 +52,47 @@ export default function MeetingSolid({
     controls.enabled = !onOrbit;
     controls.enablePan = false;
     controls.enableZoom = false;
-    const profile = new THREE.Shape();
-    profileKey.split(";").forEach((point, i) => {
-      const [x, y] = point.split(",").map(Number);
-      const u = (x - 120) / 87,
-        v = (120 - y) / 87;
-      if (i === 0) profile.moveTo(u, v);
-      else profile.lineTo(u, v);
-    });
-    profile.closePath();
-    const geometry = new THREE.ExtrudeGeometry(profile, {
-      depth: 0.36,
-      bevelEnabled: true,
-      bevelSegments: 2,
-      bevelSize: 0.025,
-      bevelThickness: 0.025,
-    });
-    geometry.translate(0, 0, -0.18);
-    const material = new THREE.MeshStandardMaterial({
-      color: 0xbba8e0,
-      roughness: 0.5,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    const edges = new THREE.EdgesGeometry(geometry, 35);
-    const ink = new THREE.LineBasicMaterial({ color: 0x635179 });
-    mesh.add(new THREE.LineSegments(edges, ink));
+    const contours = JSON.parse(profileKey) as [number, number][][];
+    const point = ([x, y]: [number, number]) => new THREE.Vector3((x - 120) / 87, (120 - y) / 87, 0);
+    const material = new THREE.MeshStandardMaterial({ color: 0xbba8e0, roughness: 0.5 });
+    const outline = new THREE.LineBasicMaterial({ color: 0x635179 });
+    const mesh = new THREE.Group();
+    const geometries: THREE.BufferGeometry[] = [];
+    if (raisedInk) {
+      const radius = 0.037;
+      const cap = new THREE.SphereGeometry(radius, 10, 8);
+      geometries.push(cap);
+      for (const stroke of contours) {
+        const points = stroke.map(point).filter((p, i, list) => i === 0 || p.distanceToSquared(list[i - 1]) > 0.00001);
+        if (points.length > 1) {
+          const curve = points.length === 2
+            ? new THREE.LineCurve3(points[0], points[1])
+            : new THREE.CatmullRomCurve3(points);
+          const tube = new THREE.TubeGeometry(curve, Math.min(216, Math.max(6, points.length * 3)), radius, 8, false);
+          geometries.push(tube);
+          mesh.add(new THREE.Mesh(tube, material));
+        }
+        for (const endpoint of points.length > 1 ? [points[0], points.at(-1)!] : points) {
+          const end = new THREE.Mesh(cap, material);
+          end.position.copy(endpoint);
+          mesh.add(end);
+        }
+      }
+    } else {
+      const profile = new THREE.Shape();
+      contours[0].map(point).forEach((p, i) => {
+        if (i === 0) profile.moveTo(p.x, p.y);
+        else profile.lineTo(p.x, p.y);
+      });
+      profile.closePath();
+      const geometry = new THREE.ExtrudeGeometry(profile, {
+        depth: 0.36, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.025, bevelThickness: 0.025,
+      });
+      geometry.translate(0, 0, -0.18);
+      const edges = new THREE.EdgesGeometry(geometry, 35);
+      geometries.push(geometry, edges);
+      mesh.add(new THREE.Mesh(geometry, material), new THREE.LineSegments(edges, outline));
+    }
     scene.add(mesh, new THREE.HemisphereLight(0xfff3df, 0x77668a, 2));
     const key = new THREE.DirectionalLight(0xffffff, 2.5);
     key.position.set(-3, 5, 4);
@@ -95,14 +112,13 @@ export default function MeetingSolid({
       sceneRef.current = null;
       resize.disconnect();
       controls.dispose();
-      geometry.dispose();
-      edges.dispose();
+      geometries.forEach(geometry => geometry.dispose());
       material.dispose();
-      ink.dispose();
+      outline.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [profileKey, Boolean(onOrbit)]);
+  }, [profileKey, raisedInk, Boolean(onOrbit)]);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -120,7 +136,7 @@ export default function MeetingSolid({
       root.current.dataset.depth = String(depth);
     }
     scene.render();
-  }, [rotation, profileKey, depth]);
+  }, [rotation, profileKey, depth, raisedInk]);
   function project(x: number, y: number) {
     const r = root.current!.getBoundingClientRect();
     return surfacePoint(
@@ -134,6 +150,7 @@ export default function MeetingSolid({
       className="meeting-solid-view"
       ref={root}
       aria-label="Rotatable 3D sketch"
+      data-strokes={shape.strokes?.length}
       onPointerDown={(e) => {
         if (!onOrbit || e.button !== 0 || unavailable) return;
         pointer.current = {
@@ -161,14 +178,17 @@ export default function MeetingSolid({
         <svg
           viewBox="0 0 240 240"
           role="img"
-          aria-label="3D unavailable. Closed outline"
+          aria-label="Drawing preview"
         >
-          <polygon
+          {shape.strokes ? shape.strokes.map((stroke, i) => (
+            <polyline key={i} points={stroke.map(p => p.join(",")).join(" ")}
+              fill="none" stroke="#725b97" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          )) : <polygon
             points={shape.points.map((p) => p.join(",")).join(" ")}
             fill="#d4c5ee"
             stroke="#725b97"
             strokeWidth="2"
-          />
+          />}
         </svg>
       )}
     </div>

@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Pencil, RotateCw, Trash2 } from "lucide-react";
+import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
+import { Move, Pencil, RotateCw, Trash2 } from "lucide-react";
 import type { MeetingSketch } from "@stash/meeting-spec";
 import { frontRotation } from "../lib/figure-rotation";
-import { useRoomDrawing } from "../hooks/useRoomDrawing";
+import { defaultSketchPlacement, useRoomDrawing } from "../hooks/useRoomDrawing";
 import type { CardSpec } from "@stash/card-spec";
 import { useFaceClearance } from "../hooks/useFaceClearance";
 import { MovableRoomCard } from "./RoomCard";
@@ -16,6 +16,15 @@ import {
 import { useHandPlacement } from "../hooks/useHandPlacement";
 
 const MeetingSolid = lazy(() => import("./MeetingSolid"));
+
+const BoardStroke = memo(function BoardStroke({ stroke }: { stroke: RoomPlacement[] }) {
+  const [first, ...rest] = stroke.map(p => [p.x * 1000, p.y * 1000]);
+  const curve = rest.map(([x, y], i) => {
+    const next = rest[i + 1];
+    return next ? `Q ${x} ${y} ${(x + next[0]) / 2} ${(y + next[1]) / 2}` : `L ${x} ${y}`;
+  }).join(" ");
+  return <path d={`M ${first.join(" ")} ${curve || "l .01 0"}`} vectorEffect="non-scaling-stroke" />;
+});
 
 export interface StageCard {
   card: CardSpec;
@@ -57,7 +66,7 @@ export function CardLayer({
   const root = useRef<HTMLDivElement>(null);
   const drawing = useRoomDrawing(root, publishSketch);
   const pen = useRef<number | null>(null);
-  const [fingerEnabled, setFingerEnabled] = useState(false);
+  const [fingerEnabled, setFingerEnabled] = useState(true);
   const [held, setHeld] = useState(false);
   const [removing, setRemoving] = useState(false);
   const removeArmed = useRef(false);
@@ -297,11 +306,8 @@ export function CardLayer({
     traces,
   );
   const fingers = [0, 1, 2, 3, 4, 5];
-  const path = drawing.path.map((p) => p.x * 1000 + "," + p.y * 1000).join(" ");
-  const solid =
-    drawing.shape?.closed === false
-      ? undefined
-      : (drawing.shape ?? sharedSketch);
+  const solid = drawing.shape ?? sharedSketch;
+  const place = drawing.shape ? drawing.placement : solid?.placement ?? defaultSketchPlacement;
   function pointer(event: { clientX: number; clientY: number }) {
     const rect = root.current!.getBoundingClientRect();
     return {
@@ -328,9 +334,12 @@ export function CardLayer({
         <button
           type="button"
           aria-pressed={drawing.mode === "drawing"}
-          onClick={() =>
-            drawing.mode === "drawing" ? drawing.finish() : drawing.start()
-          }
+          onClick={event => {
+            if (drawing.mode === "drawing") {
+              drawing.finish();
+              event.currentTarget.closest("details")?.removeAttribute("open");
+            } else drawing.start();
+          }}
         >
           <Pencil size={15} />{" "}
           {drawing.mode === "drawing" ? "Finish drawing" : "Draw"}
@@ -356,15 +365,8 @@ export function CardLayer({
             </div>
           </details>
         )}
-        {drawing.mode !== "solid" && drawing.path.length > 2 && (
-          <button type="button" onClick={() => drawing.finish(true)}>
-            Make 3D
-          </button>
-        )}
-        {(drawing.path.length > 0 || drawing.shape) && (
-          <button type="button" onClick={drawing.clear}>
-            Clear
-          </button>
+        {(drawing.strokes.length > 0 || drawing.shape) && (
+          <button type="button" onClick={drawing.clear}>Clear</button>
         )}
         {drawing.shape && drawing.mode !== "drawing" && (
           <>
@@ -388,7 +390,7 @@ export function CardLayer({
           </span>
         )}
         {drawing.mode === "drawing" && !drawing.hint && (
-          <span>{fingerEnabled ? "Use chutki or pinch to draw. Close the outline to make it 3D." : "Draw with a mouse or touch. Close the outline to make it 3D."}</span>
+          <span>{fingerEnabled ? "Point your index finger to draw. Curl it to lift." : "Draw with a mouse or touch. Finish to make it 3D."}</span>
         )}
         </div>
       </details>
@@ -397,7 +399,7 @@ export function CardLayer({
           <Trash2 size={16} /> {removing ? "Open your hand to remove" : "Drop here to remove"}
         </button>
       )}
-      {(drawing.mode === "drawing" || (drawing.mode === "idle" && path)) && (
+      {drawing.mode === "drawing" && (
         <svg
           className="room-ink"
           data-active={drawing.mode === "drawing"}
@@ -406,6 +408,7 @@ export function CardLayer({
           aria-label="Drawing surface"
           onPointerDown={(e) => {
             if (e.button !== 0) return;
+            drawing.lift();
             pen.current = e.pointerId;
             e.currentTarget.setPointerCapture(e.pointerId);
             drawing.add(pointer(e));
@@ -415,12 +418,14 @@ export function CardLayer({
           }}
           onLostPointerCapture={() => {
             pen.current = null;
+            drawing.lift();
           }}
           onPointerUp={() => {
             pen.current = null;
+            drawing.lift();
           }}
         >
-          <polyline points={path} vectorEffect="non-scaling-stroke" />
+          {drawing.strokes.map((stroke, index) => <BoardStroke key={index} stroke={stroke} />)}
         </svg>
       )}
       {drawing.tip && (
@@ -438,8 +443,11 @@ export function CardLayer({
             "room-sketch-model" + (drawing.shape ? " own-meeting-solid" : "")
           }
           aria-label="Shared sketch"
+          data-carrying={drawing.carrying}
+          style={{ left: place.x * 100 + "%", top: place.y * 100 + "%",
+            translate: `-${place.x * 100}% -${place.y * 100}%` }}
         >
-          {solid.closed === false ? (
+          {solid.closed === false && !solid.strokes ? (
             <svg
               className="shared-open-sketch"
               viewBox="0 0 240 240"
@@ -460,6 +468,22 @@ export function CardLayer({
                 }
                 onOrbit={drawing.shape ? drawing.orient : undefined}
               />
+              {drawing.shape && (
+                <button type="button" className="sketch-move-handle" aria-label="Move 3D drawing"
+                  title="Drag to move"
+                  onPointerDown={event => {
+                    if (event.button !== 0) return;
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    drawing.drag(pointer(event), "start");
+                  }}
+                  onPointerMove={event => {
+                    if (event.currentTarget.hasPointerCapture(event.pointerId)) drawing.drag(pointer(event), "move");
+                  }}
+                  onPointerUp={event => drawing.drag(pointer(event), "release")}
+                  onLostPointerCapture={event => drawing.drag(pointer(event), "cancel")}>
+                  <Move size={17} />
+                </button>
+              )}
               {drawing.shape && (
                 <label className="room-model-depth">
                   Depth
@@ -484,6 +508,12 @@ export function CardLayer({
         </section>
       )}
 
+      {drawing.carrying && (
+        <button type="button" className="card-drop-target sketch-trash" data-armed={drawing.trashReady}
+          onClick={drawing.clear}>
+          <Trash2 size={17} /> {drawing.trashReady ? "Release to delete drawing" : "Drop drawing here"}
+        </button>
+      )}
       {cards.map((entry) => (
         <MovableRoomCard
           key={entry.ownerId + ":" + entry.card.id}

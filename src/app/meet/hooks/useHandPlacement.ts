@@ -17,6 +17,7 @@ export type DrawingHand = {
   snap: boolean;
   fist: boolean;
   open: boolean;
+  pointing: boolean;
   pinching: boolean;
   pose: "spread" | "gathered" | null;
 };
@@ -157,6 +158,9 @@ export function useHandPlacement(
             signals.indexContact > 0.47,
           fist: !!fist,
           open: modelOpen || signals.open,
+          pointing: !fist && !modelOpen && (
+            (gesture?.categoryName === "Pointing_Up" && gesture.score >= 0.44) || world?.pointing || signals.pointing
+          ),
           pose: modelOpen || signals.spread ? "spread" : signals.gathered && !fist ? "gathered" : null,
           pinching: signals.indexContact < (previous?.pinching ? 0.47 : 0.34),
         });
@@ -236,6 +240,7 @@ export function useHandPlacement(
     worker.postMessage({ type: "init", base: location.origin });
     return () => {
       stopped = true;
+      release();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", release);
       worker.terminate();

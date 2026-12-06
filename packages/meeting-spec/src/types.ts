@@ -246,6 +246,8 @@ export function sanitizeName(raw: unknown, fallback = 'Guest'): string {
 
 export type MeetingSketch = {
   points: [number, number][];
+  strokes?: [number, number][][];
+  placement?: { x: number; y: number };
   closed?: boolean;
   depth?: number;
   rotation?: [number, number, number, number];

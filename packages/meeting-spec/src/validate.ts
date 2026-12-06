@@ -94,13 +94,16 @@ const signalPayloadSchema = z.discriminatedUnion('kind', [
 /* ------------------------------------------------------------------ */
 
 const orientationComponent = z.number().min(-1.001).max(1.001);
+const sketchPoint = z.tuple([z.number().min(0).max(240), z.number().min(0).max(240)]);
 const meetingSketchSchema = z.object({
+  strokes: z.array(z.array(sketchPoint).min(1).max(120)).min(1).max(40).optional(),
+  placement: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
   depth: z.number().min(0.1).max(0.9).optional(),
   rotation: z.tuple([orientationComponent, orientationComponent, orientationComponent, orientationComponent])
     .refine(q => Math.abs(Math.hypot(...q) - 1) < 0.015)
     .optional(),
   closed: z.boolean().optional(),
-  points: z.array(z.tuple([z.number().min(0).max(240), z.number().min(0).max(240)])).min(3).max(256),
+  points: z.array(sketchPoint).min(3).max(256),
 });
 
 export const meetingClientMsgSchema = z.discriminatedUnion('t', [

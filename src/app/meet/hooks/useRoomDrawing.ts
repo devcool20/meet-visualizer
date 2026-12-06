@@ -6,7 +6,7 @@ import {
   prepareOutline,
   type SketchPoint,
 } from "../../landing/sketch-outline";
-import type { RoomPlacement } from "../lib/card-layout";
+import { bound, type RoomPlacement } from "../lib/card-layout";
 import {
   frontRotation,
   rollFigure,
@@ -17,9 +17,11 @@ import {
 } from "../lib/figure-rotation";
 import type { DrawingHand } from "./useHandPlacement";
 
+export const defaultSketchPlacement = { x: 0.04, y: 0.14 };
 type Mode = "idle" | "drawing" | "solid";
 type Grip = {
   id: string;
+  hands: string[];
   point: ReturnType<typeof surfacePoint>;
   angle?: number;
 };
@@ -29,7 +31,7 @@ export function useRoomDrawing(
   publish: (shape: MeetingSketch | null) => boolean,
 ) {
   const [mode, setMode] = useState<Mode>("idle");
-  const [path, setPath] = useState<RoomPlacement[]>([]);
+  const [strokes, setStrokes] = useState<RoomPlacement[][]>([]);
   const [shape, setShape] = useState<MeetingSketch | null>(null);
   const [tip, setTip] = useState<RoomPlacement | null>(null);
   const [hint, setHint] = useState("");
@@ -37,12 +39,15 @@ export function useRoomDrawing(
   const [gripped, setGripped] = useState(false);
   const current = useRef<MeetingSketch | null>(null),
     pose = useRef(frontRotation);
-  const trace = useRef<RoomPlacement[]>([]);
-  const contact = useRef<{ id: string; at: number } | null>(null);
-  const handId = useRef<string | null>(null);
-  const snapHand = useRef<string | null>(null);
-  const snapAt = useRef(-1000),
-    closeSince = useRef(0);
+  const trace = useRef<RoomPlacement[][]>([]);
+  const pen = useRef<{ id: string; index: number } | null>(null);
+  const pointing = useRef<string | null>(null);
+  const moveGrip = useRef<{ id: string; start: RoomPlacement; origin: RoomPlacement } | null>(null);
+  const [carrying, setCarrying] = useState(false);
+  const [trashReady, setTrashReady] = useState(false);
+  const inTrash = useRef(false);
+  const position = useRef(defaultSketchPlacement);
+  const [placement, setPlacement] = useState(defaultSketchPlacement);
   const spin = useRef<Grip | null>(null);
   function announce(next: MeetingSketch) {
     current.current = next;
@@ -63,12 +68,18 @@ export function useRoomDrawing(
   }
   function clear() {
     trace.current = [];
-    closeSince.current = 0;
+    lift();
+    moveGrip.current = null;
+    inTrash.current = false;
+    position.current = defaultSketchPlacement;
+    setPlacement(defaultSketchPlacement);
+    setCarrying(false);
+    setTrashReady(false);
     spin.current = null;
     setGripped(false);
     if (current.current) publish(null);
     current.current = null;
-    setPath([]);
+    setStrokes([]);
     setShape(null);
     setTip(null);
     setHint("");
@@ -76,39 +87,46 @@ export function useRoomDrawing(
   }
   function start() {
     clear();
-    handId.current = null;
-    snapHand.current = null;
     setMode("drawing");
   }
-  function add(p: RoomPlacement) {
-    if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) {
-      setTip(null);
+  function lift() {
+    pen.current = null;
+    pointing.current = null;
+    setTip(null);
+  }
+  function add(p: RoomPlacement, id = "pointer") {
+    const area = root.current;
+    if (!area || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) {
+      lift();
       return;
     }
+    let i = pen.current?.index;
+    const last = i === undefined ? undefined : trace.current[i].at(-1);
+    const distance = last ? Math.hypot(
+      (p.x - last.x) * area.clientWidth, (p.y - last.y) * area.clientHeight,
+    ) : 0;
+    if (i === undefined || pen.current?.id !== id || (id !== "pointer" && distance > 68)) {
+      if (trace.current.length >= 40) return;
+      i = trace.current.length;
+      trace.current.push([p]);
+      pen.current = { id, index: i };
+    } else {
+      if (distance < 1.25) return;
+      if (last && id !== "pointer") {
+        const follow = Math.min(0.86, 0.43 + distance / 85);
+        p = { x: last.x + (p.x - last.x) * follow, y: last.y + (p.y - last.y) * follow };
+      }
+      const stroke = trace.current[i];
+      trace.current[i] = [...(stroke.length < 360 ? stroke : stroke.filter((_, n) => n % 2 === 0)), p];
+    }
     setTip(p);
-    const last = trace.current.at(-1),
-      area = root.current;
-    if (
-      last &&
-      area &&
-      Math.hypot(
-        (last.x - p.x) * area.clientWidth,
-        (last.y - p.y) * area.clientHeight,
-      ) < 2
-    )
-      return;
-    const previous =
-      trace.current.length >= 1000
-        ? trace.current.filter((_, i) => i % 2 === 0)
-        : trace.current;
-    trace.current = [...previous, p];
-    setPath(trace.current);
+    setStrokes([...trace.current]);
   }
   function makeSolid(points: SketchPoint[], depth = 0.36) {
     setMode("solid");
     setTip(null);
     orient(frontRotation);
-    const sent = announce({ points, depth, rotation: frontRotation });
+    const sent = announce({ points, depth, rotation: frontRotation, placement: position.current });
     setHint(
       sent
         ? "Pinch to turn. Use both hands to twist."
@@ -122,127 +140,99 @@ export function useRoomDrawing(
       preset === "box" ? 0.62 : 0.25,
     );
   }
-  function finish(forceClose = false) {
-    const rect = root.current?.getBoundingClientRect();
-    if (!rect) return;
-    setTip(null);
-    const points = trace.current.map(
-      ({ x, y }): SketchPoint => [x * rect.width, y * rect.height],
-    );
-    if (points.length < 3) {
-      trace.current = [];
-      setPath([]);
+  function finish() {
+    const area = root.current;
+    if (!area) return;
+    lift();
+    const all = trace.current.flat();
+    if (!all.length) {
       setMode("idle");
-      setHint("Nothing to share. Choose Draw to try again.");
+      setHint("Draw something first.");
       return;
     }
-    const xs = points.map((p) => p[0]),
-      ys = points.map((p) => p[1]);
-    const x = Math.min(...xs),
-      y = Math.min(...ys),
-      w = Math.max(...xs) - x,
-      h = Math.max(...ys) - y;
-    const scale = 152 / Math.max(1, w, h);
-    const centered = points.map(
-      ([px, py]): SketchPoint => [
-        120 + (px - x - w / 2) * scale,
-        120 + (py - y - h / 2) * scale,
-      ],
-    );
-    try {
-      if (Math.min(w, h) < 13)
-        throw new Error("Give the outline a little more width and height.");
-      if (forceClose) centered.push(centered[0]);
-      makeSolid(prepareOutline(centered).points);
-    } catch (error) {
-      if (!forceClose) {
-        const gap = Math.ceil(centered.length / 255);
-        const sent = announce({
-          points: centered.filter(
-            (_, i) => i % gap === 0 || i === centered.length - 1,
-          ),
-          closed: false,
-        });
-        setHint(
-          sent
-            ? "Shared as ink. Make 3D to close the outline."
-            : "Reconnect, then share the sketch.",
-        );
-        setMode("idle");
-      } else {
-        setHint(
-          error instanceof Error
-            ? error.message
-            : "Try a loop with more space inside.",
-        );
+    const xs = all.map(point => point.x * area.clientWidth);
+    const ys = all.map(point => point.y * area.clientHeight);
+    const x = Math.min(...xs), y = Math.min(...ys);
+    const width = Math.max(...xs) - x, height = Math.max(...ys) - y;
+    const scale = 154 / Math.max(1, width, height);
+    const contours = trace.current.map(stroke => {
+      const stride = Math.max(1, Math.ceil((stroke.length - 1) / 119));
+      return stroke.filter((_, i) => i % stride === 0 || i === stroke.length - 1).map(
+        (p): SketchPoint => [
+          Math.round((120 + (p.x * area.clientWidth - x - width / 2) * scale) * 10) / 10,
+          Math.round((120 + (p.y * area.clientHeight - y - height / 2) * scale) * 10) / 10,
+        ],
+      );
+    });
+    if (contours.length === 1 && width > 12 && height > 12) {
+      const [outline] = contours;
+      if (Math.hypot(outline[0][0] - outline.at(-1)![0], outline[0][1] - outline.at(-1)![1]) < 14) {
+        try { makeSolid(prepareOutline(outline).points); return; } catch { /* Draw intersecting paths as ink. */ }
       }
     }
+    setMode("solid");
+    orient(frontRotation);
+    const legacy = contours.flat().slice(0, 120);
+    while (legacy.length < 3) legacy.push(legacy[0]);
+    const sent = announce({ points: legacy, strokes: contours, closed: false, depth: 0.36,
+      rotation: frontRotation, placement: position.current });
+    setHint(sent ? "Pinch to rotate or use a fist to move." : "Reconnect, then share the sketch.");
+  }
+  function drag(point: RoomPlacement, phase: "start" | "move" | "release" | "cancel", id = "pointer") {
+    if (phase === "start") {
+      moveGrip.current = { id, start: point, origin: position.current };
+      setCarrying(true);
+      return;
+    }
+    const grip = moveGrip.current;
+    if (!grip || grip.id !== id) return;
+    if (phase === "release" || phase === "cancel") {
+      moveGrip.current = null;
+      setCarrying(false);
+      const remove = phase === "release" && inTrash.current;
+      inTrash.current = false;
+      setTrashReady(false);
+      if (remove) clear();
+      else if (current.current) announce({ ...current.current, placement: position.current });
+      return;
+    }
+    const stage = root.current?.getBoundingClientRect();
+    const solid = root.current?.querySelector(".own-meeting-solid")?.getBoundingClientRect();
+    if (!stage || !solid) return;
+    const x = stage.left + point.x * stage.width, y = stage.top + point.y * stage.height;
+    const trash = root.current?.querySelector(".sketch-trash")?.getBoundingClientRect();
+    inTrash.current = !!trash && x >= trash.left - 18 && x <= trash.right + 18 &&
+      y >= trash.top - 18 && y <= trash.bottom + 18;
+    setTrashReady(inTrash.current);
+    position.current = {
+      x: bound(grip.origin.x + (point.x - grip.start.x) * stage.width / Math.max(1, stage.width - solid.width)),
+      y: bound(grip.origin.y + (point.y - grip.start.y) * stage.height / Math.max(1, stage.height - solid.height)),
+    };
+    setPlacement(position.current);
   }
   function hand(input?: DrawingHand, detected: DrawingHand[] = [], fingerEnabled = false) {
+    if (mode === "drawing") {
+      const finger = detected.find(hand => hand.id === pointing.current) ?? input;
+      if (!fingerEnabled || !finger || finger.fist || finger.open || finger.snap ||
+          !finger.pointing) lift();
+      else if (pointing.current !== finger.id) {
+        lift();
+        pointing.current = finger.id;
+      } else add(finger.index, finger.id);
+      return true;
+    }
+    const grip = moveGrip.current;
+    if (grip) {
+      if (grip.id === "pointer") return true;
+      const hand = detected.find(candidate => candidate.id === grip.id);
+      drag(hand?.palm ?? grip.start, !hand ? "cancel" : hand.open ? "release" : "move", grip.id);
+      return true;
+    }
     if (!input) {
-      contact.current = null;
       endGrip();
-      setTip(null);
-      return mode === "drawing";
-    }
-    const now = performance.now();
-    if (!fingerEnabled) {
-      contact.current = null;
-      snapHand.current = null;
-    }
-    if (fingerEnabled && input.snap && !spin.current) {
-      contact.current ??= { id: input.id, at: now };
-      return true;
-    }
-    const lastContact = contact.current;
-    contact.current = null;
-    if (
-      fingerEnabled && lastContact?.id === input.id &&
-      now - lastContact.at < 650 &&
-      now - snapAt.current > 550
-    ) {
-      snapAt.current = now;
-      if (mode === "drawing") finish();
-      else {
-        start();
-        handId.current = input.id;
-        snapHand.current = input.id;
-      }
-      return true;
+      return false;
     }
     const area = root.current?.getBoundingClientRect();
-    if (mode === "drawing") {
-      if (!fingerEnabled) return false;
-      handId.current ??= input.id;
-      const pen = detected.find((h) => h.id === handId.current) ?? input;
-      if (
-        area &&
-        pen.id === handId.current &&
-        !pen.snap &&
-        !pen.fist &&
-        (pen.pinching || handId.current === snapHand.current) &&
-        now - snapAt.current > 100
-      ) {
-        add(pen.index);
-        const points = trace.current,
-          first = points[0];
-        const distance = (p: RoomPlacement) =>
-          Math.hypot(
-            (p.x - first.x) * area.width,
-            (p.y - first.y) * area.height,
-          );
-        const near =
-          points.length >= 10 &&
-          distance(pen.index) < 16 &&
-          points.some((p) => distance(p) > 32);
-        if (!near) closeSince.current = 0;
-        else {
-          closeSince.current ||= now;
-          if (now - closeSince.current > 340) finish();
-        }
-      }
-      return true;
-    }
     const solid = root.current
       ?.querySelector(".own-meeting-solid")
       ?.getBoundingClientRect();
@@ -250,13 +240,21 @@ export function useRoomDrawing(
       endGrip();
       return false;
     }
+    if (!spin.current && input.fist) {
+      const x = area.left + input.palm.x * area.width, y = area.top + input.palm.y * area.height;
+      if (x >= solid.left - 20 && x <= solid.right + 20 &&
+          y >= solid.top - 20 && y <= solid.bottom + 20) {
+        drag(input.palm, "start", input.id);
+        return true;
+      }
+    }
     const hands = detected
       .filter(
         (h) =>
           !h.snap &&
           !h.fist &&
           (h.pinching ||
-            (spin.current?.id.split(":").includes(h.id) && h.gripping)),
+            (spin.current?.hands.includes(h.id) && h.gripping)),
       )
       .sort((a, b) => a.id.localeCompare(b.id));
     const [a, other] = hands;
@@ -302,7 +300,7 @@ export function useRoomDrawing(
         )
       : undefined;
     const previous = spin.current;
-    spin.current = { id, point, angle };
+    spin.current = { id, hands: second ? [first.id, second.id] : [first.id], point, angle };
     if (!previous) setGripped(true);
     if (previous?.id === id) {
       let next = rollFigure(pose.current, previous.point, point);
@@ -325,7 +323,7 @@ export function useRoomDrawing(
   }
   return {
     mode,
-    path,
+    strokes, lift, placement, carrying, trashReady, drag,
     shape,
     tip,
     hint,

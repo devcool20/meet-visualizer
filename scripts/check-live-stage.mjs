@@ -397,6 +397,7 @@ try {
   }
   await host.getByRole("button", { name: "Draw", exact: true }).click();
   await activeDraw(host).click();
+  await host.getByLabel("Drawing tools", { exact: true }).click();
   await host.getByRole("button", { name: "Draw", exact: true }).click();
   const ink = host.locator(".room-ink");
   const box = await ink.boundingBox();
@@ -422,52 +423,49 @@ try {
   await activeDraw(host).click();
   await host.locator(".own-meeting-solid canvas").waitFor();
   await guest.locator(".room-sketch-model canvas").waitFor();
+  await host.getByLabel("Drawing tools", { exact: true }).click();
   await host.getByRole("button", { name: "Turn 3D sketch" }).click();
   await host.getByRole("button", { name: "Clear", exact: true }).click();
   await guest.locator(".room-sketch-model").waitFor({ state: "detached" });
 
-  // Inject finger landmarks through the real worker's event boundary.
+  // Write DEV with separate index-finger strokes through the worker boundary.
+  await host.getByRole("button", { name: "Draw", exact: true }).click();
   await host.evaluate(() => {
-    window.emitPen = (x, y, contact = false) => {
-      const i = { x: 1 - x, y };
-      const points = Array.from({ length: 21 }, () => ({
-        x: i.x + 0.03,
-        y: y + 0.15,
-      }));
-      points[0] = { x: i.x + 0.03, y: y + 0.26 };
-      points[8] = i;
-      points[4] = { x: i.x + 0.085, y: y + 0.14 };
-      points[12] = { x: i.x + (contact ? 0.086 : 0.14), y: y + 0.142 };
+    window.emitPen = (x, y, drawing) => {
+      const tip = { x: 1 - x, y };
+      const points = Array.from({ length: 21 }, () => ({ x: tip.x + 0.04, y: y + 0.14 }));
+      points[0] = { x: tip.x + 0.04, y: y + 0.28 };
+      points[4] = { x: tip.x + 0.13, y: y + 0.12 };
+      points[8] = tip;
       const entry = window.detectors.hand;
       entry.injected = true;
-      entry.worker.dispatchEvent(
-        new MessageEvent("message", {
-          data: { type: "hand", hands: [points], labels: ["Right"] },
-        }),
-      );
+      entry.worker.dispatchEvent(new MessageEvent("message", { data: {
+        type: "hand", hands: [points], labels: ["Right"],
+        gestures: [{ categoryName: drawing ? "Pointing_Up" : "Open_Palm", score: 0.94 }],
+      } }));
     };
-    window.emitPen(0.36, 0.4, true);
-    window.emitPen(0.36, 0.4);
   });
-  assert.equal(await activeDraw(host).count(), 0, "Finger drawing must be opt-in");
-  await host.getByRole("button", { name: "Enable finger drawing" }).click();
-  await host.evaluate(() => {
-    window.emitPen(0.36, 0.4, true);
-    window.emitPen(0.36, 0.4);
-  });
-  await activeDraw(host).waitFor();
-  await host.waitForTimeout(130);
-  await host.evaluate(() => window.emitPen(0.36, 0.4));
-  await host.locator(".room-pencil-tip").waitFor();
-  for (let i = 1; i <= 52; i++) {
-    const theta = (i * Math.PI) / 26;
-    await host.evaluate(
-      ([x, y]) => window.emitPen(x, y),
-      [0.28 + 0.08 * Math.cos(theta), 0.4 + 0.15 * Math.sin(theta)],
-    );
+  const letters = [
+    [[0.30, 0.30], [0.30, 0.56], [0.35, 0.56], [0.39, 0.50], [0.39, 0.36], [0.35, 0.30], [0.30, 0.30]],
+    [[0.49, 0.30], [0.43, 0.30], [0.43, 0.56], [0.49, 0.56]],
+    [[0.43, 0.42], [0.48, 0.42]],
+    [[0.54, 0.30], [0.58, 0.56], [0.63, 0.30]],
+  ];
+  for (const waypoints of letters) {
+    await host.evaluate(([x, y]) => { window.emitPen(x, y, true); window.emitPen(x, y, true); }, waypoints[0]);
+    for (let i = 1; i < waypoints.length; i++) {
+      const [x0, y0] = waypoints[i - 1], [x1, y1] = waypoints[i];
+      for (let step = 1; step <= 10; step++)
+        await host.evaluate(([x, y]) => window.emitPen(x, y, true), [x0+(x1-x0)*step/10, y0+(y1-y0)*step/10]);
+    }
+    await host.evaluate(([x, y]) => window.emitPen(x, y, false), waypoints.at(-1));
   }
+  assert.equal(await host.locator(".room-ink path").count(), 4);
+  if (process.env.STASH_CAPTURE_DIR) await host.screenshot({ path: path.join(process.env.STASH_CAPTURE_DIR, "stash-dev-board.png") });
   await activeDraw(host).click();
-  await guest.locator(".room-sketch-model canvas").waitFor();
+  await host.locator('.own-meeting-solid [data-strokes="4"] canvas').waitFor();
+  await guest.locator('.room-sketch-model [data-strokes="4"] canvas').waitFor();
+  if (process.env.STASH_CAPTURE_DIR) await host.locator('.own-meeting-solid').screenshot({ path: path.join(process.env.STASH_CAPTURE_DIR, "stash-dev-3d.png") });
 
   // Roll the local solid using circular thumb/index landmarks, then release.
   const model = host.locator(".own-meeting-solid .meeting-solid-view");
@@ -567,6 +565,41 @@ try {
     .and(guest.locator('[data-orientation="' + twisted + '"]'))
     .waitFor();
 
+  const modelHandle = host.getByRole("button", { name: "Move 3D drawing" });
+  const moveBox = await modelHandle.boundingBox();
+  const origin = moveBox.x + moveBox.width / 2;
+  await host.mouse.move(origin, moveBox.y + moveBox.height / 2);
+  await host.mouse.down();
+  await host.mouse.move(origin + 85, moveBox.y + moveBox.height / 2 + 35, { steps: 8 });
+  await host.mouse.up();
+  await guest.waitForFunction(() => Number.parseFloat(document.querySelector(".room-sketch-model")?.style.left) > 5);
+  await host.evaluate(() => {
+    window.emitSketchGrip = (x, y, open = false) => {
+      const stage = document.querySelector(".room-card-layer").getBoundingClientRect();
+      const raw = { x: 1 - (x - stage.x) / stage.width, y: (y - stage.y) / stage.height };
+      const points = Array.from({length:21}, () => ({ ...raw }));
+      points[0] = { ...raw, y: raw.y + 0.09 };
+      window.detectors.hand.worker.dispatchEvent(new MessageEvent("message", { data: {
+        type: "hand", hands: [points], labels: ["Right"],
+        gestures: [{ categoryName: open ? "Open_Palm" : "Closed_Fist", score: 0.94 }],
+      } }));
+    };
+    const sketch = document.querySelector(".own-meeting-solid").getBoundingClientRect();
+    window.sketchGripStart = [sketch.x + sketch.width / 2, sketch.y + sketch.height / 2];
+    window.emitSketchGrip(...window.sketchGripStart);
+  });
+  const trash = await host.getByRole("button", { name: "Drop drawing here" }).boundingBox();
+  const target = [trash.x + trash.width / 2, trash.y + trash.height / 2];
+  for (let i = 1; i <= 16; i++)
+    await host.evaluate(([x, y, fraction]) => {
+      const [startX, startY] = window.sketchGripStart;
+      window.emitSketchGrip(startX + (x - startX) * fraction, startY + (y - startY) * fraction);
+    }, [...target, i / 16]);
+  await host.getByRole("button", { name: "Release to delete drawing" }).waitFor();
+  await host.evaluate(([x, y]) => window.emitSketchGrip(x, y, true), target);
+  await guest.locator(".room-sketch-model").waitFor({ state: "detached" });
+
+  await host.getByLabel("Drawing tools", { exact: true }).click();
   await host.getByText("Shapes", { exact: true }).click();
   await host.getByRole("button", { name: "Box", exact: true }).click();
   const depth = host.getByRole("slider", { name: "Figure depth" });
@@ -581,7 +614,7 @@ try {
     "Both hand modes relayed the settled orientation. The Box starter supports adjustable depth.",
   );
 
-  console.log("Button and chutki drawing produced shared 3D solids.");
+  console.log("Finger-drawn DEV kept four separate 3D strokes. Sketch move and trash synced.");
   await host.evaluate(() => {
     window.callCanvas = document.querySelector(".call-canvas");
     window.meetingSocket.close();
