@@ -98,10 +98,10 @@ export function useFaceClearance(
       busy = true;
       try {
         const image = await createImageBitmap(video, {
-          resizeWidth: 320,
+          resizeWidth: 256,
           resizeHeight: Math.max(
             1,
-            Math.round((video.videoHeight * 320) / video.videoWidth),
+            Math.round((video.videoHeight * 256) / video.videoWidth),
           ),
         });
         if (stopped) image.close();
@@ -113,7 +113,7 @@ export function useFaceClearance(
       } catch {
         busy = false;
       }
-    }, 105);
+    }, 155);
     worker.postMessage({ type: "init", base: location.origin, face: true });
     return () => {
       stopped = true;

@@ -40,7 +40,7 @@ export class CompositeGroundingProvider implements GroundingProvider {
     private fallbackProvider: GroundingProvider,
   ) {}
 
-  public async search(query: string, limit = 3, timeoutMs = 3000, userId?: string): Promise<GroundingCandidate[]> {
+  public async search(query: string, limit = 3, timeoutMs = 3000, userId?: string, question?: string): Promise<GroundingCandidate[]> {
     try {
       const driveCandidates = await this.driveProvider.search(query, limit, timeoutMs, userId);
       if (driveCandidates.length > 0) {
@@ -50,6 +50,6 @@ export class CompositeGroundingProvider implements GroundingProvider {
       console.warn('[CompositeGroundingProvider] Drive search error, falling back:', err);
     }
 
-    return this.fallbackProvider.search(query, limit, timeoutMs);
+    return this.fallbackProvider.search(query, limit, timeoutMs, userId, question);
   }
 }

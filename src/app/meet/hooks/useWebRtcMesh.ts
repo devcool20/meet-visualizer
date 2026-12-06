@@ -112,7 +112,13 @@ export function useWebRtcMesh(opts: UseWebRtcMeshOptions): UseWebRtcMeshResult {
     }
     if (videoSender) {
       const track = stream?.getVideoTracks()[0] ?? null;
-      if (videoSender.track !== track) void videoSender.replaceTrack(track).catch(() => {});
+      if (videoSender.track !== track) void videoSender.replaceTrack(track).then(async () => {
+        if (!track || videoSender.track !== track || typeof videoSender.getParameters !== 'function') return;
+        const parameters = videoSender.getParameters();
+        if (!parameters.encodings?.length) return;
+        parameters.degradationPreference = 'maintain-framerate';
+        await videoSender.setParameters(parameters);
+      }).catch(() => {});
     }
   }, []);
 

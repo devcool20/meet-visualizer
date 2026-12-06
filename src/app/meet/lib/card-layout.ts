@@ -4,9 +4,9 @@ export type CardUpdate = Partial<
   Pick<CardSpec, "roomPlacement" | "roomScale" | "roomPresentation" | "position">
 >;
 export const bound = (n: number) => Math.max(0, Math.min(1, n));
-export const boundScale = (n: number) => Math.max(0.6, Math.min(3, n));
-export const baseCardWidth = (available: number) =>
-  Math.max(1, Math.min(200, Math.max(172, available * 0.45), available - 8));
+export const boundScale = (n: number) => Math.max(0.82, Math.min(1.2, n));
+export const baseCardWidth = (width: number, height = Infinity) =>
+  Math.max(1, Math.min(200, Math.max(142, width * 0.185), Math.max(142, height * 0.42), width - 8));
 export function resizeFromSpan(
   initial: number,
   current: number,
@@ -17,21 +17,14 @@ export function resizeFromSpan(
 export function displayCardSize(
   card: CardSpec,
   width: number,
-  _height: number,
+  height: number,
 ) {
   const presentation = card.roomPresentation ?? "normal";
-  const cardWidth =
-    presentation === "expanded"
-      ? Math.min(285, width - 8)
-      : presentation === "minimized"
-        ? Math.min(180, width - 8)
-        : Math.min(
-            290,
-            Math.max(126, baseCardWidth(width) * (card.roomScale ?? 1)),
-            width - 8,
-          );
+  const base = baseCardWidth(width, height);
+  const scale = presentation === "expanded" ? 1.19
+    : presentation === "minimized" ? 0.86 : boundScale(card.roomScale ?? 1);
   return {
-    width: Math.max(1, cardWidth),
+    width: Math.max(1, Math.min(width - 8, base * scale)),
     height: undefined,
   };
 }

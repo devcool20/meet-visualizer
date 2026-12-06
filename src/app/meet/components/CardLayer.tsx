@@ -131,7 +131,8 @@ export function CardLayer({
     } else if (!usable) finishRef.current();
   }, [usable, own?.card.id]);
   useFaceClearance(root, cards.length > 0);
-  const hands = useHandPlacement(
+  const traces = useRef<SVGSVGElement>(null);
+  useHandPlacement(
     usable,
     camera,
     root,
@@ -152,7 +153,7 @@ export function CardLayer({
       const now = performance.now();
       const active = gesture.current;
       const trackingHand = active?.mode === "move"
-        ? detected?.find(candidate => candidate.id === active.handId) ?? hand
+        ? detected?.find(candidate => candidate.id === active.handId)
         : hand;
       const palm = trackingHand?.palm ?? point;
       const inside = (p: RoomPlacement, margin = 26) => {
@@ -161,9 +162,16 @@ export function CardLayer({
         return x >= rect.left - margin && x <= rect.right + margin &&
           y >= rect.top - margin && y <= rect.bottom + margin;
       };
-      const moving = trackingHand?.fist === true;
+      // Once held, an uncertain pose keeps the grab. Only a recognized open
+      // palm (or a hand lost beyond the tracker grace window) ends it.
+      const moving = trackingHand?.fist === true ||
+        (active?.mode === "move" && !!trackingHand && !trackingHand.open);
+      if (active?.mode === "move" && !trackingHand) {
+        finish(false);
+        return;
+      }
       if (!moving && span === undefined) {
-        if (gesture.current) finish(true, true, trackingHand?.pose === "spread");
+        if (gesture.current) finish(!!trackingHand?.open, true, !!trackingHand?.open);
         waitForRelease.current = false;
         const previous = resizePose.current;
         if (!hand || !inside(palm) || now < resizeQuietUntil.current) {
@@ -193,7 +201,7 @@ export function CardLayer({
         resizeQuietUntil.current = now + 160;
         return;
       }
-      if (!pinching || waitForRelease.current) return;
+      if ((!pinching && !moving) || waitForRelease.current) return;
       const priorPose = resizePose.current;
       resizePose.current = null;
       const mode = moving ? "move" : "resize";
@@ -219,7 +227,7 @@ export function CardLayer({
                 span: Math.max(0.03, span!),
                 scale:
                   own?.card.roomScale ??
-                  rect.width / baseCardWidth(bounds.width),
+                  rect.width / baseCardWidth(bounds.width, bounds.height),
               }
             : {
                 mode,
@@ -286,15 +294,9 @@ export function CardLayer({
         lastSend.current = now;
       }
     },
+    traces,
   );
-  const fingers = [
-    [0, 1, 2, 3, 4],
-    [0, 5, 6, 7, 8],
-    [0, 9, 10, 11, 12],
-    [0, 13, 14, 15, 16],
-    [0, 17, 18, 19, 20],
-    [5, 9, 13, 17],
-  ];
+  const fingers = [0, 1, 2, 3, 4, 5];
   const path = drawing.path.map((p) => p.x * 1000 + "," + p.y * 1000).join(" ");
   const solid =
     drawing.shape?.closed === false
@@ -494,28 +496,13 @@ export function CardLayer({
           onUpdate={onUpdate}
         />
       ))}
-      {usable && hands.length > 0 && (
-        <svg
-          className="room-finger-traces"
-          viewBox="0 0 1000 1000"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {hands.map((hand, i) => (
-            <g key={i} data-pinching={hand.pinching}>
-              {fingers.map((finger, j) => (
-                <polyline
-                  key={j}
-                  vectorEffect="non-scaling-stroke"
-                  points={finger
-                    .map(
-                      (index) =>
-                        hand.points[index].x * 1000 +
-                        "," +
-                        hand.points[index].y * 1000,
-                    )
-                    .join(" ")}
-                />
+      {usable && (
+        <svg ref={traces} className="room-finger-traces"
+          viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+          {[0, 1].map(index => (
+            <g key={index} visibility="hidden">
+              {fingers.map((_, finger) => (
+                <polyline key={finger} vectorEffect="non-scaling-stroke" />
               ))}
             </g>
           ))}

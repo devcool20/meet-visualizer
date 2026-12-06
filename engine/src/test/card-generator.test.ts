@@ -8,6 +8,7 @@ import { AesGcmEncryptor } from '../util/encryption.js';
 import { AiKeyResolver } from '../generation/ai-credentials.js';
 import { DriveDocsAggregator } from '../drive/aggregator.js';
 import { DriveGroundingProvider, CompositeGroundingProvider } from '../drive/grounding.js';
+import type { GenerationProvider } from '../generation/provider.js';
 import type { ICache } from '../services/cache.js';
 
 class TestCache implements ICache {
@@ -36,7 +37,7 @@ class TestCache implements ICache {
 }
 
 describe('CardGenerator with AI providers and Drive grounding', () => {
-  async function setupGenerator(mockFailMode?: 'timeout' | 'garbage' | 'http') {
+  async function setupGenerator(mockFailMode?: 'timeout' | 'garbage' | 'http', provider?: GenerationProvider) {
     const store = new MemoryStore();
     const encryptor = new AesGcmEncryptor(Buffer.alloc(32, 1).toString('base64'));
     const keyResolver = new AiKeyResolver(store, encryptor);
@@ -59,7 +60,7 @@ describe('CardGenerator with AI providers and Drive grounding', () => {
 
     const generator = new CardGenerator({
       keyResolver,
-      providerFactory: () => new MockGenerationProvider({ failMode: mockFailMode }),
+      providerFactory: () => provider ?? new MockGenerationProvider({ failMode: mockFailMode }),
       grounding: compositeGrounding,
       images,
       cache,
@@ -67,6 +68,32 @@ describe('CardGenerator with AI providers and Drive grounding', () => {
 
     return { generator, store, driveAggregator };
   }
+
+  it('calculates a spoken expression without calling an AI provider', async () => {
+    const { generator } = await setupGenerator('http');
+    const result = await generator.generate('demo-user', "Hey, what's two plus two times three?", { autoDismissMs: 0 });
+    expect(result.kind).toBe('card');
+    if (result.kind === 'card') {
+      expect(result.provider).toBe('calculator');
+      expect(result.card.blocks).toContainEqual({ kind: 'metric_row', items: [{ label: 'Result', value: '8' }] });
+    }
+  });
+
+  it('asks which product generation the question refers to', async () => {
+    const { generator } = await setupGenerator(undefined, {
+      id: 'bedrock', model: 'test',
+      async generateStructured(request) {
+        expect(request.schemaName).toBe('question_research_plan');
+        return { provider: 'bedrock', model: 'test', raw: '',
+          json: { queries: [], clarification: 'Which iPhone model do you mean?' } };
+      },
+    });
+    const result = await generator.generate('demo-user', "What color is an iPhone?", { autoDismissMs: 0 });
+    expect(result.kind).toBe('card');
+    if (result.kind === 'card') expect(result.card.blocks[0]).toEqual({
+      kind: 'text', paragraphs: ['Which iPhone model do you mean?'],
+    });
+  });
 
   it('rejects utterances shorter than 3 tokens', async () => {
     const { generator } = await setupGenerator();

@@ -10,6 +10,7 @@ export function handSignals(points: (RoomPlacement & { z?: number })[]) {
   const curled = fingers.filter(tip => curl(tip, tip - 2)).length;
   const width = distance(4, 20) / palm;
   return {
+    open: curled <= 1 && width > 1.15,
     spread: curled <= 1 && width > 1.38,
     gathered: width < 1.04 && distance(4, 8) / palm < 0.62,
     middleContact: distance(4, 12) / palm,

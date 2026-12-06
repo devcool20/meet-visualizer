@@ -109,7 +109,7 @@ export const config = {
     anthropic: process.env.STASH_AI_MODEL_ANTHROPIC || 'claude-sonnet-4-5',
     bedrock: process.env.BEDROCK_MODEL_ID || 'anthropic.claude-3-haiku-20240307-v1:0',
   },
-  generationTotalBudgetMs: 8_000,
+  generationTotalBudgetMs: 12_000,
   generationProviderTimeoutMs: 6_000,
   groundingTimeoutMs: 1_500,
   imageVerifyTimeoutMs: 2_000,

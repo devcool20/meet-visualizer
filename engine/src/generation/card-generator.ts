@@ -22,6 +22,7 @@ import type { ImageResolver } from '../images/image-fetcher.js';
 import { generatedDraftSchema, normalizeDraftInput, type GeneratedDraft } from './draft-schema.js';
 import { buildSystemPrompt, buildUserPrompt, buildRepairPrompt } from './prompt.js';
 import { assembleCardSpec, type AssembleContext } from './assemble.js';
+import { calculateQuestion, planQuestion } from './question-tools.js';
 import { buildDraftJsonSchema } from './draft-schema.js';
 
 export type GenerateOutcome =
@@ -73,7 +74,7 @@ export class CardGenerator {
 
       // 2. Cache check
       const hash = createHash('sha256').update(norm).digest('hex');
-      const cacheKey = userKey(userId, 'gen', hash);
+      const cacheKey = userKey(userId, 'answer-v3', hash);
       const cached = await this.deps.cache.get(cacheKey);
       if (cached) {
         const spec = JSON.parse(cached);
@@ -92,21 +93,44 @@ export class CardGenerator {
         return { kind: 'failed', code: 'rate_limited', message: 'Too many generations per hour (max 40)' };
       }
 
+      const calculation = calculateQuestion(utterance);
+      if (calculation) {
+        const assembled = assembleCardSpec({
+          relevant: true, title: calculation.expression.slice(0, 60), accent: 'indigo',
+          layout: 'stat', imageWanted: false, sourceIndex: null, subjectIndex: null,
+          blocks: [{ kind: 'metric_row', items: [{ label: 'Result', value: calculation.answer.slice(0, 20) }] }],
+        }, { utterance, candidates: [], imageUrl: null, autoDismissMs: opts.autoDismissMs, sourceLabel: 'Calculated in Stash Live' });
+        if (assembled.ok) return { kind: 'card', card: assembled.value, fromCache: false, provider: 'calculator', model: 'arithmetic', grounded: true };
+      }
+
       // 4. Key resolution
       const key = await this.deps.keyResolver.resolve(userId);
       if (!key) {
         return { kind: 'failed', code: 'no_provider', message: 'No AI provider configured. Add a key in Settings.' };
       }
 
-      // 5. Grounding
-      const searchQuery = extractSearchQuery(utterance);
-      const groundingBudget = Math.min(config.groundingTimeoutMs, deadline - this.now());
-      const candidates = await (this.deps.grounding as any).search(searchQuery, 3, groundingBudget, userId);
-
-      // 6. Provider call
       const provider = (this.deps.providerFactory ?? providerFactory)(key);
-      const timedProvider = withGenerationTimeout(provider, config.generationProviderTimeoutMs);
+      const plan = await planQuestion(provider, utterance, Math.min(2600, deadline - this.now() - 3500));
+      if (plan?.clarification) {
+        const assembled = assembleCardSpec({
+          relevant: true, title: 'One detail to narrow it down', accent: 'indigo',
+          layout: 'explainer', imageWanted: false, sourceIndex: null, subjectIndex: null,
+          blocks: [{ kind: 'text', paragraphs: [plan.clarification] }],
+        }, { utterance, candidates: [], imageUrl: null, autoDismissMs: opts.autoDismissMs, sourceLabel: 'Clarification needed' });
+        if (assembled.ok) return { kind: 'card', card: assembled.value, fromCache: false, provider: provider.id, model: provider.model, grounded: false };
+      }
 
+      const queries = plan?.queries.length ? plan.queries : [extractSearchQuery(utterance)];
+      const groundingBudget = Math.min(plan ? 2400 : config.groundingTimeoutMs, deadline - this.now());
+      const results = await Promise.all(queries.map(query =>
+        this.deps.grounding.search(query, 3, groundingBudget, userId, plan ? utterance : undefined)
+          .catch(() => []),
+      ));
+      const candidates = [...new Map(results.flat().map(candidate => [
+        candidate.pageUrl || candidate.title, candidate,
+      ])).values()].map((candidate, index) => ({ ...candidate, index }));
+
+      const timedProvider = withGenerationTimeout(provider, Math.max(1, Math.min(config.generationProviderTimeoutMs, deadline - this.now())));
       const systemPrompt = buildSystemPrompt();
       const userPrompt = buildUserPrompt(utterance, candidates);
       const schema = buildDraftJsonSchema();
@@ -136,7 +160,7 @@ export class CardGenerator {
           // 7. One repair attempt if budget allows
           const remaining = deadline - this.now();
           if (remaining >= 1500) {
-            const repairPrompt = buildRepairPrompt(raw, parsed.error.message);
+            const repairPrompt = userPrompt + "\n" + buildRepairPrompt(raw, parsed.error.message);
             const repairResult = await timedProvider.generateStructured({
               system: systemPrompt,
               user: repairPrompt,

@@ -226,6 +226,14 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         return null;
       }
 
+      const previous = onAir.current;
+      const answersClarification = previous?.card.blocks.some(block =>
+        block.kind === 'status_list' && block.rows.some(row => row.text === 'Clarification needed'),
+      ) && text.length <= 65 && !/\?|^(?:what|where|which|how|who|why|when|show|compare)\b/i.test(text);
+      const requestText = answersClarification && previous
+        ? `Question: ${previous.topic.slice(0, 125)}\nClarification: ${text}`
+        : text;
+
       // A newer request supersedes an older one. Without this, two speakers
       // produce two cards and the slower one wins.
       const capture = ++captureRef.current;
@@ -258,8 +266,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         const api = getApiClient(opts.getAccessToken);
         const token = await opts.getAccessToken();
         const result = token
-          ? await api.generateCard(text, 'meeting', request.signal)
-          : await generateGuestCard(text, request.signal);
+          ? await api.generateCard(requestText, 'meeting', request.signal)
+          : await generateGuestCard(requestText, request.signal);
         if (captureRef.current !== capture) return null; // superseded
 
         clearTimers();

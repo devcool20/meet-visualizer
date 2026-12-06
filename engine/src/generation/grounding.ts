@@ -16,7 +16,7 @@ export interface GroundingCandidate {
 }
 
 export interface GroundingProvider {
-  search(query: string, limit: number, timeoutMs: number): Promise<GroundingCandidate[]>;
+  search(query: string, limit: number, timeoutMs: number, userId?: string, question?: string): Promise<GroundingCandidate[]>;
 }
 
 /**
@@ -52,7 +52,7 @@ export function extractSearchQuery(utterance: string): string {
 }
 
 interface WikiSearchResult {
-  pages: Array<{ key: string; title: string; description?: string }>;
+  pages: Array<{ key: string; title: string; description?: string; excerpt?: string }>;
 }
 
 interface WikiSummary {
@@ -105,11 +105,44 @@ export class WikipediaGroundingProvider implements GroundingProvider {
     return out.slice(0, 3);
   }
 
+  private async relevantPassages(key: string, question: string, signal: AbortSignal) {
+    try {
+      const params = new URLSearchParams({
+        action: 'query', prop: 'extracts', explaintext: '1', format: 'json',
+        formatversion: '2', redirects: '1', titles: key,
+      });
+      const response = await this.fetch(`https://${this.lang}.wikipedia.org/w/api.php?${params}`, {
+        headers: { 'User-Agent': 'StashLive/0.1 (https://stashlive.vercel.app)' },
+        signal,
+      });
+      if (!response.ok) return '';
+      const data = await response.json() as { query?: { pages?: { extract?: string }[] } };
+      const extract = data.query?.pages?.[0]?.extract?.slice(0, 65_000) ?? '';
+      const words = (text: string) => (text.toLowerCase().replace(/colour/g, 'color').match(/[a-z0-9]{3,}/g) ?? [])
+        .map(word => word.replace(/s$/, ''));
+      const title = new Set(words(key));
+      const terms = [...new Set(words(extractSearchQuery(question)))].filter(word =>
+        !title.has(word) && !['question', 'clarification', 'which', 'what', 'best', 'come'].includes(word));
+      if (!terms.length) return '';
+      return extract.split(/(?<=[.!?])\s+|\n+/)
+        .map(sentence => {
+          const tokens = new Set(words(sentence));
+          return { sentence, score: terms.filter(term => tokens.has(term)).length };
+        })
+        .filter(hit => hit.score > 0 && hit.sentence.length >= 35 && hit.sentence.length <= 550)
+        .sort((left, right) => right.score - left.score)
+        .slice(0, 3).map(hit => hit.sentence).join(' ').slice(0, 560);
+    } catch {
+      return '';
+    }
+  }
+
   /** One Wikipedia search + summary fan-out for a single query. */
   private async searchOne(
     query: string,
     limit: number,
     signal: AbortSignal,
+    question?: string,
   ): Promise<GroundingCandidate[]> {
     const encoded = encodeURIComponent(query);
     const searchUrl = `https://${this.lang}.wikipedia.org/w/rest.php/v1/search/page?q=${encoded}&limit=${limit}`;
@@ -122,6 +155,7 @@ export class WikipediaGroundingProvider implements GroundingProvider {
     if (!searchData.pages?.length) return [];
 
     const topPages = searchData.pages.slice(0, limit);
+    const passages = question ? this.relevantPassages(topPages[0].key, question, signal) : Promise.resolve('');
     const summaryResults = await Promise.allSettled(
       topPages.map((page) => {
         const summaryUrl = `https://${this.lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`;
@@ -132,11 +166,14 @@ export class WikipediaGroundingProvider implements GroundingProvider {
       }),
     );
 
+    const detail = await passages;
     const candidates: GroundingCandidate[] = [];
     for (let i = 0; i < topPages.length; i++) {
       const result = summaryResults[i];
-      if (result.status !== 'fulfilled' || !result.value) continue;
-      const summary = result.value as WikiSummary;
+      const page = topPages[i];
+      const excerpt = page.excerpt?.replace(/<[^>]*>/g, '').slice(0, 260) ?? '';
+      if ((result.status !== 'fulfilled' || !result.value) && !excerpt) continue;
+      const summary: Partial<WikiSummary> = result.status === 'fulfilled' ? result.value ?? {} : {};
 
       let imageUrl: string | null = null;
       if (summary.thumbnail?.source) {
@@ -153,7 +190,7 @@ export class WikipediaGroundingProvider implements GroundingProvider {
         index: i,
         title: summary.title || topPages[i].title,
         description: summary.description || topPages[i].description || '',
-        extract: (summary.extract || '').slice(0, 900),
+        extract: [i === 0 ? detail : '', excerpt, summary.extract].filter(Boolean).join(' ').slice(0, 900),
         pageUrl:
           summary.content_urls?.desktop?.page ||
           `https://${this.lang}.wikipedia.org/wiki/${encodeURIComponent(topPages[i].key)}`,
@@ -163,7 +200,7 @@ export class WikipediaGroundingProvider implements GroundingProvider {
     return candidates;
   }
 
-  async search(query: string, limit: number, timeoutMs: number): Promise<GroundingCandidate[]> {
+  async search(query: string, limit: number, timeoutMs: number, _userId?: string, question?: string): Promise<GroundingCandidate[]> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -174,7 +211,7 @@ export class WikipediaGroundingProvider implements GroundingProvider {
       // Run in parallel under the same overall budget - the sub-queries must not
       // serially eat the grounding timeout.
       const settled = await Promise.allSettled(
-        queries.map((q) => this.searchOne(q, limit, controller.signal)),
+        queries.map((q, i) => this.searchOne(q, limit, controller.signal, i === 0 ? question : undefined)),
       );
 
       // Merge in query order, de-duplicated by page, so the primary query's hits

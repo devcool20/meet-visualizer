@@ -126,6 +126,7 @@
 }
 
 .stage-fact.stage-fact-live {
+  container-type: inline-size;
   gap: 9px;
   border-radius: 16px;
   min-height: 0;
@@ -136,7 +137,7 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(164px, 24dvh);
+  max-height: min(185px, 87cqw, 24dvh);
   object-fit: contain;
   object-position: center;
   border-radius: 8px;
@@ -152,15 +153,31 @@
 }
 .stage-fact-live h3,
 .stage-fact-live .stage-fact-body > div > p { -webkit-line-clamp: 2; }
+.stage-fact-live .stage-fact-body > div > p:first-child { -webkit-line-clamp: 3; }
 .stage-fact-live .stage-fact-summary {
   color: #665774;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.stage-fact-live .stage-fact-attribution {
+  border-top: 1px solid #e7deed;
+  padding-top: 7px;
+  color: #665774;
+  font-size: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .room-card-position.stage-fact-position:has(.stage-fact-live) { overflow: visible; }
+.stage-fact-position[data-editable="false"] {
+  transition: opacity 160ms ease, left 90ms linear, top 90ms linear;
+}
 .stage-fact-position[data-grabbed="true"] .stage-fact-live {
   box-shadow: 0 0 0 2px #c7aaf5, 0 12px 30px #21182b55;
+}
+.room-card-position.stage-fact-position[data-grabbed="true"][data-face-covered="true"] {
+  opacity: .52;
 }
 @keyframes stage-card-arrive {
   from { opacity: 0; transform: translateY(8px) scale(.97); }

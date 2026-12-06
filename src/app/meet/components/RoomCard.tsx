@@ -8,10 +8,10 @@ import {
 } from "../lib/card-layout";
 import "./room-card.css";
 
-function shortFact(text: string) {
+function shortFact(text: string, limit = 100) {
   const sentence = text.trim().split(/(?<=[.!?])\s+/)[0];
-  if (sentence.length <= 100) return sentence;
-  return sentence.slice(0, 98).replace(/\s+\S*$/, "") + "…";
+  if (sentence.length <= limit) return sentence;
+  return sentence.slice(0, limit - 2).replace(/\s+\S*$/, "") + "…";
 }
 
 export function RoomCard({
@@ -37,12 +37,20 @@ export function RoomCard({
   );
   const paragraph = card.blocks.find((block) => block.kind === "text")
     ?.paragraphs[0];
+  const answerFirst = onAir && !!paragraph && !!prompt && /\?|\b(?:what|which|where|who|when|how|why|best|recommend)\b/i.test(prompt);
+  const compactList = onAir && bullets?.length && bullets.every(item => item.length <= 22)
+    ? bullets.join(", ") : undefined;
   const statuses = card.blocks
     .find((block) => block.kind === "status_list")
     ?.rows.filter((row) => !/^(source:|unverified)/i.test(row.text))
     .map((row) => row.text);
+  const attribution = card.blocks
+    .flatMap((block) => block.kind === "status_list" ? block.rows : [])
+    .find((row) => /^(source:|calculated in)/i.test(row.text))?.text;
   const facts = (
-    bullets?.length
+    answerFirst
+      ? [paragraph, ...(bullets ?? [])]
+      : compactList ? [compactList] : bullets?.length
       ? bullets
       : [paragraph || card.subtitle, ...(statuses ?? [])]
   ).filter(Boolean) as string[];
@@ -71,14 +79,14 @@ export function RoomCard({
         <div className="stage-fact-body">
           {!onAir && picture}
           <div>
-            {metrics?.length
+            {!answerFirst && metrics?.length
               ? metrics.map((item, i) => (
                   <p key={i}>
                     <strong>{item.value}</strong>
                     <small>{item.label}</small>
                   </p>
                 ))
-              : chart?.series.length
+              : !answerFirst && chart?.series.length
                 ? [chart.series[0], ...chart.series.slice(-1)]
                     .filter((point, i, list) => i === 0 || point !== list[0])
                     .map((point, i) => (
@@ -92,9 +100,12 @@ export function RoomCard({
                     ))
                 : facts
                     .slice(0, 2)
-                    .map((fact, i) => <p key={i}>{shortFact(fact)}</p>)}
+                    .map((fact, i) => <p key={i}>{shortFact(fact, answerFirst && i === 0 ? 150 : 100)}</p>)}
           </div>
         </div>
+      )}
+      {onAir && !collapsed && attribution && (
+        <p className="stage-fact-attribution" title={attribution}>{attribution}</p>
       )}
     </article>
   );

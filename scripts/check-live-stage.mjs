@@ -210,6 +210,10 @@ try {
     timeout: 25000,
   });
   const own = host.locator(".stage-fact-position");
+  await guest.setViewportSize({ width: 820, height: 1010 });
+  await guest.waitForFunction(() => document.querySelector('.stage-fact-position')?.clientWidth < 180);
+  assert((await shared.boundingBox()).width < (await own.boundingBox()).width);
+  await guest.setViewportSize({ width: 390, height: 844 });
   const before = await shared.evaluate((el) => el.style.left);
   await host.evaluate(() => {
     const layer = document
@@ -242,14 +246,33 @@ try {
     window.emitHand(0, false);
     window.emitHand(0, true, true);
   });
-  await host.locator(".room-finger-traces").waitFor();
-  await host.evaluate(() =>
+  await own.and(host.locator('[data-grabbed="true"]')).waitFor();
+  await host.waitForFunction(() => window.detectors.face?.frame, undefined, { timeout: 25000 });
+  await host.evaluate(() => {
+    window.emitOwnerFace = boxes => {
+      window.detectors.face.injected = true;
+      window.detectors.face.worker.dispatchEvent(
+        new MessageEvent("message", { data: { type: "faces", boxes } }),
+      );
+    };
+    window.emitOwnerFace([{ x: 0, y: 0, w: 1, h: 1 }]);
+  });
+  await own.and(host.locator('[data-face-covered="true"]')).waitFor();
+  await host.waitForFunction(() => {
+    const held = document.querySelector('[data-grabbed="true"]');
+    return held && Number(getComputedStyle(held).opacity) > 0;
+  });
+  await host.evaluate(() => {
+    window.emitHand(0, true, true);
     window.detectors.hand.worker.dispatchEvent(
       new MessageEvent("message", { data: { type: "hand", hands: [] } }),
-    ),
-  );
+    );
+  });
   await host.evaluate(() => window.emitHand(0.18, true, true, "Left"));
+  assert.equal(await own.getAttribute("data-grabbed"), "true");
   await host.evaluate(() => window.emitHand(0.18, false, true, "Left"));
+  await host.waitForTimeout(480);
+  await host.evaluate(() => window.emitOwnerFace([]));
   await guest.waitForFunction(
     (value) =>
       Boolean(

@@ -23,6 +23,7 @@ export interface AssembleContext {
   imageUrl: string | null;
   /** From UserSettings. */
   autoDismissMs: number;
+  sourceLabel?: string;
 }
 
 function normalizedUtterance(text: string): string {
@@ -64,7 +65,7 @@ export function assembleCardSpec(draft: GeneratedDraft, ctx: AssembleContext): V
   finalBlocks.push(...truncated);
 
   // Append source footer row
-  const sourceInfo = getSourceInfo(draft, ctx.candidates);
+  const sourceInfo = ctx.sourceLabel ?? getSourceInfo(draft, ctx.candidates);
   finalBlocks.push({
     kind: 'status_list',
     rows: [{ text: sourceInfo, state: 'info' }],
