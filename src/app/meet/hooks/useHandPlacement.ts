@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { bound, type RoomPlacement } from "../lib/card-layout";
-import { handSignals } from "../lib/hand-signals";
+import { handSignals, indexExtension } from "../lib/hand-signals";
 import { cameraProjection } from "../lib/camera-projection";
 
 export function pinchRatio(points: RoomPlacement[]): number {
@@ -17,7 +17,7 @@ export type DrawingHand = {
   snap: boolean;
   fist: boolean;
   open: boolean;
-  pointing: boolean;
+  penExtension: number;
   pinching: boolean;
   pose: "spread" | "gathered" | null;
 };
@@ -127,13 +127,17 @@ export function useHandPlacement(
         const modelFist = gesture?.categoryName === "Closed_Fist" && gesture.score >= (previous?.fist ? 0.43 : 0.58);
         const fist = !modelOpen && (modelFist || world?.closedPalm || signals.closedPalm ||
           (!!previous?.fist && (world?.relaxedFist || signals.relaxedFist)));
-        const points = raw.map((p, i) => {
+        const projectedPoints = raw.map(p => {
           const projected = project?.(p) ?? {
             x: area.left + (1 - p.x) * area.width,
             y: area.top + p.y * area.height,
           };
-          const x = (projected.x - area.left) / area.width,
-            y = (projected.y - area.top) / area.height;
+          return {
+            x: (projected.x - area.left) / area.width,
+            y: (projected.y - area.top) / area.height,
+          };
+        });
+        const points = projectedPoints.map(({ x, y }, i) => {
           const old = previous?.points[i];
           return old
             ? { x: old.x * 0.16 + x * 0.84, y: old.y * 0.16 + y * 0.84 }
@@ -142,7 +146,7 @@ export function useHandPlacement(
         next.set(id, {
           id,
           points,
-          index: points[8],
+          index: projectedPoints[8],
           palm: {
             x: (points[5].x + points[9].x * 2 + points[13].x) / 4,
             y: (points[5].y + points[9].y * 2 + points[13].y) / 4,
@@ -158,9 +162,8 @@ export function useHandPlacement(
             signals.indexContact > 0.47,
           fist: !!fist,
           open: modelOpen || signals.open,
-          pointing: !fist && !modelOpen && (
-            (gesture?.categoryName === "Pointing_Up" && gesture.score >= 0.44) || world?.pointing || signals.pointing
-          ),
+          penExtension: (corrected?.length === 21 ? indexExtension(corrected) : null) ??
+            indexExtension(raw.map(p => ({ x: p.x * aspect, y: p.y, z: (p.z ?? 0) * aspect }))) ?? 0,
           pose: modelOpen || signals.spread ? "spread" : signals.gathered && !fist ? "gathered" : null,
           pinching: signals.indexContact < (previous?.pinching ? 0.47 : 0.34),
         });
@@ -219,11 +222,12 @@ export function useHandPlacement(
       priorTime = source.currentTime;
       busy = true;
       try {
+        const width = Math.min(source.videoWidth, root.current?.dataset.drawing === "true" ? 640 : 416);
         const frame = await createImageBitmap(source, {
-          resizeWidth: 416,
+          resizeWidth: width,
           resizeHeight: Math.max(
             1,
-            Math.round((source.videoHeight * 416) / source.videoWidth),
+            Math.round((source.videoHeight * width) / source.videoWidth),
           ),
         });
         if (stopped) frame.close();

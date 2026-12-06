@@ -1,6 +1,23 @@
 import type { RoomPlacement } from "./card-layout";
 
-export function handSignals(points: (RoomPlacement & { z?: number })[]) {
+type Landmark = RoomPlacement & { z?: number };
+
+export function indexExtension(points: Landmark[]) {
+  const distance = (a: number, b: number) => Math.hypot(
+    points[a].x - points[b].x, points[a].y - points[b].y,
+    (points[a].z ?? 0) - (points[b].z ?? 0),
+  );
+  const extension = (base: number) => {
+    const bones = distance(base, base + 1) + distance(base + 1, base + 2) + distance(base + 2, base + 3);
+    return bones > 0.0001 ? distance(base, base + 3) / bones : 0;
+  };
+  const index = extension(5);
+  if (!index) return null;
+  const spreadPalm = [9, 13, 17].every(base => extension(base) > 0.90);
+  return spreadPalm ? 0 : index;
+}
+
+export function handSignals(points: Landmark[]) {
   const distance = (a: number, b: number) =>
     Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y, (points[a].z ?? 0) - (points[b].z ?? 0));
   const palm = Math.max(0.01, distance(0, 9));
@@ -10,8 +27,6 @@ export function handSignals(points: (RoomPlacement & { z?: number })[]) {
   const curled = fingers.filter(tip => curl(tip, tip - 2)).length;
   const width = distance(4, 20) / palm;
   return {
-    pointing: !curl(8, 6) && distance(0, 8) > palm * 1.44 &&
-      fingers.slice(1).filter(tip => curl(tip, tip - 2)).length >= 2,
     open: curled <= 1 && width > 1.15,
     spread: curled <= 1 && width > 1.38,
     gathered: width < 1.04 && distance(4, 8) / palm < 0.62,

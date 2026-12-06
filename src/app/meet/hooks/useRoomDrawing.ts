@@ -33,6 +33,7 @@ export function useRoomDrawing(
   const [mode, setMode] = useState<Mode>("idle");
   const [strokes, setStrokes] = useState<RoomPlacement[][]>([]);
   const [shape, setShape] = useState<MeetingSketch | null>(null);
+  const [inking, setInking] = useState(false);
   const [tip, setTip] = useState<RoomPlacement | null>(null);
   const [hint, setHint] = useState("");
   const [rotation, setRotation] = useState<FigureRotation>(frontRotation);
@@ -42,6 +43,7 @@ export function useRoomDrawing(
   const trace = useRef<RoomPlacement[][]>([]);
   const pen = useRef<{ id: string; index: number } | null>(null);
   const pointing = useRef<string | null>(null);
+  const bentFrames = useRef(0);
   const moveGrip = useRef<{ id: string; start: RoomPlacement; origin: RoomPlacement } | null>(null);
   const [carrying, setCarrying] = useState(false);
   const [trashReady, setTrashReady] = useState(false);
@@ -92,6 +94,8 @@ export function useRoomDrawing(
   function lift() {
     pen.current = null;
     pointing.current = null;
+    bentFrames.current = 0;
+    setInking(false);
     setTip(null);
   }
   function add(p: RoomPlacement, id = "pointer") {
@@ -120,6 +124,7 @@ export function useRoomDrawing(
       trace.current[i] = [...(stroke.length < 360 ? stroke : stroke.filter((_, n) => n % 2 === 0)), p];
     }
     setTip(p);
+    setInking(true);
     setStrokes([...trace.current]);
   }
   function makeSolid(points: SketchPoint[], depth = 0.36) {
@@ -154,6 +159,14 @@ export function useRoomDrawing(
     const ys = all.map(point => point.y * area.clientHeight);
     const x = Math.min(...xs), y = Math.min(...ys);
     const width = Math.max(...xs) - x, height = Math.max(...ys) - y;
+    // Anchor the new object near the center of the original drawing.
+    const viewportWidth = Math.min(365, area.clientWidth * 0.64);
+    const viewportHeight = Math.min(280, area.clientHeight * 0.67);
+    position.current = {
+      x: bound((x + width / 2 - viewportWidth / 2) / Math.max(1, area.clientWidth - viewportWidth)),
+      y: bound((y + height / 2 - viewportHeight / 2) / Math.max(1, area.clientHeight - viewportHeight)),
+    };
+    setPlacement(position.current);
     const scale = 154 / Math.max(1, width, height);
     const contours = trace.current.map(stroke => {
       const stride = Math.max(1, Math.ceil((stroke.length - 1) / 119));
@@ -213,12 +226,29 @@ export function useRoomDrawing(
   function hand(input?: DrawingHand, detected: DrawingHand[] = [], fingerEnabled = false) {
     if (mode === "drawing") {
       const finger = detected.find(hand => hand.id === pointing.current) ?? input;
-      if (!fingerEnabled || !finger || finger.fist || finger.open || finger.snap ||
-          !finger.pointing) lift();
-      else if (pointing.current !== finger.id) {
+      if (!fingerEnabled || !finger) {
         lift();
-        pointing.current = finger.id;
-      } else add(finger.index, finger.id);
+        return true;
+      }
+      if (pointing.current !== finger.id) lift();
+      pointing.current = finger.id;
+      const tip = finger.index;
+      if (tip.x < -0.02 || tip.x > 1.02 || tip.y < -0.02 || tip.y > 1.02) {
+        lift();
+        return true;
+      }
+      const point = { x: bound(tip.x), y: bound(tip.y) };
+      const active = pen.current?.id === finger.id;
+      if (finger.penExtension < (active ? 0.76 : 0.84)) {
+        if (!active || ++bentFrames.current >= 2) {
+          pen.current = null;
+          setInking(false);
+        }
+        setTip(point);
+      } else {
+        bentFrames.current = 0;
+        add(point, finger.id);
+      }
       return true;
     }
     const grip = moveGrip.current;
@@ -323,7 +353,7 @@ export function useRoomDrawing(
   }
   return {
     mode,
-    strokes, lift, placement, carrying, trashReady, drag,
+    strokes, lift, placement, carrying, trashReady, drag, inking,
     shape,
     tip,
     hint,

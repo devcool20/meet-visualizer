@@ -12,9 +12,13 @@ export default function MeetingSolid({
   shape,
   rotation,
   onOrbit,
+  moveWithPointer = false,
+  onMove,
 }: {
   shape: MeetingSketch;
   rotation: FigureRotation;
+  moveWithPointer?: boolean;
+  onMove?: (x: number, y: number, phase: "start" | "move" | "release" | "cancel") => void;
   onOrbit?: (rotation: FigureRotation, settled: boolean) => void;
 }) {
   const profileKey = JSON.stringify(shape.strokes ?? [shape.points]);
@@ -23,6 +27,7 @@ export default function MeetingSolid({
     id: number;
     point: ReturnType<typeof surfacePoint>;
     rotation: FigureRotation;
+    moving: boolean;
   } | null>(null);
   const depth = shape.depth ?? 0.36;
   const root = useRef<HTMLDivElement>(null);
@@ -54,7 +59,7 @@ export default function MeetingSolid({
     controls.enableZoom = false;
     const contours = JSON.parse(profileKey) as [number, number][][];
     const point = ([x, y]: [number, number]) => new THREE.Vector3((x - 120) / 87, (120 - y) / 87, 0);
-    const material = new THREE.MeshStandardMaterial({ color: 0xbba8e0, roughness: 0.5 });
+    const material = new THREE.MeshStandardMaterial({ color: 0xbba8e0, roughness: 0.5, emissive: 0x24173b, emissiveIntensity: 0.27 });
     const outline = new THREE.LineBasicMaterial({ color: 0x635179 });
     const mesh = new THREE.Group();
     const geometries: THREE.BufferGeometry[] = [];
@@ -152,25 +157,39 @@ export default function MeetingSolid({
       aria-label="Rotatable 3D sketch"
       data-strokes={shape.strokes?.length}
       onPointerDown={(e) => {
-        if (!onOrbit || e.button !== 0 || unavailable) return;
+        if (!onOrbit || e.button !== 0 || (unavailable && !onMove)) return;
+        const moving = !!onMove && (moveWithPointer || e.altKey || unavailable);
         pointer.current = {
           id: e.pointerId,
           point: project(e.clientX, e.clientY),
           rotation,
+          moving,
         };
+        if (moving) onMove?.(e.clientX, e.clientY, "start");
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
         const drag = pointer.current;
         if (!onOrbit || drag?.id !== e.pointerId) return;
+        if (drag.moving) {
+          onMove?.(e.clientX, e.clientY, "move");
+          return;
+        }
         const point = project(e.clientX, e.clientY);
         drag.rotation = rollFigure(drag.rotation, drag.point, point);
         drag.point = point;
         onOrbit(drag.rotation, false);
       }}
+      data-move-mode={moveWithPointer}
+      onPointerUp={(e) => {
+        if (pointer.current?.id !== e.pointerId || !pointer.current.moving) return;
+        onMove?.(e.clientX, e.clientY, "release");
+        pointer.current = null;
+      }}
       onLostPointerCapture={(e) => {
         if (pointer.current?.id !== e.pointerId) return;
-        onOrbit?.(pointer.current.rotation, true);
+        if (pointer.current.moving) onMove?.(e.clientX, e.clientY, "cancel");
+        else onOrbit?.(pointer.current.rotation, true);
         pointer.current = null;
       }}
     >

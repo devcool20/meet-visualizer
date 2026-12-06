@@ -1,5 +1,5 @@
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
-import { Move, Pencil, RotateCw, Trash2 } from "lucide-react";
+import { Pencil, RotateCw, Trash2 } from "lucide-react";
 import type { MeetingSketch } from "@stash/meeting-spec";
 import { frontRotation } from "../lib/figure-rotation";
 import { defaultSketchPlacement, useRoomDrawing } from "../hooks/useRoomDrawing";
@@ -67,6 +67,7 @@ export function CardLayer({
   const drawing = useRoomDrawing(root, publishSketch);
   const pen = useRef<number | null>(null);
   const [fingerEnabled, setFingerEnabled] = useState(true);
+  const [moveWithPointer, setMoveWithPointer] = useState(false);
   const [held, setHeld] = useState(false);
   const [removing, setRemoving] = useState(false);
   const removeArmed = useRef(false);
@@ -338,7 +339,10 @@ export function CardLayer({
             if (drawing.mode === "drawing") {
               drawing.finish();
               event.currentTarget.closest("details")?.removeAttribute("open");
-            } else drawing.start();
+            } else {
+              setMoveWithPointer(false);
+              drawing.start();
+            }
           }}
         >
           <Pencil size={15} />{" "}
@@ -379,6 +383,19 @@ export function CardLayer({
                 <RotateCw size={15} />
               </button>
             )}
+            <button type="button" aria-pressed={moveWithPointer} onClick={event => {
+              setMoveWithPointer(!moveWithPointer);
+              event.currentTarget.closest("details")?.removeAttribute("open");
+            }}>
+              {moveWithPointer ? "Rotate with mouse" : "Move with mouse"}
+            </button>
+            <label className="room-model-depth">
+              Depth
+              <input type="range" aria-label="Figure depth" min=".1" max=".9" step=".02"
+                value={drawing.shape.depth ?? 0.36}
+                onChange={event => drawing.changeDepth(Number(event.target.value))}
+                onPointerUp={drawing.share} onKeyUp={drawing.share} onBlur={drawing.share} />
+            </label>
             <button type="button" onClick={drawing.share}>
               Share sketch
             </button>
@@ -389,8 +406,13 @@ export function CardLayer({
             {drawing.gripped ? "Turning the figure…" : drawing.hint}
           </span>
         )}
+        {drawing.mode === "drawing" && fingerEnabled && (
+          <span className="room-pen-status" role="status">
+            {drawing.inking ? "Drawing" : drawing.tip ? "Fingertip tracked" : "Show your hand to the camera"}
+          </span>
+        )}
         {drawing.mode === "drawing" && !drawing.hint && (
-          <span>{fingerEnabled ? "Point your index finger to draw. Curl it to lift." : "Draw with a mouse or touch. Finish to make it 3D."}</span>
+          <span>{fingerEnabled ? "Extend your index finger to draw. Curl it to lift." : "Draw with a mouse or touch. Finish to make it 3D."}</span>
         )}
         </div>
       </details>
@@ -431,6 +453,7 @@ export function CardLayer({
       {drawing.tip && (
         <span
           className="room-pencil-tip"
+          data-inking={drawing.inking}
           style={{
             left: drawing.tip.x * 100 + "%",
             top: drawing.tip.y * 100 + "%",
@@ -467,42 +490,10 @@ export function CardLayer({
                     : (solid.rotation ?? frontRotation)
                 }
                 onOrbit={drawing.shape ? drawing.orient : undefined}
+                moveWithPointer={moveWithPointer}
+                onMove={drawing.shape ? (clientX, clientY, phase) =>
+                  drawing.drag(pointer({ clientX, clientY }), phase) : undefined}
               />
-              {drawing.shape && (
-                <button type="button" className="sketch-move-handle" aria-label="Move 3D drawing"
-                  title="Drag to move"
-                  onPointerDown={event => {
-                    if (event.button !== 0) return;
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    drawing.drag(pointer(event), "start");
-                  }}
-                  onPointerMove={event => {
-                    if (event.currentTarget.hasPointerCapture(event.pointerId)) drawing.drag(pointer(event), "move");
-                  }}
-                  onPointerUp={event => drawing.drag(pointer(event), "release")}
-                  onLostPointerCapture={event => drawing.drag(pointer(event), "cancel")}>
-                  <Move size={17} />
-                </button>
-              )}
-              {drawing.shape && (
-                <label className="room-model-depth">
-                  Depth
-                  <input
-                    type="range"
-                    aria-label="Figure depth"
-                    min=".1"
-                    max=".9"
-                    step=".02"
-                    value={drawing.shape.depth ?? 0.36}
-                    onChange={(event) =>
-                      drawing.changeDepth(Number(event.target.value))
-                    }
-                    onPointerUp={drawing.share}
-                    onKeyUp={drawing.share}
-                    onBlur={drawing.share}
-                  />
-                </label>
-              )}
             </Suspense>
           )}
         </section>

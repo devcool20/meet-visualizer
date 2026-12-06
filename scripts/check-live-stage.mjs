@@ -437,14 +437,21 @@ try {
       points[0] = { x: tip.x + 0.04, y: y + 0.28 };
       points[4] = { x: tip.x + 0.13, y: y + 0.12 };
       points[8] = tip;
+      const world = Array.from({ length: 21 }, () => ({x: 0, y: 0, z: 0}));
+      world[6] = {x: 0, y: 0, z: 0.03};
+      world[7] = {x: 0, y: 0, z: 0.055};
+      world[8] = drawing ? {x: 0, y: 0, z: 0.08} : {x: 0.025, y: 0, z: 0.027};
       const entry = window.detectors.hand;
       entry.injected = true;
       entry.worker.dispatchEvent(new MessageEvent("message", { data: {
-        type: "hand", hands: [points], labels: ["Right"],
-        gestures: [{ categoryName: drawing ? "Pointing_Up" : "Open_Palm", score: 0.94 }],
+        type: "hand", hands: [points], world: [world], labels: ["Right"],
+        gestures: [{ categoryName: "None", score: 0.94 }],
       } }));
     };
   });
+  await host.evaluate(() => window.emitPen(0.5, 0.4, false));
+  await host.locator('.room-pencil-tip[data-inking="false"]').waitFor();
+  assert.equal(await host.locator(".room-ink path").count(), 0);
   const letters = [
     [[0.30, 0.30], [0.30, 0.56], [0.35, 0.56], [0.39, 0.50], [0.39, 0.36], [0.35, 0.30], [0.30, 0.30]],
     [[0.49, 0.30], [0.43, 0.30], [0.43, 0.56], [0.49, 0.56]],
@@ -458,13 +465,17 @@ try {
       for (let step = 1; step <= 10; step++)
         await host.evaluate(([x, y]) => window.emitPen(x, y, true), [x0+(x1-x0)*step/10, y0+(y1-y0)*step/10]);
     }
-    await host.evaluate(([x, y]) => window.emitPen(x, y, false), waypoints.at(-1));
+    await host.evaluate(([x, y]) => {
+      window.emitPen(x, y, false); window.emitPen(x, y, false);
+    }, waypoints.at(-1));
+    await host.locator('.room-pencil-tip[data-inking="false"]').waitFor();
   }
   assert.equal(await host.locator(".room-ink path").count(), 4);
   if (process.env.STASH_CAPTURE_DIR) await host.screenshot({ path: path.join(process.env.STASH_CAPTURE_DIR, "stash-dev-board.png") });
   await activeDraw(host).click();
   await host.locator('.own-meeting-solid [data-strokes="4"] canvas').waitFor();
   await guest.locator('.room-sketch-model [data-strokes="4"] canvas').waitFor();
+  assert.equal(await host.locator('.own-meeting-solid').evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
   if (process.env.STASH_CAPTURE_DIR) await host.locator('.own-meeting-solid').screenshot({ path: path.join(process.env.STASH_CAPTURE_DIR, "stash-dev-3d.png") });
 
   // Roll the local solid using circular thumb/index landmarks, then release.
@@ -565,14 +576,17 @@ try {
     .and(guest.locator('[data-orientation="' + twisted + '"]'))
     .waitFor();
 
-  const modelHandle = host.getByRole("button", { name: "Move 3D drawing" });
+  const modelHandle = host.locator(".own-meeting-solid .meeting-solid-view");
   const moveBox = await modelHandle.boundingBox();
   const origin = moveBox.x + moveBox.width / 2;
+  const beforeMove = await guest.locator(".room-sketch-model").evaluate(node => node.style.left);
+  await host.keyboard.down("Alt");
   await host.mouse.move(origin, moveBox.y + moveBox.height / 2);
   await host.mouse.down();
   await host.mouse.move(origin + 85, moveBox.y + moveBox.height / 2 + 35, { steps: 8 });
   await host.mouse.up();
-  await guest.waitForFunction(() => Number.parseFloat(document.querySelector(".room-sketch-model")?.style.left) > 5);
+  await host.keyboard.up("Alt");
+  await guest.waitForFunction(before => document.querySelector(".room-sketch-model")?.style.left !== before, beforeMove);
   await host.evaluate(() => {
     window.emitSketchGrip = (x, y, open = false) => {
       const stage = document.querySelector(".room-card-layer").getBoundingClientRect();
