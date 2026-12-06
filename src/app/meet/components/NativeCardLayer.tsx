@@ -19,10 +19,10 @@ export function NativeCardLayer() {
         ownerId: ctx.selfId ?? "self",
         ownerName: ctx.displayName,
         isSelf: true,
-        prompt: ctx.stash.lastPrompt ?? undefined,
+        prompt: ctx.stash.cardTopic,
       });
     return [...latest.values()];
-  }, [ctx.roomCards, ctx.selfId, ctx.stash.card, ctx.stash.lastPrompt, ctx.displayName]);
+  }, [ctx.roomCards, ctx.selfId, ctx.stash.card, ctx.stash.cardTopic, ctx.displayName]);
   return (
     <CardLayer
       cards={cards}

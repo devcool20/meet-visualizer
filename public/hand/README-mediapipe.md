@@ -2,6 +2,8 @@
 
 This package contains the vision tasks for MediaPipe.
 
+Stash Live bundles Google's [Gesture Recognizer float16 v1 model](https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task) for on-device meeting hand tracking.
+
 ## Face Detector
 
 The MediaPipe Face Detector task lets you detect the presence and location of

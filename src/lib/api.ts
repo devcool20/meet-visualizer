@@ -125,7 +125,7 @@ export interface ApiClient {
   putAiProvider(provider: AiProvider, apiKey: string): Promise<AiProviderState>;
   deleteAiProvider(): Promise<void>;
   testAiProvider(): Promise<{ ok: boolean; model: string; latencyMs: number }>;
-  generateCard(transcript: string, context?: 'rehearsal' | 'meeting'): Promise<GenerateCardResult>;
+  generateCard(transcript: string, context?: 'rehearsal' | 'meeting', signal?: AbortSignal): Promise<GenerateCardResult>;
 
   // AI key API (engine routes, plan §3.3)
   getAiKey(): Promise<{ configured: boolean; provider: string | null; model: string | null; updatedAt: string | null }>;
@@ -272,10 +272,11 @@ class HttpApiClient implements ApiClient {
     return this.request<{ ok: boolean; model: string; latencyMs: number }>('/api/me/ai-provider/test', { method: 'POST' });
   }
 
-  generateCard(transcript: string, context: 'rehearsal' | 'meeting' = 'rehearsal'): Promise<GenerateCardResult> {
+  generateCard(transcript: string, context: 'rehearsal' | 'meeting' = 'rehearsal', signal?: AbortSignal): Promise<GenerateCardResult> {
     return this.request<GenerateCardResult>('/api/ai/generate-card', {
       method: 'POST',
       body: JSON.stringify({ transcript, context }),
+      signal,
     });
   }
 }

@@ -73,9 +73,13 @@ export function MeetingControls({
         {stash.phase === 'failed' && stash.error && !typing && (
           <output className="room-voice-popover" role="status">{stash.error.message}</output>
         )}
-        {(typing || stash.reviewPrompt) && (
-          <PromptForm key={stash.reviewPrompt} initial={stash.reviewPrompt}
-            onClose={() => { stash.clearReview(); setTyping(false); }}
+        {stash.phase === 'generating' && !typing && (
+          <output className="room-voice-popover" aria-live="polite">
+            {stash.lastPrompt} <small>Double-tap Shift to cancel.</small>
+          </output>
+        )}
+        {typing && (
+          <PromptForm onClose={() => setTyping(false)}
             onSend={(text) => { setTyping(false); void stash.generateFrom(text); }} />
         )}
       </div>
@@ -83,16 +87,16 @@ export function MeetingControls({
   );
 }
 
-function PromptForm({ initial, onSend, onClose }: {
-  initial: string; onSend: (text: string) => void; onClose: () => void;
+function PromptForm({ onSend, onClose }: {
+  onSend: (text: string) => void; onClose: () => void;
 }) {
-  const [text, setText] = useState(initial);
+  const [text, setText] = useState('');
   return (
     <form className="room-voice-popover room-prompt-form" onSubmit={event => {
       event.preventDefault();
       if (text.trim().length >= 2) onSend(text.trim());
     }} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
-      <label htmlFor="room-card-prompt">{initial ? 'Check what we heard' : 'Ask for a card'}</label>
+      <label htmlFor="room-card-prompt">Ask for a card</label>
       <input id="room-card-prompt" autoFocus value={text} maxLength={220}
         onChange={event => setText(event.target.value)} placeholder="Type a prompt" />
       <div>
@@ -229,6 +233,12 @@ function MoreMenu({ onOpenInvite, onType }: { onOpenInvite: () => void; onType: 
                       <option value="en-US">English (US)</option>
                       <option value="en-GB">English (UK)</option>
                     </select>
+                  </label>
+                  <label className="room-language-setting">
+                    Names to recognize
+                    <input className="rounded-lg border border-border px-2 py-1" type="text"
+                      placeholder="Comma-separated names" maxLength={400} value={ctx.stash.speechNames}
+                      onChange={event => ctx.stash.setSpeechNames(event.target.value)} />
                   </label>
                   <div className="border-t border-border">
                     <span className="flex items-center gap-2 px-4 pt-3 text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">

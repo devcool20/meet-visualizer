@@ -1,10 +1,10 @@
 import {
   FaceDetector,
   FilesetResolver,
-  HandLandmarker,
+  GestureRecognizer,
 } from "@mediapipe/tasks-vision";
 
-let hands: HandLandmarker | null = null;
+let hands: GestureRecognizer | null = null;
 let face: FaceDetector | null = null;
 self.onmessage = async ({ data }: MessageEvent) => {
   try {
@@ -20,16 +20,16 @@ self.onmessage = async ({ data }: MessageEvent) => {
           runningMode: "VIDEO",
         });
       else
-        hands = await HandLandmarker.createFromOptions(files, {
+        hands = await GestureRecognizer.createFromOptions(files, {
           baseOptions: {
-            modelAssetPath: assets + "/hand_landmarker.task",
+            modelAssetPath: assets + "/gesture_recognizer.task",
             delegate: "CPU",
           },
           runningMode: "VIDEO",
           numHands: 2,
-          minHandDetectionConfidence: 0.42,
-          minHandPresenceConfidence: 0.42,
-          minTrackingConfidence: 0.4,
+          minHandDetectionConfidence: 0.36,
+          minHandPresenceConfidence: 0.38,
+          minTrackingConfidence: 0.35,
         });
       self.postMessage({ type: "ready" });
     } else if (data.type === "frame") {
@@ -52,10 +52,12 @@ self.onmessage = async ({ data }: MessageEvent) => {
             );
           self.postMessage({ type: "faces", boxes });
         } else if (hands) {
-          const result = hands.detectForVideo(image, data.time);
+          const result = hands.recognizeForVideo(image, data.time);
           self.postMessage({
             type: "hand",
             hands: result.landmarks,
+            world: result.worldLandmarks,
+            gestures: result.gestures.map((gesture) => gesture[0]),
             labels: result.handedness.map((side) => side[0]?.categoryName),
           });
         }

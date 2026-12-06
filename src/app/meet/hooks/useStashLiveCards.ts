@@ -10,7 +10,7 @@ export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' 
 
 const SPEECH_SILENCE_MS = 850;
 const INITIAL_SILENCE_MS = 10_000;
-const MIN_FINAL_CONFIDENCE = 0.65;
+const DOUBLE_SHIFT_MS = 420;
 
 /** Hard ceiling on one generation. Beyond this the placeholder goes to error. */
 const GENERATE_TIMEOUT_MS = 25_000;
@@ -48,6 +48,7 @@ export interface UseStashLiveCardsOptions {
   active: boolean;
   micSpeaking?: boolean;
   speechTrack?: MediaStreamTrack | null;
+  participantNames?: string[];
   /** Injectable for tests. */
   RecognitionCtor?: SpeechRecognitionCtor;
 }
@@ -59,6 +60,8 @@ export interface SpeechRecognitionLike extends EventTarget {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
+  maxAlternatives?: number;
+  phrases?: { phrase: string; boost: number }[];
   start(track?: MediaStreamTrack): void;
   stop(): void;
   abort?(): void;
@@ -73,12 +76,13 @@ export interface SpeechRecognitionLike extends EventTarget {
 export interface SpeechRecognitionResultEventLike extends Event {
   results: {
     length: number;
-    [index: number]: { isFinal: boolean; 0: { transcript: string; confidence: number } };
+    [index: number]: { isFinal: boolean; length?: number; [alternative: number]: { transcript: string; confidence: number } };
   };
 }
 
 export interface UseStashLiveCardsResult extends StashCardState {
   supported: boolean;
+  cardTopic?: string;
   /** Begin listening. Safe to call when already listening. */
   startListening: () => void;
   toggleListening: () => void;
@@ -96,8 +100,8 @@ export interface UseStashLiveCardsResult extends StashCardState {
   refreshLibrary: () => Promise<void>;
   language: string;
   setLanguage: (language: string) => void;
-  reviewPrompt: string;
-  clearReview: () => void;
+  speechNames: string;
+  setSpeechNames: (value: string) => void;
 }
 
 function defaultRecognition(): SpeechRecognitionCtor | undefined {
@@ -125,12 +129,12 @@ export function describeFailure(code: string): string {
   }
 }
 
-async function generateGuestCard(text: string): Promise<{card: unknown; provider?: string}> {
+async function generateGuestCard(text: string, signal: AbortSignal): Promise<{card: unknown; provider?: string}> {
   const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
     method: "POST",
     headers: {"Content-Type":"application/json"},
     body: JSON.stringify({transcript:text}),
-    signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
+    signal,
   });
   const result = await response.json();
   if (!response.ok) throw new ApiError(response.status, response.status === 429 ? "rate_limited" : "internal", result.message);
@@ -150,7 +154,15 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [language, setLanguage] = useState("en-IN");
-  const [reviewPrompt, setReviewPrompt] = useState("");
+  const [speechNames, setSpeechNamesState] = useState(() => {
+    try { return localStorage.getItem('stash:voice-names') ?? ''; } catch { return ''; }
+  });
+  const setSpeechNames = useCallback((value: string) => {
+    setSpeechNamesState(value);
+    try { localStorage.setItem('stash:voice-names', value); } catch { /* session only */ }
+  }, []);
+  const publishedVoiceCard = useRef<string | null>(null);
+  const lastShift = useRef(-Infinity);
   const [library, setLibrary] = useState<ApiCard[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
 
@@ -159,7 +171,10 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   micSpeaking.current = !!opts.micSpeaking;
   const speechTrack = useRef(opts.speechTrack);
   speechTrack.current = opts.speechTrack;
+  const participantNames = useRef(opts.participantNames);
+  participantNames.current = opts.participantNames;
   const captureRef = useRef(0);
+  const inFlight = useRef<AbortController | null>(null);
   const placeholderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settingsRef = useRef(opts.settings);
@@ -181,9 +196,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   /* ------------------------------------------------------------------ */
 
   const generateFrom = useCallback(
-    async (rawText: string, options: { topicLabel?: string } = {}): Promise<CardSpec | null> => {
+    async (rawText: string, options: { topicLabel?: string; voice?: boolean } = {}): Promise<CardSpec | null> => {
       stopCapture.current?.(false);
-      setReviewPrompt('');
       const text = rawText.trim().slice(0, MAX_TOPIC_CHARS);
       if (text.length < 2) {
         setPhase('failed');
@@ -194,6 +208,10 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       // A newer request supersedes an older one. Without this, two speakers
       // produce two cards and the slower one wins.
       const capture = ++captureRef.current;
+      inFlight.current?.abort();
+      const request = new AbortController();
+      inFlight.current = request;
+      publishedVoiceCard.current = null;
       clearTimers();
 
       setPhase('generating');
@@ -210,6 +228,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         timeoutRef.current = null;
         if (captureRef.current !== capture) return;
         captureRef.current++;
+        request.abort();
         setPhase('failed');
         setError({ code: 'timeout', message: 'That took too long to put together. Try again.' });
       }, GENERATE_TIMEOUT_MS);
@@ -217,7 +236,9 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       try {
         const api = getApiClient(opts.getAccessToken);
         const token = await opts.getAccessToken();
-        const result = token ? await api.generateCard(text, 'meeting') : await generateGuestCard(text);
+        const result = token
+          ? await api.generateCard(text, 'meeting', request.signal)
+          : await generateGuestCard(text, request.signal);
         if (captureRef.current !== capture) return null; // superseded
 
         clearTimers();
@@ -231,6 +252,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         }
 
         onAir.current = { card: parsed.value, topic: options.topicLabel ?? text };
+        publishedVoiceCard.current = options.voice ? parsed.value.id : null;
         setCard(parsed.value);
         setPhase('live');
         setInterim('');
@@ -261,6 +283,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           message: err instanceof Error ? err.message : 'Could not reach the card engine.',
         });
         return null;
+      } finally {
+        if (inFlight.current === request) inFlight.current = null;
       }
     },
     [clearTimers, opts.getAccessToken],
@@ -280,9 +304,11 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       return;
     }
     setError(null);
+    publishedVoiceCard.current = null;
     onAir.current = { card: parsed.value, topic: topic ?? parsed.value.title };
     stopCapture.current?.(false);
     captureRef.current++;
+    inFlight.current?.abort();
     clearTimers();
     setCard(parsed.value);
     setPhase('live');
@@ -302,6 +328,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const dismiss = useCallback(() => {
     stopCapture.current?.(false);
     captureRef.current++;
+    inFlight.current?.abort();
     clearTimers();
     onAir.current = null;
     setCard(null);
@@ -326,7 +353,6 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       return;
     }
     if (stopCapture.current) return;
-    setReviewPrompt('');
     setInterim('');
     setError(null);
     setPhase('listening');
@@ -337,11 +363,12 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     let stopping = false;
     let deadline = performance.now() + INITIAL_SILENCE_MS;
     let spoken = false;
+    let phrasesSupported = true;
     let speechEventsSeen = false;
     let inSpeech = false;
     // Committed segments survive when the browser recycles its recognition
     // connection. Each new connection starts its result list from scratch.
-    let committed: { text: string; safe: boolean }[] = [];
+    let committed: { text: string; final: boolean }[] = [];
     let current: typeof committed = [];
     const textOf = () => [...committed, ...current].map(part => part.text).join(' ').trim();
     const fail = (code: string, message: string) => {
@@ -362,14 +389,9 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     };
     const complete = () => {
       const text = textOf();
-      const safe = [...committed, ...current].every(part => part.safe);
       cleanup();
-      if (text.length >= 2 && safe) {
-        void generateFrom(text);
-      } else if (text.length >= 2) {
-        setReviewPrompt(text);
-        setInterim('');
-        setPhase('idle');
+      if (text.length >= 2) {
+        void generateFrom(text, { voice: true });
       } else {
         fail('no-speech', 'No speech was recognized. Check your microphone or type the prompt.');
       }
@@ -388,7 +410,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       if (stopping) return;
       stopping = true;
       clearTimeout(restart);
-      if (current.every(part => part.safe) && textOf()) {
+      if (current.every(part => part.final) && textOf()) {
         complete();
         return;
       }
@@ -405,6 +427,18 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         next.continuous = true;
         next.interimResults = true;
         next.lang = language;
+        next.maxAlternatives = 5;
+        const names = [...new Set([
+          ...speechNames.split(/[,\n]/),
+          ...(participantNames.current ?? []),
+        ].map(name => name.trim()).filter(Boolean))].slice(0, 30);
+        const Phrase = (window as unknown as {
+          SpeechRecognitionPhrase?: new (text: string, boost: number) => { phrase: string; boost: number };
+        }).SpeechRecognitionPhrase;
+        if (phrasesSupported && Phrase && 'phrases' in next && names.length) {
+          try { next.phrases = names.map(name => new Phrase(name, 5)); } catch { /* use alternatives */ }
+        }
+        const known = new Map(names.map(name => [name.toLocaleLowerCase(language), name]));
         next.onspeechstart = () => {
           speechEventsSeen = true;
           inSpeech = true;
@@ -417,17 +451,25 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         };
         next.onresult = (event) => {
           if (rec !== next) return;
-          current = Array.from(event.results, (result) => ({
-            text: result[0].transcript.trim(),
-            safe: result.isFinal &&
-              (!Number.isFinite(result[0].confidence) ||
-                result[0].confidence >= (/^\S+$/.test(result[0].transcript.trim()) ? 0.8 : MIN_FINAL_CONFIDENCE)),
-          })).filter(part => part.text);
+          current = Array.from(event.results, result => {
+            const alternatives = Array.from({ length: result.length ?? 1 }, (_, i) => result[i]?.transcript?.trim() ?? '');
+            const primary = alternatives[0] ?? '';
+            // Prefer a known spelling if the recognizer heard it as an alternative
+            // to a short phrase. Leave full questions and unrelated names alone.
+            const match = primary.split(/\s+/).length <= 2
+              ? alternatives.map(value => known.get(value.replace(/[.!?,]+$/, '').toLocaleLowerCase(language))).find(Boolean)
+              : undefined;
+            return { text: match ?? primary, final: result.isFinal };
+          }).filter(part => part.text);
           if (current.length) markSpeech();
           setInterim(textOf());
         };
         next.onerror = ({ error }) => {
           if (rec !== next || error === 'no-speech' || error === 'aborted') return;
+          if (error === 'phrases-not-supported' && phrasesSupported) {
+            phrasesSupported = false;
+            return; // The normal end handler reconnects without phrase bias.
+          }
           fail(error, error === 'not-allowed'
             ? 'Allow microphone access to ask with voice.'
             : 'Speech recognition disconnected. Try again or type the prompt.');
@@ -461,12 +503,30 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     }, 50);
     stopCapture.current = stop;
     open();
-  }, [RecognitionCtor, generateFrom, language]);
+  }, [RecognitionCtor, generateFrom, language, speechNames]);
 
   const toggleListening = useCallback(() => {
     if (phase === 'listening') stopListening(true);
     else if (phase !== 'generating') startListening();
   }, [phase, startListening, stopListening]);
+
+  const cancelVoice = useCallback(() => {
+    stopCapture.current?.(false);
+    captureRef.current++;
+    inFlight.current?.abort();
+    clearTimers();
+    const published = publishedVoiceCard.current;
+    publishedVoiceCard.current = null;
+    if (published && onAir.current?.card.id === published) {
+      onAir.current = null;
+      setCard(null);
+      callbacksRef.current.onCleared();
+    }
+    setLastPrompt(onAir.current?.topic ?? null);
+    setError(null);
+    setInterim('');
+    setPhase('idle');
+  }, [clearTimers]);
 
   useEffect(() => {
     if (!opts.active) return;
@@ -479,7 +539,16 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         ? event.code : null;
     }
     function up(event: KeyboardEvent) {
-      if (shift === event.code) toggleListening();
+      if (shift === event.code) {
+        const now = performance.now();
+        if (now - lastShift.current <= DOUBLE_SHIFT_MS) {
+          lastShift.current = -Infinity;
+          cancelVoice();
+        } else {
+          lastShift.current = now;
+          toggleListening();
+        }
+      }
       shift = null;
     }
     const reset = () => { shift = null; };
@@ -491,7 +560,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', reset);
     };
-  }, [opts.active, toggleListening]);
+  }, [opts.active, toggleListening, cancelVoice]);
 
   /* ------------------------------------------------------------------ */
   /* Library                                                            */
@@ -532,6 +601,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   useEffect(() => {
     return () => {
       captureRef.current++;
+      inFlight.current?.abort();
       clearTimers();
       stopCapture.current?.(false);
     };
@@ -539,6 +609,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
   return {
     card,
+    cardTopic: onAir.current?.topic,
     phase,
     interim,
     lastPrompt,
@@ -556,7 +627,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     refreshLibrary,
     language,
     setLanguage,
-    reviewPrompt,
-    clearReview: () => setReviewPrompt(''),
+    speechNames,
+    setSpeechNames,
   };
 }

@@ -237,6 +237,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
     active: joined && socket.status === 'open',
     micSpeaking: micLevel.speaking,
     speechTrack: media.micOn ? media.micTrack : null,
+    participantNames: socket.participants.map(participant => participant.name),
     getAccessToken,
     userId: session?.user.id,
     settings,
@@ -253,8 +254,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
     };
   }, [socket.send]);
 
-  const lastLocalCard = useRef({ card: stash.card, topic: stash.lastPrompt });
-  lastLocalCard.current = { card: stash.card, topic: stash.lastPrompt };
+  const lastLocalCard = useRef({ card: stash.card, topic: stash.cardTopic });
+  lastLocalCard.current = { card: stash.card, topic: stash.cardTopic };
   useEffect(() => {
     const { card, topic } = lastLocalCard.current;
     if (socket.selfId && card) {

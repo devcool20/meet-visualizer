@@ -123,22 +123,42 @@ try {
   await host.waitForFunction(() => window.detectors.hand?.frame, undefined, {
     timeout: 25000,
   });
+  await host.getByRole("button", { name: "More meeting controls" }).click();
+  await host.getByLabel("Names to recognize").fill("Ritik");
+  await host.keyboard.press("Escape");
+  await host.getByLabel("Names to recognize").waitFor({ state: "hidden" });
   await host.keyboard.press("Shift+Tab");
   assert.equal(await host.evaluate(() => !!window.recognition), false);
   await host.keyboard.press("Shift");
   await host.waitForFunction(() => !!window.recognition);
   assert.equal(await host.evaluate(() => window.recognition.lang), "en-IN");
+  let heldRequest;
+  await host.route("**/api/demo/generate-card", route => { heldRequest = route; });
   await host.evaluate(() => {
     window.recognition.onresult({
-      results: [{ isFinal: true, 0: { transcript: "Burgundy wine", confidence: 0.35 } }],
+      results: [{
+        isFinal: true,
+        length: 2,
+        0: { transcript: "rhythmic", confidence: 0.35 },
+        1: { transcript: "Ritik", confidence: 0.3 },
+      }],
     });
     window.recognition.onspeechend();
   });
-  const review = host.getByLabel("Check what we heard");
-  await review.waitFor({ timeout: 4500 });
-  assert.equal(await review.inputValue(), "Burgundy wine");
+  await host.waitForTimeout(430);
+  await host.keyboard.press("Shift");
+  await host.getByText("Double-tap Shift to cancel.", { exact: true }).waitFor();
+  for (let i = 0; !heldRequest && i < 40; i++) await host.waitForTimeout(20);
+  assert(heldRequest, "Voice should request a card without confirmation");
+  assert.equal(heldRequest.request().postDataJSON().transcript, "Ritik");
+  assert.equal(await host.getByLabel("Check what we heard").count(), 0);
+  const canceled = host.waitForEvent("requestfailed", request => request.url().includes("/generate-card"));
+  await host.keyboard.press("Shift");
+  await canceled;
+  await heldRequest.abort().catch(() => {});
+  await host.unroute("**/api/demo/generate-card");
   assert.equal(await guest.locator(".stage-fact-position").count(), 0);
-  await host.getByRole("button", { name: "Cancel", exact: true }).click();
+  await host.waitForTimeout(430);
   await host.keyboard.press("Shift");
   await host.evaluate(() => {
     window.firstRecognizer = window.recognition;
@@ -191,22 +211,25 @@ try {
       x: 1 - (card.x + card.width / 2 - layer.x) / layer.width,
       y: (card.y + card.height / 2 - layer.y) / layer.height,
     };
-    window.emitHand = (dx, closed = true) => {
+    window.emitHand = (dx, closed = true, model = false, label = "Right") => {
       const entry = window.detectors.hand;
       entry.injected = true;
       const point = { x: window.testPoint.x + dx, y: window.testPoint.y };
       const points = Array.from({ length: 21 }, () => ({ ...point }));
       points[0].y += 0.16;
-      if (!closed) for (const tip of [8, 12, 16, 20]) points[tip].y -= 0.14;
+      if (!closed || model) for (const tip of [8, 12, 16, 20]) points[tip].y -= 0.14;
       points[4].x += closed ? 0.003 : 0.19;
       entry.worker.dispatchEvent(
         new MessageEvent("message", {
-          data: { type: "hand", hands: [points], labels: ["Right"] },
+          data: {
+            type: "hand", hands: [points], labels: [label],
+            gestures: model ? [{ categoryName: closed ? "Closed_Fist" : "Open_Palm", score: 0.84 }] : [],
+          },
         }),
       );
     };
     window.emitHand(0, false);
-    window.emitHand(0);
+    window.emitHand(0, true, true);
   });
   await host.locator(".room-finger-traces").waitFor();
   await host.evaluate(() =>
@@ -214,8 +237,8 @@ try {
       new MessageEvent("message", { data: { type: "hand", hands: [] } }),
     ),
   );
-  await host.evaluate(() => window.emitHand(0.18));
-  await host.evaluate(() => window.emitHand(0.18, false));
+  await host.evaluate(() => window.emitHand(0.18, true, true, "Left"));
+  await host.evaluate(() => window.emitHand(0.18, false, true, "Left"));
   await guest.waitForFunction(
     (value) =>
       Boolean(

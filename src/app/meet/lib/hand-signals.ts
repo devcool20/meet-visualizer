@@ -1,8 +1,8 @@
 import type { RoomPlacement } from "./card-layout";
 
-export function handSignals(points: RoomPlacement[]) {
+export function handSignals(points: (RoomPlacement & { z?: number })[]) {
   const distance = (a: number, b: number) =>
-    Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y);
+    Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y, (points[a].z ?? 0) - (points[b].z ?? 0));
   const palm = Math.max(0.01, distance(0, 9));
   const curl = (tip: number, joint: number) =>
     distance(0, tip) < distance(0, joint) * 1.14;

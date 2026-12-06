@@ -79,15 +79,36 @@ export function useHandPlacement(
       const project = self ? cameraProjection(self) : null;
       const now = performance.now();
       const next = new Map<string, Hand>();
+      const available = new Set(tracked.keys());
       for (const [index, raw] of (data.hands as Landmark[][]).entries()) {
         if (raw.length < 21) continue;
-        const id: string = data.labels?.[index] || String(index);
+        const label: string = data.labels?.[index] || String(index);
+        const projectedWrist = project?.(raw[0]);
+        const wrist = projectedWrist
+          ? { x: (projectedWrist.x - area.left) / area.width, y: (projectedWrist.y - area.top) / area.height }
+          : { x: 1 - raw[0].x, y: raw[0].y };
+        let id: string | undefined;
+        let nearest = 0.26;
+        for (const key of available) {
+          const last = tracked.get(key)!.points[0];
+          const cost = Math.hypot(wrist.x - last.x, wrist.y - last.y) - (key === label ? 0.045 : 0);
+          if (cost < nearest) {
+            id = key;
+            nearest = cost;
+          }
+        }
+        id ??= next.has(label) || tracked.has(label) ? label + ":" + index : label;
+        available.delete(id);
         const previous = tracked.get(id);
         const aspect = video.videoWidth / video.videoHeight;
-        const signals = handSignals(
-          raw.map((p) => ({ x: p.x * aspect, y: p.y })),
-        );
-        const fist = signals.closedPalm || (previous?.fist && signals.relaxedFist) || false;
+        const signals = handSignals(raw.map((p) => ({ x: p.x * aspect, y: p.y })));
+        const corrected = data.world?.[index];
+        const world = corrected?.length === 21 ? handSignals(corrected) : null;
+        const gesture = data.gestures?.[index];
+        const modelOpen = gesture?.categoryName === "Open_Palm" && gesture.score >= 0.65;
+        const modelFist = gesture?.categoryName === "Closed_Fist" && gesture.score >= (previous?.fist ? 0.43 : 0.58);
+        const fist = !modelOpen && (modelFist || world?.closedPalm || signals.closedPalm ||
+          (!!previous?.fist && (world?.relaxedFist || signals.relaxedFist)));
         const points = raw.map((p, i) => {
           const projected = project?.(p) ?? {
             x: area.left + (1 - p.x) * area.width,
@@ -104,7 +125,10 @@ export function useHandPlacement(
           id,
           points,
           index: points[8],
-          palm: points[9],
+          palm: {
+            x: (points[5].x + points[9].x * 2 + points[13].x) / 4,
+            y: (points[5].y + points[9].y * 2 + points[13].y) / 4,
+          },
           grip: {
             x: (points[4].x + points[8].x) / 2,
             y: (points[4].y + points[8].y) / 2,
@@ -114,8 +138,8 @@ export function useHandPlacement(
             !fist &&
             signals.middleContact < (previous?.snap ? 0.49 : 0.28) &&
             signals.indexContact > 0.47,
-          fist,
-          pose: signals.spread ? "spread" : signals.gathered && !fist ? "gathered" : null,
+          fist: !!fist,
+          pose: modelOpen || signals.spread ? "spread" : signals.gathered && !fist ? "gathered" : null,
           pinching: signals.indexContact < (previous?.pinching ? 0.47 : 0.34),
         });
       }
