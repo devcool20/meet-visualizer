@@ -16,7 +16,7 @@ The room demonstration is a fixed five-chapter product tour, authored in React a
 
 The tour sits inside the idea garden. The elephant follows the dotted path, changes direction at its endpoints and accelerates when approached. The bird follows a separate route. The monkey climbs, alternates its limbs and retreats below the docked window when approached. The tortoise traverses the full ground strip with an alternating gait. The garden pause control freezes the paths and articulated parts.
 
-The three workflow instruments each have a repeating mechanism. The capture diaphragm compresses, the source sheets fan, and the projector draws its frame and pulses its chart strokes. The sketchpad follows with a square drawing surface beside a true 3D view. The character section and setup questions lead into the footer, where three small paper cards travel along the signal ribbon.
+The [landing motion script](landing-motion-script.md) directs the interactive sections after the tour. The worktable connects a transcript, evidence slip and sample meeting stage. Two illustrated prints lead back to the evidence or onward to the sketchpad. The character section and setup questions lead into the footer, where a roller reveals an illustration inside the headline and pulls a fresh print. The meeting link stays below the illustration.
 
 ## Character construction
 
@@ -37,8 +37,9 @@ Decorative copies remain outside the accessibility tree. The elephant and monkey
 | Tour chapter | Transcript, context tray and fixed product scene change together |
 | Tour play | Advance chapters every 5.5 seconds while visible |
 | Listening instrument | Show microphone energy, then run the input-to-output thought sequence |
-| Flow illustration enters view | Start the instrument's own repeating mechanism |
-| Footer enters view | Advance the three paper cards along its curved signal |
+| Worktable question or share action | Carry a short pulse along the connection and reveal the associated card |
+| Printed border enters view | Let the petals change ink on staggered cycles and bend near the pointer |
+| Paint the footer headline | Reveal the print along the roller's path, then lift and reset the finished sheet |
 | Reduced motion | Freeze decorative motion and show final content states |
 | Component unmount | Stop capture, close audio resources, cancel frames and dispose 3D resources |
 
@@ -62,8 +63,8 @@ Three.js ExtrudeGeometry triangulates the contour, adds a restrained bevel and u
 | `useSceneActive` | Visibility, foreground status, reduced motion and first-visit tracking |
 | `SketchBench` | Square drawing input, contour validation and lazy 3D renderer |
 | `prepareOutline` | Shape-preserving cleanup, ellipse fitting and invalid contour detection |
-| `ThoughtTrail` | Three footer cards traveling along the signal ribbon |
-| `Instrument` | Capture, source and stage mechanisms with visibility control |
+| `Worktable` | Sample transcript, evidence, stage placement and illustrated links |
+| `ClosingPrint` | Headline stencil, pointer brush, keyboard reveal and print reset |
 
 The components live in `src/app/landing`. The landing's current motion and layout overrides live in `experience.css`, after the underlying Signal Room and garden rules. Native meeting components remain independent of the tour.
 

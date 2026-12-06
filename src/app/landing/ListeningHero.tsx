@@ -246,7 +246,7 @@ export default function ListeningHero() {
               at hand.
             </p>
             <div className="sr-actions">
-              <a href="#demo" className="sr-primary">
+              <a href="#demo" className="sr-primary cta-ink" data-intro={seen}>
                 See a meeting unfold <ArrowDown />
               </a>
             </div>

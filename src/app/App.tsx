@@ -8,7 +8,6 @@ import {
   BookOpen,
   ChevronDown,
   Menu,
-  Radio,
   Video,
   X,
 } from "lucide-react";
@@ -19,38 +18,20 @@ import MeetingExample from "./landing/MeetingExample";
 import SketchBench from "./landing/SketchBench";
 import CharacterInterlude from "./landing/CharacterInterlude";
 import ListeningHero from "./landing/ListeningHero";
-import { ThoughtTrail } from "./landing/ThoughtTrail";
+import ClosingPrint from "./landing/ClosingPrint";
+import Worktable from "./landing/Worktable";
 import { GardenAnimal } from "./landing/GardenAnimals";
-import { BrandMark, Instrument } from "./landing/SignalArt";
+import { BrandMark } from "./landing/SignalArt";
 import "./landing/signal.css";
 import "./landing/garden.css";
 import "./landing/experience.css";
+import "./landing/landing-film.css";
 
 const navigation = [
   { label: "Meeting demo", href: "#demo" },
   { label: "How it works", href: "#features" },
   { label: "Sketchpad", href: "#sketchpad" },
 ];
-const steps = [
-  {
-    kind: "capture",
-    name: "Ask the question.",
-    caption: "Capture",
-    text: "Speak during a rehearsal or type a topic in a meeting. Start with the detail the room needs.",
-  },
-  {
-    kind: "source",
-    name: "Read the evidence.",
-    caption: "Reference",
-    text: "In the demo, each answer opens onto the passage behind it. Read the date, figure or wording in context.",
-  },
-  {
-    kind: "stage",
-    name: "Share the answer.",
-    caption: "Presentation",
-    text: "Use a card for the part everyone should see. Take it off stage when the conversation moves on.",
-  },
-] as const;
 
 function Brand() {
   return (
@@ -76,17 +57,17 @@ function Header({ workspace }: { workspace: boolean }) {
         trigger.current?.focus();
       }
     };
-    const desktop = matchMedia("(min-width: 761px)");
+    const compact = matchMedia("(max-width: 900px)");
     const closeOnResize = () => {
-      if (desktop.matches) setOpen(false);
+      if (!compact.matches) setOpen(false);
     };
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", escape);
-    desktop.addEventListener("change", closeOnResize);
+    compact.addEventListener("change", closeOnResize);
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", escape);
-      desktop.removeEventListener("change", closeOnResize);
+      compact.removeEventListener("change", closeOnResize);
     };
   }, [open]);
   return (
@@ -144,18 +125,8 @@ function Footer({ workspace }: { workspace: boolean }) {
   return (
     <footer className="sr-footer">
       <div className="sr-wrap">
-        <div className="sr-footer-cta" id="meet">
-          <div>
-            <p className="sr-label">
-              <Radio /> Stash Live meetings
-            </p>
-            <h2>
-              Bring it into
-              <br />
-              the room.
-            </h2>
-          </div>
-          <ThoughtTrail/>
+        <div className="sr-footer-cta sr-footer-printed" id="meet">
+          <ClosingPrint />
           <div className="sr-footer-start">
             <p>Open the meeting lobby to start a call or join one with a code.</p>
             <Link className="sr-primary sr-light" to="/meet">
@@ -223,32 +194,7 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <ListeningHero />
         <MeetingExample />
-        <section id="features" className="sr-flow">
-          <div className="sr-wrap">
-            <div className="sr-section-heading">
-              <div>
-                <p className="sr-label">
-                  <Activity /> The meeting flow
-                </p>
-                <h2>From voice to shared fact.</h2>
-              </div>
-            </div>
-            <div className="sr-step-grid">
-              {steps.map((step) => (
-                <article className={"sr-step sr-step-" + step.kind} key={step.kind}>
-                  <div className="sr-step-art">
-                    <Instrument kind={step.kind} />
-                  </div>
-                  <div className="sr-step-copy">
-                    <p className="sr-label">{step.caption}</p>
-                    <h3>{step.name}</h3>
-                    <p>{step.text}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+        <Worktable />
         <SketchBench />
         <CharacterInterlude />
         <section className="sr-guide" id="integrations">

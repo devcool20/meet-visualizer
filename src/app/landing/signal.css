@@ -917,10 +917,7 @@ html[data-motion="reduced"] .sr-primary:hover {
     max-width: 28ch;
   }
 }
-@media (max-width: 760px) {
-  .signal-home {
-    --inner: min(620px, calc(100% - 40px));
-  }
+@media (max-width: 900px) {
   .sr-desktop-nav,
   .sr-account {
     display: none;
@@ -961,6 +958,11 @@ html[data-motion="reduced"] .sr-primary:hover {
     padding: 11px 2px;
     font-size: 14px;
     font-weight: 600;
+  }
+}
+@media (max-width: 760px) {
+  .signal-home {
+    --inner: min(620px, calc(100% - 40px));
   }
   .sr-hero {
     grid-template-columns: 1fr;
@@ -1170,4 +1172,4 @@ html[data-motion="reduced"] .sr-primary:hover {
 .sr-header>.sr-nav {pointer-events:auto;width:min(1400px,100%);height:68px;padding:0 24px;border:1px solid #cbbfd6;border-radius:50px;background:#faf8f2ed;box-shadow:0 6px 26px #35264b0d;backdrop-filter:blur(18px)}
 .signal-home #main {padding-top:100px}
 .sr-mobile-nav {pointer-events:auto;border-radius:18px;margin:8px auto 0;width:min(620px,100%)}
-@media(max-width:760px){.sr-header{inset-block-start:9px;padding-inline:10px}.sr-header>.sr-nav{height:58px;padding:0 12px}.signal-home #main{padding-top:82px}.sr-nav-meet{padding:8px}.sr-brand{font-size:20px}}
+@media(max-width:900px){.sr-header{inset-block-start:9px;padding-inline:10px}.sr-header>.sr-nav{height:58px;padding:0 12px}.signal-home #main{padding-top:82px}.sr-nav-meet{padding:8px}.sr-brand{font-size:20px}}
