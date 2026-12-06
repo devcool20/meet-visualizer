@@ -29,11 +29,18 @@ try {
     clients.map(async (context) => {
       await context.addInitScript(() => {
         class TestRecognition extends EventTarget {
-          start() {
+          start(track) {
+            this.track = track;
             window.recognition = this;
+            queueMicrotask(() => this.onstart?.());
           }
           stop() {
-            queueMicrotask(() => this.onend?.());
+            if (this.finalize) {
+              setTimeout(() => {
+                this.onresult?.({ results: [this.finalize] });
+                this.onend?.();
+              }, 450);
+            } else queueMicrotask(() => this.onend?.());
           }
           abort() {
             this.stop();
@@ -132,6 +139,9 @@ try {
   await host.keyboard.press("Shift");
   await host.waitForFunction(() => !!window.recognition);
   assert.equal(await host.evaluate(() => window.recognition.lang), "en-IN");
+  assert.equal(await host.evaluate(() => window.recognition.track === undefined), true);
+  await host.evaluate(() => window.recognition.onerror({ error: "audio-capture" }));
+  await host.waitForFunction(() => window.recognition.track?.kind === "audio");
   let heldRequest;
   await host.route("**/api/demo/generate-card", route => { heldRequest = route; });
   await host.evaluate(() => {
@@ -174,12 +184,13 @@ try {
     { timeout: 1700 },
   );
   await host.evaluate(() => {
+    window.recognition.finalize = { isFinal: true, 0: { transcript: "biloba", confidence: 0.9 } };
     window.recognition.onresult({
-      results: [{ isFinal: true, 0: { transcript: "biloba", confidence: 0.9 } }],
+      results: [{ isFinal: false, 0: { transcript: "below", confidence: 0.3 } }],
     });
     window.recognition.onspeechend();
   });
-  await generation;
+  assert.equal((await generation).postDataJSON().transcript, "Ginkgo biloba");
   const shared = guest.locator(".stage-fact-position");
   await shared
     .getByRole("heading", { name: /Ginkgo/i })

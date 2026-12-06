@@ -32,6 +32,7 @@ export interface UseLocalMediaResult {
   mics: MediaDeviceOption[];
   activeCameraId: string | null;
   activeMicId: string | null;
+  selectedMicId?: string | null;
   setMicOn: (on: boolean) => void;
   setCamOn: (on: boolean) => void;
   selectCamera: (deviceId: string) => void;
@@ -279,6 +280,7 @@ export function useLocalMedia(options: { enabled?: boolean } = {}): UseLocalMedi
     mics,
     activeCameraId,
     activeMicId,
+    selectedMicId: pendingRef.current.micId,
     setMicOn: setMicOnState,
     setCamOn: setCamOnState,
     selectCamera,

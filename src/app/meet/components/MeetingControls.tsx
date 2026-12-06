@@ -67,7 +67,7 @@ export function MeetingControls({
         </Button>
         {stash.phase === 'listening' && !typing && (
           <output className="room-voice-popover" aria-live="polite">
-            {stash.interim || 'Listening. Press Shift again to finish.'}
+            {stash.interim || (stash.captureReady ? 'Listening. Press Shift again to finish.' : 'Connecting microphone…')}
           </output>
         )}
         {stash.phase === 'failed' && stash.error && !typing && (

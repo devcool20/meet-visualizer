@@ -10,6 +10,8 @@ export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' 
 
 const SPEECH_SILENCE_MS = 850;
 const INITIAL_SILENCE_MS = 10_000;
+const MIC_RETRY_MS = 2_400;
+const RESULT_FLUSH_MS = 1_500;
 const DOUBLE_SHIFT_MS = 420;
 
 /** Hard ceiling on one generation. Beyond this the placeholder goes to error. */
@@ -48,12 +50,16 @@ export interface UseStashLiveCardsOptions {
   active: boolean;
   micSpeaking?: boolean;
   speechTrack?: MediaStreamTrack | null;
+  preferSpeechTrack?: boolean;
   participantNames?: string[];
   /** Injectable for tests. */
   RecognitionCtor?: SpeechRecognitionCtor;
 }
 
-export type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+export type SpeechRecognitionCtor = {
+  new (): SpeechRecognitionLike;
+  available?: (options: { langs: string[]; processLocally: boolean }) => Promise<string>;
+};
 
 /** The slice of the Web Speech API this hook uses, declared locally. */
 export interface SpeechRecognitionLike extends EventTarget {
@@ -61,6 +67,7 @@ export interface SpeechRecognitionLike extends EventTarget {
   interimResults: boolean;
   lang: string;
   maxAlternatives?: number;
+  processLocally?: boolean;
   phrases?: { phrase: string; boost: number }[];
   start(track?: MediaStreamTrack): void;
   stop(): void;
@@ -83,6 +90,7 @@ export interface SpeechRecognitionResultEventLike extends Event {
 export interface UseStashLiveCardsResult extends StashCardState {
   supported: boolean;
   cardTopic?: string;
+  captureReady: boolean;
   /** Begin listening. Safe to call when already listening. */
   startListening: () => void;
   toggleListening: () => void;
@@ -150,10 +158,23 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const [card, setCard] = useState<CardSpec | null>(null);
   const onAir = useRef<{ card: CardSpec; topic: string } | null>(null);
   const [phase, setPhase] = useState<CardPhase>('idle');
+  const [captureReady, setCaptureReady] = useState(false);
   const [interim, setInterim] = useState('');
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const [language, setLanguage] = useState("en-IN");
+  const installedSpeechLanguage = useRef<string | null>(null);
+  useEffect(() => {
+    installedSpeechLanguage.current = null;
+    if (!RecognitionCtor?.available) return;
+    let active = true;
+    void Promise.resolve().then(() => RecognitionCtor.available?.({ langs: [language], processLocally: true }))
+      .then(status => { if (active && status === 'available') installedSpeechLanguage.current = language; })
+      .catch(() => { /* Older browsers have no local recognizer. */ });
+    return () => { active = false; };
+  }, [RecognitionCtor, language]);
+  const preferSpeechTrack = useRef(opts.preferSpeechTrack);
+  preferSpeechTrack.current = opts.preferSpeechTrack;
   const [speechNames, setSpeechNamesState] = useState(() => {
     try { return localStorage.getItem('stash:voice-names') ?? ''; } catch { return ''; }
   });
@@ -355,6 +376,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     if (stopCapture.current) return;
     setInterim('');
     setError(null);
+    setCaptureReady(false);
     setPhase('listening');
 
     let rec: SpeechRecognitionLike | null = null;
@@ -363,6 +385,11 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     let stopping = false;
     let deadline = performance.now() + INITIAL_SILENCE_MS;
     let spoken = false;
+    let micActivity = false;
+    let triedOtherInput = false;
+    let useTrack = !!(preferSpeechTrack.current && speechTrack.current?.enabled);
+    let useLocal = installedSpeechLanguage.current === language;
+    let startedAt = performance.now();
     let phrasesSupported = true;
     let speechEventsSeen = false;
     let inSpeech = false;
@@ -376,16 +403,39 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       setPhase('failed');
       setError({ code, message });
     };
-    const cleanup = () => {
-      stopCapture.current = null;
-      clearInterval(watch);
-      clearTimeout(restart);
-      clearTimeout(flush);
+    const closeRecognizer = () => {
       if (!rec) return;
       const closing = rec;
       rec = null;
       closing.onend = closing.onresult = closing.onerror = null;
       try { if (closing.abort) closing.abort(); else closing.stop(); } catch { /* already ended */ }
+    };
+    const cleanup = () => {
+      stopCapture.current = null;
+      clearInterval(watch);
+      clearTimeout(restart);
+      clearTimeout(flush);
+      closeRecognizer();
+    };
+    const retryInput = () => {
+      if (triedOtherInput || (!useTrack && !speechTrack.current?.enabled)) return false;
+      triedOtherInput = true;
+      useTrack = !useTrack;
+      setInterim('');
+      reopen();
+      return true;
+    };
+    const reopen = () => {
+      closeRecognizer();
+      clearTimeout(restart);
+      setCaptureReady(false);
+      spoken = false;
+      micActivity = false;
+      speechEventsSeen = false;
+      inSpeech = false;
+      startedAt = performance.now();
+      deadline = startedAt + INITIAL_SILENCE_MS;
+      restart = setTimeout(open, 80);
     };
     const complete = () => {
       const text = textOf();
@@ -393,7 +443,13 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       if (text.length >= 2) {
         void generateFrom(text, { voice: true });
       } else {
-        fail('no-speech', 'No speech was recognized. Check your microphone or type the prompt.');
+        setPhase('failed');
+        setError({
+          code: 'no-speech',
+          message: spoken || micActivity
+            ? 'The microphone picked up sound, but no words came through. Try again or type the prompt.'
+            : 'No microphone signal. Check the input in Room options.',
+        });
       }
     };
     const markSpeech = () => {
@@ -410,13 +466,13 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       if (stopping) return;
       stopping = true;
       clearTimeout(restart);
-      if (current.every(part => part.final) && textOf()) {
+      if (current.length > 0 && current.every(part => part.final)) {
         complete();
         return;
       }
       if (rec) {
         // Ask the recognizer to finalize its last partial before submitting.
-        flush = setTimeout(complete, 240);
+        flush = setTimeout(complete, RESULT_FLUSH_MS);
         try { rec.stop(); } catch { complete(); }
       } else complete();
     };
@@ -427,6 +483,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         next.continuous = true;
         next.interimResults = true;
         next.lang = language;
+        if (useLocal) next.processLocally = true;
         next.maxAlternatives = 5;
         const names = [...new Set([
           ...speechNames.split(/[,\n]/),
@@ -435,10 +492,11 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         const Phrase = (window as unknown as {
           SpeechRecognitionPhrase?: new (text: string, boost: number) => { phrase: string; boost: number };
         }).SpeechRecognitionPhrase;
-        if (phrasesSupported && Phrase && 'phrases' in next && names.length) {
+        if (useLocal && phrasesSupported && Phrase && 'phrases' in next && names.length) {
           try { next.phrases = names.map(name => new Phrase(name, 5)); } catch { /* use alternatives */ }
         }
         const known = new Map(names.map(name => [name.toLocaleLowerCase(language), name]));
+        next.onstart = () => { if (rec === next) setCaptureReady(true); };
         next.onspeechstart = () => {
           speechEventsSeen = true;
           inSpeech = true;
@@ -465,7 +523,17 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           setInterim(textOf());
         };
         next.onerror = ({ error }) => {
-          if (rec !== next || error === 'no-speech' || error === 'aborted') return;
+          if (rec !== next || error === 'aborted') return;
+          if (error === 'no-speech') {
+            if (!stopping && !textOf()) retryInput();
+            return;
+          }
+          if (!stopping && !textOf() && useLocal && (error === 'language-not-supported' || error === 'network')) {
+            useLocal = false;
+            reopen();
+            return;
+          }
+          if (!stopping && !textOf() && error === 'audio-capture' && retryInput()) return;
           if (error === 'phrases-not-supported' && phrasesSupported) {
             phrasesSupported = false;
             return; // The normal end handler reconnects without phrase bias.
@@ -482,23 +550,29 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
             complete();
             return;
           }
+          if (spoken && !textOf() && retryInput()) return;
           committed = [...committed, ...current];
           current = [];
           restart = setTimeout(open, 100);
         };
         const track = speechTrack.current;
-        if (track?.enabled && track.readyState === 'live') next.start(track);
+        if (useTrack && track?.enabled && track.readyState === 'live') next.start(track);
         else next.start();
       } catch {
-        fail('speech', 'Could not start listening. Try again or type the prompt.');
+        if (!retryInput()) fail('speech', 'Could not start listening. Try again or type the prompt.');
       }
     };
     const watch = setInterval(() => {
       if (stopping) return;
-      if (inSpeech || (!speechEventsSeen && micSpeaking.current)) markSpeech();
-      if (performance.now() >= deadline) {
+      micActivity ||= micSpeaking.current;
+      const now = performance.now();
+      // The room meter can confirm signal, but it cannot tell whether the
+      // recognizer has decoded speech. Do not end capture on a meter dip.
+      if (inSpeech || (textOf() && !speechEventsSeen && micSpeaking.current)) markSpeech();
+      if (!spoken && micActivity && now - startedAt >= MIC_RETRY_MS && retryInput()) return;
+      if (now >= deadline) {
         if (spoken) stop(true);
-        else fail('no-speech', 'No speech was recognized. Check your microphone or type the prompt.');
+        else if (!retryInput()) complete();
       }
     }, 50);
     stopCapture.current = stop;
@@ -610,6 +684,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   return {
     card,
     cardTopic: onAir.current?.topic,
+    captureReady,
     phase,
     interim,
     lastPrompt,

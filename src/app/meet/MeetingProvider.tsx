@@ -237,6 +237,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
     active: joined && socket.status === 'open',
     micSpeaking: micLevel.speaking,
     speechTrack: media.micOn ? media.micTrack : null,
+    preferSpeechTrack: !!media.selectedMicId && media.selectedMicId !== "default",
     participantNames: socket.participants.map(participant => participant.name),
     getAccessToken,
     userId: session?.user.id,
