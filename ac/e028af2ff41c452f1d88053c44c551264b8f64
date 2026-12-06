@@ -1,0 +1,34 @@
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_8930eaf3ab6eb6 243,245-249,251-264,266-271,276
+src/app/meet/hooks/useHandPlacement.ts
+  s_6b6c307a1ff96a::t_8be326cb59ae0a 130,135-140,149
+  s_6b6c307a1ff96a::t_ffa0f7ae61c5eb 3,20,165-166
+  s_6b6c307a1ff96a::t_0ab1dff8e39e30 225,227,230
+scripts/check-live-stage.mjs
+  s_6b6c307a1ff96a::t_5d2ba72ac4bc6c 440-443,447-448,452-454,468-471,478,579,582-583,588-589
+src/app/meet/hooks/useRoomDrawing.ts
+  s_6b6c307a1ff96a::t_5d2ba72ac4bc6c 162-169
+  s_6b6c307a1ff96a::t_3b92eeb756a4ec 36,46,97-98,127,229,231-251,356
+src/app/meet/components/MeetingSolid.tsx
+  s_6b6c307a1ff96a::t_3b92eeb756a4ec 15-16,20-21,30,62,160-161,166,168,174-177,183-188,191-192
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_8930eaf3ab6eb6 2,70,342-345,386-398,409-413,415,456,493-495
+src/app/meet/lib/hand-signals.ts
+  s_6b6c307a1ff96a::t_ffa0f7ae61c5eb 3-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ace028af2ff41c452f1d88053c44c551264b8f64",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
