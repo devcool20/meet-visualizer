@@ -88,7 +88,7 @@ export function CardLayer({
     else if (
       commit && opened && gesture.current?.mode === "move" &&
       !gesture.current.moved && gesture.current.stationaryPresentation &&
-      performance.now() - gesture.current.startedAt >= 420
+      performance.now() - gesture.current.startedAt >= 230
     ) {
       onUpdate({ roomPresentation: gesture.current.stationaryPresentation, roomScale: 1 });
     } else if (commit && gesture.current && draftRef.current) {
@@ -105,7 +105,7 @@ export function CardLayer({
         ...(presentation ? { roomPresentation: presentation } : {}),
       });
     }
-    if (gesture.current) resizeQuietUntil.current = performance.now() + 500;
+    if (gesture.current) resizeQuietUntil.current = performance.now() + 220;
     gesture.current = null;
     draftRef.current = null;
     resizePose.current = null;
@@ -155,7 +155,7 @@ export function CardLayer({
         ? detected?.find(candidate => candidate.id === active.handId) ?? hand
         : hand;
       const palm = trackingHand?.palm ?? point;
-      const inside = (p: RoomPlacement, margin = 20) => {
+      const inside = (p: RoomPlacement, margin = 26) => {
         const x = bounds.left + p.x * bounds.width;
         const y = bounds.top + p.y * bounds.height;
         return x >= rect.left - margin && x <= rect.right + margin &&
@@ -184,13 +184,13 @@ export function CardLayer({
           return;
         }
         // Require a deliberate start pose before interpreting a finger transition.
-        if (now - previous.since < 170) return;
+        if (now - previous.since < 85) return;
         onUpdate({
           roomPresentation: hand.pose === "spread" ? "expanded" : "minimized",
           roomScale: 1,
         });
         resizePose.current = null;
-        resizeQuietUntil.current = now + 320;
+        resizeQuietUntil.current = now + 160;
         return;
       }
       if (!pinching || waitForRelease.current) return;
@@ -207,8 +207,8 @@ export function CardLayer({
         }
       }
       if (!gesture.current) {
-        if (element.dataset.faceCovered === "true" || !inside(point)) {
-          if (mode === "move") waitForRelease.current = true;
+        if (element.dataset.faceCovered === "true" ||
+          !(inside(point) || (moving && trackingHand && inside(trackingHand.grip)))) {
           return;
         }
         if (mode === "move") setHeld(true);
@@ -229,7 +229,7 @@ export function CardLayer({
                 moved: false,
                 stationaryPresentation: own?.card.roomPresentation === "minimized"
                   ? "expanded"
-                  : priorPose?.pose === "spread" && now - priorPose.since > 170
+                  : priorPose?.pose === "spread" && now - priorPose.since > 85
                     ? "minimized" : undefined,
                 origin: {
                   x: bound(
@@ -281,9 +281,9 @@ export function CardLayer({
       } else return;
       draftRef.current = { ...draftRef.current, ...next };
       setDraft(draftRef.current);
-      if (performance.now() - lastSend.current > 240) {
+      if (now - lastSend.current > 90) {
         onUpdate(draftRef.current);
-        lastSend.current = performance.now();
+        lastSend.current = now;
       }
     },
   );

@@ -8,7 +8,7 @@ import type { CardUpdate } from '../lib/card-layout';
 
 export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' | 'unsupported';
 
-const SPEECH_SILENCE_MS = 2_600;
+const SPEECH_SILENCE_MS = 850;
 const INITIAL_SILENCE_MS = 10_000;
 const MIN_FINAL_CONFIDENCE = 0.65;
 
@@ -388,9 +388,13 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       if (stopping) return;
       stopping = true;
       clearTimeout(restart);
+      if (current.every(part => part.safe) && textOf()) {
+        complete();
+        return;
+      }
       if (rec) {
         // Ask the recognizer to finalize its last partial before submitting.
-        flush = setTimeout(complete, 500);
+        flush = setTimeout(complete, 240);
         try { rec.stop(); } catch { complete(); }
       } else complete();
     };
@@ -454,7 +458,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         if (spoken) stop(true);
         else fail('no-speech', 'No speech was recognized. Check your microphone or type the prompt.');
       }
-    }, 100);
+    }, 50);
     stopCapture.current = stop;
     open();
   }, [RecognitionCtor, generateFrom, language]);

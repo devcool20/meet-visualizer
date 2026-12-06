@@ -97,7 +97,7 @@ export function useHandPlacement(
             y = (projected.y - area.top) / area.height;
           const old = previous?.points[i];
           return old
-            ? { x: old.x * 0.28 + x * 0.72, y: old.y * 0.28 + y * 0.72 }
+            ? { x: old.x * 0.16 + x * 0.84, y: old.y * 0.16 + y * 0.84 }
             : { x, y };
         });
         next.set(id, {
@@ -128,7 +128,7 @@ export function useHandPlacement(
           if ((hand.pinching || hand.fist) && !next.has(id)) next.set(id, hand);
         }
       if (next.size === (data.hands as Landmark[][]).length)
-        holdUntil = now + 230;
+        holdUntil = now + 150;
       tracked.clear();
       for (const [id, hand] of next) tracked.set(id, hand);
       const visible = [...next.values()];
@@ -189,7 +189,7 @@ export function useHandPlacement(
       } catch {
         busy = false;
       }
-    }, 46);
+    }, 32);
     document.addEventListener("visibilitychange", release);
     worker.postMessage({ type: "init", base: location.origin });
     return () => {

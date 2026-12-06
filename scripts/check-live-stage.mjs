@@ -149,12 +149,17 @@ try {
   });
   await host.waitForFunction(() => window.firstRecognizer !== window.recognition);
   assert.equal(await guest.locator(".stage-fact-position").count(), 0);
+  const generation = host.waitForRequest(request =>
+    request.method() === "POST" && request.url().includes("/generate-card"),
+    { timeout: 1700 },
+  );
   await host.evaluate(() => {
     window.recognition.onresult({
       results: [{ isFinal: true, 0: { transcript: "biloba", confidence: 0.9 } }],
     });
     window.recognition.onspeechend();
   });
+  await generation;
   const shared = guest.locator(".stage-fact-position");
   await shared
     .getByRole("heading", { name: /Ginkgo/i })
@@ -329,6 +334,10 @@ try {
     return page.getByRole("button", { name: "Finish drawing", exact: true });
   }
   await host.getByLabel("Drawing tools", { exact: true }).click();
+  for (const label of ["Drawing tools", "Room options"]) {
+    const button = host.getByLabel(label, { exact: true });
+    assert.equal(await button.evaluate(node => getComputedStyle(node, "::before").content), "none");
+  }
   await host.getByRole("button", { name: "Draw", exact: true }).click();
   await activeDraw(host).click();
   await host.getByRole("button", { name: "Draw", exact: true }).click();

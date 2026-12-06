@@ -62,7 +62,7 @@ export function MeetingControls({
         />
         <MoreMenu onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />
         <Button type="button" onClick={onLeave} aria-label="Leave meeting"
-          className="inline-flex h-10 shrink-0 items-center rounded-full bg-destructive px-3 text-destructive-foreground">
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive p-0 text-destructive-foreground sm:size-11">
           <PhoneOff size={17} />
         </Button>
         {stash.phase === 'listening' && !typing && (
