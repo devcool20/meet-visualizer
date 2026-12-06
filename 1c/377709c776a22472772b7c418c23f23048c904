@@ -1,0 +1,43 @@
+src/app/meet/MeetingProvider.tsx
+  s_6b6c307a1ff96a::t_a3ca154dcdfc92 240
+  s_6b6c307a1ff96a::t_9d25606ef44334 257-258
+public/hand/README-mediapipe.md
+  s_6b6c307a1ff96a::t_7fd65ce91a955c 5-6
+src/app/meet/hooks/useHandPlacement.ts
+  s_6b6c307a1ff96a::t_6fbfc46d5e506c 82,85-101,104-111,128-131,141-142
+src/app/meet/lib/hand-signals.ts
+  s_6b6c307a1ff96a::t_6fbfc46d5e506c 3,5
+src/app/meet/components/MeetingControls.tsx
+  s_6b6c307a1ff96a::t_66fd14aa3a8c6a 76-82,90-91,93,99,237-242
+src/app/meet/lib/hand.worker.ts
+  s_6b6c307a1ff96a::t_0ba4337a117c6e 4,7,23,25,30-32,55,59-60
+src/app/meet/hooks/useStashLiveCards.ts
+  s_6b6c307a1ff96a::t_a3ca154dcdfc92 51,174-175,431-434
+  s_6b6c307a1ff96a::t_66fd14aa3a8c6a 13,63-64,79,103-104,157-165,199,214,255,307,371,393-394,413,430,435-437,439-441,454-463,506,513-515,517-530,542-551,563,630-631
+  s_6b6c307a1ff96a::t_9d25606ef44334 85,612
+  s_6b6c307a1ff96a::t_353c73bb1e566f 132,137,177,211-213,231,239-241,286-287,311,331,366,438,469-472,516,604
+src/lib/api.ts
+  s_6b6c307a1ff96a::t_353c73bb1e566f 128,275,279
+scripts/check-live-stage.mjs
+  s_6b6c307a1ff96a::t_f4f1b31c3a1e1e 126-128,139-144,214,220,224-227,232,240-241
+  s_6b6c307a1ff96a::t_c621d4bb78e485 135-136,148-159,161
+  s_6b6c307a1ff96a::t_172eff0ccf9082 129
+src/app/meet/components/NativeCardLayer.tsx
+  s_6b6c307a1ff96a::t_9d25606ef44334 22,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1c377709c776a22472772b7c418c23f23048c904",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
