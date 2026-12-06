@@ -10,12 +10,14 @@ export function pinchRatio(points: RoomPlacement[]): number {
 }
 export type DrawingHand = {
   id: string;
+  palm: RoomPlacement;
   index: RoomPlacement;
   grip: RoomPlacement;
   gripping: boolean;
   snap: boolean;
   fist: boolean;
   pinching: boolean;
+  pose: "spread" | "gathered" | null;
 };
 type Hand = DrawingHand & { points: RoomPlacement[] };
 type Landmark = RoomPlacement & { z?: number };
@@ -85,6 +87,7 @@ export function useHandPlacement(
         const signals = handSignals(
           raw.map((p) => ({ x: p.x * aspect, y: p.y })),
         );
+        const fist = signals.closedPalm || (previous?.fist && signals.relaxedFist) || false;
         const points = raw.map((p, i) => {
           const projected = project?.(p) ?? {
             x: area.left + (1 - p.x) * area.width,
@@ -101,16 +104,18 @@ export function useHandPlacement(
           id,
           points,
           index: points[8],
+          palm: points[9],
           grip: {
             x: (points[4].x + points[8].x) / 2,
             y: (points[4].y + points[8].y) / 2,
           },
           gripping: signals.indexContact < 0.61,
           snap:
-            !signals.closedPalm &&
+            !fist &&
             signals.middleContact < (previous?.snap ? 0.49 : 0.28) &&
             signals.indexContact > 0.47,
-          fist: signals.closedPalm,
+          fist,
+          pose: signals.spread ? "spread" : signals.gathered && !fist ? "gathered" : null,
           pinching: signals.indexContact < (previous?.pinching ? 0.47 : 0.34),
         });
       }

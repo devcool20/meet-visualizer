@@ -4,11 +4,13 @@ import { parseCardSpec, type CardSpec, type UserSettings } from '@stash/card-spe
 import { getApiClient, ApiError, type ApiCard } from '@/lib/api';
 import { recordGeneratedCard } from '@/lib/rehearsal';
 import { meetingApiBase } from '../lib/meeting-url';
+import type { CardUpdate } from '../lib/card-layout';
 
 export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' | 'unsupported';
 
-/** Debounce before an interim transcript is allowed to trigger a generation. */
-const INTERIM_DEBOUNCE_MS = 450;
+const SPEECH_SILENCE_MS = 2_600;
+const INITIAL_SILENCE_MS = 10_000;
+const MIN_FINAL_CONFIDENCE = 0.65;
 
 /** Hard ceiling on one generation. Beyond this the placeholder goes to error. */
 const GENERATE_TIMEOUT_MS = 25_000;
@@ -44,6 +46,8 @@ export interface UseStashLiveCardsOptions {
   settings: Pick<UserSettings, 'reducedMotion' | 'position' | 'autoDismissMs'>;
   userId?: string;
   active: boolean;
+  micSpeaking?: boolean;
+  speechTrack?: MediaStreamTrack | null;
   /** Injectable for tests. */
   RecognitionCtor?: SpeechRecognitionCtor;
 }
@@ -55,13 +59,15 @@ export interface SpeechRecognitionLike extends EventTarget {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
-  start(): void;
+  start(track?: MediaStreamTrack): void;
   stop(): void;
   abort?(): void;
   onresult: ((event: SpeechRecognitionResultEventLike) => void) | null;
   onerror: ((event: { error: string; message?: string }) => void) | null;
   onend: (() => void) | null;
   onstart: (() => void) | null;
+  onspeechstart?: (() => void) | null;
+  onspeechend?: (() => void) | null;
 }
 
 export interface SpeechRecognitionResultEventLike extends Event {
@@ -83,13 +89,15 @@ export interface UseStashLiveCardsResult extends StashCardState {
   show: (spec: CardSpec, topic?: string) => void;
   /** Take the card off air. */
   dismiss: () => void;
+  updateOnAir: (patch: CardUpdate) => void;
   /** Library cards, for the picker's quick list. */
   library: ApiCard[];
   libraryError: string | null;
   refreshLibrary: () => Promise<void>;
-  /** Let a stable partial phrase submit before the recogniser returns a final result. */
-  ambient: boolean;
-  setAmbient: (on: boolean) => void;
+  language: string;
+  setLanguage: (language: string) => void;
+  reviewPrompt: string;
+  clearReview: () => void;
 }
 
 function defaultRecognition(): SpeechRecognitionCtor | undefined {
@@ -136,21 +144,24 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   );
 
   const [card, setCard] = useState<CardSpec | null>(null);
+  const onAir = useRef<{ card: CardSpec; topic: string } | null>(null);
   const [phase, setPhase] = useState<CardPhase>('idle');
   const [interim, setInterim] = useState('');
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
-  const [ambient, setAmbient] = useState(false);
+  const [language, setLanguage] = useState("en-IN");
+  const [reviewPrompt, setReviewPrompt] = useState("");
   const [library, setLibrary] = useState<ApiCard[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
 
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const heldRef = useRef(false);
+  const stopCapture = useRef<((submit: boolean) => void) | null>(null);
+  const micSpeaking = useRef(false);
+  micSpeaking.current = !!opts.micSpeaking;
+  const speechTrack = useRef(opts.speechTrack);
+  speechTrack.current = opts.speechTrack;
   const captureRef = useRef(0);
-  const interimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const placeholderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ambientRef = useRef(false);
   const settingsRef = useRef(opts.settings);
   settingsRef.current = opts.settings;
   const callbacksRef = useRef({ onBroadcast: opts.onBroadcast, onCleared: opts.onCleared });
@@ -158,10 +169,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const userIdRef = useRef(opts.userId);
   userIdRef.current = opts.userId;
 
-  ambientRef.current = ambient;
-
   const clearTimers = useCallback(() => {
-    for (const t of [interimTimerRef, placeholderTimerRef, timeoutRef]) {
+    for (const t of [placeholderTimerRef, timeoutRef]) {
       if (t.current) clearTimeout(t.current);
       t.current = null;
     }
@@ -173,6 +182,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
   const generateFrom = useCallback(
     async (rawText: string, options: { topicLabel?: string } = {}): Promise<CardSpec | null> => {
+      stopCapture.current?.(false);
+      setReviewPrompt('');
       const text = rawText.trim().slice(0, MAX_TOPIC_CHARS);
       if (text.length < 2) {
         setPhase('failed');
@@ -219,6 +230,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           return null;
         }
 
+        onAir.current = { card: parsed.value, topic: options.topicLabel ?? text };
         setCard(parsed.value);
         setPhase('live');
         setInterim('');
@@ -268,15 +280,30 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       return;
     }
     setError(null);
+    onAir.current = { card: parsed.value, topic: topic ?? parsed.value.title };
+    stopCapture.current?.(false);
+    captureRef.current++;
+    clearTimers();
     setCard(parsed.value);
     setPhase('live');
     setLastPrompt(topic ?? parsed.value.title);
     callbacksRef.current.onBroadcast(parsed.value, topic ?? parsed.value.title);
+  }, [clearTimers]);
+
+  const updateOnAir = useCallback((patch: CardUpdate) => {
+    const current = onAir.current;
+    if (!current) return;
+    const next = { ...current.card, ...patch, revision: current.card.revision + 1 };
+    onAir.current = { card: next, topic: current.topic };
+    setCard(next);
+    callbacksRef.current.onBroadcast(next, current.topic);
   }, []);
 
   const dismiss = useCallback(() => {
+    stopCapture.current?.(false);
     captureRef.current++;
     clearTimers();
+    onAir.current = null;
     setCard(null);
     setPhase('idle');
     setError(null);
@@ -290,22 +317,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   /* ------------------------------------------------------------------ */
 
   const stopListening = useCallback((submit = false) => {
-    heldRef.current = false;
-    const rec = recognitionRef.current;
-    if (!rec) return;
-    if (!submit) {
-      rec.onresult = null;
-      rec.onerror = null;
-      rec.onend = () => {
-        if (recognitionRef.current === rec) recognitionRef.current = null;
-        setPhase(p => p === 'listening' ? 'idle' : p);
-      };
-    }
-    try {
-      rec.stop();
-    } catch {
-      /* already stopped */
-    }
+    stopCapture.current?.(submit);
   }, []);
 
   const startListening = useCallback(() => {
@@ -313,98 +325,139 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       setPhase('unsupported');
       return;
     }
-    if (heldRef.current || recognitionRef.current) return;
-    heldRef.current = true;
+    if (stopCapture.current) return;
+    setReviewPrompt('');
     setInterim('');
     setError(null);
     setPhase('listening');
 
-    let rec: SpeechRecognitionLike;
-    try {
-      rec = new RecognitionCtor();
-    } catch (err) {
-      heldRef.current = false;
+    let rec: SpeechRecognitionLike | null = null;
+    let restart: ReturnType<typeof setTimeout> | undefined;
+    let flush: ReturnType<typeof setTimeout> | undefined;
+    let stopping = false;
+    let deadline = performance.now() + INITIAL_SILENCE_MS;
+    let spoken = false;
+    let speechEventsSeen = false;
+    let inSpeech = false;
+    // Committed segments survive when the browser recycles its recognition
+    // connection. Each new connection starts its result list from scratch.
+    let committed: { text: string; safe: boolean }[] = [];
+    let current: typeof committed = [];
+    const textOf = () => [...committed, ...current].map(part => part.text).join(' ').trim();
+    const fail = (code: string, message: string) => {
+      cleanup();
       setPhase('failed');
-      setError({ code: 'speech', message: err instanceof Error ? err.message : 'Speech recognition failed to start.' });
-      return;
-    }
-    rec.continuous = false;
-    rec.interimResults = true;
-    rec.lang = 'en-US';
-
-    let submitted = false;
-    let latest = "";
-    rec.onresult = (event) => {
-      if (submitted || recognitionRef.current !== rec) return;
-      let full = '';
-      let finalText = '';
-      for (let i = 0; i < event.results.length; i++) {
-        const result = event.results[i];
-        full += result[0].transcript;
-        if (result.isFinal) finalText += result[0].transcript;
+      setError({ code, message });
+    };
+    const cleanup = () => {
+      stopCapture.current = null;
+      clearInterval(watch);
+      clearTimeout(restart);
+      clearTimeout(flush);
+      if (!rec) return;
+      const closing = rec;
+      rec = null;
+      closing.onend = closing.onresult = closing.onerror = null;
+      try { if (closing.abort) closing.abort(); else closing.stop(); } catch { /* already ended */ }
+    };
+    const complete = () => {
+      const text = textOf();
+      const safe = [...committed, ...current].every(part => part.safe);
+      cleanup();
+      if (text.length >= 2 && safe) {
+        void generateFrom(text);
+      } else if (text.length >= 2) {
+        setReviewPrompt(text);
+        setInterim('');
+        setPhase('idle');
+      } else {
+        fail('no-speech', 'No speech was recognized. Check your microphone or type the prompt.');
       }
-      const trimmed = full.trim();
-      latest = trimmed;
-      setInterim(trimmed);
-
-      // Interim text must not trigger a generation on its own: the recogniser
-      // revises words constantly, and a card built from "our revenue is up
-      // twen…" is worse than no card. Only debounced interims and final
-      // results get through.
-      if (interimTimerRef.current) clearTimeout(interimTimerRef.current);
-      if (!finalText) {
-        if (ambientRef.current && trimmed.length > 8) {
-          interimTimerRef.current = setTimeout(() => {
-            interimTimerRef.current = null;
-            submitted = true;
-            stopListening();
-            void generateFrom(trimmed);
-          }, INTERIM_DEBOUNCE_MS);
-        }
+    };
+    const markSpeech = () => {
+      spoken = true;
+      deadline = performance.now() + SPEECH_SILENCE_MS;
+    };
+    const stop = (submit: boolean) => {
+      if (!submit) {
+        cleanup();
+        setInterim('');
+        setPhase(p => p === 'listening' ? 'idle' : p);
         return;
       }
-
-      submitted = true;
-      const utterance = finalText.trim();
-      setInterim(utterance);
-      stopListening();
-      void generateFrom(utterance);
+      if (stopping) return;
+      stopping = true;
+      clearTimeout(restart);
+      if (rec) {
+        // Ask the recognizer to finalize its last partial before submitting.
+        flush = setTimeout(complete, 500);
+        try { rec.stop(); } catch { complete(); }
+      } else complete();
     };
-
-    rec.onerror = (event) => {
-      latest = '';
-      heldRef.current = false;
-      if (event.error === 'no-speech' || event.error === 'aborted') {
-        setPhase((p) => (p === 'listening' ? 'idle' : p));
-        return;
+    const open = () => {
+      try {
+        const next = new RecognitionCtor();
+        rec = next;
+        next.continuous = true;
+        next.interimResults = true;
+        next.lang = language;
+        next.onspeechstart = () => {
+          speechEventsSeen = true;
+          inSpeech = true;
+          markSpeech();
+        };
+        next.onspeechend = () => {
+          speechEventsSeen = true;
+          inSpeech = false;
+          markSpeech();
+        };
+        next.onresult = (event) => {
+          if (rec !== next) return;
+          current = Array.from(event.results, (result) => ({
+            text: result[0].transcript.trim(),
+            safe: result.isFinal &&
+              (!Number.isFinite(result[0].confidence) ||
+                result[0].confidence >= (/^\S+$/.test(result[0].transcript.trim()) ? 0.8 : MIN_FINAL_CONFIDENCE)),
+          })).filter(part => part.text);
+          if (current.length) markSpeech();
+          setInterim(textOf());
+        };
+        next.onerror = ({ error }) => {
+          if (rec !== next || error === 'no-speech' || error === 'aborted') return;
+          fail(error, error === 'not-allowed'
+            ? 'Allow microphone access to ask with voice.'
+            : 'Speech recognition disconnected. Try again or type the prompt.');
+        };
+        next.onend = () => {
+          if (rec !== next) return;
+          rec = null;
+          inSpeech = false;
+          if (stopping) {
+            complete();
+            return;
+          }
+          committed = [...committed, ...current];
+          current = [];
+          restart = setTimeout(open, 100);
+        };
+        const track = speechTrack.current;
+        if (track?.enabled && track.readyState === 'live') next.start(track);
+        else next.start();
+      } catch {
+        fail('speech', 'Could not start listening. Try again or type the prompt.');
       }
-      setPhase('failed');
-      setError({
-        code: event.error || 'speech',
-        message:
-          event.error === 'not-allowed'
-            ? 'Microphone permission was denied for speech recognition.'
-            : `Speech recognition error: ${event.error}`,
-      });
     };
-
-    rec.onend = () => {
-      const finishedByUser = !heldRef.current && !submitted;
-      heldRef.current = false;
-      if (recognitionRef.current === rec) recognitionRef.current = null;
-      if (finishedByUser && latest.length >= 2) { void generateFrom(latest); return; }
-      setPhase((p) => (p === 'listening' ? 'idle' : p));
-    };
-
-    try {
-      rec.start();
-      recognitionRef.current = rec;
-    } catch {
-      heldRef.current = false;
-      setPhase('failed');
-      setError({ code: 'speech', message: 'Could not start listening. Try again.' });
-    }
-  }, [RecognitionCtor, generateFrom, stopListening]);
+    const watch = setInterval(() => {
+      if (stopping) return;
+      if (inSpeech || (!speechEventsSeen && micSpeaking.current)) markSpeech();
+      if (performance.now() >= deadline) {
+        if (spoken) stop(true);
+        else fail('no-speech', 'No speech was recognized. Check your microphone or type the prompt.');
+      }
+    }, 100);
+    stopCapture.current = stop;
+    open();
+  }, [RecognitionCtor, generateFrom, language]);
 
   const toggleListening = useCallback(() => {
     if (phase === 'listening') stopListening(true);
@@ -476,12 +529,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     return () => {
       captureRef.current++;
       clearTimers();
-      try {
-        const rec = recognitionRef.current;
-        if (rec) { rec.onend = null; rec.onresult = null; rec.onerror = null; rec.abort?.(); }
-      } catch {
-        /* best effort */
-      }
+      stopCapture.current?.(false);
     };
   }, [clearTimers]);
 
@@ -498,10 +546,13 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     generateFrom,
     show,
     dismiss,
+    updateOnAir,
     library,
     libraryError,
     refreshLibrary,
-    ambient,
-    setAmbient,
+    language,
+    setLanguage,
+    reviewPrompt,
+    clearReview: () => setReviewPrompt(''),
   };
 }

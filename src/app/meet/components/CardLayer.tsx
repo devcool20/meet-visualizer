@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Pencil, RotateCw } from "lucide-react";
+import { Pencil, RotateCw, Trash2 } from "lucide-react";
 import type { MeetingSketch } from "@stash/meeting-spec";
 import { frontRotation } from "../lib/figure-rotation";
 import { useRoomDrawing } from "../hooks/useRoomDrawing";
@@ -21,10 +21,19 @@ export interface StageCard {
   card: CardSpec;
   ownerId: string;
   ownerName: string;
+  prompt?: string;
   isSelf: boolean;
 }
 type Gesture =
-  | { mode: "move"; start: RoomPlacement; origin: RoomPlacement }
+  | {
+      mode: "move";
+      start: RoomPlacement;
+      origin: RoomPlacement;
+      startedAt: number;
+      handId?: string;
+      moved: boolean;
+      stationaryPresentation?: "expanded" | "minimized";
+    }
   | { mode: "resize"; span: number; scale: number };
 export function CardLayer({
   cards,
@@ -32,6 +41,7 @@ export function CardLayer({
   onUpdate,
   handsEnabled,
   publishSketch,
+  onDismiss,
   sharedSketch,
   seatId,
 }: {
@@ -39,6 +49,7 @@ export function CardLayer({
   camera: MediaStream | null;
   onUpdate: (patch: CardUpdate) => void;
   handsEnabled: boolean;
+  onDismiss?: () => void;
   publishSketch: (sketch: MeetingSketch | null) => boolean;
   sharedSketch?: MeetingSketch;
   seatId: string | null;
@@ -46,6 +57,12 @@ export function CardLayer({
   const root = useRef<HTMLDivElement>(null);
   const drawing = useRoomDrawing(root, publishSketch);
   const pen = useRef<number | null>(null);
+  const [fingerEnabled, setFingerEnabled] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const removeArmed = useRef(false);
+  const resizePose = useRef<{ id: string; pose: "spread" | "gathered"; since: number; lastSeen: number; point: RoomPlacement } | null>(null);
+  const resizeQuietUntil = useRef(0);
   const activeShape = useRef(drawing.shape);
   activeShape.current = drawing.shape;
   const sendShape = useRef(publishSketch);
@@ -66,13 +83,20 @@ export function CardLayer({
     !!camera
       ?.getVideoTracks()
       .some((track) => track.enabled && track.readyState === "live");
-  function finish() {
-    if (gesture.current && draftRef.current) {
+  function finish(allowDismiss = false, commit = true, opened = false) {
+    if (allowDismiss && removeArmed.current) onDismiss?.();
+    else if (
+      commit && opened && gesture.current?.mode === "move" &&
+      !gesture.current.moved && gesture.current.stationaryPresentation &&
+      performance.now() - gesture.current.startedAt >= 420
+    ) {
+      onUpdate({ roomPresentation: gesture.current.stationaryPresentation, roomScale: 1 });
+    } else if (commit && gesture.current && draftRef.current) {
       const presentation =
         gesture.current.mode === "resize"
-          ? rawScale.current < 0.53
+          ? rawScale.current < 0.72
             ? "minimized"
-            : rawScale.current > 2.8
+            : rawScale.current > 1.42
               ? "expanded"
               : "normal"
           : draftRef.current.roomPresentation;
@@ -81,8 +105,13 @@ export function CardLayer({
         ...(presentation ? { roomPresentation: presentation } : {}),
       });
     }
+    if (gesture.current) resizeQuietUntil.current = performance.now() + 500;
     gesture.current = null;
     draftRef.current = null;
+    resizePose.current = null;
+    removeArmed.current = false;
+    setHeld(false);
+    setRemoving(false);
     setDraft(null);
   }
   const finishRef = useRef(finish);
@@ -96,9 +125,7 @@ export function CardLayer({
   }, [camera]);
   useEffect(() => {
     if (previousCard.current !== own?.card.id) {
-      gesture.current = null;
-      draftRef.current = null;
-      setDraft(null);
+      finishRef.current(false, false);
       waitForRelease.current = false;
       previousCard.current = own?.card.id;
     } else if (!usable) finishRef.current();
@@ -109,7 +136,7 @@ export function CardLayer({
     camera,
     root,
     (point, pinching, span, hand, detected) => {
-      if (pen.current !== null || drawing.hand(hand, detected)) {
+      if (pen.current !== null || (!gesture.current && drawing.hand(hand, detected, fingerEnabled))) {
         if (gesture.current) finish();
         return;
       }
@@ -120,15 +147,57 @@ export function CardLayer({
             '"]',
         );
       if (!stage || !element) return;
-      if (!pinching) {
-        finish();
+      const bounds = stage.getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
+      const now = performance.now();
+      const active = gesture.current;
+      const trackingHand = active?.mode === "move"
+        ? detected?.find(candidate => candidate.id === active.handId) ?? hand
+        : hand;
+      const palm = trackingHand?.palm ?? point;
+      const inside = (p: RoomPlacement, margin = 20) => {
+        const x = bounds.left + p.x * bounds.width;
+        const y = bounds.top + p.y * bounds.height;
+        return x >= rect.left - margin && x <= rect.right + margin &&
+          y >= rect.top - margin && y <= rect.bottom + margin;
+      };
+      const moving = trackingHand?.fist === true;
+      if (!moving && span === undefined) {
+        if (gesture.current) finish(true, true, trackingHand?.pose === "spread");
         waitForRelease.current = false;
+        const previous = resizePose.current;
+        if (!hand || !inside(palm) || now < resizeQuietUntil.current) {
+          resizePose.current = null;
+          return;
+        }
+        if (!hand.pose) {
+          if (previous && now - previous.lastSeen > 330) resizePose.current = null;
+          return;
+        }
+        if (!previous || previous.id !== hand.id ||
+          Math.hypot((previous.point.x - palm.x) * bounds.width, (previous.point.y - palm.y) * bounds.height) > 65) {
+          resizePose.current = { id: hand.id, pose: hand.pose, since: now, lastSeen: now, point: palm };
+          return;
+        }
+        if (previous.pose === hand.pose) {
+          previous.lastSeen = now;
+          return;
+        }
+        // Require a deliberate start pose before interpreting a finger transition.
+        if (now - previous.since < 170) return;
+        onUpdate({
+          roomPresentation: hand.pose === "spread" ? "expanded" : "minimized",
+          roomScale: 1,
+        });
+        resizePose.current = null;
+        resizeQuietUntil.current = now + 320;
         return;
       }
-      if (waitForRelease.current) return;
-      const bounds = stage.getBoundingClientRect(),
-        rect = element.getBoundingClientRect();
-      const mode = span !== undefined ? "resize" : "move";
+      if (!pinching || waitForRelease.current) return;
+      const priorPose = resizePose.current;
+      resizePose.current = null;
+      const mode = moving ? "move" : "resize";
+      if (mode === "move") point = palm;
       if (gesture.current && gesture.current.mode !== mode) {
         const wasResizing = gesture.current.mode === "resize";
         finish();
@@ -138,16 +207,11 @@ export function CardLayer({
         }
       }
       if (!gesture.current) {
-        if (element.dataset.faceCovered === "true") return;
-        const x = bounds.left + point.x * bounds.width,
-          y = bounds.top + point.y * bounds.height;
-        if (
-          x < rect.left - 18 ||
-          x > rect.right + 18 ||
-          y < rect.top - 18 ||
-          y > rect.bottom + 18
-        )
+        if (element.dataset.faceCovered === "true" || !inside(point)) {
+          if (mode === "move") waitForRelease.current = true;
           return;
+        }
+        if (mode === "move") setHeld(true);
         gesture.current =
           mode === "resize"
             ? {
@@ -160,6 +224,13 @@ export function CardLayer({
             : {
                 mode,
                 start: point,
+                handId: trackingHand?.id,
+                startedAt: now,
+                moved: false,
+                stationaryPresentation: own?.card.roomPresentation === "minimized"
+                  ? "expanded"
+                  : priorPose?.pose === "spread" && now - priorPose.since > 170
+                    ? "minimized" : undefined,
                 origin: {
                   x: bound(
                     (rect.left - bounds.left) /
@@ -181,6 +252,18 @@ export function CardLayer({
           roomPresentation: "normal",
         };
       } else if (current.mode === "move") {
+        const drop = stage.querySelector(".card-drop-target")?.getBoundingClientRect();
+        const x = bounds.left + point.x * bounds.width;
+        const y = bounds.top + point.y * bounds.height;
+        const dx = point.x - current.start.x;
+        const dy = point.y - current.start.y;
+        current.moved ||= Math.hypot(dx * bounds.width, dy * bounds.height) > 28;
+        const atEdge = (point.x < 0.02 && dx < -0.10) ||
+          (point.x > 0.98 && dx > 0.10);
+        const overDrop = !!drop && x >= drop.left && x <= drop.right &&
+          y >= drop.top && y <= drop.bottom && Math.hypot(dx, dy) > 0.08;
+        removeArmed.current = atEdge || overDrop;
+        setRemoving(removeArmed.current);
         next = {
           roomPlacement: {
             x: bound(
@@ -230,7 +313,16 @@ export function CardLayer({
       ref={root}
       data-drawing={drawing.mode === "drawing"}
     >
-      <div className="room-draw-ui">
+      <details className="room-draw-ui">
+        <summary aria-label="Drawing tools" title="Drawing tools"><Pencil size={17} /></summary>
+        <div className="room-draw-menu">
+        <button
+          type="button"
+          aria-pressed={fingerEnabled}
+          onClick={() => setFingerEnabled(!fingerEnabled)}
+        >
+          {fingerEnabled ? "Disable finger drawing" : "Enable finger drawing"}
+        </button>
         <button
           type="button"
           aria-pressed={drawing.mode === "drawing"}
@@ -294,9 +386,15 @@ export function CardLayer({
           </span>
         )}
         {drawing.mode === "drawing" && !drawing.hint && (
-          <span>Trace a loop. Pause at the start point to make it 3D.</span>
+          <span>{fingerEnabled ? "Use chutki or pinch to draw. Close the outline to make it 3D." : "Draw with a mouse or touch. Close the outline to make it 3D."}</span>
         )}
-      </div>
+        </div>
+      </details>
+      {held && onDismiss && (
+        <button type="button" className="card-drop-target" data-armed={removing} onClick={() => { finish(); onDismiss(); }}>
+          <Trash2 size={16} /> {removing ? "Open your hand to remove" : "Drop here to remove"}
+        </button>
+      )}
       {(drawing.mode === "drawing" || (drawing.mode === "idle" && path)) && (
         <svg
           className="room-ink"
@@ -389,6 +487,9 @@ export function CardLayer({
           key={entry.ownerId + ":" + entry.card.id}
           card={entry.card}
           editable={entry.isSelf}
+          grabbed={entry.isSelf && held}
+          onDismiss={entry.isSelf ? onDismiss : undefined}
+          prompt={entry.prompt}
           override={entry.isSelf ? draft : null}
           onUpdate={onUpdate}
         />

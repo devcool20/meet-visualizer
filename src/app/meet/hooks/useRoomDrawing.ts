@@ -40,6 +40,7 @@ export function useRoomDrawing(
   const trace = useRef<RoomPlacement[]>([]);
   const contact = useRef<{ id: string; at: number } | null>(null);
   const handId = useRef<string | null>(null);
+  const snapHand = useRef<string | null>(null);
   const snapAt = useRef(-1000),
     closeSince = useRef(0);
   const spin = useRef<Grip | null>(null);
@@ -76,6 +77,7 @@ export function useRoomDrawing(
   function start() {
     clear();
     handId.current = null;
+    snapHand.current = null;
     setMode("drawing");
   }
   function add(p: RoomPlacement) {
@@ -128,7 +130,10 @@ export function useRoomDrawing(
       ({ x, y }): SketchPoint => [x * rect.width, y * rect.height],
     );
     if (points.length < 3) {
-      setHint("Draw a loop, or choose a starter shape.");
+      trace.current = [];
+      setPath([]);
+      setMode("idle");
+      setHint("Nothing to share. Choose Draw to try again.");
       return;
     }
     const xs = points.map((p) => p[0]),
@@ -173,7 +178,7 @@ export function useRoomDrawing(
       }
     }
   }
-  function hand(input?: DrawingHand, detected: DrawingHand[] = []) {
+  function hand(input?: DrawingHand, detected: DrawingHand[] = [], fingerEnabled = false) {
     if (!input) {
       contact.current = null;
       endGrip();
@@ -181,14 +186,18 @@ export function useRoomDrawing(
       return mode === "drawing";
     }
     const now = performance.now();
-    if (input.snap && !spin.current) {
+    if (!fingerEnabled) {
+      contact.current = null;
+      snapHand.current = null;
+    }
+    if (fingerEnabled && input.snap && !spin.current) {
       contact.current ??= { id: input.id, at: now };
       return true;
     }
     const lastContact = contact.current;
     contact.current = null;
     if (
-      lastContact?.id === input.id &&
+      fingerEnabled && lastContact?.id === input.id &&
       now - lastContact.at < 650 &&
       now - snapAt.current > 550
     ) {
@@ -197,11 +206,13 @@ export function useRoomDrawing(
       else {
         start();
         handId.current = input.id;
+        snapHand.current = input.id;
       }
       return true;
     }
     const area = root.current?.getBoundingClientRect();
     if (mode === "drawing") {
+      if (!fingerEnabled) return false;
       handId.current ??= input.id;
       const pen = detected.find((h) => h.id === handId.current) ?? input;
       if (
@@ -209,6 +220,7 @@ export function useRoomDrawing(
         pen.id === handId.current &&
         !pen.snap &&
         !pen.fist &&
+        (pen.pinching || handId.current === snapHand.current) &&
         now - snapAt.current > 100
       ) {
         add(pen.index);

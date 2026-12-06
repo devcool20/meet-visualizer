@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, ChevronDown, Loader2, LogOut, Users, X, Settings2 } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Loader2, LogOut, Users, X, Settings2, UserPlus } from 'lucide-react';
 import { Button } from '@/app/components/ui/button';
 import { cn } from '@/app/components/ui/utils';
 import { EASE } from '@/app/motion';
@@ -153,11 +153,23 @@ function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
   const [devices,setDevices]=useState(false);
   return <><header className="live-room-header">
     <RoomBrand/>
-    <div className="live-room-identity"><span>Meeting room</span><time aria-label="Meeting duration">{formatElapsed(ctx.elapsedMs)}</time></div>
-    <span className="live-connection"><i/>{ctx.status==="open"?"Connected":"Reconnecting"}</span>
-    <div className="live-layout-switch" role="group" aria-label="Meeting layout"><button type="button" aria-pressed={ctx.layout==="speaker"} onClick={()=>ctx.setLayout("speaker")}>Speaker</button><button type="button" aria-pressed={ctx.layout==="grid"} onClick={()=>ctx.setLayout("grid")}>Grid</button></div>
-    <button type="button" className="live-devices" aria-label="Device settings" onClick={()=>setDevices(true)}><Settings2/></button>
-    <button type="button" className="live-invite" onClick={onOpenInvite} aria-label="Invite people"><span>{ctx.code}</span>Invite ↗</button>
+    <span className="live-connection" role="status" aria-label={ctx.status==="open"?"Connected":"Reconnecting"}><i/></span>
+    <button type="button" className="live-invite" onClick={onOpenInvite} aria-label="Invite people"><UserPlus size={16}/></button>
+    <details className="live-room-options">
+      <summary aria-label="Room options" title="Room options"><Settings2 size={17}/></summary>
+      <div>
+        <p>Meeting room <time aria-label="Meeting duration">{formatElapsed(ctx.elapsedMs)}</time></p>
+        <p>Room code <span>{ctx.code}</span></p>
+        <div className="live-layout-switch" role="group" aria-label="Meeting layout">
+          <button type="button" aria-pressed={ctx.layout==="speaker"} onClick={()=>ctx.setLayout("speaker")}>Speaker</button>
+          <button type="button" aria-pressed={ctx.layout==="grid"} onClick={()=>ctx.setLayout("grid")}>Grid</button>
+        </div>
+        <button type="button" className="live-room-device-row" onClick={event=>{
+          event.currentTarget.closest("details")?.removeAttribute("open");
+          setDevices(true);
+        }}>Device settings</button>
+      </div>
+    </details>
   </header>{devices&&<RoomDevices onClose={()=>setDevices(false)}/>}</>;
 }
 

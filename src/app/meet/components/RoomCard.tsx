@@ -17,9 +17,13 @@ function shortFact(text: string) {
 export function RoomCard({
   card,
   collapsed = false,
+  onAir = false,
+  prompt,
 }: {
   card: CardSpec;
   collapsed?: boolean;
+  onAir?: boolean;
+  prompt?: string;
 }) {
   const image = card.blocks.find((block) => block.kind === "image");
   const [failed, setFailed] = useState<string>();
@@ -42,18 +46,30 @@ export function RoomCard({
       ? bullets
       : [paragraph || card.subtitle, ...(statuses ?? [])]
   ).filter(Boolean) as string[];
+  const picture = imageVisible && (
+    <img
+      className={onAir ? "stage-fact-image" : undefined}
+      src={image.url}
+      alt={image.alt ?? ""}
+      draggable={onAir ? false : undefined}
+      onError={() => setFailed(image.url)}
+    />
+  );
   return (
-    <article className="stage-fact" data-collapsed={collapsed}>
+    <article className={onAir ? "stage-fact stage-fact-live" : "stage-fact"} data-collapsed={collapsed}>
+      {onAir && !collapsed && picture}
       <h3 title={card.title}>{card.title}</h3>
+      {collapsed && (metrics?.[0] || facts[0]) && (
+        <p className="stage-fact-summary">
+          {metrics?.[0] ? metrics[0].value + " " + metrics[0].label : shortFact(facts[0])}
+        </p>
+      )}
+      {!collapsed && prompt && prompt.trim().toLowerCase() !== card.title.trim().toLowerCase() && (
+        <p className="stage-fact-prompt" title={prompt}>{prompt}</p>
+      )}
       {!collapsed && (
         <div className="stage-fact-body">
-          {imageVisible && (
-            <img
-              src={image.url}
-              alt={image.alt ?? ""}
-              onError={() => setFailed(image.url)}
-            />
-          )}
+          {!onAir && picture}
           <div>
             {metrics?.length
               ? metrics.map((item, i) => (
@@ -87,11 +103,17 @@ export function RoomCard({
 export function MovableRoomCard({
   card,
   editable,
+  grabbed,
+  onDismiss,
+  prompt,
   onUpdate,
   override,
 }: {
   card: CardSpec;
   editable: boolean;
+  grabbed?: boolean;
+  onDismiss?: () => void;
+  prompt?: string;
   onUpdate?: (patch: CardUpdate) => void;
   override?: CardUpdate | null;
 }) {
@@ -142,10 +164,11 @@ export function MovableRoomCard({
       className="room-card-position stage-fact-position"
       data-card-id={card.id}
       data-editable={editable}
+      data-grabbed={grabbed}
       data-presentation={resolved.roomPresentation ?? "normal"}
       tabIndex={editable ? 0 : undefined}
       aria-label={
-        editable ? card.title + ". Use arrow keys to move." : undefined
+        editable ? card.title + ". Arrow keys move, plus expands, minus minimizes, Delete removes." : undefined
       }
       style={{ width, left: placement.x * freeX, top: placement.y * freeY }}
       onPointerDown={(e) => {
@@ -178,7 +201,18 @@ export function MovableRoomCard({
           ArrowUp: [0, -1],
           ArrowDown: [0, 1],
         };
-        if (!editable || !d[e.key]) return;
+        if (!editable) return;
+        if (e.key === "Delete" && onDismiss) {
+          e.preventDefault();
+          onDismiss();
+          return;
+        }
+        if (["+", "=", "-"].includes(e.key)) {
+          e.preventDefault();
+          onUpdate?.({ roomPresentation: e.key === "-" ? "minimized" : "expanded", roomScale: 1 });
+          return;
+        }
+        if (!d[e.key]) return;
         e.preventDefault();
         onUpdate?.({
           roomPlacement: {
@@ -190,6 +224,8 @@ export function MovableRoomCard({
     >
       <RoomCard
         card={card}
+        onAir
+        prompt={prompt}
         collapsed={resolved.roomPresentation === "minimized"}
       />
     </div>

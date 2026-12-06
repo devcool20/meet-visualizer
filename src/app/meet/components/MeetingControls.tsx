@@ -1,17 +1,3 @@
-/**
- * The control bar.
- *
- * Three zones, in the order every conferencing app uses, because that layout is
- * muscle memory: mute/camera/share on the left, Stash Live in the middle where
- * the eye lands, people/chat/cards on the right, leave at the edge. Nothing
- * here is discoverable on first use except Stash Live, and that is deliberate —
- * the product's whole idea should be the one thing a new presenter tries
- * without being told.
- *
- * Every control carries a real accessible name, a tooltip and a visible state.
- * A bar that communicates only through colour is unusable in a bright room,
- * which is exactly where this product is used.
- */
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,12 +5,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Captions,
   FlipHorizontal,
-  LayoutGrid,
   MessageSquare,
   Mic,
   MicOff,
   MonitorUp,
   MoreVertical,
+  PencilLine,
   PhoneOff,
   Sparkles,
   Users,
@@ -42,7 +28,7 @@ import { cn } from '@/app/components/ui/utils';
 import { EASE } from '@/app/motion';
 import { MEETING_REACTIONS } from '@stash/meeting-spec';
 import type { CardPosition } from '@stash/card-spec';
-import { useMeetingContext, type Panel } from '../MeetingProvider';
+import { useMeetingContext } from '../MeetingProvider';
 import type { CardPhase } from '../hooks/useStashLiveCards';
 
 export function MeetingControls({
@@ -53,159 +39,69 @@ export function MeetingControls({
   onLeave: () => void;
 }) {
   const ctx = useMeetingContext();
-  const { media, share, stash, panel, setPanel } = ctx;
-
-  const togglePanel = (p: Panel) => {
-    setPanel(panel === p ? 'none' : p);
-    if (p === 'chat') ctx.clearUnread();
-  };
-
+  const { media, stash } = ctx;
+  const [typing, setTyping] = useState(false);
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="room-controls flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background/80 px-3 py-3 backdrop-blur-xl sm:px-5">
-        <div className="flex items-center gap-2">
-          <ControlButton
-            label={media.micOn ? 'Mute' : 'Unmute'}
-            pressed={!media.micOn}
-            onClick={() => ctx.setMicOn(!media.micOn)}
-            danger={!media.micOn}
-            icon={
-              media.micOn ? (
-                <Mic className="size-5" />
-              ) : (
-                <MicOff className="size-5" />
-              )
-            }
-          />
-          <ControlButton
-            label={media.camOn ? 'Stop video' : 'Start video'}
-            pressed={!media.camOn}
-            onClick={() => ctx.setCamOn(!media.camOn)}
-            danger={!media.camOn}
-            icon={
-              media.camOn ? (
-                <Video className="size-5" />
-              ) : (
-                <VideoOff className="size-5" />
-              )
-            }
-          />
-          <ControlButton
-            label={share.sharing ? 'Stop sharing' : 'Share screen'}
-            pressed={share.sharing}
-            onClick={ctx.toggleShare}
-            active={share.sharing}
-            icon={<MonitorUp className="size-5" />}
-            className="hidden sm:inline-flex"
-          />
-        </div>
-
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <ControlButton
-            label={stash.supported ? stashLabel(stash.phase, stash.interim) + ' · Shift' : 'Voice cards unavailable'}
-            pressed={stash.phase === 'listening'}
-            active={stash.phase === 'listening'}
-            disabled={!stash.supported || stash.phase === 'generating'}
-            onClick={stash.toggleListening}
-            icon={<><Sparkles className="size-4" /><span className="hidden sm:inline">{stashLabel(stash.phase, stash.interim)}</span></>}
-            className="voice-card-toggle"
-          />
-          <ControlButton
-            label="Invite people"
-            onClick={onOpenInvite}
-            icon={<LayoutGrid className="size-5" />}
-            className="hidden md:inline-flex"
-          />
-        </div>
-
-        <div className="flex basis-full items-center justify-center gap-1 sm:gap-2 lg:basis-auto">
-          <ControlButton
-            label={
-              ctx.captionsSupported
-                ? ctx.captionsOn
-                  ? 'Turn captions off'
-                  : 'Turn captions on — transcribed on this device'
-                : 'Captions need a browser with speech recognition'
-            }
-            pressed={ctx.captionsOn}
-            active={ctx.captionsOn}
-            disabled={!ctx.captionsSupported}
-            onClick={() => ctx.setCaptionsOn(!ctx.captionsOn)}
-            icon={<Captions className="size-5" />}
-            className="hidden sm:inline-flex"
-          />
-          <ControlButton
-            label="Cards in this meeting"
-            pressed={panel === 'cards'}
-            active={panel === 'cards'}
-            onClick={() => togglePanel('cards')}
-            icon={<Sparkles className="size-5" />}
-            badge={
-              stash.phase === 'live' ? (
-                <Dot className="absolute -right-0.5 -top-0.5 bg-brand" />
-              ) : null
-            }
-          />
-          <ControlButton
-            label="People"
-            pressed={panel === 'people'}
-            active={panel === 'people'}
-            onClick={() => togglePanel('people')}
-            icon={<Users className="size-5" />}
-            badge={
-              <span className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[0.625rem] font-semibold text-primary-foreground">
-                {ctx.roster.length}
-              </span>
-            }
-          />
-          <ControlButton
-            label="Chat"
-            pressed={panel === 'chat'}
-            active={panel === 'chat'}
-            onClick={() => togglePanel('chat')}
-            icon={<MessageSquare className="size-5" />}
-            badge={
-              ctx.unread > 0 ? (
-                <span className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[0.625rem] font-semibold text-primary-foreground">
-                  {ctx.unread > 99 ? '99+' : ctx.unread}
-                </span>
-              ) : null
-            }
-          />
-          <ReactionMenu />
-          <MoreMenu onOpenInvite={onOpenInvite} />
-
-          <Button
-            type="button"
-            onClick={onLeave}
-            aria-label="Leave meeting"
-            className="ml-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-destructive px-3 sm:h-11 sm:px-5 text-[0.875rem] font-medium text-destructive-foreground transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <PhoneOff className="size-4.5" />
-            <span className="hidden sm:inline">Leave</span>
-          </Button>
-        </div>
+      <div className="room-controls room-controls-compact">
+        <ControlButton label={media.micOn ? 'Mute' : 'Unmute'} pressed={!media.micOn}
+          onClick={() => ctx.setMicOn(!media.micOn)} danger={!media.micOn}
+          icon={media.micOn ? <Mic size={19} /> : <MicOff size={19} />} />
+        <ControlButton label={media.camOn ? 'Stop video' : 'Start video'} pressed={!media.camOn}
+          onClick={() => ctx.setCamOn(!media.camOn)} danger={!media.camOn}
+          icon={media.camOn ? <Video size={19} /> : <VideoOff size={19} />} />
+        <ControlButton
+          label={stash.supported ? stashLabel(stash.phase) + ' (Shift)' : 'Type a prompt'}
+          pressed={stash.phase === 'listening'} active={stash.phase === 'listening'}
+          disabled={stash.phase === 'generating'}
+          onClick={stash.supported ? stash.toggleListening : () => setTyping(true)}
+          icon={<><Sparkles size={17} /><span>{stash.supported
+            ? stash.phase === 'idle' ? 'Ask' : stashLabel(stash.phase)
+            : 'Type'}</span></>}
+          className="voice-card-toggle"
+        />
+        <MoreMenu onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />
+        <Button type="button" onClick={onLeave} aria-label="Leave meeting"
+          className="inline-flex h-10 shrink-0 items-center rounded-full bg-destructive px-3 text-destructive-foreground">
+          <PhoneOff size={17} />
+        </Button>
+        {stash.phase === 'listening' && !typing && (
+          <output className="room-voice-popover" aria-live="polite">
+            {stash.interim || 'Listening. Press Shift again to finish.'}
+          </output>
+        )}
+        {stash.phase === 'failed' && stash.error && !typing && (
+          <output className="room-voice-popover" role="status">{stash.error.message}</output>
+        )}
+        {(typing || stash.reviewPrompt) && (
+          <PromptForm key={stash.reviewPrompt} initial={stash.reviewPrompt}
+            onClose={() => { stash.clearReview(); setTyping(false); }}
+            onSend={(text) => { setTyping(false); void stash.generateFrom(text); }} />
+        )}
       </div>
     </TooltipProvider>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Stash Live                                                          */
-/* ------------------------------------------------------------------ */
-
-function Dot({ className }: { className?: string }) {
+function PromptForm({ initial, onSend, onClose }: {
+  initial: string; onSend: (text: string) => void; onClose: () => void;
+}) {
+  const [text, setText] = useState(initial);
   return (
-    <span
-      aria-hidden="true"
-      className={cn('size-2.5 rounded-full ring-2 ring-background', className)}
-    />
+    <form className="room-voice-popover room-prompt-form" onSubmit={event => {
+      event.preventDefault();
+      if (text.trim().length >= 2) onSend(text.trim());
+    }} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
+      <label htmlFor="room-card-prompt">{initial ? 'Check what we heard' : 'Ask for a card'}</label>
+      <input id="room-card-prompt" autoFocus value={text} maxLength={220}
+        onChange={event => setText(event.target.value)} placeholder="Type a prompt" />
+      <div>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="submit" disabled={text.trim().length < 2}>Generate card</button>
+      </div>
+    </form>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Small pieces                                                        */
-/* ------------------------------------------------------------------ */
 
 interface ControlButtonProps {
   label: string;
@@ -260,74 +156,7 @@ export function ControlButton({
   );
 }
 
-function ReactionMenu() {
-  const ctx = useMeetingContext();
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [open]);
-
-  return (
-    <div className="relative">
-      <ControlButton
-        label="Send a reaction"
-        icon={
-          <span aria-hidden="true" className="text-[1.0625rem] leading-none">
-            🙂
-          </span>
-        }
-        active={open}
-        onClick={() => setOpen((v) => !v)}
-      />
-      {createPortal(
-        <div className="meeting-room">
-          <AnimatePresence>
-            {open ? (
-              <>
-                <button
-                  type="button"
-                  aria-label="Close reactions"
-                  className="fixed inset-0 z-30 cursor-default"
-                  onClick={() => setOpen(false)}
-                />
-                <motion.div
-                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                  transition={{ duration: 0.16, ease: EASE }}
-                  className="fixed inset-x-3 bottom-[8.5rem] z-40 flex flex-wrap justify-center gap-1 rounded-full sm:inset-x-auto sm:right-5 lg:bottom-[5.5rem] border border-border bg-card/95 p-1.5 shadow-lifted backdrop-blur-xl"
-                >
-                  {MEETING_REACTIONS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      aria-label={`React with ${emoji}`}
-                      onClick={() => {
-                        ctx.sendReaction(emoji);
-                        setOpen(false);
-                      }}
-                      className="flex size-9 items-center justify-center rounded-full text-lg transition-transform hover:scale-125 focus:scale-125 focus:outline-none"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </motion.div>
-              </>
-            ) : null}
-          </AnimatePresence>
-        </div>,
-        document.body,
-      )}
-    </div>
-  );
-}
-
-function MoreMenu({ onOpenInvite }: { onOpenInvite: () => void }) {
+function MoreMenu({ onOpenInvite, onType }: { onOpenInvite: () => void; onType: () => void }) {
   const ctx = useMeetingContext();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -344,7 +173,7 @@ function MoreMenu({ onOpenInvite }: { onOpenInvite: () => void }) {
   return (
     <div className="relative">
       <ControlButton
-        label="More"
+        label="More meeting controls"
         icon={<MoreVertical className="size-5" />}
         active={open}
         onClick={() => setOpen((v) => !v)}
@@ -365,51 +194,42 @@ function MoreMenu({ onOpenInvite }: { onOpenInvite: () => void }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
                   transition={{ duration: 0.16, ease: EASE }}
-                  className="fixed inset-x-3 bottom-[8.5rem] z-40 max-h-[60dvh] overflow-y-auto rounded-panel sm:inset-x-auto sm:right-5 sm:w-64 lg:bottom-[5.5rem] border border-border bg-card/95 shadow-lifted backdrop-blur-xl"
+                  className="room-more-panel fixed z-40 max-h-[60dvh] overflow-y-auto rounded-panel border border-border bg-card/95 shadow-lifted backdrop-blur-xl"
                 >
-                  <div className="md:hidden">
-                    <MenuRow
-                      icon={<Users className="size-4" />}
-                      label="Invite people"
-                      onClick={() => {
-                        setOpen(false);
-                        onOpenInvite();
-                      }}
-                    />
-                  </div>
-                  <div className="sm:hidden">
-                    <MenuRow
-                      icon={<MonitorUp className="size-4" />}
-                      label={
-                        ctx.share.sharing ? 'Stop sharing' : 'Share screen'
-                      }
-                      onClick={() => {
-                        setOpen(false);
-                        ctx.toggleShare();
-                      }}
-                    />
-                    {ctx.captionsSupported && (
-                      <MenuRow
-                        icon={<Captions className="size-4" />}
-                        label={
-                          ctx.captionsOn
-                            ? 'Turn captions off'
-                            : 'Turn captions on'
-                        }
-                        onClick={() => {
-                          ctx.setCaptionsOn(!ctx.captionsOn);
-                          setOpen(false);
-                        }}
-                      />
-                    )}
-                  </div>
-                  <MenuRow
-                    icon={<Sparkles className="size-4" />}
-                    label="Earlier voice cards"
-                    detail="Use partial phrases during voice capture"
-                    on={ctx.ambient}
-                    onClick={() => ctx.setAmbient(!ctx.ambient)}
-                  />
+                  <MenuRow icon={<PencilLine size={16} />} label="Type a prompt"
+                    onClick={() => { setOpen(false); onType(); }} />
+                  <MenuRow icon={<MonitorUp size={16} />} label={ctx.share.sharing ? 'Stop sharing' : 'Share screen'}
+                    onClick={() => { setOpen(false); void ctx.toggleShare(); }} />
+                  {ctx.captionsSupported && <MenuRow icon={<Captions size={16} />}
+                    label={ctx.captionsOn ? 'Turn captions off' : 'Turn captions on'}
+                    onClick={() => { setOpen(false); ctx.setCaptionsOn(!ctx.captionsOn); }} />}
+                  <MenuRow icon={<Sparkles size={16} />} label="Cards in this meeting"
+                    onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'cards' ? 'none' : 'cards'); }} />
+                  <MenuRow icon={<Users size={16} />} label="People" detail={String(ctx.roster.length)}
+                    onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'people' ? 'none' : 'people'); }} />
+                  <MenuRow icon={<MessageSquare size={16} />} label="Chat"
+                    detail={ctx.unread ? ctx.unread + ' unread' : undefined}
+                    onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'chat' ? 'none' : 'chat'); ctx.clearUnread(); }} />
+                  <MenuRow icon={<Users size={16} />} label="Invite people"
+                    onClick={() => { setOpen(false); onOpenInvite(); }} />
+                  <details className="room-menu-reactions">
+                    <summary>Reactions</summary>
+                    <div>
+                      {MEETING_REACTIONS.map(emoji => (
+                        <button type="button" key={emoji} aria-label={'React with ' + emoji}
+                          onClick={() => { ctx.sendReaction(emoji); setOpen(false); }}>{emoji}</button>
+                      ))}
+                    </div>
+                  </details>
+                  <label className="room-language-setting">
+                    Voice language
+                    <select value={ctx.stash.language} onChange={event => ctx.stash.setLanguage(event.target.value)}>
+                      <option value="en-IN">English (India)</option>
+                      <option value="hi-IN">Hindi</option>
+                      <option value="en-US">English (US)</option>
+                      <option value="en-GB">English (UK)</option>
+                    </select>
+                  </label>
                   <div className="border-t border-border">
                     <span className="flex items-center gap-2 px-4 pt-3 text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">
                       <FlipHorizontal className="size-3.5" />
@@ -506,10 +326,10 @@ function micDetail(level: number): string {
   return 'Hot — you may clip';
 }
 
-function stashLabel(phase: CardPhase, interim: string): string {
+function stashLabel(phase: CardPhase): string {
   switch (phase) {
     case 'listening':
-      return interim ? `“${interim.slice(0, 40)}”` : 'Listening…';
+      return 'Listening…';
     case 'generating':
       return 'Building card…';
     case 'live':

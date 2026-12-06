@@ -102,8 +102,6 @@ outbound: MediaStream | null;
   cardPosition: CardPosition;
   setCardPosition: (p: CardPosition) => void;
   /** Whether Stash Live generates from everything you say. */
-  ambient: boolean;
-  setAmbient: (on: boolean) => void;
   /** The card on air, whichever peer owns it. */
   activeCard: { card: CardSpec; ownerId: string; ownerName: string; isSelf: boolean } | null;
   /** Clears the card off air. Only meaningful for the owner's own card. */
@@ -237,6 +235,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   const stash = useStashLiveCards({
     active: joined && socket.status === 'open',
+    micSpeaking: micLevel.speaking,
+    speechTrack: media.micOn ? media.micTrack : null,
     getAccessToken,
     userId: session?.user.id,
     settings,
@@ -253,11 +253,12 @@ const joinIntent = useMemo<JoinIntent>(() => {
     };
   }, [socket.send]);
 
-  const lastLocalCard = useRef(stash.card);
-  lastLocalCard.current = stash.card;
+  const lastLocalCard = useRef({ card: stash.card, topic: stash.lastPrompt });
+  lastLocalCard.current = { card: stash.card, topic: stash.lastPrompt };
   useEffect(() => {
-    if (socket.selfId && lastLocalCard.current) {
-      socket.send({ t: 'card', card: lastLocalCard.current });
+    const { card, topic } = lastLocalCard.current;
+    if (socket.selfId && card) {
+      socket.send({ t: 'card', card, topic: topic ?? undefined });
     }
   }, [socket.selfId, socket.send]);
 
@@ -502,7 +503,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const setCardPosition = useCallback(
     (p: CardPosition) => {
       setSettings((prev) => ({ ...prev, position: p }));
-      if (stash.card) stash.show({...stash.card,position:p,roomPlacement:undefined},stash.lastPrompt??undefined);
+      stash.updateOnAir({position:p,roomPlacement:undefined});
       void (async () => {
         try {
           const api = getApiClient(getAccessToken);
@@ -513,7 +514,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
         }
       })();
     },
-    [getAccessToken, stash.card, stash.show, stash.lastPrompt],
+    [getAccessToken, stash.updateOnAir],
   );
 
   const toggleShare = useCallback(() => {
@@ -540,19 +541,17 @@ const joinIntent = useMemo<JoinIntent>(() => {
     media.stop();
     share.stop();
     setCaptionsOn(false);
-    stash.setAmbient(false);
     stash.stopListening();
     socket.send({ t: 'leave' });
-  }, [socket.send, media.stop, share.stop, stash.setAmbient, stash.stopListening]);
+  }, [socket.send, media.stop, share.stop, stash.stopListening]);
 
   useEffect(() => {
     if (socket.status !== 'ended' && socket.error?.code !== 'denied') return;
     media.stop();
     share.stop();
     setCaptionsOn(false);
-    stash.setAmbient(false);
     stash.stopListening();
-  }, [socket.status, socket.error?.code, media.stop, share.stop, stash.setAmbient, stash.stopListening]);
+  }, [socket.status, socket.error?.code, media.stop, share.stop, stash.stopListening]);
 
   const endMeeting = useCallback(() => { socket.send({ t: 'end' }); }, [socket.send]);
 
@@ -600,8 +599,6 @@ const joinIntent = useMemo<JoinIntent>(() => {
       connectionWarning,
       cardPosition: settings.position,
       setCardPosition,
-      ambient: stash.ambient,
-      setAmbient: stash.setAmbient,
       activeCard,
       dismissCard,
 
@@ -653,7 +650,6 @@ const joinIntent = useMemo<JoinIntent>(() => {
       connectionWarning,
       settings.position,
       setCardPosition,
-      stash.ambient,
       activeCard,
       dismissCard,
       panel,

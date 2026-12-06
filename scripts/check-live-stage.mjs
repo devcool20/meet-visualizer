@@ -127,16 +127,49 @@ try {
   assert.equal(await host.evaluate(() => !!window.recognition), false);
   await host.keyboard.press("Shift");
   await host.waitForFunction(() => !!window.recognition);
-  await host.evaluate(() =>
+  assert.equal(await host.evaluate(() => window.recognition.lang), "en-IN");
+  await host.evaluate(() => {
     window.recognition.onresult({
-      results: [{ isFinal: true, 0: { transcript: "Ginkgo biloba" } }],
-    }),
-  );
+      results: [{ isFinal: true, 0: { transcript: "Burgundy wine", confidence: 0.35 } }],
+    });
+    window.recognition.onspeechend();
+  });
+  const review = host.getByLabel("Check what we heard");
+  await review.waitFor({ timeout: 4500 });
+  assert.equal(await review.inputValue(), "Burgundy wine");
+  assert.equal(await guest.locator(".stage-fact-position").count(), 0);
+  await host.getByRole("button", { name: "Cancel", exact: true }).click();
+  await host.keyboard.press("Shift");
+  await host.evaluate(() => {
+    window.firstRecognizer = window.recognition;
+    window.recognition.onresult({
+      results: [{ isFinal: true, 0: { transcript: "Ginkgo", confidence: 0.9 } }],
+    });
+    window.recognition.onend();
+  });
+  await host.waitForFunction(() => window.firstRecognizer !== window.recognition);
+  assert.equal(await guest.locator(".stage-fact-position").count(), 0);
+  await host.evaluate(() => {
+    window.recognition.onresult({
+      results: [{ isFinal: true, 0: { transcript: "biloba", confidence: 0.9 } }],
+    });
+    window.recognition.onspeechend();
+  });
   const shared = guest.locator(".stage-fact-position");
   await shared
     .getByRole("heading", { name: /Ginkgo/i })
     .waitFor({ timeout: 26000 });
   assert.equal(await shared.getByRole("button").count(), 0);
+  const picture = shared.locator(".stage-fact-image");
+  if (await picture.count()) {
+    assert(await picture.evaluate(img =>
+      img.compareDocumentPosition(img.parentElement.querySelector("h3")) & Node.DOCUMENT_POSITION_FOLLOWING));
+    assert.equal(await picture.evaluate(img => getComputedStyle(img).objectFit), "contain");
+  }
+  assert.equal(await host.getByRole("button", { name: "People", exact: true }).count(), 0);
+  await host.getByRole("button", { name: "More meeting controls" }).click();
+  await host.getByRole("button", { name: /People 2/ }).waitFor();
+  await host.keyboard.press("Escape");
   await guest.waitForFunction(() => window.detectors.face?.frame, undefined, {
     timeout: 25000,
   });
@@ -160,7 +193,7 @@ try {
       const points = Array.from({ length: 21 }, () => ({ ...point }));
       points[0].y += 0.16;
       if (!closed) for (const tip of [8, 12, 16, 20]) points[tip].y -= 0.14;
-      points[4].x += closed ? 0.003 : 0.12;
+      points[4].x += closed ? 0.003 : 0.19;
       entry.worker.dispatchEvent(
         new MessageEvent("message", {
           data: { type: "hand", hands: [points], labels: ["Right"] },
@@ -248,10 +281,56 @@ try {
     ),
   );
   assert.equal(await shared.getAttribute("data-face-covered"), "false");
+  await host.evaluate(() => {
+    window.aimAtCard = () => {
+      const stage = document.querySelector(".room-card-layer").getBoundingClientRect();
+      const card = document.querySelector(".stage-fact-position").getBoundingClientRect();
+      window.testPoint = {
+        x: 1 - (card.x + card.width / 2 - stage.x) / stage.width,
+        y: (card.y + card.height / 2 - stage.y) / stage.height,
+      };
+    };
+    window.aimAtCard();
+  });
+  await host.waitForTimeout(560);
+  await host.evaluate(() => { window.emitHand(0, false); window.emitHand(0, false); });
+  await host.waitForTimeout(220);
+  await host.evaluate(() => window.emitHand(0));
+  await host.getByRole("button", { name: "Drop here to remove" }).waitFor();
+  await host.waitForTimeout(480);
+  await host.evaluate(() => window.emitHand(0, false));
+  await shared.and(guest.locator('[data-presentation="minimized"]')).waitFor();
+  assert.equal(await shared.locator(".stage-fact-image").count(), 0);
+
+  await host.waitForTimeout(560);
+  await host.evaluate(() => {
+    window.aimAtCard();
+    window.emitHand(0, false);
+    window.emitHand(0);
+  });
+  await host.waitForTimeout(480);
+  await host.evaluate(() => window.emitHand(0, false));
+  await shared.and(guest.locator('[data-presentation="expanded"]')).waitFor();
+  await host.evaluate(() => {
+    window.aimAtCard();
+    window.emitHand(0);
+  });
+  await host.getByRole("button", { name: "Drop here to remove" }).waitFor();
+  await host.evaluate(() => {
+    const toRightEdge = 0.001 - window.testPoint.x;
+    for (let i = 0; i < 5; i++) window.emitHand(toRightEdge);
+  });
+  await host.getByRole("button", { name: "Open your hand to remove" }).waitFor();
+  await host.evaluate(() => window.emitHand(0.001 - window.testPoint.x, false));
+  await shared.waitFor({ state: "detached" });
+  await host.evaluate(() => window.emitHand(0, false));
   console.log("Video, voice and shared card placement passed.");
   function activeDraw(page) {
     return page.getByRole("button", { name: "Finish drawing", exact: true });
   }
+  await host.getByLabel("Drawing tools", { exact: true }).click();
+  await host.getByRole("button", { name: "Draw", exact: true }).click();
+  await activeDraw(host).click();
   await host.getByRole("button", { name: "Draw", exact: true }).click();
   const ink = host.locator(".room-ink");
   const box = await ink.boundingBox();
@@ -301,6 +380,12 @@ try {
         }),
       );
     };
+    window.emitPen(0.36, 0.4, true);
+    window.emitPen(0.36, 0.4);
+  });
+  assert.equal(await activeDraw(host).count(), 0, "Finger drawing must be opt-in");
+  await host.getByRole("button", { name: "Enable finger drawing" }).click();
+  await host.evaluate(() => {
     window.emitPen(0.36, 0.4, true);
     window.emitPen(0.36, 0.4);
   });
@@ -437,7 +522,7 @@ try {
   });
   await host.waitForFunction(
     () =>
-      document.querySelector(".live-connection")?.textContent === "Connected" &&
+      document.querySelector(".live-connection")?.getAttribute("aria-label") === "Connected" &&
       window.meetingSocket.readyState === 1,
   );
   assert(
@@ -445,7 +530,8 @@ try {
       () => window.callCanvas === document.querySelector(".call-canvas"),
     ),
   );
-  await guest.getByRole("button", { name: "People", exact: true }).click();
+  await guest.getByRole("button", { name: "More meeting controls" }).click();
+  await guest.getByRole("button", { name: /People 2/ }).click();
   await guest
     .getByRole("button", { name: "End meeting for everyone", exact: true })
     .click();
@@ -463,6 +549,7 @@ try {
   await landing.goto(base);
   await landing.getByRole("button", { name: "Show shared card step" }).click();
   await landing.locator(".tour-card .stage-fact").waitFor();
+  assert.equal(await landing.locator(".tour-card .stage-fact-live").count(), 0);
   assert.equal(await landing.locator(".idea-garden .garden-bird").count(), 0);
   assert.equal(
     await landing.locator(".idea-garden [data-three-subject]").count(),
