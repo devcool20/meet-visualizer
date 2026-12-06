@@ -6,6 +6,8 @@ import { recordGeneratedCard } from '@/lib/rehearsal';
 import { meetingApiBase } from '../lib/meeting-url';
 import type { CardUpdate } from '../lib/card-layout';
 
+import type { RoomCardEntry } from './useMeetingSocket';
+
 export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' | 'unsupported';
 
 const SPEECH_SILENCE_MS = 850;
@@ -52,6 +54,8 @@ export interface UseStashLiveCardsOptions {
   speechTrack?: MediaStreamTrack | null;
   preferSpeechTrack?: boolean;
   participantNames?: string[];
+  roomCode: string;
+  roomCards?: RoomCardEntry[];
   /** Injectable for tests. */
   RecognitionCtor?: SpeechRecognitionCtor;
 }
@@ -137,11 +141,11 @@ export function describeFailure(code: string): string {
   }
 }
 
-async function generateGuestCard(text: string, signal: AbortSignal): Promise<{card: unknown; provider?: string}> {
+async function generateGuestCard(text: string, signal: AbortSignal, history: string[]): Promise<{card: unknown; provider?: string}> {
   const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
     method: "POST",
     headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({transcript:text}),
+    body: JSON.stringify({transcript:text, history}),
     signal,
   });
   const result = await response.json();
@@ -156,6 +160,33 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   );
 
   const [card, setCard] = useState<CardSpec | null>(null);
+  const memory = useRef(new Map<string, string>());
+  const remember = useCallback((card: CardSpec, topic = card.title) => {
+    if (card.blocks.some(block => block.kind === 'status_list' && block.rows.some(row => row.text === 'Clarification needed'))) return;
+    const details = card.blocks.flatMap(block => {
+      if (block.kind === 'text') return block.paragraphs;
+      if (block.kind === 'metric_row') return block.items.map(item => item.label + ': ' + item.value);
+      return [];
+    }).join(' ').slice(0, 150);
+    const summary = [topic.slice(0, 100), card.title, card.subtitle, details].filter(Boolean).join(' | ').slice(0, 320);
+    if (memory.current.get(card.id) === summary) return;
+    memory.current.delete(card.id);
+    memory.current.set(card.id, summary);
+    if (memory.current.size > 12) {
+      const oldest = memory.current.keys().next().value;
+      if (oldest !== undefined) memory.current.delete(oldest);
+    }
+  }, []);
+  useEffect(() => {
+    memory.current.clear();
+    return () => { memory.current.clear(); };
+  }, [opts.roomCode]);
+  useEffect(() => {
+    for (const entry of opts.roomCards ?? []) {
+      const parsed = parseCardSpec(entry.card);
+      if (parsed.ok) remember(parsed.value, entry.topic);
+    }
+  }, [opts.roomCards, opts.roomCode, remember]);
   const onAir = useRef<{ card: CardSpec; topic: string } | null>(null);
   const [phase, setPhase] = useState<CardPhase>('idle');
   const [captureReady, setCaptureReady] = useState(false);
@@ -265,9 +296,10 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       try {
         const api = getApiClient(opts.getAccessToken);
         const token = await opts.getAccessToken();
+        const history = Array.from(memory.current.values()).reverse();
         const result = token
-          ? await api.generateCard(requestText, 'meeting', request.signal)
-          : await generateGuestCard(requestText, request.signal);
+          ? await api.generateCard(requestText, 'meeting', request.signal, history)
+          : await generateGuestCard(requestText, request.signal, history);
         if (captureRef.current !== capture) return null; // superseded
 
         clearTimers();
@@ -281,6 +313,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         }
 
         onAir.current = { card: parsed.value, topic: options.topicLabel ?? text };
+        remember(parsed.value, options.topicLabel ?? text);
         publishedVoiceCard.current = options.voice ? parsed.value.id : null;
         setCard(parsed.value);
         setPhase('live');
@@ -316,7 +349,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         if (inFlight.current === request) inFlight.current = null;
       }
     },
-    [clearTimers, opts.getAccessToken],
+    [clearTimers, opts.getAccessToken, remember],
   );
 
   /* ------------------------------------------------------------------ */
@@ -335,6 +368,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     setError(null);
     publishedVoiceCard.current = null;
     onAir.current = { card: parsed.value, topic: topic ?? parsed.value.title };
+    remember(parsed.value, topic);
     stopCapture.current?.(false);
     captureRef.current++;
     inFlight.current?.abort();
@@ -343,7 +377,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     setPhase('live');
     setLastPrompt(topic ?? parsed.value.title);
     callbacksRef.current.onBroadcast(parsed.value, topic ?? parsed.value.title);
-  }, [clearTimers]);
+  }, [remember, clearTimers]);
 
   const updateOnAir = useCallback((patch: CardUpdate) => {
     const current = onAir.current;
@@ -600,6 +634,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     const published = publishedVoiceCard.current;
     publishedVoiceCard.current = null;
     if (published && onAir.current?.card.id === published) {
+      memory.current.delete(published);
       onAir.current = null;
       setCard(null);
       callbacksRef.current.onCleared();

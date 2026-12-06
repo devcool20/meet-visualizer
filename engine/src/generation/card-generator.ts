@@ -58,7 +58,7 @@ export class CardGenerator {
   async generate(
     userId: string,
     utterance: string,
-    opts: { autoDismissMs: number },
+    opts: { autoDismissMs: number; history?: string[] },
   ): Promise<GenerateOutcome> {
     const start = this.now();
     const deadline = start + config.generationTotalBudgetMs;
@@ -74,8 +74,9 @@ export class CardGenerator {
 
       // 2. Cache check
       const hash = createHash('sha256').update(norm).digest('hex');
-      const cacheKey = userKey(userId, 'answer-v3', hash);
-      const cached = await this.deps.cache.get(cacheKey);
+      const cacheKey = userKey(userId, 'answer-v4', hash);
+      const history = opts.history ?? [];
+      const cached = history.length ? null : await this.deps.cache.get(cacheKey);
       if (cached) {
         const spec = JSON.parse(cached);
         const parsed = parseCardSpec(spec);
@@ -110,7 +111,8 @@ export class CardGenerator {
       }
 
       const provider = (this.deps.providerFactory ?? providerFactory)(key);
-      const plan = await planQuestion(provider, utterance, Math.min(2600, deadline - this.now() - 3500));
+      const plan = await planQuestion(provider, utterance, Math.min(2600, deadline - this.now() - 3500), history);
+      const question = plan?.question || utterance;
       if (plan?.clarification) {
         const assembled = assembleCardSpec({
           relevant: true, title: 'One detail to narrow it down', accent: 'indigo',
@@ -120,10 +122,10 @@ export class CardGenerator {
         if (assembled.ok) return { kind: 'card', card: assembled.value, fromCache: false, provider: provider.id, model: provider.model, grounded: false };
       }
 
-      const queries = plan?.queries.length ? plan.queries : [extractSearchQuery(utterance)];
+      const queries = plan?.queries.length ? plan.queries : [extractSearchQuery(question)];
       const groundingBudget = Math.min(plan ? 2400 : config.groundingTimeoutMs, deadline - this.now());
       const results = await Promise.all(queries.map(query =>
-        this.deps.grounding.search(query, 3, groundingBudget, userId, plan ? utterance : undefined)
+        this.deps.grounding.search(query, 3, groundingBudget, userId, plan ? question : undefined)
           .catch(() => []),
       ));
       const candidates = [...new Map(results.flat().map(candidate => [
@@ -132,7 +134,7 @@ export class CardGenerator {
 
       const timedProvider = withGenerationTimeout(provider, Math.max(1, Math.min(config.generationProviderTimeoutMs, deadline - this.now())));
       const systemPrompt = buildSystemPrompt();
-      const userPrompt = buildUserPrompt(utterance, candidates);
+      const userPrompt = buildUserPrompt(question, candidates, history);
       const schema = buildDraftJsonSchema();
       const schemaName = 'generated_card';
 
@@ -228,7 +230,7 @@ export class CardGenerator {
       }
 
       // 10. Cache
-      await this.deps.cache.set(cacheKey, JSON.stringify(assembled.value), config.generationCacheTtlSeconds);
+      if (!history.length) await this.deps.cache.set(cacheKey, JSON.stringify(assembled.value), config.generationCacheTtlSeconds);
 
       const grounded = candidates.length > 0;
       console.log(

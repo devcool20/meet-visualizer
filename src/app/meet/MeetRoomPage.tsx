@@ -59,7 +59,7 @@ export default function MeetRoomPage() {
     // `?host=1` means the gate proposed this code and is handing it to its
     // own host, so claim it. Anything else is a link: join the meeting if one is
     // there, and start it if not.
-    <MeetingProvider intent={{ mode: creating ? 'create' : 'enter', code }}>
+    <MeetingProvider key={code} intent={{ mode: creating ? 'create' : 'enter', code }}>
       <MeetingLifecycle creating={creating} code={code} />
     </MeetingProvider>
   );

@@ -79,6 +79,33 @@ describe('CardGenerator with AI providers and Drive grounding', () => {
     }
   });
 
+  it('resolves meeting references and names before generating and bypasses the shared cache for follow-ups', async () => {
+    const questions: string[] = [];
+    const mock = new MockGenerationProvider();
+    const { generator } = await setupGenerator(undefined, {
+      id: 'bedrock', model: 'test',
+      async generateStructured(request) {
+        if (request.schemaName === 'question_research_plan') {
+          const { question, recentRoomCards } = JSON.parse(request.user);
+          const standalone = question === 'Sarah Ali Khan' ? 'Who is Sara Ali Khan?' :
+            `How old is ${recentRoomCards[0]}'s father?`;
+          return { provider: 'bedrock', model: 'test', raw: '',
+            json: { queries: [], clarification: '', question: standalone } };
+        }
+        questions.push(request.user);
+        return mock.generateStructured(request);
+      },
+    });
+    await generator.generate('demo-user', 'Sarah Ali Khan', { autoDismissMs: 0 });
+    await generator.generate('demo-user', 'How old is his father?', { autoDismissMs: 0, history: ['Salman Khan'] });
+    await generator.generate('demo-user', 'How old is his father?', { autoDismissMs: 0, history: ['Ranbir Kapoor'] });
+    expect(questions.map(prompt => prompt.split('\n')[0])).toEqual([
+      'Utterance: "Who is Sara Ali Khan?"',
+      'Utterance: "How old is Salman Khan\'s father?"',
+      'Utterance: "How old is Ranbir Kapoor\'s father?"',
+    ]);
+  });
+
   it('asks which product generation the question refers to', async () => {
     const { generator } = await setupGenerator(undefined, {
       id: 'bedrock', model: 'test',

@@ -13,6 +13,12 @@ import { requireAuth, type AuthedRequest } from '../auth/middleware.js';
 import type { CardGenerator, GenerateOutcome } from '../generation/card-generator.js';
 import { findSessionByUserId } from '../ws/session-registry.js';
 
+function readHistory(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 12).filter((entry): entry is string => typeof entry === 'string')
+    .map(entry => entry.trim().slice(0, 320)).filter(Boolean);
+}
+
 export function createGenerateCardRouter(
   authProvider: AuthProvider,
   generator: CardGenerator,
@@ -35,7 +41,7 @@ export function createGenerateCardRouter(
       res.status(429).json({ message: 'The live demo is busy. Please try again in a little while.' }); return;
     }
     visitors.set(address, { ...visitor, count: visitor.count + 1 }); hourCount++;
-    const outcome = await generator.generate('public-landing-demo', transcript.trim(), { autoDismissMs: 0 });
+    const outcome = await generator.generate('public-landing-demo', transcript.trim(), { autoDismissMs: 0, history: readHistory(req.body?.history) });
     if (outcome.kind === 'failed') {
       res.status(503).json({ message: 'The instrument could not find an answer. Please try again.' }); return;
     }
@@ -55,6 +61,7 @@ export function createGenerateCardRouter(
     }
 
     const outcome: GenerateOutcome = await generator.generate(req.user!.id, transcript, {
+      history: _context === 'meeting' ? readHistory(req.body?.history) : [],
       autoDismissMs: 12_000, // default; the WS path uses the user's actual setting
     });
 
