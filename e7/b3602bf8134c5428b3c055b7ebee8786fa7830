@@ -1,0 +1,36 @@
+src/app/meet/MeetRoomPage.tsx
+  s_6b6c307a1ff96a::t_8ce087be8f8cfc 62
+src/app/meet/MeetingProvider.tsx
+  s_6b6c307a1ff96a::t_8ce087be8f8cfc 237-238
+engine/src/test/card-generator.test.ts
+  s_6b6c307a1ff96a::t_7d10bd75e46918 82-108
+engine/src/generation/prompt.ts
+  s_6b6c307a1ff96a::t_8ce087be8f8cfc 52,73
+engine/src/generation/question-tools.ts
+  s_6b6c307a1ff96a::t_8ce087be8f8cfc 64,67-68,72-73,80,84-85
+src/lib/api.ts
+  s_6b6c307a1ff96a::t_8ce087be8f8cfc 128,275,278
+engine/src/routes/generate-card.ts
+  s_6b6c307a1ff96a::t_8ce087be8f8cfc 16-21,44,64
+engine/src/generation/card-generator.ts
+  s_6b6c307a1ff96a::t_8ce087be8f8cfc 61,78-79,114-115,125,128,137,233
+  s_6b6c307a1ff96a::t_7d10bd75e46918 77
+src/app/meet/hooks/useStashLiveCards.ts
+  s_6b6c307a1ff96a::t_8ce087be8f8cfc 9-10,57-58,144,148,163-189,299,301-302,316,352,371,380,637
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e7b3602bf8134c5428b3c055b7ebee8786fa7830",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
