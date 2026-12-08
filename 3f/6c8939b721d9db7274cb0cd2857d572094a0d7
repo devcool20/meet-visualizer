@@ -1,0 +1,58 @@
+src/app/meet/lib/deepgram-speech.ts
+  s_6b6c307a1ff96a::t_542f9b337a2eb5 51-52,127-128,130
+  s_6b6c307a1ff96a::t_84ba36ab6e9f34 1-32,34-50,53-76,82-89,94-113,116-126,129,131-137
+  s_6b6c307a1ff96a::t_ba01eab146fe89 33,77-81,90-93,114-115
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_128743641f5b04 368-385
+.env.example
+  s_6b6c307a1ff96a::t_0bf063bca029f8 45-48
+packages/meeting-spec/src/validate.ts
+  s_6b6c307a1ff96a::t_0bf063bca029f8 154
+src/app/meet/MeetRoomPage.tsx
+  s_6b6c307a1ff96a::t_128743641f5b04 72,136,141,158,165
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_128743641f5b04 2,57,67,328,421
+src/app/meet/MeetingProvider.tsx
+  s_6b6c307a1ff96a::t_0bf063bca029f8 238
+engine/src/meeting/speech.test.ts
+  s_6b6c307a1ff96a::t_603b5987bb8e8e 1-72
+engine/src/meeting/speech.ts
+  s_6b6c307a1ff96a::t_0bf063bca029f8 1,3-8,15-89,91-108
+  s_6b6c307a1ff96a::t_e0fe0bce7940c6 2,9-14,90
+src/app/meet/components/NativeCardLayer.tsx
+  s_6b6c307a1ff96a::t_128743641f5b04 6,29
+packages/meeting-spec/src/types.ts
+  s_6b6c307a1ff96a::t_0bf063bca029f8 164
+src/app/meet/components/MeetingTile.tsx
+  s_6b6c307a1ff96a::t_542f9b337a2eb5 151,166
+  s_6b6c307a1ff96a::t_128743641f5b04 30
+src/app/meet/components/MeetingControls.tsx
+  s_6b6c307a1ff96a::t_128743641f5b04 37,41,65,73-75,83
+engine/src/server.ts
+  s_6b6c307a1ff96a::t_0bf063bca029f8 158
+src/app/meet/hooks/useStashLiveCards.ts
+  s_6b6c307a1ff96a::t_01b5d381d5d308 685-687
+  s_6b6c307a1ff96a::t_f50f9bbb2ddbc6 10,60,100,196,417-472,477,681-684,688,797,802
+src/app/meet/hooks/useMeetingSocket.ts
+  s_6b6c307a1ff96a::t_0bf063bca029f8 136,177,245,501,525
+src/app/meet/components/MeetingStage.tsx
+  s_6b6c307a1ff96a::t_6e4ece1f929f14 163
+engine/src/meeting/signaling.ts
+  s_6b6c307a1ff96a::t_0bf063bca029f8 26-27,46,57,76-80,110-113,122-125,360-363
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3f6c8939b721d9db7274cb0cd2857d572094a0d7",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
