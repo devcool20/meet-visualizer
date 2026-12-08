@@ -34,9 +34,11 @@ import type { CardPhase } from '../hooks/useStashLiveCards';
 export function MeetingControls({
   onOpenInvite,
   onLeave,
+  drawingDockRef,
 }: {
   onOpenInvite: () => void;
   onLeave: () => void;
+  drawingDockRef: (node: HTMLDivElement | null) => void;
 }) {
   const ctx = useMeetingContext();
   const { media, stash } = ctx;
@@ -60,6 +62,7 @@ export function MeetingControls({
             : 'Type'}</span></>}
           className="voice-card-toggle"
         />
+        <div className="drawing-dock" ref={drawingDockRef} />
         <MoreMenu onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />
         <Button type="button" onClick={onLeave} aria-label="Leave meeting"
           className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive p-0 text-destructive-foreground sm:size-11">
@@ -67,7 +70,9 @@ export function MeetingControls({
         </Button>
         {stash.phase === 'listening' && !typing && (
           <output className="room-voice-popover" aria-live="polite">
-            {stash.interim || (stash.captureReady ? 'Listening. Press Shift again to finish.' : 'Connecting microphone…')}
+            {stash.interim || (stash.captureReady
+              ? stash.speechProvider === 'deepgram' ? 'Listening with Deepgram…' : 'Listening with browser speech…'
+              : 'Connecting speech recognition…')}
           </output>
         )}
         {stash.phase === 'failed' && stash.error && !typing && (
@@ -75,7 +80,7 @@ export function MeetingControls({
         )}
         {stash.phase === 'generating' && !typing && (
           <output className="room-voice-popover" aria-live="polite">
-            {stash.lastPrompt} <small>Double-tap Shift to cancel.</small>
+            {stash.lastPrompt}
           </output>
         )}
         {typing && (

@@ -7,6 +7,7 @@ import { meetingApiBase } from '../lib/meeting-url';
 import type { CardUpdate } from '../lib/card-layout';
 
 import type { RoomCardEntry } from './useMeetingSocket';
+import { canStreamSpeech, startDeepgramSpeech } from '../lib/deepgram-speech';
 
 export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' | 'unsupported';
 
@@ -56,6 +57,7 @@ export interface UseStashLiveCardsOptions {
   participantNames?: string[];
   roomCode: string;
   roomCards?: RoomCardEntry[];
+  speechToken?: string | null;
   /** Injectable for tests. */
   RecognitionCtor?: SpeechRecognitionCtor;
 }
@@ -95,6 +97,7 @@ export interface UseStashLiveCardsResult extends StashCardState {
   supported: boolean;
   cardTopic?: string;
   captureReady: boolean;
+  speechProvider: 'deepgram' | 'browser';
   /** Begin listening. Safe to call when already listening. */
   startListening: () => void;
   toggleListening: () => void;
@@ -190,6 +193,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const onAir = useRef<{ card: CardSpec; topic: string } | null>(null);
   const [phase, setPhase] = useState<CardPhase>('idle');
   const [captureReady, setCaptureReady] = useState(false);
+  const [speechProvider, setSpeechProvider] = useState<'deepgram' | 'browser'>('browser');
   const [interim, setInterim] = useState('');
   const [lastPrompt, setLastPrompt] = useState<string | null>(null);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
@@ -410,12 +414,67 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     stopCapture.current?.(submit);
   }, []);
 
-  const startListening = useCallback(() => {
+  const startListening = useCallback(function startListening(browserOnly = false) {
+    if (stopCapture.current) return;
+    const token = opts.speechToken;
+    if (!browserOnly && token && canStreamSpeech()) {
+      const track = speechTrack.current;
+      if (!track?.enabled || track.readyState !== 'live') {
+        setPhase('failed');
+        setError({ code: 'audio-capture', message: 'Unmute your meeting microphone to ask with voice, or type your prompt.' });
+        return;
+      }
+      setError(null);
+      setInterim('');
+      setSpeechProvider('deepgram');
+      setCaptureReady(false);
+      setPhase('listening');
+      try {
+        const stop = startDeepgramSpeech({
+          token, track, language: language === 'hi-IN' ? 'hi' : language,
+          terms: [...new Set([...speechNames.split(/[,\n]/), ...(participantNames.current ?? [])]
+            .map(name => name.trim()).filter(Boolean))].slice(0, 25).map(name => name.slice(0, 48)),
+          onReady: () => setCaptureReady(true),
+          onTranscript: setInterim,
+          onComplete: (text) => {
+            stopCapture.current = null;
+            if (text.length >= 2) void generateFrom(text, { voice: true });
+            else {
+              setPhase('failed');
+              setError({ code: 'no-speech', message: 'No words came through. Try again or type your prompt.' });
+            }
+          },
+          onError: (started) => {
+            stopCapture.current = null;
+            if (!started && RecognitionCtor && speechTrack.current?.enabled) startListening(true);
+            else {
+              setPhase('failed');
+              setError({ code: 'network', message: 'Deepgram disconnected. Try again or type your prompt.' });
+            }
+          },
+        });
+        stopCapture.current = (submit) => {
+          stop(submit);
+          if (!submit) {
+            stopCapture.current = null;
+            setInterim('');
+            setPhase(current => current === 'listening' ? 'idle' : current);
+          }
+        };
+        return;
+      } catch {
+        if (!RecognitionCtor) {
+          setPhase('failed');
+          setError({ code: 'audio-capture', message: 'Could not start Deepgram. Try again or type your prompt.' });
+          return;
+        }
+      }
+    }
     if (!RecognitionCtor) {
       setPhase('unsupported');
       return;
     }
-    if (stopCapture.current) return;
+    setSpeechProvider('browser');
     setInterim('');
     setError(null);
     setCaptureReady(false);
@@ -619,7 +678,14 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     }, 50);
     stopCapture.current = stop;
     open();
-  }, [RecognitionCtor, generateFrom, language, speechNames]);
+  }, [RecognitionCtor, generateFrom, language, speechNames, opts.speechToken]);
+
+  useEffect(() => {
+    if (!opts.active || (opts.speechToken && !opts.speechTrack)) stopCapture.current?.(false);
+    return () => {
+      if (opts.speechToken) stopCapture.current?.(false);
+    };
+  }, [opts.active, opts.speechToken, opts.speechTrack]);
 
   const toggleListening = useCallback(() => {
     if (phase === 'listening') stopListening(true);
@@ -728,11 +794,12 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     card,
     cardTopic: onAir.current?.topic,
     captureReady,
+    speechProvider,
     phase,
     interim,
     lastPrompt,
     error,
-    supported: !!RecognitionCtor,
+    supported: !!RecognitionCtor || (!!opts.speechToken && canStreamSpeech()),
     startListening,
     toggleListening,
     stopListening,

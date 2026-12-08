@@ -235,6 +235,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   const stash = useStashLiveCards({
     roomCode: intent.code,
+    speechToken: socket.status === "open" ? socket.speechToken : null,
     roomCards: socket.cards,
     active: joined && socket.status === 'open',
     micSpeaking: micLevel.speaking,

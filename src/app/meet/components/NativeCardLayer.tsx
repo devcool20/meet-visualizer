@@ -3,7 +3,7 @@ import { parseCardSpec } from "@stash/card-spec";
 import { useMeetingContext } from "../MeetingProvider";
 import { CardLayer, type StageCard } from "./CardLayer";
 
-export function NativeCardLayer() {
+export function NativeCardLayer({ drawingDock }: { drawingDock: HTMLDivElement | null }) {
   const ctx = useMeetingContext();
   const cards = useMemo(() => {
     const latest = new Map<string, StageCard>();
@@ -26,6 +26,7 @@ export function NativeCardLayer() {
   return (
     <CardLayer
       cards={cards}
+      drawingDock={drawingDock}
       camera={ctx.preview}
       handsEnabled={ctx.media.camOn}
       publishSketch={ctx.publishSketch}

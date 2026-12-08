@@ -27,6 +27,7 @@ export interface MeetingTileProps {
   isHost?: boolean;
   /** Mirror the label to the bottom-right, for the self tile. */
   alignLabel?: 'left' | 'right';
+  hideNameplate?: boolean;
   connectionState?: string;
   children?: React.ReactNode;
   className?: string;
@@ -147,7 +148,7 @@ export function MeetingTile(props: MeetingTileProps) {
       {children}
 
       {/* Label */}
-      <figcaption
+      {!props.hideNameplate && <figcaption
         className={cn(
           'camera-nameplate pointer-events-none absolute bottom-2 flex max-w-[80%] items-center gap-1.5 rounded-full bg-background/70 px-2.5 py-1 text-[0.75rem] text-foreground backdrop-blur-md',
           props.alignLabel === 'right' ? 'right-2' : 'left-2',
@@ -162,7 +163,7 @@ export function MeetingTile(props: MeetingTileProps) {
             Host
           </span>
         ) : null}
-      </figcaption>
+      </figcaption>}
 
       {/* A quiet ring on the self tile so you can always find yourself. */}
       {props.isSelf ? (

@@ -1,4 +1,5 @@
 import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Pencil, RotateCw, Trash2 } from "lucide-react";
 import type { MeetingSketch } from "@stash/meeting-spec";
 import { frontRotation } from "../lib/figure-rotation";
@@ -53,6 +54,7 @@ export function CardLayer({
   onDismiss,
   sharedSketch,
   seatId,
+  drawingDock,
 }: {
   cards: StageCard[];
   camera: MediaStream | null;
@@ -62,6 +64,7 @@ export function CardLayer({
   publishSketch: (sketch: MeetingSketch | null) => boolean;
   sharedSketch?: MeetingSketch;
   seatId: string | null;
+  drawingDock: HTMLDivElement | null;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const drawing = useRoomDrawing(root, publishSketch);
@@ -322,7 +325,7 @@ export function CardLayer({
       ref={root}
       data-drawing={drawing.mode === "drawing"}
     >
-      <details className="room-draw-ui">
+      {drawingDock && createPortal(<details className="room-draw-ui">
         <summary aria-label="Drawing tools" title="Drawing tools"><Pencil size={17} /></summary>
         <div className="room-draw-menu">
         <button
@@ -415,7 +418,7 @@ export function CardLayer({
           <span>{fingerEnabled ? "Extend your index finger to draw. Curl it to lift." : "Draw with a mouse or touch. Finish to make it 3D."}</span>
         )}
         </div>
-      </details>
+      </details>, drawingDock)}
       {held && onDismiss && (
         <button type="button" className="card-drop-target" data-armed={removing} onClick={() => { finish(); onDismiss(); }}>
           <Trash2 size={16} /> {removing ? "Open your hand to remove" : "Drop here to remove"}

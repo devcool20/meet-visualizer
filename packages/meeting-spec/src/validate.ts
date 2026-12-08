@@ -151,6 +151,7 @@ export function parseMeetingClientMsg(input: unknown): ValidationResult<MeetingC
 const joinedShape = {
   t: z.literal('joined'),
   selfId: z.string().min(1).max(64),
+  speechToken: z.string().uuid().optional(),
   code: z.string().min(1).max(32),
   roomId: z.string().min(1).max(64),
   role: z.enum(['host', 'guest']),

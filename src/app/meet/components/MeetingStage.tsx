@@ -160,10 +160,9 @@ function ParticipantTile({
       speaking={speaking}
       isSelf={isSelf}
       isHost={participant.role === 'host'}
-      alignLabel={isSelf ? 'right' : 'left'}
+      hideNameplate={isSelf && ctx.roster.length === 1}
       connectionState={isSelf ? undefined : peer?.state}
     >
-      {isSelf && ctx.compositing ? <OnAirBadge /> : null}
       {!isSelf && ctx.composites[participant.id]?.card ? <RemoteCardBadge name={participant.name} /> : null}
     </MeetingTile>
   );
@@ -175,21 +174,6 @@ function RemoteCardBadge({ name }: { name: string }) {
     <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-background/75 px-2 py-1 text-[0.6875rem] font-medium text-brand backdrop-blur-md">
       <Sparkles className="size-3" aria-hidden />
       {name.split(/\s+/)[0]}&rsquo;s card
-    </div>
-  );
-}
-/** A quiet confirmation that the card really is on the wire. */
-function OnAirBadge() {
-  return (
-    <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-background/75 px-2 py-1 text-[0.6875rem] font-medium text-brand backdrop-blur-md">
-      <span className="relative flex size-1.5">
-        <span
-          className="absolute inset-0 rounded-full bg-brand"
-          style={{ animation: 'pulse-ring 1.8s cubic-bezier(0.16,1,0.3,1) infinite' }}
-        />
-        <span className="relative size-1.5 rounded-full bg-brand" />
-      </span>
-      On air
     </div>
   );
 }

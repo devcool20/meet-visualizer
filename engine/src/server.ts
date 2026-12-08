@@ -155,7 +155,7 @@ export async function buildApp() {
   const httpServer = http.createServer(app);
   attachWsServer(httpServer, { store, deviceAuth, tier2, tier3, generator: cardGenerator });
   attachVirtualCamWs(httpServer, virtualCamEngine);
-  const meetingWs = config.meeting.enabled ? attachMeetingWs(httpServer, { registry: meetingRegistry }) : null;
+  const meetingWs = config.meeting.enabled ? attachMeetingWs(httpServer, { registry: meetingRegistry, speechKey: process.env.DEEPGRAM_API_KEY?.trim() }) : null;
 
   const reconciliation = new ReconciliationSweep(store, notionSync);
   const activitySweep = new ActivitySnippetSweep(store);

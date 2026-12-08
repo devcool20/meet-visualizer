@@ -23,6 +23,8 @@
  *    are small, so hitting this means the client is not reading, and an
  *    unread socket will stall the whole room's fan-out.
  */
+import { randomUUID } from 'node:crypto';
+import { attachMeetingSpeech } from './speech.js';
 import { WebSocketServer, WebSocket, type RawData } from 'ws';
 import type { Server as HttpServer } from 'node:http';
 import {
@@ -41,6 +43,7 @@ const MAX_BUFFERED_BYTES = 1_000_000;
 
 export interface MeetingWsDeps {
   registry: MeetingRegistry;
+  speechKey?: string;
   now?: () => number;
   log?: (msg: string) => void;
 }
@@ -51,6 +54,7 @@ interface Session {
   code: string | null;
   /** Set once the client has been told it is in the room. */
   seated: boolean;
+  speechToken?: string;
 }
 
 export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): WebSocketServer {
@@ -69,6 +73,11 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
    * subsequent frame silently dropped because it never learned its code.
    */
   const sessions = new Map<string, Session>();
+  const speechSeats = new Map<string, Session>();
+  const speech = deps.speechKey && attachMeetingSpeech(httpServer, deps.speechKey, token => {
+    const seat = speechSeats.get(token);
+    return !!seat?.seated && !!registry.locateParticipant(seat.id);
+  });
 
   function replayCards(conn: MeetingConnection) {
     const found = registry.locateParticipant(conn.id);
@@ -98,6 +107,10 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
   wss.on('connection', (ws: WebSocket) => {
     const session: Session = { id: `c${++connectionCounter}`, code: null, seated: false };
     sessions.set(session.id, session);
+    if (speech) {
+      session.speechToken = randomUUID();
+      speechSeats.set(session.speechToken, session);
+    }
     let framesThisSecond = 0;
     let rateWindowStart = now();
 
@@ -106,7 +119,10 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
       send(msg: MeetingServerMsg): boolean {
         if (ws.readyState !== WebSocket.OPEN) return false;
         try {
-          ws.send(JSON.stringify(msg));
+          const frame = msg.t === 'joined' || msg.t === 'admitted'
+            ? { ...msg, speechToken: session.speechToken }
+            : msg;
+          ws.send(JSON.stringify(frame));
           return true;
         } catch {
           return false;
@@ -341,6 +357,10 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
       if (cleanedUp) return;
       cleanedUp = true;
       sessions.delete(session.id);
+      if (session.speechToken) {
+        speechSeats.delete(session.speechToken);
+        if (speech) speech.release(session.speechToken);
+      }
       const found = registry.locateParticipant(session.id);
       if (!found) {
         // Sitting in a gate queue, or already detached by an explicit leave.

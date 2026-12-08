@@ -365,3 +365,21 @@
 @media (max-width: 650px) {
   .native-room.live-stage-room { --bottom-dock: 75px; }
 }
+
+.live-on-air {
+  border-radius: 18px;
+  background: #eee2f6;
+  color: #563678;
+  padding: 3px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.live-room-identity span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drawing-dock { flex: none; }
+.drawing-dock .room-draw-ui { position: relative; inset: auto; }
+.drawing-dock .room-draw-ui > summary { width: 40px; height: 40px; }
+.drawing-dock .room-draw-menu { top: auto; bottom: calc(100% + 9px); right: 0; }
+@media (max-width: 420px) {
+  .live-stage-room .voice-card-toggle span { display: none; }
+  .live-stage-room .voice-card-toggle { padding-inline: 10px; }
+}
