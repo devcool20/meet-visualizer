@@ -1,0 +1,37 @@
+src/app/dashboard/VaultsPage.tsx
+  s_6b6c307a1ff96a::t_dbe7701b06ed28 3-5,12-18,21,62,81
+src/main.tsx
+  s_6b6c307a1ff96a::t_dbe7701b06ed28 7,178
+src/lib/env.ts
+  s_6b6c307a1ff96a::t_dbe7701b06ed28 50-53
+src/lib/guest-vault-auth.ts
+  s_6b6c307a1ff96a::t_dbe7701b06ed28 1-38
+src/app/meet/MeetingProvider.tsx
+  s_6b6c307a1ff96a::t_dbe7701b06ed28 22,239-241
+src/app/auth/useVaultIdentity.ts
+  s_6b6c307a1ff96a::t_dbe7701b06ed28 1-37
+.env.example
+  s_6b6c307a1ff96a::t_bfe9b1a56b245b 57-59
+docs/private-vaults-rollout.md
+  s_6b6c307a1ff96a::t_16990941b62684 18-22
+src/app/meet/components/MeetingVault.tsx
+  s_6b6c307a1ff96a::t_0a073c625e43b3 10,21,25
+src/app/meet/hooks/useMeetingVault.ts
+  s_6b6c307a1ff96a::t_a23c88888408ab 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "af37be1b78f0978005fd1dd21f428e45cb42d1d6",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
