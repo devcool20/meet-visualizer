@@ -1,18 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Archive, ArrowRight, FileText, Plus, Upload } from 'lucide-react';
-import { useAuth } from '@/app/auth/AuthContext';
-import { askVault, vaultRequest, type Vault, type VaultAnswer, type VaultDocument } from '@/lib/vaults';
+import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
+import { isGuestVaultEnabled } from '@/lib/env';
+import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultDocument } from '@/lib/vaults';
 import type { VaultChartPreference } from '@stash/card-spec';
 import { VaultChartSelect } from './VaultChartSelect';
 import { VaultAnswerView } from './VaultAnswerView';
 import './vaults.css';
 
 export default function VaultsPage() {
-  const { getAccessToken, session } = useAuth();
-  return <VaultWorkspace key={session?.user.id} token={getAccessToken} />;
+  const { token, owner, error, retry } = useVaultIdentity(true);
+  if (error) return <section className="vault-workspace vault-section">
+    <h1>Vaults</h1><p role="alert">{error}</p>
+    <button className="vault-primary" type="button" onClick={retry}>Try again</button>
+  </section>;
+  if (!owner) return <p role="status">Opening your vault workspace…</p>;
+  return <VaultWorkspace key={owner} token={token} />;
 }
 
-function VaultWorkspace({ token }: { token: ReturnType<typeof useAuth>['getAccessToken'] }) {
+function VaultWorkspace({ token }: { token: AccessToken }) {
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, select] = useState<string>();
@@ -53,6 +59,7 @@ function VaultWorkspace({ token }: { token: ReturnType<typeof useAuth>['getAcces
     <div className="vault-grid">
       <aside className="vault-section">
         <h2>Your vaults</h2>
+        {isGuestVaultEnabled() && <p>Use this browser to return to your vaults. Clearing site data removes access.</p>}
         <form onSubmit={create} className="vault-create">
           <label>New vault name<input value={name} onChange={event => setName(event.target.value)} placeholder="Company performance" maxLength={80} required /></label>
           <button className="vault-primary" disabled={creating || loading}><Plus size={16} /> Create vault</button>
@@ -71,7 +78,7 @@ function VaultWorkspace({ token }: { token: ReturnType<typeof useAuth>['getAcces
   </section>;
 }
 
-function VaultPanel({ vault, token }: { vault: Vault; token: ReturnType<typeof useAuth>['getAccessToken'] }) {
+function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
   const [docs, setDocs] = useState<VaultDocument[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

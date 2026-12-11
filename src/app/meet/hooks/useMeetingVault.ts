@@ -52,7 +52,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   } : undefined, [selected, changing, token, seat, identity]);
 
   return {
-    chartPreference, setChartPreference,
+    token, chartPreference, setChartPreference,
     enabled: !!identity, selected, changing, error, answer, select, privateAsk,
     scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') : '',
     clearAnswer: () => setState(value => value ? { ...value, answer: undefined } : value),

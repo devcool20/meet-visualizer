@@ -15,3 +15,8 @@ The local vault preview uses port 5199 for the frontend and 5197 for the engine.
 - Record SQL retrieval, query embedding plus retrieval, and request-to-card latency separately after warming the service. Also record microphone-to-card time for a voice prompt. Repeat at representative vault sizes before adding an approximate vector index.
 
 After staging passes, repeat the migration and environment setup on the production projects and enable both the frontend account flag and engine vault flag. To return to the public dashboard, set `VITE_STASH_ACCOUNT_AUTH=0` and rebuild the frontend. Set `STASH_VAULTS_ENABLED=0` and restart the engine to suspend private vault API access. The dashboard and the public meeting path remain available while vault routes are disabled.
+
+
+## Guest vaults
+
+To open real vaults without account screens, enable anonymous sign-ins in the Supabase project. On the frontend set VITE_STASH_ACCOUNT_AUTH=0 and VITE_STASH_GUEST_VAULTS=1 alongside the Supabase URL, public key, and engine URL. Use the same private bucket, migration, and engine configuration above. Confirm two different browser profiles see separate vaults, while a reload in the same profile retains access. Test upload, chart generation, and host-only meeting use before enabling production guest vaults. Clearing browser data or using another browser loses access to guest vaults.

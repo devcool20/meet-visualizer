@@ -47,6 +47,10 @@ export function isAccountAuthEnabled(): boolean {
   return flag === '1' || flag === 'true';
 }
 
+export function isGuestVaultEnabled(): boolean {
+  return !isAccountAuthEnabled() && env().VITE_STASH_GUEST_VAULTS === '1';
+}
+
 export function isMockMode(): boolean {
   const e = env();
   const flag = e.VITE_STASH_MOCK;

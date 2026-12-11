@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Archive, X } from 'lucide-react';
-import { useAuth } from '@/app/auth/AuthContext';
 import { VaultChartSelect } from '@/app/dashboard/VaultChartSelect';
 import { VaultAnswerView } from '@/app/dashboard/VaultAnswerView';
 import { vaultRequest, type Vault } from '@/lib/vaults';
@@ -8,7 +7,7 @@ import { useMeetingContext } from '../MeetingProvider';
 
 export function MeetingVaultSelector() {
   const { vault } = useMeetingContext();
-  const { getAccessToken } = useAuth();
+  const { token } = vault;
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
@@ -19,11 +18,11 @@ export function MeetingVaultSelector() {
     setLoading(true);
     setVaults([]);
     setError('');
-    void vaultRequest<Vault[]>(getAccessToken, '', { signal: request.signal })
+    void vaultRequest<Vault[]>(token, '', { signal: request.signal })
       .then(setVaults).catch(err => { if (!request.signal.aborted) setError(err.message); })
       .finally(() => { if (!request.signal.aborted) setLoading(false); });
     return () => request.abort();
-  }, [open, getAccessToken, vault.enabled]);
+  }, [open, token, vault.enabled]);
 
   if (!vault.enabled) return null;
   return <details className="live-room-options vault-picker" onToggle={event => setOpen(event.currentTarget.open)}>

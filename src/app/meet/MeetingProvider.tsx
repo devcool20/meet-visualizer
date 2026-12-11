@@ -19,7 +19,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import { DEFAULT_USER_SETTINGS, parseCardSpec, type CardPosition, type CardSpec, type UserSettings } from '@stash/card-spec';
 import type { MeetingParticipant, SignalPayload } from '@stash/meeting-spec';
-import { isDemoSession } from '@/lib/auth';
+import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
 import { useMeetingVault } from './hooks/useMeetingVault';
 import { useAuth } from '@/app/auth/AuthContext';
 import { getApiClient } from '@/lib/api';
@@ -236,11 +236,9 @@ const joinIntent = useMemo<JoinIntent>(() => {
     onSignal: (from, data) => meshSignalRef.current(from, data),
   });
 
-  const vault = useMeetingVault(
-    joined && socket.isHost && socket.status === 'open' ? socket.vaultSeat : null,
-    isDemoSession(session) ? undefined : session?.user.id,
-    getAccessToken,
-  );
+  const vaultSeat = joined && socket.isHost && socket.status === 'open' ? socket.vaultSeat : null;
+  const vaultIdentity = useVaultIdentity(!!vaultSeat);
+  const vault = useMeetingVault(vaultSeat, vaultIdentity.owner, vaultIdentity.token);
   const stash = useStashLiveCards({
     privateAsk: vault.privateAsk,
     privateScope: vault.scope,

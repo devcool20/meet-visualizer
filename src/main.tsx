@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Routes, Route } from "react-router";
 import App from "./app/App";
 import { AuthProvider, ProtectedRoute } from "./app/auth/AuthContext";
 import { MotionProvider } from "./app/motion";
-import { isAccountAuthEnabled } from "./lib/env";
+import { isAccountAuthEnabled, isGuestVaultEnabled } from "./lib/env";
 import "./styles/index.css";
 
 const accountsEnabled = isAccountAuthEnabled();
@@ -175,7 +175,7 @@ createRoot(document.getElementById("root")!).render(
             }
           />
 
-          <Route path="/dashboard" element={<DashboardLayout>{accountsEnabled ? <VaultsPage /> : <SharedDashboard />}</DashboardLayout>} />
+          <Route path="/dashboard" element={<DashboardLayout>{accountsEnabled || isGuestVaultEnabled() ? <VaultsPage /> : <SharedDashboard />}</DashboardLayout>} />
           <Route path="/dashboard/cards" element={<DashboardLayout><CardsLibraryPage /></DashboardLayout>} />
           <Route path="/dashboard/cards/:id" element={<DashboardLayout><CardEditorPage /></DashboardLayout>} />
           <Route path="/dashboard/review" element={<DashboardLayout><ReviewDraftsPage /></DashboardLayout>} />
