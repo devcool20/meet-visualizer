@@ -134,6 +134,7 @@ export interface UseMeetingSocketResult {
   status: SocketStatus;
   selfId: string | null;
   speechToken: string | null;
+  vaultSeat: string | null;
   code: string | null;
   roomId: string | null;
   isHost: boolean;
@@ -174,6 +175,7 @@ const nextKey = () => `k${++keyCounter}`;
 
 export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocketResult {
   const [status, setStatus] = useState<SocketStatus>('idle');
+  const [vaultSeat, setVaultSeat] = useState<string | null>(null);
   const [speechToken, setSpeechToken] = useState<string | null>(null);
   const [selfId, setSelfId] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -243,6 +245,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         terminalRef.current = false;
         setSelfId(msg.selfId);
         setSpeechToken(msg.speechToken ?? null);
+        setVaultSeat(msg.vaultSeat ?? null);
         setCode(msg.code);
         setRoomId(msg.roomId);
         setIsHost(msg.role === 'host');
@@ -499,6 +502,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       status,
       selfId,
       speechToken,
+      vaultSeat,
       code,
       roomId,
       isHost,
@@ -523,6 +527,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       status,
       selfId,
       speechToken,
+      vaultSeat,
       code,
       roomId,
       isHost,

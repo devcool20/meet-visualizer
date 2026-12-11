@@ -1,10 +1,13 @@
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router";
 import App from "./app/App";
 import { AuthProvider, ProtectedRoute } from "./app/auth/AuthContext";
 import { MotionProvider } from "./app/motion";
+import { isAccountAuthEnabled } from "./lib/env";
 import "./styles/index.css";
+
+const accountsEnabled = isAccountAuthEnabled();
 
 const DocsPage = lazy(() => import("./app/DocsPage"));
 const HelpPage = lazy(() => import("./app/HelpPage"));
@@ -31,6 +34,9 @@ const MeetRoomPage = lazy(() => import("./app/meet/MeetRoomPage"));
 const DashboardShell = lazy(() =>
   import("./app/dashboard/DashboardShell").then((m) => ({ default: m.DashboardShell })),
 );
+const SharedDashboard = lazy(() => import("./app/dashboard/SharedDashboard"));
+const VaultsPage = lazy(() => import("./app/dashboard/VaultsPage"));
+const EmailAccount = lazy(() => import("./app/auth/EmailAccount"));
 const CardsLibraryPage = lazy(() => import("./app/dashboard/CardsLibraryPage"));
 const CardEditorPage = lazy(() => import("./app/dashboard/CardEditorPage"));
 const ReviewDraftsPage = lazy(() => import("./app/dashboard/ReviewDraftsPage"));
@@ -65,6 +71,7 @@ function RouteFallback() {
 }
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
+  if (!accountsEnabled) return <Page><DashboardShell>{children}</DashboardShell></Page>;
   return (
     <ProtectedRoute>
       <Suspense fallback={<RouteFallback />}>
@@ -86,7 +93,11 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/" element={<App />} />
           <Route path="/docs" element={<Page><DocsPage /></Page>} />
           <Route path="/help" element={<Page><HelpPage /></Page>} />
-          <Route path="/signup" element={<Page><SignUpPage /></Page>} />
+          <Route path="/signup" element={accountsEnabled ? <Page><EmailAccount mode="signup" /></Page> : <Navigate to="/dashboard" replace />} />
+          <Route path="/login" element={accountsEnabled ? <Page><EmailAccount mode="login" /></Page> : <Navigate to="/dashboard" replace />} />
+          <Route path="/forgot-password" element={accountsEnabled ? <Page><EmailAccount mode="forgot" /></Page> : <Navigate to="/dashboard" replace />} />
+          <Route path="/reset-password" element={accountsEnabled ? <Page><EmailAccount mode="reset" /></Page> : <Navigate to="/dashboard" replace />} />
+          <Route path="/signup/google" element={accountsEnabled ? <Page><SignUpPage /></Page> : <Navigate to="/dashboard" replace />} />
           <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/studio" element={<Page><StudioPage /></Page>} />
@@ -164,14 +175,14 @@ createRoot(document.getElementById("root")!).render(
             }
           />
 
-          <Route path="/dashboard" element={<DashboardLayout><CardsLibraryPage /></DashboardLayout>} />
+          <Route path="/dashboard" element={<DashboardLayout>{accountsEnabled ? <VaultsPage /> : <SharedDashboard />}</DashboardLayout>} />
           <Route path="/dashboard/cards" element={<DashboardLayout><CardsLibraryPage /></DashboardLayout>} />
           <Route path="/dashboard/cards/:id" element={<DashboardLayout><CardEditorPage /></DashboardLayout>} />
           <Route path="/dashboard/review" element={<DashboardLayout><ReviewDraftsPage /></DashboardLayout>} />
-          <Route path="/dashboard/integrations" element={<DashboardLayout><IntegrationsPage /></DashboardLayout>} />
-          <Route path="/dashboard/settings" element={<DashboardLayout><SettingsPage /></DashboardLayout>} />
-          <Route path="/dashboard/activity" element={<DashboardLayout><ActivityPage /></DashboardLayout>} />
-          <Route path="/dashboard/account" element={<DashboardLayout><AccountPage /></DashboardLayout>} />
+          <Route path="/dashboard/integrations" element={accountsEnabled ? <DashboardLayout><IntegrationsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard/settings" element={accountsEnabled ? <DashboardLayout><SettingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard/activity" element={accountsEnabled ? <DashboardLayout><ActivityPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard/account" element={accountsEnabled ? <DashboardLayout><AccountPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
         </Routes>
       </MotionProvider>
     </AuthProvider>

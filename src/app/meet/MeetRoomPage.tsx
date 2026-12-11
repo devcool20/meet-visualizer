@@ -30,6 +30,7 @@ import { RoomBrand } from './components/RoomBrand';
 import { RoomDevices } from './components/RoomDevices';
 import { MeetingNotice } from './components/MeetingNotice';
 import { RemoteAudio } from './components/RemoteAudio';
+import { MeetingPrivateAnswer, MeetingVaultSelector } from './components/MeetingVault';
 import { NativeCardLayer } from './components/NativeCardLayer';
 import { MeetingStage } from './components/MeetingStage';
 import { MeetingControls } from './components/MeetingControls';
@@ -139,6 +140,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
       </div>
       {/* Leaving from the bar must tear the camera down, not just navigate. */}
       <MeetingControls onOpenInvite={() => setInviteOpen(true)} onLeave={onLeave} drawingDockRef={setDrawingDock} />
+      <MeetingPrivateAnswer />
       <SidePanel />
       <AnimatePresence>{inviteOpen ? <InviteDialog onClose={() => setInviteOpen(false)} /> : null}</AnimatePresence>
     </MeetFrame>
@@ -157,6 +159,7 @@ function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
     <span className="live-connection" role="status" aria-label={ctx.status==="open"?"Connected":"Reconnecting"}><i/></span>
     {ctx.compositing && <span className="live-on-air" role="status">On air</span>}
     <button type="button" className="live-invite" onClick={onOpenInvite} aria-label="Invite people"><UserPlus size={16}/></button>
+    <MeetingVaultSelector />
     <details className="live-room-options">
       <summary aria-label="Room options" title="Room options"><Settings2 size={17}/></summary>
       <div>

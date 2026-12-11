@@ -5,6 +5,11 @@ import { MemoryRouter, Routes, Route, useNavigate } from 'react-router';
 import { AuthProvider, ProtectedRoute, useAuth } from './AuthContext';
 import { __resetAuthClientForTests } from '@/lib/auth';
 
+import { __setTestEnv } from '@/lib/env';
+
+beforeEach(() => __setTestEnv({ VITE_STASH_ACCOUNT_AUTH: '1' }));
+afterEach(() => __setTestEnv(null));
+
 // This suite runs in mock-auth mode: no VITE_SUPABASE_URL is set in the test
 // env, so `getAuthClient()` (used internally by AuthProvider) returns the
 // localStorage-backed MockAuthClient. That is exactly what we want to
@@ -16,8 +21,8 @@ beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 
-function SignUpStub() {
-  return createElement('div', null, 'signup-page');
+function LoginStub() {
+  return createElement('div', null, 'login-page');
 }
 
 function ProtectedStub() {
@@ -49,7 +54,7 @@ function App() {
       createElement(
         Routes,
         null,
-        createElement(Route, { path: '/signup', element: createElement(SignUpStub) }),
+        createElement(Route, { path: '/login', element: createElement(LoginStub) }),
         createElement(Route, {
           path: '/dashboard',
           element: createElement(ProtectedRoute, null, createElement(ProtectedStub)),
@@ -113,17 +118,17 @@ describe('ProtectedRoute', () => {
     __resetAuthClientForTests();
   });
 
-  it('redirects to /signup when signed out', async () => {
+  it('redirects to /login when signed out', async () => {
     const el = mount();
     await flush();
-    expect(el.textContent).toContain('signup-page');
+    expect(el.textContent).toContain('login-page');
     expect(el.textContent).not.toContain('protected-content');
   });
 
   it('renders the protected content once signed in', async () => {
     const el = mount();
     await flush();
-    expect(el.textContent).toContain('signup-page');
+    expect(el.textContent).toContain('login-page');
 
     clickButton(el, 'sign in');
     await flush();

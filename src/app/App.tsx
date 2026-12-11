@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "./auth/AuthContext";
+import { isAccountAuthEnabled } from "@/lib/env";
 import { isDemoSession } from "@/lib/auth";
 import { useMotionPrefs } from "./motion";
 import MeetingExample from "./landing/MeetingExample";
@@ -84,8 +85,8 @@ function Header({ workspace }: { workspace: boolean }) {
           ))}
         </nav>
         <div className="sr-nav-actions">
-          <Link className="sr-account" to={workspace ? "/dashboard" : "/signup"}>
-            {workspace ? "Dashboard" : "Get started"}
+          <Link className="sr-account" to={workspace ? "/dashboard" : "/login"}>
+            {workspace ? "Dashboard" : "Log in"}
           </Link>
           <Link className="sr-nav-meet" to="/meet">
             <Video />
@@ -111,8 +112,8 @@ function Header({ workspace }: { workspace: boolean }) {
             <ArrowDown />
           </a>
         ))}
-        <Link to={workspace ? "/dashboard" : "/signup"}>
-          {workspace ? "Dashboard" : "Get started"}
+        <Link to={workspace ? "/dashboard" : "/login"}>
+          {workspace ? "Dashboard" : "Log in"}
           <ArrowRight />
         </Link>
       </nav>
@@ -184,7 +185,7 @@ export default function App() {
     document.title = "Stash Live — Give the room an answer.";
   }, []);
   const { status, session } = useAuth();
-  const workspace = status === "signed-in" && !isDemoSession(session);
+  const workspace = !isAccountAuthEnabled() || (status === "signed-in" && !isDemoSession(session));
   return (
     <div className="signal-home">
       <a className="sr-skip" href="#main">

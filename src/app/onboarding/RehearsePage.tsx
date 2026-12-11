@@ -12,7 +12,7 @@ import { GlassCard } from '@stash/card-react';
 import { CARD } from '@stash/card-core';
 import { Button } from '@/app/components/ui/button';
 import { useAuth } from '@/app/auth/AuthContext';
-import { getApiClient, type ApiCard } from '@/lib/api';
+import { getDashboardApiClient, type ApiCard } from '@/lib/api';
 import { hasChromeRuntime, probeExtensionPresence } from '@/lib/extension';
 import { saveSetupStep, markRehearsed } from '@/lib/setup';
 import { recordGeneratedCard } from '@/lib/rehearsal';
@@ -214,7 +214,7 @@ export default function RehearsePage() {
 
   // Auto-request camera on mount and probe extension presence
   useEffect(() => {
-    const api = getApiClient(getAccessToken);
+    const api = getDashboardApiClient(getAccessToken);
     api.listCards({ status: 'approved' }).then(setCards).catch(() => setCards([]));
     if (hasChromeRuntime()) {
       probeExtensionPresence().then(setExtensionPresent);
@@ -246,7 +246,7 @@ export default function RehearsePage() {
     async (transcript: string) => {
       h2t.startGenerating();
       try {
-        const api = getApiClient(getAccessToken);
+        const api = getDashboardApiClient(getAccessToken);
         const result = await api.generateCard(transcript, 'rehearsal');
         setGeneratedCard({ spec: result.card, provider: result.provider });
         setAnyCardShown(true);

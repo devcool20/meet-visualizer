@@ -41,6 +41,12 @@ function str(e: ViteEnv, key: string): string | undefined {
   return typeof v === 'string' && v !== '' ? v : undefined;
 }
 
+/** Temporary public workspace. Set VITE_STASH_ACCOUNT_AUTH=1 to restore accounts. */
+export function isAccountAuthEnabled(): boolean {
+  const flag = env().VITE_STASH_ACCOUNT_AUTH;
+  return flag === '1' || flag === 'true';
+}
+
 export function isMockMode(): boolean {
   const e = env();
   const flag = e.VITE_STASH_MOCK;

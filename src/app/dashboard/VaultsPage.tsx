@@ -1,0 +1,164 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Archive, ArrowRight, FileText, Plus, Upload } from 'lucide-react';
+import { useAuth } from '@/app/auth/AuthContext';
+import { askVault, vaultRequest, type Vault, type VaultAnswer, type VaultDocument } from '@/lib/vaults';
+import type { VaultChartPreference } from '@stash/card-spec';
+import { VaultChartSelect } from './VaultChartSelect';
+import { VaultAnswerView } from './VaultAnswerView';
+import './vaults.css';
+
+export default function VaultsPage() {
+  const { getAccessToken, session } = useAuth();
+  return <VaultWorkspace key={session?.user.id} token={getAccessToken} />;
+}
+
+function VaultWorkspace({ token }: { token: ReturnType<typeof useAuth>['getAccessToken'] }) {
+  const [vaults, setVaults] = useState<Vault[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selected, select] = useState<string>();
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    const request = new AbortController();
+    void vaultRequest<Vault[]>(token, '', { signal: request.signal }).then(rows => {
+      setVaults(rows);
+      select(current => current ?? rows[0]?.id);
+    }).catch(err => { if (!request.signal.aborted) setError(err.message); })
+      .finally(() => { if (!request.signal.aborted) setLoading(false); });
+    return () => request.abort();
+  }, [token]);
+
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    if (!name.trim() || creating) return;
+    setCreating(true);
+    setError('');
+    try {
+      const vault = await vaultRequest<Vault>(token, '', { method: 'POST', body: JSON.stringify({ name: name.trim() }) });
+      setVaults(rows => [vault, ...rows]);
+      select(vault.id);
+      setName('');
+    } catch (err) { setError((err as Error).message); }
+    finally { setCreating(false); }
+  }
+
+  const vault = vaults.find(item => item.id === selected);
+  return <section className="vault-workspace">
+    <header className="vault-hero">
+      <div><h1>Vaults</h1><p>Organize the documents you want within reach during a meeting.</p></div>
+      <div className="vault-art-folder" aria-hidden="true"><Archive size={54} strokeWidth={1.2} /></div>
+    </header>
+    <div className="vault-grid">
+      <aside className="vault-section">
+        <h2>Your vaults</h2>
+        <form onSubmit={create} className="vault-create">
+          <label>New vault name<input value={name} onChange={event => setName(event.target.value)} placeholder="Company performance" maxLength={80} required /></label>
+          <button className="vault-primary" disabled={creating || loading}><Plus size={16} /> Create vault</button>
+        </form>
+        {error && <p role="alert">{error}</p>}
+        {loading && <p role="status">Loading vaults…</p>}
+        <nav aria-label="Your vaults">
+          {vaults.map(item => <button key={item.id} type="button" aria-pressed={item.id === selected} onClick={() => select(item.id)}>
+            <Archive size={16} /> <span>{item.name}</span>
+          </button>)}
+        </nav>
+      </aside>
+      {vault ? <VaultPanel key={vault.id} vault={vault} token={token} />
+        : <section className="vault-section vault-empty"><FileText size={35} strokeWidth={1.2} /><h2>Start with one vault</h2><p>Give it a name, then add the source files you want to ask about.</p></section>}
+    </div>
+  </section>;
+}
+
+function VaultPanel({ vault, token }: { vault: Vault; token: ReturnType<typeof useAuth>['getAccessToken'] }) {
+  const [docs, setDocs] = useState<VaultDocument[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [chartPreference, setChartPreference] = useState<VaultChartPreference>('auto');
+  const [asking, setAsking] = useState(false);
+  const [answer, setAnswer] = useState<VaultAnswer>();
+  const [revision, setRevision] = useState(0);
+  const documentPath = '/' + vault.id + '/documents';
+
+  useEffect(() => {
+    const request = new AbortController();
+    let pending = false;
+    async function refresh() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try { setDocs(await vaultRequest<VaultDocument[]>(token, documentPath, { signal: request.signal })); }
+      catch (err) { if (!request.signal.aborted) setError((err as Error).message); }
+      finally { pending = false; }
+    }
+    void refresh();
+    const timer = setInterval(refresh, 2200);
+    return () => { clearInterval(timer); request.abort(); };
+  }, [documentPath, revision, token]);
+
+  async function action(task: () => Promise<unknown>) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try { await task(); }
+    catch (err) { setError((err as Error).message); }
+    finally { setRevision(current => current + 1); setBusy(false); }
+  }
+
+  async function preview(event: FormEvent) {
+    event.preventDefault();
+    if (asking || question.trim().length < 2) return;
+    setAsking(true);
+    setAnswer(undefined);
+    setError('');
+    try { setAnswer(await askVault(token, vault.id, question.trim(), { chartPreference })); }
+    catch (err) { setError((err as Error).message); }
+    finally { setAsking(false); }
+  }
+
+  return <section className="vault-section">
+    <div className="vault-doc-header"><div><h2>{vault.name}</h2><p>PDF, DOCX, CSV, and XLSX. Up to 12 MB per file.</p></div>
+      <label className="vault-upload"><Upload size={16} /> {busy ? 'Working…' : 'Upload documents'}
+        <input type="file" accept=".pdf,.docx,.csv,.xlsx" multiple disabled={busy} onChange={event => {
+          const files = [...(event.target.files ?? [])];
+          event.target.value = '';
+          if (!files.length) return;
+          void action(async () => {
+            const failures: string[] = [];
+            for (const file of files) {
+              try { await vaultRequest(token, documentPath, { method: 'POST', body: file,
+                headers: { 'Content-Type': 'application/octet-stream', 'x-vault-filename': encodeURIComponent(file.name) } }); }
+              catch (err) { failures.push(file.name + ' · ' + (err as Error).message); }
+            }
+            if (failures.length) throw new Error(failures.join(' '));
+          });
+        }} />
+      </label>
+    </div>
+    <ul className="vault-document-list" aria-label="Documents">
+      {docs.map(doc => <li key={doc.id}><FileText size={17} /><div><strong>{doc.name}</strong>
+        <p><span className="vault-status" data-status={doc.status}>{doc.status}</span>{doc.error && ' ' + doc.error}</p>
+      </div><div className="vault-document-actions">
+        {(doc.status === 'failed' || (doc.status === 'ready' && doc.error)) && <button type="button" disabled={busy} onClick={() => void action(() =>
+          vaultRequest(token, documentPath + '/' + doc.id + '/retry', { method: 'POST' }))}>{doc.status === 'failed' ? 'Retry' : 'Reindex'}</button>}
+        <button type="button" disabled={busy} onClick={() => {
+          if (!window.confirm('Delete ' + doc.name + '? This removes the original file and its search index.')) return;
+          setAnswer(undefined);
+          void action(() => vaultRequest(token, documentPath + '/' + doc.id, { method: 'DELETE' }));
+        }}>Delete</button>
+      </div></li>)}
+    </ul>
+    {!docs.length && <p className="vault-empty-note">Add a document to start searching.</p>}
+    <form className="vault-preview" onSubmit={preview}>
+      <label>Try a question<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
+        placeholder="How did Q3 revenue compare across years?" required /></label>
+      <VaultChartSelect value={chartPreference} onChange={setChartPreference} />
+      <button className="vault-primary" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
+        {asking ? 'Searching…' : 'Preview answer'} <ArrowRight size={16} />
+      </button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+    {answer && <VaultAnswerView answer={answer} />}
+  </section>;
+}

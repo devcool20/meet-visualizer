@@ -1,0 +1,42 @@
+import { parseCardSpec, vaultChartSchema, type CardSpec, type VaultChart, type VaultChartPreference } from '@stash/card-spec';
+import { apiBaseUrl } from './env';
+
+export interface Vault { id: string; name: string }
+export interface VaultDocument {
+  id: string;
+  name: string;
+  status: 'queued' | 'indexing' | 'ready' | 'failed' | 'deleting';
+  error: string | null;
+}
+export interface VaultAnswer {
+  card: CardSpec;
+  visualization?: VaultChart;
+  sources: { name: string; location: string; excerpt: string }[];
+  retrievalMs: number;
+  answerMs: number;
+}
+export type AccessToken = () => Promise<string | null>;
+
+export async function vaultRequest<T>(token: AccessToken, path = '', init: RequestInit = {}): Promise<T> {
+  const access = await token();
+  if (!access) throw new Error('Log in to use private vaults.');
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', 'Bearer ' + access);
+  if (typeof init.body === 'string') headers.set('Content-Type', 'application/json');
+  const response = await fetch(apiBaseUrl() + '/api/vaults' + path, { ...init, headers, cache: 'no-store' });
+  if (response.status === 204) return undefined as T;
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || 'Vaults are temporarily unavailable.');
+  return payload;
+}
+
+export async function askVault(token: AccessToken, vaultId: string, question: string, options: { signal?: AbortSignal; seat?: string; chartPreference?: VaultChartPreference } = {}) {
+  const result = await vaultRequest<VaultAnswer>(token, options.seat ? '/meeting/answer' : '/' + vaultId + '/answer', {
+    method: 'POST', body: JSON.stringify({ question, vaultId, chartPreference: options.chartPreference }), signal: options.signal,
+    ...(options.seat ? { headers: { 'x-stash-vault-seat': options.seat } } : {}),
+  });
+  const parsed = parseCardSpec(result.card);
+  if (!parsed.ok) throw new Error('The private answer could not be displayed.');
+  const visual = vaultChartSchema.safeParse(result.visualization);
+  return { ...result, card: parsed.value, visualization: visual.success ? visual.data : undefined };
+}

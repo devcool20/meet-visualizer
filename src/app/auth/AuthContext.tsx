@@ -11,6 +11,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Navigate, useLocation } from 'react-router';
 import { getAuthClient, type AuthSession } from '@/lib/auth';
 
+import { isAccountAuthEnabled } from '@/lib/env';
+
 export type AuthStatus = 'loading' | 'signed-out' | 'signed-in';
 
 export interface AuthContextValue {
@@ -25,9 +27,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
-  const [status, setStatus] = useState<AuthStatus>('loading');
+  const [status, setStatus] = useState<AuthStatus>(isAccountAuthEnabled() ? 'loading' : 'signed-out');
 
   useEffect(() => {
+    if (!isAccountAuthEnabled()) return;
     const client = getAuthClient();
     let cancelled = false;
     client.getSession().then((s) => {
@@ -50,9 +53,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       session,
-      signInWithGoogle: () => getAuthClient().signInWithGoogle(),
-      signOut: () => getAuthClient().signOut(),
-      getAccessToken: async () => (await getAuthClient().getSession())?.accessToken ?? null,
+      signInWithGoogle: async () => {
+        if (isAccountAuthEnabled()) await getAuthClient().signInWithGoogle();
+      },
+      signOut: async () => {
+        if (isAccountAuthEnabled()) await getAuthClient().signOut();
+      },
+      getAccessToken: async () => isAccountAuthEnabled() ? (await getAuthClient().getSession())?.accessToken ?? null : null,
     }),
     [status, session],
   );
@@ -67,7 +74,7 @@ export function useAuth(): AuthContextValue {
 }
 
 /**
- * Gates a route behind a signed-in session. Redirects to `/signup`,
+ * Gates a route behind a signed-in session. Redirects to `/login`,
  * preserving the attempted location in router state so sign-in can return
  * the user to where they meant to go.
  */
@@ -79,7 +86,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     return null;
   }
   if (status === 'signed-out') {
-    return <Navigate to="/signup" state={{ from: location.pathname }} replace />;
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
   return <>{children}</>;
 }

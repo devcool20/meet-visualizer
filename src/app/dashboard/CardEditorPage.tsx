@@ -13,7 +13,7 @@ import { Camera, Check, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { useAuth } from "@/app/auth/AuthContext";
-import { getApiClient, type ApiCard } from "@/lib/api";
+import { getDashboardApiClient, type ApiCard } from "@/lib/api";
 import { Pill, StatusMessage, Surface, Telemetry } from "@/app/components/primitives";
 import { cn } from "@/app/components/ui/utils";
 import { PageHeader } from "./PageHeader";
@@ -69,7 +69,7 @@ export default function CardEditorPage() {
 
   useEffect(() => {
     if (!id) return;
-    const api = getApiClient(getAccessToken);
+    const api = getDashboardApiClient(getAccessToken);
     api
       .getCard(id)
       .then((loaded) => { setCard(loaded); setPhraseText(loaded.phrases.join("\n")); })
@@ -87,7 +87,7 @@ export default function CardEditorPage() {
     saveQueue.current = saveQueue.current.then(async () => {
       setSaveError(null);
       try {
-        const updated = await getApiClient(getAccessToken).updateCard(cardId, patch);
+        const updated = await getDashboardApiClient(getAccessToken).updateCard(cardId, patch);
         // A title may have been typed while an earlier blur-save was pending.
         setCard((current) => current?.id === updated.id ? { ...updated, title: current.title } : current);
       } catch {

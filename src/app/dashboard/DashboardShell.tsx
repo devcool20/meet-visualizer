@@ -15,6 +15,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import {
+  Archive,
   Layers,
   Plug,
   Mic,
@@ -26,7 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { hasChromeRuntime, probeExtensionPresence } from "@/lib/extension";
-import { isMockMode } from "@/lib/env";
+import { isAccountAuthEnabled, isMockMode } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";
 import { useSetupStatus } from "@/app/hooks/useSetupStatus";
 import { SetupChecklist } from "@/app/onboarding/SetupChecklist";
@@ -35,6 +36,7 @@ import { useActionFeedback } from "@/app/hooks/useActionFeedback";
 import { cn } from "@/app/components/ui/utils";
 
 const NAV_ITEMS = [
+  { to: "/dashboard", label: "Vaults", icon: Archive },
   { to: "/dashboard/cards", label: "Cards", icon: Layers },
   { to: "/dashboard/integrations", label: "Integrations", icon: Plug },
   { to: "/rehearse", label: "Rehearse", icon: Mic },
@@ -44,13 +46,14 @@ const NAV_ITEMS = [
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const accountsEnabled = isAccountAuthEnabled();
   const { signOut } = useAuth();
   const signOutAction = useActionFeedback();
   const [extensionPresent, setExtensionPresent] = useState<boolean | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { signals, loading } = useSetupStatus();
+  const { signals, loading } = useSetupStatus(accountsEnabled);
 
   useEffect(() => {
     if (!hasChromeRuntime()) {
@@ -93,14 +96,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav aria-label="Dashboard" className="flex flex-col gap-0.5">
-      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {NAV_ITEMS.filter(item => accountsEnabled || ["/dashboard", "/dashboard/cards", "/rehearse"].includes(item.to)).map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
+          end={to === '/dashboard'}
           className={({ isActive }) =>
             cn(
               "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200",
-              (isActive || (to === "/dashboard/cards" && location.pathname === "/dashboard"))
+              isActive
                 ? "bg-accent font-medium text-foreground"
                 : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
             )
@@ -113,7 +117,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 aria-hidden
                 className={cn(
                   "absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-r-full bg-brand transition-opacity duration-200",
-                  (isActive || (to === "/dashboard/cards" && location.pathname === "/dashboard")) ? "opacity-100" : "opacity-0",
+                  isActive ? "opacity-100" : "opacity-0",
                 )}
               />
               <Icon className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
@@ -161,7 +165,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </span>
           </div>
 
-          <div className="hairline-t mt-3 pt-3">
+          {accountsEnabled && <div className="hairline-t mt-3 pt-3">
             <NavLink
               to="/dashboard/account"
               className={({ isActive }) =>
@@ -185,7 +189,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <LogOut className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
               Sign out
             </button>
-          </div>
+          </div>}
         </div>
       </aside>
 
@@ -215,7 +219,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
          className="sticky top-[3.75rem] z-30 border-b border-border bg-background px-4 py-4 lg:hidden"
         >
           {nav}
-          <div className="mt-4 hairline-t flex flex-col gap-1 pt-3">
+          {accountsEnabled && <div className="mt-4 hairline-t flex flex-col gap-1 pt-3">
             <NavLink
               to="/dashboard/account"
              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
@@ -232,7 +236,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <LogOut className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
               Sign out
             </button>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -240,7 +244,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <main id="dashboard-main" className="min-w-0 flex-1 px-[var(--gutter)] py-8 lg:py-10">
         <div className="mx-auto w-full max-w-5xl">
           {signOutAction.error && <StatusMessage tone="danger" className="mb-6">{signOutAction.error}</StatusMessage>}
-          {!loading && <SetupChecklist signals={signals} />}
+          {accountsEnabled && !loading && <SetupChecklist signals={signals} />}
           {children}
         </div>
       </main>

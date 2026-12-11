@@ -15,7 +15,7 @@
 import { SAMPLE_CARDS } from '@stash/card-core';
 import type { CardSpec, UserSettings } from '@stash/card-spec';
 import { DEFAULT_USER_SETTINGS } from '@stash/card-spec';
-import { isMockMode, apiBaseUrl } from './env';
+import { isAccountAuthEnabled, isMockMode, apiBaseUrl } from './env';
 import type { AiProvider, AiProviderState } from './ai-provider';
 
 export interface ApiUser {
@@ -751,6 +751,17 @@ export function getApiClient(getAccessToken: () => Promise<string | null>): ApiC
   if (cachedApiClient) return cachedApiClient;
   cachedApiClient = isMockMode() ? new MockApiClient() : new HttpApiClient(apiBaseUrl(), getAccessToken);
   return cachedApiClient;
+}
+
+let sharedDashboardClient: ApiClient | null = null;
+
+export function getDashboardApiClient(getAccessToken: () => Promise<string | null>): ApiClient {
+  if (isAccountAuthEnabled()) return getApiClient(getAccessToken);
+  if (!sharedDashboardClient) {
+    sharedDashboardClient = new MockApiClient();
+    void sharedDashboardClient.bootstrap();
+  }
+  return sharedDashboardClient;
 }
 
 /** Test-only escape hatch to reset the memoized client between tests. */

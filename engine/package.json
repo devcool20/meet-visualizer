@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js",
+    "build": "esbuild src/server.ts src/vaults/extract-worker.ts --bundle --platform=node --format=esm --packages=external --outbase=src --outdir=dist",
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -30,14 +30,21 @@
     "@types/node": "^20.14.9",
     "@types/ws": "^8.5.10",
     "cors": "^2.8.5",
+    "csv-parse": "^7.0.3",
     "dotenv": "^16.4.5",
     "esbuild": "^0.25.0",
+    "exceljs": "^4.4.0",
     "express": "^4.19.2",
+    "htmlparser2": "^12.0.0",
     "ioredis": "^5.4.1",
     "lru-cache": "^11.5.2",
-    "ws": "^8.17.1"
+    "mammoth": "^1.13.1",
+    "pdf-parse": "^2.4.5",
+    "ws": "^8.17.1",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
+    "@types/yauzl": "^3.4.0",
     "prisma": "^6.19.3",
     "tsx": "^4.15.7",
     "typescript": "^5.5.2",

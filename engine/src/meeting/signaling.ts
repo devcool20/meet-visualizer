@@ -44,6 +44,7 @@ const MAX_BUFFERED_BYTES = 1_000_000;
 export interface MeetingWsDeps {
   registry: MeetingRegistry;
   speechKey?: string;
+  vaultAdmission?: { issue(id: string): string; release(token: string): void };
   now?: () => number;
   log?: (msg: string) => void;
 }
@@ -107,6 +108,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
   wss.on('connection', (ws: WebSocket) => {
     const session: Session = { id: `c${++connectionCounter}`, code: null, seated: false };
     sessions.set(session.id, session);
+    const vaultSeat = deps.vaultAdmission?.issue(session.id);
     if (speech) {
       session.speechToken = randomUUID();
       speechSeats.set(session.speechToken, session);
@@ -120,7 +122,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
         if (ws.readyState !== WebSocket.OPEN) return false;
         try {
           const frame = msg.t === 'joined' || msg.t === 'admitted'
-            ? { ...msg, speechToken: session.speechToken }
+            ? { ...msg, speechToken: session.speechToken, vaultSeat }
             : msg;
           ws.send(JSON.stringify(frame));
           return true;
@@ -357,6 +359,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
       if (cleanedUp) return;
       cleanedUp = true;
       sessions.delete(session.id);
+      if (vaultSeat) deps.vaultAdmission?.release(vaultSeat);
       if (session.speechToken) {
         speechSeats.delete(session.speechToken);
         if (speech) speech.release(session.speechToken);

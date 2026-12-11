@@ -10,7 +10,7 @@ import { getApiClient } from '@/lib/api';
 import { hasChromeRuntime, probeExtensionPresence } from '@/lib/extension';
 import { hasRehearsed, type SetupSignals } from '@/lib/setup';
 
-export function useSetupStatus() {
+export function useSetupStatus(enabled = true) {
   const { getAccessToken } = useAuth();
   const [signals, setSignals] = useState<SetupSignals>({
     extensionPaired: false,
@@ -63,8 +63,8 @@ export function useSetupStatus() {
   }, [getAccessToken]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    if (enabled) void refresh();
+  }, [enabled, refresh]);
 
   return { signals, loading, error, refresh };
 }

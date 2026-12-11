@@ -43,6 +43,8 @@ import { VirtualCamEngine } from './virtualcam/engine.js';
 import { createVirtualCamRouter, attachVirtualCamWs } from './routes/virtualcam.js';
 // Built-in meeting platform imports
 import { MeetingRegistry, buildRtcConfig } from './meeting/registry.js';
+import { randomUUID } from 'node:crypto';
+import { createVaultService } from './vaults/service.js';
 import { attachMeetingWs } from './meeting/signaling.js';
 import { createMeetingRouter } from './routes/meeting.js';
 
@@ -131,6 +133,11 @@ export async function buildApp() {
     log: (msg) => console.log(`[meeting] ${msg}`),
   });
 
+  const vaultSeats = new Map<string, string>();
+  const vaults = createVaultService(token => {
+    const id = vaultSeats.get(token);
+    return !!id && meetingRegistry.locateParticipant(id)?.room.hostId === id;
+  });
   const app = express();
   app.use(
     cors({
@@ -140,6 +147,7 @@ export async function buildApp() {
   );
   app.use(express.json());
 
+  app.use('/api/vaults', vaults.router);
   app.use(createHealthRouter());
   app.use(createImageProxyRouter(imageFetcher, imageByteCache));
   app.use(createPairingRouter(store, authProvider));
@@ -155,12 +163,18 @@ export async function buildApp() {
   const httpServer = http.createServer(app);
   attachWsServer(httpServer, { store, deviceAuth, tier2, tier3, generator: cardGenerator });
   attachVirtualCamWs(httpServer, virtualCamEngine);
-  const meetingWs = config.meeting.enabled ? attachMeetingWs(httpServer, { registry: meetingRegistry, speechKey: process.env.DEEPGRAM_API_KEY?.trim() }) : null;
+  const meetingWs = config.meeting.enabled ? attachMeetingWs(httpServer, {
+    registry: meetingRegistry, speechKey: process.env.DEEPGRAM_API_KEY?.trim(),
+    vaultAdmission: vaults.enabled ? {
+      issue(id) { const token = randomUUID(); vaultSeats.set(token, id); return token; },
+      release(token) { vaultSeats.delete(token); vaults.release(token); },
+    } : undefined,
+  }) : null;
 
   const reconciliation = new ReconciliationSweep(store, notionSync);
   const activitySweep = new ActivitySnippetSweep(store);
 
-  return { app, httpServer, reconciliation, activitySweep, store, virtualCamEngine, meetingRegistry, meetingWs };
+  return { app, httpServer, reconciliation, activitySweep, store, virtualCamEngine, meetingRegistry, meetingWs, vaults };
 }
 
 function buildRealNotionApi(): NotionApi {
@@ -182,7 +196,8 @@ function buildRealNotionApi(): NotionApi {
 }
 
 async function main() {
-  const { httpServer, reconciliation, activitySweep, meetingRegistry } = await buildApp();
+  const { httpServer, reconciliation, activitySweep, meetingRegistry, vaults } = await buildApp();
+  const stopVaults = vaults.start();
 
   httpServer.listen(config.port, () => {
     console.log(`[Stash Live Engine] listening on :${config.port} (mode=${config.isLocal ? 'local' : 'production'})`);
@@ -199,6 +214,7 @@ async function main() {
     reconciliation.stop();
     activitySweep.stop();
     stopMeetingReaper();
+    stopVaults();
     httpServer.close(() => process.exit(0));
   };
   process.on('SIGTERM', shutdown);

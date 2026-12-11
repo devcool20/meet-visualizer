@@ -177,6 +177,7 @@ class SupabaseAuthClient implements AuthClient {
 }
 
 let cachedClient: AuthClient | null = null;
+let passwordClient: ReturnType<typeof createClient> | null = null;
 
 /**
  * Lazily builds the singleton `AuthClient` for the app. Real Supabase
@@ -190,14 +191,20 @@ export function getAuthClient(): AuthClient {
     cachedClient = new MockAuthClient();
     return cachedClient;
   }
-  const client = createClient(supabaseUrl()!, supabaseAnonKey()!) as unknown as SupabaseLike;
-  cachedClient = new SupabaseAuthClient(client);
+  passwordClient = createClient(supabaseUrl()!, supabaseAnonKey()!);
+  cachedClient = new SupabaseAuthClient(passwordClient as unknown as SupabaseLike);
   return cachedClient;
+}
+
+export function getEmailAuth() {
+  getAuthClient();
+  return passwordClient?.auth ?? null;
 }
 
 /** Test-only escape hatch to reset the memoized client between tests. */
 export function __resetAuthClientForTests(): void {
   cachedClient = null;
+  passwordClient = null;
 }
 
 export { MockAuthClient, SupabaseAuthClient, MOCK_TOKEN, MOCK_USER };

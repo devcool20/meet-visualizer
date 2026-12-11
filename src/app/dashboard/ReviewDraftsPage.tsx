@@ -22,7 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/app/components/ui/alert-dialog";
 import { useAuth } from "@/app/auth/AuthContext";
-import { getApiClient, type ApiCard } from "@/lib/api";
+import { getDashboardApiClient, type ApiCard } from "@/lib/api";
 import { EmptyState, Pill, SkeletonRows, StatusMessage, Surface } from "@/app/components/primitives";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
 import { PageHeader } from "./PageHeader";
@@ -37,7 +37,7 @@ export default function ReviewDraftsPage() {
 
   useEffect(() => {
     setError(null);
-    const api = getApiClient(getAccessToken);
+    const api = getDashboardApiClient(getAccessToken);
     api
       .listCards({ status: "draft" })
       .then(setDrafts)
@@ -49,14 +49,14 @@ export default function ReviewDraftsPage() {
 
   async function approve(card: ApiCard) {
     await action.run(card.id, async () => {
-      await getApiClient(getAccessToken).approveCard(card.id);
+      await getDashboardApiClient(getAccessToken).approveCard(card.id);
       remove(card.id);
     }, "Could not approve this draft. It is still available to review.");
   }
 
   async function reject(card: ApiCard) {
     await action.run(card.id, async () => {
-      await getApiClient(getAccessToken).deleteCard(card.id);
+      await getDashboardApiClient(getAccessToken).deleteCard(card.id);
       remove(card.id);
       setPendingReject(null);
     }, "Could not delete this draft. Try again.");

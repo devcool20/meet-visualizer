@@ -1,0 +1,60 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { VaultChartPreference } from '@stash/card-spec';
+import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer } from '@/lib/vaults';
+
+export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken) {
+  const identity = seat && owner ? seat + ':' + owner : null;
+  const [state, setState] = useState<{ identity: string; vault: Vault | null; answer?: VaultAnswer }>();
+  const [chartPreference, setChartPreference] = useState<VaultChartPreference>('auto');
+  const chartPreferenceRef = useRef(chartPreference);
+  chartPreferenceRef.current = chartPreference;
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState<string>();
+  const generation = useRef(0);
+  const activeIdentity = useRef(identity);
+  activeIdentity.current = identity;
+  const selected = identity && state?.identity === identity ? state.vault : null;
+  const changing = !!identity && pending === identity;
+  const answer = identity && state?.identity === identity ? state.answer : undefined;
+
+  useEffect(() => {
+    generation.current++;
+    setState(undefined);
+    setPending(null);
+    setError(undefined);
+  }, [identity]);
+
+  async function select(vaultId: string | null) {
+    if (!seat || !identity || changing) return;
+    const revision = ++generation.current;
+    setPending(identity);
+    setError(undefined);
+    setState(value => value ? { ...value, answer: undefined } : value);
+    try {
+      const vault = await vaultRequest<Vault | null>(token, '/meeting/selection', {
+        method: 'PUT', headers: { 'x-stash-vault-seat': seat }, body: JSON.stringify({ vaultId }),
+      });
+      if (generation.current === revision && activeIdentity.current === identity) setState({ identity, vault });
+    } catch (err) {
+      if (generation.current === revision) setError((err as Error).message);
+    } finally {
+      if (generation.current === revision) setPending(null);
+    }
+  }
+
+  const privateAsk = useMemo(() => selected || changing ? async (text: string, signal: AbortSignal) => {
+    if (!seat || !identity || !selected || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
+    const revision = generation.current;
+    const result = await askVault(token, selected.id, text, { seat, signal, chartPreference: chartPreferenceRef.current });
+    if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
+      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, answer: result } : current);
+    }
+  } : undefined, [selected, changing, token, seat, identity]);
+
+  return {
+    chartPreference, setChartPreference,
+    enabled: !!identity, selected, changing, error, answer, select, privateAsk,
+    scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') : '',
+    clearAnswer: () => setState(value => value ? { ...value, answer: undefined } : value),
+  };
+}

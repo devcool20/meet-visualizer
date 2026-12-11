@@ -162,6 +162,7 @@ export type MeetingErrorCode =
 export interface JoinedFrame {
   selfId: string;
   speechToken?: string;
+  vaultSeat?: string;
   code: string;
   roomId: string;
   role: MeetingRole;

@@ -58,7 +58,7 @@ export function MeetingControls({
           disabled={stash.phase === 'generating'}
           onClick={stash.supported ? stash.toggleListening : () => setTyping(true)}
           icon={<><Sparkles size={17} /><span>{stash.supported
-            ? stash.phase === 'idle' ? 'Ask' : stashLabel(stash.phase)
+            ? stash.phase === 'idle' ? ctx.vault.selected ? 'Ask vault' : 'Ask' : stashLabel(stash.phase)
             : 'Type'}</span></>}
           className="voice-card-toggle"
         />
@@ -84,7 +84,7 @@ export function MeetingControls({
           </output>
         )}
         {typing && (
-          <PromptForm onClose={() => setTyping(false)}
+          <PromptForm privateScope={!!ctx.vault.selected} onClose={() => setTyping(false)}
             onSend={(text) => { setTyping(false); void stash.generateFrom(text); }} />
         )}
       </div>
@@ -92,7 +92,8 @@ export function MeetingControls({
   );
 }
 
-function PromptForm({ onSend, onClose }: {
+function PromptForm({ onSend, onClose, privateScope }: {
+  privateScope: boolean;
   onSend: (text: string) => void; onClose: () => void;
 }) {
   const [text, setText] = useState('');
@@ -101,7 +102,7 @@ function PromptForm({ onSend, onClose }: {
       event.preventDefault();
       if (text.trim().length >= 2) onSend(text.trim());
     }} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
-      <label htmlFor="room-card-prompt">Ask for a card</label>
+      <label htmlFor="room-card-prompt">{privateScope ? 'Ask your private vault' : 'Ask for a card'}</label>
       <input id="room-card-prompt" autoFocus value={text} maxLength={220}
         onChange={event => setText(event.target.value)} placeholder="Type a prompt" />
       <div>

@@ -19,6 +19,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import { DEFAULT_USER_SETTINGS, parseCardSpec, type CardPosition, type CardSpec, type UserSettings } from '@stash/card-spec';
 import type { MeetingParticipant, SignalPayload } from '@stash/meeting-spec';
+import { isDemoSession } from '@/lib/auth';
+import { useMeetingVault } from './hooks/useMeetingVault';
 import { useAuth } from '@/app/auth/AuthContext';
 import { getApiClient } from '@/lib/api';
 import { useLocalMedia } from './hooks/useLocalMedia';
@@ -76,6 +78,7 @@ export interface MeetingContextValue {
 
   /* ---- stash live ---- */
   stash: ReturnType<typeof useStashLiveCards>;
+  vault: ReturnType<typeof useMeetingVault>;
   sketches: Record<string, MeetingSketch>;
   publishSketch: (sketch: MeetingSketch | null) => boolean;
   /** The stream other participants receive. */
@@ -233,7 +236,14 @@ const joinIntent = useMemo<JoinIntent>(() => {
     onSignal: (from, data) => meshSignalRef.current(from, data),
   });
 
+  const vault = useMeetingVault(
+    joined && socket.isHost && socket.status === 'open' ? socket.vaultSeat : null,
+    isDemoSession(session) ? undefined : session?.user.id,
+    getAccessToken,
+  );
   const stash = useStashLiveCards({
+    privateAsk: vault.privateAsk,
+    privateScope: vault.scope,
     roomCode: intent.code,
     speechToken: socket.status === "open" ? socket.speechToken : null,
     roomCards: socket.cards,
@@ -595,6 +605,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       toggleShare,
 
       stash,
+      vault,
       sketches: socket.sketches,
       publishSketch: sketch => socket.send({ t: 'sketch', sketch }),
       outbound,
@@ -647,6 +658,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       selfState,
       toggleShare,
       stash,
+      vault,
       socket.sketches,
       socket.send,
       outbound,

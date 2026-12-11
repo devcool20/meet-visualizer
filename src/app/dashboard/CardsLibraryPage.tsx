@@ -13,7 +13,7 @@ import { Layers } from "lucide-react";
 import { Switch } from "@/app/components/ui/switch";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/auth/AuthContext";
-import { getApiClient, type ApiCard } from "@/lib/api";
+import { getDashboardApiClient, type ApiCard } from "@/lib/api";
 import { listGeneratedCards, removeGeneratedCard, type RecentAiCard } from "@/lib/rehearsal";
 import {
   Action,
@@ -32,6 +32,8 @@ const SOURCE_LABEL: Record<string, string> = {
   notion: "Notion",
 };
 
+import { isAccountAuthEnabled } from "@/lib/env";
+
 export default function CardsLibraryPage() {
   const { getAccessToken } = useAuth();
   const action = useActionFeedback();
@@ -42,7 +44,7 @@ export default function CardsLibraryPage() {
 
   useEffect(() => {
     setError(null);
-    const api = getApiClient(getAccessToken);
+    const api = getDashboardApiClient(getAccessToken);
     api
       .listCards()
       .then(setCards)
@@ -52,7 +54,7 @@ export default function CardsLibraryPage() {
 
   async function toggleEnabled(card: ApiCard) {
     await action.run(card.id, async () => {
-      const api = getApiClient(getAccessToken);
+      const api = getDashboardApiClient(getAccessToken);
       const updated = await api.updateCard(card.id, { enabled: !card.enabled });
       setCards((prev) => prev?.map((c) => c.id === updated.id ? updated : c) ?? null);
     }, "Could not update this card. Try again.");
@@ -60,7 +62,7 @@ export default function CardsLibraryPage() {
 
   async function saveToLibrary(aiCard: RecentAiCard) {
     await action.run(aiCard.id, async () => {
-      const api = getApiClient(getAccessToken);
+      const api = getDashboardApiClient(getAccessToken);
       const created = await api.createCard({ title: aiCard.title, spec: aiCard.spec as never, phrases: [], source: "ai", status: "draft", enabled: false });
       removeGeneratedCard(aiCard.id);
       setRecentAiCards(listGeneratedCards());
@@ -80,7 +82,9 @@ export default function CardsLibraryPage() {
       <PageHeader
         eyebrow="Library"
         title="Cards"
-        description="Every card Stash Live can project on your feed. Toggle one on and it becomes matchable the moment you speak."
+        description={isAccountAuthEnabled()
+          ? "Every card Stash Live can project on your feed. Toggle one on and it becomes matchable the moment you speak."
+          : "Explore sample cards. Changes to this library last until you reload."}
         actions={
           hasDrafts ? (
             <Button asChild variant="outline">

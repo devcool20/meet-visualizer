@@ -58,6 +58,8 @@ export interface UseStashLiveCardsOptions {
   roomCode: string;
   roomCards?: RoomCardEntry[];
   speechToken?: string | null;
+  privateScope?: string;
+  privateAsk?: (text: string, signal: AbortSignal) => Promise<void>;
   /** Injectable for tests. */
   RecognitionCtor?: SpeechRecognitionCtor;
 }
@@ -222,6 +224,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const [library, setLibrary] = useState<ApiCard[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
 
+  const privateScope = useRef(opts.privateScope);
+  privateScope.current = opts.privateScope;
   const stopCapture = useRef<((submit: boolean) => void) | null>(null);
   const micSpeaking = useRef(false);
   micSpeaking.current = !!opts.micSpeaking;
@@ -261,6 +265,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         return null;
       }
 
+      const scope = privateScope.current;
       const previous = onAir.current;
       const answersClarification = previous?.card.blocks.some(block =>
         block.kind === 'status_list' && block.rows.some(row => row.text === 'Clarification needed'),
@@ -298,13 +303,24 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       }, GENERATE_TIMEOUT_MS);
 
       try {
+        if (opts.privateAsk) {
+          await opts.privateAsk(text, request.signal);
+          if (captureRef.current === capture && scope === privateScope.current) {
+            clearTimers();
+            setPhase('idle');
+            setInterim('');
+            setLastPrompt(null);
+          }
+          return null;
+        }
         const api = getApiClient(opts.getAccessToken);
         const token = await opts.getAccessToken();
+        if (captureRef.current !== capture || scope !== privateScope.current) return null;
         const history = Array.from(memory.current.values()).reverse();
         const result = token
           ? await api.generateCard(requestText, 'meeting', request.signal, history)
           : await generateGuestCard(requestText, request.signal, history);
-        if (captureRef.current !== capture) return null; // superseded
+        if (captureRef.current !== capture || scope !== privateScope.current) return null; // superseded
 
         clearTimers();
 
@@ -353,7 +369,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         if (inFlight.current === request) inFlight.current = null;
       }
     },
-    [clearTimers, opts.getAccessToken, remember],
+    [clearTimers, opts.getAccessToken, opts.privateAsk, remember],
   );
 
   /* ------------------------------------------------------------------ */
@@ -686,6 +702,18 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       if (opts.speechToken) stopCapture.current?.(false);
     };
   }, [opts.active, opts.speechToken, opts.speechTrack]);
+
+  useEffect(() => {
+    return () => {
+      captureRef.current++;
+      inFlight.current?.abort();
+      clearTimers();
+      stopCapture.current?.(false);
+      setPhase(current => current === 'generating' || current === 'listening' ? 'idle' : current);
+      setInterim('');
+      setLastPrompt(null);
+    };
+  }, [opts.privateScope, clearTimers]);
 
   const toggleListening = useCallback(() => {
     if (phase === 'listening') stopListening(true);
