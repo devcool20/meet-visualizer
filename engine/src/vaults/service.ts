@@ -151,8 +151,11 @@ export function createVaultService(isHost: (seat: string) => boolean) {
         const header = req.get('authorization');
         if (!header?.startsWith('Bearer ')) throw new HttpError(401, 'Sign in to use private vaults.');
         const { data, error } = await db.auth.getUser(header.slice(7));
-        if (error || !data.user?.email_confirmed_at) throw new HttpError(401, 'Sign in with a verified email to use private vaults.');
-        await handler(req, data.user.id, res);
+        const user = data.user;
+        if (error || !user || (!user.is_anonymous && !user.email_confirmed_at)) {
+          throw new HttpError(401, 'Open a guest workspace or use a verified account to access vaults.');
+        }
+        await handler(req, user.id, res);
       })().catch((error: unknown) => {
         if (error instanceof HttpError) res.status(error.status).json({ message: error.message });
         else res.status(503).json({ message: 'The vault service could not complete that request. Try again.' });

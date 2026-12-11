@@ -10,7 +10,8 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: { async getUser(token: string) {
       const user = token === 'account-a' || token === 'account-b'
-        ? { id: token, email_confirmed_at: '2026-01-01T00:00:00Z' } : null;
+        ? { id: token, email_confirmed_at: '2026-01-01T00:00:00Z' } : token === 'guest-a' ? { id: token, is_anonymous: true }
+          : token === 'unverified' ? { id: token, is_anonymous: false } : null;
       return { data: { user }, error: null };
     } },
     from(table: string) {
@@ -26,7 +27,7 @@ vi.mock('@supabase/supabase-js', () => ({
   }),
 }));
 
-it('uses verified identities and rejects guest, cross-account and expired host access', async () => {
+it('uses verified identities and isolates anonymous workspaces and rejects cross-account and expired host access', async () => {
   const owned = randomUUID();
   const privateOther = randomUUID();
   fixture.vaults = [{ id: owned, owner_id: 'account-a', name: 'Performance' },
@@ -54,6 +55,9 @@ it('uses verified identities and rejects guest, cross-account and expired host a
     );
     expect((await request('')).status).toBe(401);
     expect((await request('', 'local-dev-token')).status).toBe(401);
+    expect((await request('', 'unverified')).status).toBe(401);
+    expect(await (await request('', 'guest-a')).json()).toEqual([]);
+    expect((await request('/' + owned + '/documents', 'guest-a')).status).toBe(404);
     expect((await (await request('', 'account-b')).json()).map((row: { id: string }) => row.id)).toEqual([privateOther]);
     expect((await request('/meeting/selection', 'account-a', randomUUID(), { vaultId: owned })).status).toBe(403);
     expect((await request('/meeting/selection', 'account-a', host, { vaultId: privateOther })).status).toBe(404);
