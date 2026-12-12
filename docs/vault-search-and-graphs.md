@@ -47,4 +47,13 @@ Private answers now render through NativeCardLayer and MovableRoomCard, using th
 
 The hand landmark debug SVG is no longer mounted. Hand detection and drawing still use the existing worker and gesture logic. The dashboard navigation and route loading fallback now use the cream/lavender palette; the extension status is optional rather than a red missing-extension alert.
 
-Follow-ups retain the previous reporting period and metric in host-scoped history, or in the current dashboard panel. A narrow, complete quarterly numeric chart edit can use exact cells without embedding or chat calls. Loss requests retain negative source values and never negate positive profits. Ambiguous metrics, partial quarters, multiple years and unrecognized qualifiers return to the grounded generation path. The chart bundle preloads when a meeting vault is selected.
+Follow-ups retain the previous reporting period and metric in host-scoped history, or in the current dashboard panel. A narrow, complete quarterly numeric chart edit can use exact cells without embedding or chat calls. Loss requests retain negative source values and never negate positive profits. Ambiguous metrics, partial quarters, multiple years and unrecognized qualifiers return to the grounded generation path. Compact meeting charts use a small native SVG renderer and do not download the Recharts bundle. Dashboard charts use the static renderer below 360px of available card width.
+
+
+## Static charts and voice review
+
+Meeting plots have no tooltips, hover selection, chart keyboard controls or internal scrollbars. Card movement, minimization and expansion remain available. Labels use short months instead of repeating year, quarter and month; SVG coordinates track the available width while text remains readable. Horizontal labels and values occupy a separate row above each bar. The 320px, 390px and 768px viewport checks found no overlapping chart text or horizontal overflow; card dragging remained functional.
+
+Private Ask Vault speech now opens an editable “Review your question” field before retrieval. Explicit spoken quarters and EBIT are normalized; recognition alternatives can recover Q3 from an ambiguous QT primary result, but never replace an explicitly recognized Q1 with Q3. Browser speech and Deepgram receive a bounded vocabulary drawn from the selected owner's vault. Unknown QT requests ask which quarter; relative years missing from the report ask for the report year. Loss search expands to operating profit evidence, asks for a period when needed, and retains original negative signs. A follow-up quarter inherits the prior loss metric.
+
+These changes require a frontend and engine deployment, but no reindex or schema migration. Automated speech tests simulate recognizer events and verify that no request is sent until the reviewed text is submitted; they do not establish physical microphone accuracy.

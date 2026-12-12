@@ -241,6 +241,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const vault = useMeetingVault(vaultSeat, vaultIdentity.owner, vaultIdentity.token);
   const stash = useStashLiveCards({
     privateAsk: vault.privateAsk,
+    speechTerms: vault.speechTerms,
     privateScope: vault.scope,
     roomCode: intent.code,
     speechToken: socket.status === "open" ? socket.speechToken : null,

@@ -186,6 +186,8 @@ export function MovableRoomCard({
       style={{ width, left: placement.x * freeX, top: placement.y * freeY }}
       onPointerDown={(e) => {
         if (!editable || e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.focus({ preventScroll: true });
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = {
           id: e.pointerId,

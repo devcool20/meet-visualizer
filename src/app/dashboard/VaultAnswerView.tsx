@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { chooseVaultChart } from '@stash/card-spec';
 import type { VaultAnswer } from '@/lib/vaults';
 import './vaults.css';
+import { VaultMiniChart } from './VaultMiniChart';
 
 const VaultChartCard = lazy(() => import('./VaultChartCard').then(module => ({ default: module.VaultChartCard })));
 
@@ -23,11 +24,12 @@ export function VaultAnswerView({ answer, compact = false, collapsed = false }: 
       {!collapsed && !!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
         <dt>{item.label}</dt><dd>{item.value}</dd>
       </div>)}</dl>}
-      {!collapsed && visualization && <ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
+      {!collapsed && visualization && compact && <VaultMiniChart chart={visualization} />}
+      {!collapsed && visualization && !compact && <><div className="vault-chart-narrow"><VaultMiniChart chart={visualization} /></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
         {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
       </dl>}><Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
         <VaultChartCard key={answer.card.id} chart={visualization} compact={compact} />
-      </Suspense></ChartBoundary>}
+      </Suspense></ChartBoundary></div></>}
       {!collapsed && answer.card.blocks.map((block, index) => block.kind === 'text'
         ? block.paragraphs.map((text, paragraph) => <p className="vault-answer-note" key={index + ':' + paragraph}>{text}</p>)
         : block.kind === 'bullets' ? <ul key={index}>{block.items.map((text, item) => <li key={item}>{text}</li>)}</ul> : null)}

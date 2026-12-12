@@ -9,6 +9,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const [chartPreference, setChartPreference] = useState<VaultChartPreference>('auto');
   const chartPreferenceRef = useRef(chartPreference);
   chartPreferenceRef.current = chartPreference;
+  const [vocabulary, setVocabulary] = useState<{ scope: string; terms: string[] }>();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const generation = useRef(0);
@@ -17,7 +18,13 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const selected = identity && state?.identity === identity ? state.vault : null;
   const changing = !!identity && pending === identity;
   const answer = identity && state?.identity === identity ? state.answer : undefined;
-  useEffect(() => { if (selected) void import('@/app/dashboard/VaultChartCard').catch(() => {}); }, [selected]);
+  useEffect(() => {
+    if (!selected || !identity) return;
+    const abort = new AbortController();
+    void vaultRequest<{ terms: string[] }>(token, '/' + selected.id + '/speech-context', { signal: abort.signal })
+      .then(result => { if (!abort.signal.aborted) setVocabulary({ scope: identity + '/' + selected.id, terms: result.terms }); }).catch(() => {});
+    return () => abort.abort();
+  }, [selected, identity, token]);
 
   useEffect(() => {
     generation.current++;
@@ -55,6 +62,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
 
   return {
     token, chartPreference, setChartPreference,
+    speechTerms: selected && vocabulary?.scope === identity + '/' + selected.id ? vocabulary.terms : [],
     enabled: !!identity, selected, changing, error, answer, select, privateAsk,
     scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') : '',
     updateCard: (patch: CardUpdate) => setState(value => value?.answer ? { ...value, answer: { ...value.answer, card: { ...value.answer.card, ...patch } } } : value),

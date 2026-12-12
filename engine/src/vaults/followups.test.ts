@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { extractTextTables } from './extract.js';
-import { financialChart, normalizeVaultQuestion, resolveVaultFollowup } from './followups.js';
+import { financialChart, normalizeVaultQuestion, resolveVaultFollowup, clarifyFinancialQuestion } from './followups.js';
 
 const sources = (values: string) => extractTextTables(`Forecasted Financials
 Period Jul 2021 Aug 2021 Sep 2021
@@ -15,6 +15,14 @@ it('resolves a spoken quarter and retains the previous period on a loss edit', (
   expect(answer?.visualization.series.map(point => point.value)).toEqual([-39276, -17931, -457]);
   expect(answer?.card.title).toContain('Operating loss');
   expect(answer?.card.blocks.at(-1)).toMatchObject({ kind: 'text' });
+});
+
+it('clarifies ambiguous speech and real loss evidence instead of claiming no source exists', () => {
+  const evidence = sources('-$30 -$20 -$10');
+  expect(clarifyFinancialQuestion('Show losses', evidence)?.card.title).toBe('Losses for which period?');
+  expect(clarifyFinancialQuestion('How was QT performance in this year?', evidence)?.card.title).toBe('Which quarter?');
+  expect(resolveVaultFollowup('Show QT performance', ['Q3 performance · 2021'])).toContain('Q3');
+  expect(clarifyFinancialQuestion('Show Q3 performance in this year', evidence)?.card.title).toBe('Which report year?');
 });
 
 it('changes chart format while retaining the last named measure', () => {

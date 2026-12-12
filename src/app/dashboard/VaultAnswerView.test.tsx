@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { VaultAnswerView } from './VaultAnswerView';
 import type { VaultAnswer } from '@/lib/vaults';
 
+vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 const fixture = vi.hoisted(() => ({ failChart: false }));
 vi.mock('./VaultChartCard', () => ({ VaultChartCard: ({ chart }: { chart: { measure: string } }) => {
   if (fixture.failChart) throw new Error('Chart could not load');
@@ -26,7 +27,7 @@ it('shows figures, graph and qualification without source disclosures or extra c
   const root = createRoot(container); roots.push(root);
   await act(async () => { root.render(<VaultAnswerView answer={answer()} />); });
   expect(container.textContent).toContain('$114,238');
-  expect(container.querySelector('figure')?.textContent).toBe('Q3 performance');
+  expect(container.querySelector('figure[aria-label="Answer graph"]')?.textContent).toBe('Q3 performance');
   expect(container.textContent).toContain('Forecasted Financials');
   expect(container.textContent).not.toContain('Internal.pdf');
   expect(container.textContent).not.toContain('Private source excerpt');

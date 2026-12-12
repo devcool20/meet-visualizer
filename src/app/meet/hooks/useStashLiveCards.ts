@@ -1,5 +1,6 @@
 /** Capture a spoken or typed prompt and relay its validated card to the room. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { normalizeVoiceTranscript, chooseVoiceAlternative } from '@stash/meeting-spec';
 import { parseCardSpec, type CardSpec, type UserSettings } from '@stash/card-spec';
 import { getApiClient, ApiError, type ApiCard } from '@/lib/api';
 import { recordGeneratedCard } from '@/lib/rehearsal';
@@ -57,6 +58,7 @@ export interface UseStashLiveCardsOptions {
   participantNames?: string[];
   roomCode: string;
   roomCards?: RoomCardEntry[];
+  speechTerms?: string[];
   speechToken?: string | null;
   privateScope?: string;
   privateAsk?: (text: string, signal: AbortSignal) => Promise<void>;
@@ -96,6 +98,8 @@ export interface SpeechRecognitionResultEventLike extends Event {
 }
 
 export interface UseStashLiveCardsResult extends StashCardState {
+  voiceDraft: string | null;
+  clearVoiceDraft: () => void;
   supported: boolean;
   cardTopic?: string;
   captureReady: boolean;
@@ -212,6 +216,9 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   }, [RecognitionCtor, language]);
   const preferSpeechTrack = useRef(opts.preferSpeechTrack);
   preferSpeechTrack.current = opts.preferSpeechTrack;
+  const [voiceDraft, setVoiceDraft] = useState<string | null>(null);
+  const speechTerms = useRef(opts.speechTerms ?? []);
+  speechTerms.current = opts.speechTerms ?? [];
   const [speechNames, setSpeechNamesState] = useState(() => {
     try { return localStorage.getItem('stash:voice-names') ?? ''; } catch { return ''; }
   });
@@ -258,13 +265,17 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const generateFrom = useCallback(
     async (rawText: string, options: { topicLabel?: string; voice?: boolean } = {}): Promise<CardSpec | null> => {
       stopCapture.current?.(false);
-      const text = rawText.trim().slice(0, MAX_TOPIC_CHARS);
+      const text = (options.voice ? normalizeVoiceTranscript(rawText, speechTerms.current) : rawText.trim()).slice(0, MAX_TOPIC_CHARS);
       if (text.length < 2) {
         setPhase('failed');
         setError({ code: 'empty', message: 'Say or type a little more for me to work with.' });
         return null;
       }
 
+      if (options.voice && opts.privateAsk) {
+        setVoiceDraft(text); setPhase('idle'); setInterim(''); return null;
+      }
+      setVoiceDraft(null);
       const scope = privateScope.current;
       const previous = onAir.current;
       const answersClarification = previous?.card.blocks.some(block =>
@@ -432,6 +443,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
   const startListening = useCallback(function startListening(browserOnly = false) {
     if (stopCapture.current) return;
+    setVoiceDraft(null);
     const token = opts.speechToken;
     if (!browserOnly && token && canStreamSpeech()) {
       const track = speechTrack.current;
@@ -448,10 +460,10 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       try {
         const stop = startDeepgramSpeech({
           token, track, language: language === 'hi-IN' ? 'hi' : language,
-          terms: [...new Set([...speechNames.split(/[,\n]/), ...(participantNames.current ?? [])]
+          terms: [...new Set([...speechNames.split(/[,\n]/), ...(participantNames.current ?? []), ...speechTerms.current]
             .map(name => name.trim()).filter(Boolean))].slice(0, 25).map(name => name.slice(0, 48)),
           onReady: () => setCaptureReady(true),
-          onTranscript: setInterim,
+          onTranscript: text => setInterim(normalizeVoiceTranscript(text, speechTerms.current)),
           onComplete: (text) => {
             stopCapture.current = null;
             if (text.length >= 2) void generateFrom(text, { voice: true });
@@ -605,6 +617,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         const names = [...new Set([
           ...speechNames.split(/[,\n]/),
           ...(participantNames.current ?? []),
+          ...speechTerms.current,
         ].map(name => name.trim()).filter(Boolean))].slice(0, 30);
         const Phrase = (window as unknown as {
           SpeechRecognitionPhrase?: new (text: string, boost: number) => { phrase: string; boost: number };
@@ -628,7 +641,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           if (rec !== next) return;
           current = Array.from(event.results, result => {
             const alternatives = Array.from({ length: result.length ?? 1 }, (_, i) => result[i]?.transcript?.trim() ?? '');
-            const primary = alternatives[0] ?? '';
+            const primary = chooseVoiceAlternative(alternatives, speechTerms.current);
             // Prefer a known spelling if the recognizer heard it as an alternative
             // to a short phrase. Leave full questions and unrelated names alone.
             const match = primary.split(/\s+/).length <= 2
@@ -714,6 +727,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       setLastPrompt(null);
     };
   }, [opts.privateScope, clearTimers]);
+  useEffect(() => { setVoiceDraft(null); }, [opts.privateScope]);
 
   const toggleListening = useCallback(() => {
     if (phase === 'listening') stopListening(true);
@@ -819,6 +833,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   }, [clearTimers]);
 
   return {
+    voiceDraft,
+    clearVoiceDraft: () => setVoiceDraft(null),
     card,
     cardTopic: onAir.current?.topic,
     captureReady,

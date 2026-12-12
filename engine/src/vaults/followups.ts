@@ -1,22 +1,42 @@
 import { randomUUID } from 'node:crypto';
 import { chooseVaultChart, type CardBlock, type VaultChartPreference } from '@stash/card-spec';
 import type { Source } from './answer.js';
+import { normalizeVoiceTranscript } from '@stash/meeting-spec';
 
 export function normalizeVaultQuestion(question: string) {
-  return question.replace(/\bq\s*(one|two|three|four)\b/gi, (_, number: string) => 'Q' + (['one','two','three','four'].indexOf(number.toLowerCase()) + 1));
+  return normalizeVoiceTranscript(question);
 }
 
 export function resolveVaultFollowup(question: string, history: string[]) {
-  const normalized = normalizeVaultQuestion(question);
-  const prior = history[0] ?? '';
-  if (!prior || !/\b(?:instead|same|that|it|now|show|change|switch|make)\b/i.test(normalized)) return normalized;
+  let normalized = normalizeVaultQuestion(question);
+  const prior = history.find(turn => /\bQ[1-4]\b/i.test(turn)) ?? history[0] ?? '';
   const quarters = [...new Set(prior.match(/\bQ[1-4]\b/gi)?.map(value => value.toUpperCase()) ?? [])];
+  if (/\bQT\b/i.test(normalized) && quarters.length === 1) normalized = normalized.replace(/\bQT\b/gi, quarters[0]);
+  if (!prior || !/\b(?:instead|same|that|it|now|show|change|switch|make|loss|losses)\b|^Q[1-4](?:\s+\d{4})?[?.!]*$/i.test(normalized)) return normalized;
   const quarter = /\bQ[1-4]\b/i.test(normalized) || quarters.length !== 1 ? '' : quarters[0];
   const years = [...new Set(prior.match(/\b(?:19|20)\d{2}\b/g) ?? [])];
-  const year = /\b(?:19|20)\d{2}\b/.test(normalized) || years.length !== 1 ? '' : years[0];
-  const namedMeasure = /\b(?:revenue|income|profit|loss|expenses?|costs?|margin)\b/i.test(normalized);
-  const measure = namedMeasure ? '' : /\b(?:gross profit|operating profit|net income|earnings after tax|café income|revenue|total expenses)\b/i.exec(prior)?.[0] ?? '';
+  const year = /\b(?:19|20)\d{2}\b|\b(?:this|last|next) year\b/i.test(normalized) || years.length !== 1 ? '' : years[0];
+  const namedMeasure = /\b(?:revenue|income|profit|loss(?:es)?|expenses?|costs?|margin)\b/i.test(normalized);
+  const measure = namedMeasure ? '' : /\b(?:gross profit|operating profit|operating loss|net income|earnings after tax|café income|revenue|total expenses|losses|loss)\b/i.exec(prior)?.[0] ?? (/performance|overview/i.test(prior) ? 'performance' : '');
   return [normalized, quarter, year, measure].filter(Boolean).join(' ');
+}
+
+export function clarifyFinancialQuestion(question: string, evidence: Source[]) {
+  let title = '', text = '';
+  if (/\bQT\b/i.test(question) && /performance|profit|loss|revenue|quarter/i.test(question)) {
+    title = 'Which quarter?'; text = 'I heard “QT”. Do you mean Q1, Q2, Q3 or Q4?';
+  } else if (/\bloss(?:es)?\b/i.test(question) && !/\bQ[1-4]\b|\b(?:19|20)\d{2}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(question) &&
+    evidence.some(row => row.cells?.some(cell => /operating profit|loss/i.test(cell.heading) && (cell.value ?? 0) < 0))) {
+    title = 'Losses for which period?'; text = 'I found operating losses in this report. Which month or quarter should I show?';
+  }
+  if (!text && /\b(?:this|last|next) year\b/i.test(question) && !/\b(?:19|20)\d{2}\b/.test(question)) {
+    const years = [...new Set(evidence.flatMap(row => row.cells?.filter(cell => cell.heading === 'Year').map(cell => cell.text) ?? []))].sort();
+    if (years.length && !years.includes(String(new Date().getUTCFullYear() + (/\blast year\b/i.test(question) ? -1 : /\bnext year\b/i.test(question) ? 1 : 0)))) {
+      title = 'Which report year?'; text = 'The matching figures are for ' + years.join(', ') + '. Please name the report year to use.';
+    }
+  }
+  if (!text) return null;
+  return { card: { v: 1 as const, id: randomUUID(), revision: 1, title, blocks: [{ kind: 'text' as const, paragraphs: [text] }] }, sources: [] };
 }
 
 /** Only a narrow, unambiguous chart edit can bypass the model. Values retain

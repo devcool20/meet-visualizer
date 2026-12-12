@@ -151,7 +151,8 @@ export async function answerFromVault(provider: GenerationProvider, question: st
       if (!Array.isArray(point.labelColumns) || point.labelColumns.some((index: unknown) =>
         typeof index !== 'number' || !Number.isInteger(index) || index === point.column || !row.cells?.[index])) return null;
       const labels = point.labelColumns.slice(0, 3).map((index: number) => row.cells![index].text);
-      return { row, cell, label: labels.join(' · ').slice(0, 24), key: row.id + ':' + point.column };
+      const period = row.cells?.find(candidate => candidate.heading === 'Period')?.text;
+      return { row, cell, label: (period || [...new Set(labels)].join(' · ')).slice(0, 24), key: row.id + ':' + point.column };
     });
     if (picks.some(point => !point)) return noEvidence();
     const valid = [...new Map(picks.flatMap(point => point ? [[point.key, point] as const] : [])).values()];
@@ -191,8 +192,7 @@ export async function answerFromVault(provider: GenerationProvider, question: st
       const formatted = /^[$€£₹]$/.test(suffix) ? (calculated < 0 ? '-' : '') + suffix + value.replace(/^-/, '') : value + suffix;
       blocks.push({ kind: 'metric_row', items: [{ label: (draft.operation === 'sum' ? 'Total ' : 'Change in ') + first.heading.slice(0, 36),
         value: formatted.slice(0, 32) }] });
-    } else if (valid.length === 1 || draft.kind === 'metric') {
-      if (valid.length > 3) return noEvidence();
+    } else if (valid.length === 1 || (draft.kind === 'metric' && valid.length <= 3)) {
       blocks.push({ kind: 'metric_row', items: valid.map(({ label, cell }) => ({
         label: (label || cell.heading).slice(0, 48), value: cell.text.slice(0, 32),
       })) });

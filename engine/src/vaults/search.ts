@@ -18,6 +18,7 @@ function queryTerms(question: string) {
   if (/\brevenue\b/i.test(question)) add('sales income', .5);
   if (/\bsales\b/i.test(question)) add('revenue', .5);
   if (/\bprofits?\b/i.test(question)) add('earnings', .5);
+  if (/\bloss(?:es)?\b/i.test(question)) add('operating profit earnings', 1);
   for (const [word, q] of [['first','q1'],['second','q2'],['third','q3'],['fourth','q4']]) {
     if (new RegExp('\\b' + word + '\\s+quarter\\b', 'i').test(question)) terms.set(q, 2);
   }
@@ -92,6 +93,19 @@ export class VaultSearch {
   private loading = new Map<string, Promise<BM25Index>>();
   constructor(private db: SupabaseClient) {}
   invalidate(owner: string, vault: string) { this.cache.delete(owner + ':' + vault); }
+
+  async speechContext(owner: string, vault: string) {
+    await this.keyword(owner, vault, '');
+    const rows = this.cache.get(owner + ':' + vault)?.index.sources ?? [];
+    const metrics = rows.flatMap(row => row.cells?.flatMap(cell => cell.heading === 'Metric' ? [cell.text] :
+      cell.heading.startsWith('__') ? [] : [cell.heading]) ?? []);
+    const financial = metrics.some(value => /profit|revenue|earnings|expenses|margin/i.test(value));
+    const names = rows.filter(row => row.cells?.some(cell => cell.heading === '__vault_image'))
+      .flatMap(row => row.content.match(/\b[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,2}/g) ?? []);
+    const terms = [...new Set([...(financial ? ['Q1','Q2','Q3','Q4','quarter one','quarter two','quarter three','quarter four','EBIT','gross profit','operating profit','losses'] : []), ...metrics, ...names])]
+      .filter(value => value.length > 1 && value.length <= 48 && /[a-z]/i.test(value)).slice(0, 25);
+    return { terms, financial };
+  }
 
   async keyword(owner: string, vault: string, question: string): Promise<Source[]> {
     // Always revalidate against ready documents; deleted/reindexed data never

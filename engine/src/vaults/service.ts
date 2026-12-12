@@ -10,7 +10,7 @@ import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
 import { config } from '../config.js';
 import { answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
-import { financialChart, normalizeVaultQuestion, resolveVaultFollowup } from './followups.js';
+import { financialChart, normalizeVaultQuestion, resolveVaultFollowup, clarifyFinancialQuestion } from './followups.js';
 import { VaultSearch, fuseResults } from './search.js';
 import { OpenRouterVaultProvider, routerEmbedding } from './openrouter.js';
 import { indexVisualPages } from './visual.js';
@@ -214,6 +214,8 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     if (!chartPreference.success) throw new HttpError(400, 'Choose a supported chart format.');
     const start = performance.now();
     const keyword = await search.keyword(owner, vault, query);
+    const clarification = clarifyFinancialQuestion(resolvedQuestion, keyword);
+    if (clarification) return { ...clarification, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };
     const overview = financialChart(resolvedQuestion, keyword, chartPreference.data) || performanceOverview(resolvedQuestion, keyword, chartPreference.data);
     if (overview) return { ...overview, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };
     const vectorKey = owner + ':' + query;
@@ -284,6 +286,11 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     const vault = await ownVault(owner, req.params.id);
     const history = Array.isArray(req.body?.history) ? req.body.history.filter((turn: unknown): turn is string => typeof turn === 'string').slice(0, 2).map((turn: string) => turn.slice(0, 700)) : [];
     res.json(await answer(owner, vault.id, req.body?.question, history, req.body?.chartPreference));
+  }));
+
+  router.get('/:id/speech-context', wrap(async (req, owner, res) => {
+    const vault = await ownVault(owner, req.params.id);
+    res.json(await search.speechContext(owner, vault.id));
   }));
 
   router.get('/:id/documents', wrap(async (req, owner, res) => {

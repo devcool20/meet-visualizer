@@ -1,0 +1,16 @@
+import { expect, it } from 'vitest';
+import { chooseVoiceAlternative, normalizeVoiceTranscript } from '../src/transcript';
+
+it('normalizes explicit spoken quarters and acronyms while preserving figures and negation', () => {
+  expect(normalizeVoiceTranscript('How was our queue three performance?')).toBe('How was our Q3 performance?');
+  expect(normalizeVoiceTranscript('Show quarter third E B I T in 2021, not revenue')).toBe('Show Q3 EBIT in 2021, not revenue');
+  expect(normalizeVoiceTranscript('Q tree losses')).toBe('Q3 losses');
+  expect(normalizeVoiceTranscript('Show QT performance')).toBe('Show QT performance');
+  expect(normalizeVoiceTranscript('cross profit')).toBe('cross profit');
+  expect(normalizeVoiceTranscript('cross profit', ['Gross Profit'])).toBe('gross profit');
+});
+
+it('uses an explicit quarter alternative only when the primary quarter is ambiguous', () => {
+  expect(chooseVoiceAlternative(['Show QT performance', 'Show Q three performance'])).toBe('Show Q3 performance');
+  expect(chooseVoiceAlternative(['Show Q1 performance', 'Show Q3 performance'])).toBe('Show Q1 performance');
+});

@@ -83,31 +83,32 @@ export function MeetingControls({
             {stash.lastPrompt}
           </output>
         )}
-        {typing && (
-          <PromptForm privateScope={!!ctx.vault.selected} onClose={() => setTyping(false)}
-            onSend={(text) => { setTyping(false); void stash.generateFrom(text); }} />
+        {(typing || stash.voiceDraft != null) && (
+          <PromptForm key={stash.voiceDraft ?? "typed"} initialText={stash.voiceDraft ?? ""} review={stash.voiceDraft != null} privateScope={!!ctx.vault.selected} onClose={() => { setTyping(false); stash.clearVoiceDraft(); }}
+            onSend={(text) => { setTyping(false); stash.clearVoiceDraft(); void stash.generateFrom(text); }} />
         )}
       </div>
     </TooltipProvider>
   );
 }
 
-function PromptForm({ onSend, onClose, privateScope }: {
+function PromptForm({ onSend, onClose, privateScope, initialText = "", review = false }: {
+  initialText?: string; review?: boolean;
   privateScope: boolean;
   onSend: (text: string) => void; onClose: () => void;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   return (
     <form className="room-voice-popover room-prompt-form" onSubmit={event => {
       event.preventDefault();
       if (text.trim().length >= 2) onSend(text.trim());
     }} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
-      <label htmlFor="room-card-prompt">{privateScope ? 'Ask your private vault' : 'Ask for a card'}</label>
+      <label htmlFor="room-card-prompt">{review ? 'Review your question' : privateScope ? 'Ask your private vault' : 'Ask for a card'}</label>
       <input id="room-card-prompt" autoFocus value={text} maxLength={220}
         onChange={event => setText(event.target.value)} placeholder="Type a prompt" />
       <div>
         <button type="button" onClick={onClose}>Cancel</button>
-        <button type="submit" disabled={text.trim().length < 2}>Generate card</button>
+        <button type="submit" disabled={text.trim().length < 2}>{privateScope ? 'Ask vault' : 'Generate card'}</button>
       </div>
     </form>
   );
