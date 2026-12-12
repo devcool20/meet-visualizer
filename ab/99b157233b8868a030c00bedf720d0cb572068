@@ -1,0 +1,23 @@
+src/app/dashboard/VaultAnswerView.test.tsx
+  s_a6cd64d1999b29::t_131ebc7a67cfab 7-11,14,45-55
+src/app/dashboard/VaultAnswerView.tsx
+  s_a6cd64d1999b29::t_86eb91b434741d 1,8-13,26-28,30
+src/app/meet/hooks/useMeetingVault.ts
+  s_a6cd64d1999b29::t_86eb91b434741d 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ab99b157233b8868a030c00bedf720d0cb572068",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
