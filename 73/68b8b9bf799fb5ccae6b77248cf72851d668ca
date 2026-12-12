@@ -1,0 +1,103 @@
+src/app/dashboard/SharedDashboard.tsx
+  s_a6cd64d1999b29::t_9a370982c117b0 2-3,33
+src/app/meet/components/MeetingControls.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 5-6
+  s_a6cd64d1999b29::t_f15f999c3a98f1 43,55
+src/app/meet/components/CardLayer.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 3-4
+src/app/meet/MeetRoomPage.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 20-21
+  s_a6cd64d1999b29::t_f15f999c3a98f1 177,180-181,183,185,201
+  s_a6cd64d1999b29::t_5f4122ba41446d 17,158-175,182
+src/app/components/InkIcons.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 1-37
+src/app/docs/shared.tsx
+  s_a6cd64d1999b29::t_f07ead8173c30b 512
+  s_a6cd64d1999b29::t_9654acc1779ddd 1,292
+  s_a6cd64d1999b29::t_6a685ef9d72ad0 2,24-26,37-39,123-125,199,299,405,422,436,520
+src/app/meet/components/MeetingPreview.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 11
+src/app/meet/components/MeetingVault.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 2
+  s_a6cd64d1999b29::t_f15f999c3a98f1 27-28
+src/app/components/paper-scene.css
+  s_a6cd64d1999b29::t_abf15ec3f71cd8 1-15
+src/app/meet/room-paper.css
+  s_a6cd64d1999b29::t_9a370982c117b0 5
+  s_a6cd64d1999b29::t_f15f999c3a98f1 1-4,6-35
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_5f4122ba41446d 20
+src/app/components/paper-workspace.css
+  s_a6cd64d1999b29::t_9654acc1779ddd 1-27
+src/app/dashboard/VaultsPage.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 3-4
+  s_a6cd64d1999b29::t_6a685ef9d72ad0 1,59
+src/app/auth/EmailAccount.tsx
+  s_a6cd64d1999b29::t_9a370982c117b0 2,4,88
+  s_a6cd64d1999b29::t_5f4122ba41446d 1
+src/app/landing/MeetingExample.tsx
+  s_a6cd64d1999b29::t_5f4122ba41446d 287,306
+  s_a6cd64d1999b29::t_451c0edacacbfd 3-4
+  s_a6cd64d1999b29::t_21b071bf0d21f1 85,87,90
+src/app/meet/components/PeoplePanel.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 11-12
+src/app/components/PaperScene.tsx
+  s_a6cd64d1999b29::t_abf15ec3f71cd8 1-54
+src/app/meet/components/MeetFrame.tsx
+  s_a6cd64d1999b29::t_f15f999c3a98f1 4
+src/app/App.tsx
+  s_a6cd64d1999b29::t_9a370982c117b0 239
+  s_a6cd64d1999b29::t_21b071bf0d21f1 1,31,210,248
+src/app/onboarding/RehearsePage.tsx
+  s_a6cd64d1999b29::t_9654acc1779ddd 1,432-433,435,447,456,677-678,681
+  s_a6cd64d1999b29::t_6a685ef9d72ad0 411-413
+src/app/dashboard/CardsLibraryPage.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 12
+src/app/landing/SketchBench.tsx
+  s_a6cd64d1999b29::t_9a370982c117b0 221
+  s_a6cd64d1999b29::t_451c0edacacbfd 2-3
+  s_a6cd64d1999b29::t_21b071bf0d21f1 196,213-220,222-223,274,277,284
+src/app/onboarding/OnboardingShell.tsx
+  s_a6cd64d1999b29::t_9654acc1779ddd 1,33
+src/app/meet/MeetGatePage.tsx
+  s_a6cd64d1999b29::t_abf15ec3f71cd8 3-5,40-42,45-46,54,63,86,90-91
+src/app/meet/MeetingEndedPage.tsx
+  s_a6cd64d1999b29::t_abf15ec3f71cd8 2-3,20-22
+src/app/meet/components/PreJoin.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 1
+  s_a6cd64d1999b29::t_f15f999c3a98f1 2,34,46,76-77,130
+src/app/meet/live-stage.css
+  s_a6cd64d1999b29::t_5f4122ba41446d 315,354,429
+  s_a6cd64d1999b29::t_9654acc1779ddd 355
+  s_a6cd64d1999b29::t_f15f999c3a98f1 387-428,430-433
+src/app/landing/CharacterInterlude.tsx
+  s_a6cd64d1999b29::t_21b071bf0d21f1 40-52
+src/app/dashboard/PageHeader.tsx
+  s_a6cd64d1999b29::t_6a685ef9d72ad0 28,32
+src/app/landing/Worktable.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 3-4
+  s_a6cd64d1999b29::t_21b071bf0d21f1 1,173
+src/app/dashboard/DashboardShell.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 18-19
+src/app/landing/inside.css
+  s_a6cd64d1999b29::t_6a685ef9d72ad0 1-30
+  s_a6cd64d1999b29::t_5f4122ba41446d 31-46
+src/app/meet/components/MeetingTile.tsx
+  s_a6cd64d1999b29::t_451c0edacacbfd 12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7368b8b9bf799fb5ccae6b77248cf72851d668ca",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
