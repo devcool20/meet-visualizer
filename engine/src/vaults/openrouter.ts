@@ -5,7 +5,7 @@ export async function routerRequest(path: string, body: object, timeout = 30000)
     try {
       const response = await fetch('https://openrouter.ai/api/v1/' + path, {
         method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
+        body: JSON.stringify(path === 'chat/completions' ? { reasoning: { enabled: false }, ...body } : body), signal: AbortSignal.timeout(timeout),
       });
       if (!response.ok) {
         if (attempt < 2 && (response.status === 429 || response.status >= 500)) {
