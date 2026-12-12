@@ -1,0 +1,32 @@
+import { expect, it } from 'vitest';
+import { extractTextTables } from './extract.js';
+import { financialChart, normalizeVaultQuestion, resolveVaultFollowup } from './followups.js';
+
+const sources = (values: string) => extractTextTables(`Forecasted Financials
+Period Jul 2021 Aug 2021 Sep 2021
+Operating Profit ${values}
+Gross Profit $10 $20 $30`, 'Page 13').map((row, index) => ({ ...row, id: index + 1, name: 'Performance.pdf' }));
+
+it('resolves a spoken quarter and retains the previous period on a loss edit', () => {
+  expect(normalizeVaultQuestion('How was our qthree performance?')).toContain('Q3');
+  const question = resolveVaultFollowup('Show the loss instead', ['Q3 revenue | Q3 Jul-Sep 2021 | Café Income']);
+  expect(question).toBe('Show the loss instead Q3 2021');
+  const answer = financialChart(question, sources('-$39,276 -$17,931 -$457'), 'auto');
+  expect(answer?.visualization.series.map(point => point.value)).toEqual([-39276, -17931, -457]);
+  expect(answer?.card.title).toContain('Operating loss');
+  expect(answer?.card.blocks.at(-1)).toMatchObject({ kind: 'text' });
+});
+
+it('changes chart format while retaining the last named measure', () => {
+  const question = resolveVaultFollowup('Make it bars', ['Q3 operating profit · 2021']);
+  expect(financialChart(question, sources('-$30 -$20 -$10'), 'auto')?.visualization.type).toBe('bar');
+});
+
+it('does not turn positive profits into losses, invent partial quarters or ignore qualifiers', () => {
+  expect(financialChart('Show Q3 2021 loss', sources('$30 $20 $10'), 'auto')).toBeNull();
+  expect(financialChart('Show Q3 2021 operating profit for London', sources('-$30 -$20 -$10'), 'auto')).toBeNull();
+  expect(financialChart('Show Q3 2021 2022 operating profit', sources('-$30 -$20 -$10'), 'auto')).toBeNull();
+  const partial = sources('-$30 -$20 -$10').slice(0, 2);
+  expect(financialChart('Show Q3 2021 operating profit', partial, 'auto')).toBeNull();
+  expect(resolveVaultFollowup('Show loss instead', ['Compare Q3 2021 and 2022 revenue'])).not.toContain('2021');
+});

@@ -98,3 +98,13 @@ html[data-motion=reduced] .vault-auth-art .vault-art-folder { animation:none; }
 @container (min-width:440px) { .vault-chart-radial { grid-template-columns:160px minmax(0,1fr); } }
 
 .vault-answer-image { display:block; width:100%; max-height:360px; object-fit:contain; border-radius:10px; margin-bottom:14px; background:#f4eef6; }
+
+.vault-answer-compact .vault-answer-card { max-height:min(340px,48dvh); overflow:auto; padding:12px; border-radius:16px; box-shadow:0 8px 28px #21182b29; }
+.vault-answer-compact .vault-answer-card > h3 { font-size:15px; margin-bottom:9px; line-height:1.2; }
+.vault-answer-compact .vault-answer-metrics { gap:7px; grid-template-columns:repeat(auto-fit,minmax(65px,1fr)); margin-bottom:9px; }
+.vault-answer-compact .vault-answer-metrics dt { font-size:9px; }
+.vault-answer-compact .vault-answer-metrics dd { font-size:14px; }
+.vault-answer-compact .vault-answer-image { max-height:150px; margin-bottom:8px; }
+.vault-answer-compact .vault-answer-note { font-size:10px; margin-top:7px; line-height:1.35; }
+.vault-answer-compact .vault-chart-card figcaption { font-size:9px; margin-bottom:3px; }
+.vault-answer-compact[data-collapsed=true] .vault-answer-card > h3 { font-size:13px; margin:0; }

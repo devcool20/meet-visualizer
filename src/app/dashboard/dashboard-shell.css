@@ -1,0 +1,11 @@
+.dashboard-shell { color:#392a4b; background:#faf8f5; font-family:var(--signal-font,sans-serif); }
+.dashboard-sidebar { background:#fffdf8; border-color:#e4d9ea; padding:28px 18px; width:224px; }
+.dashboard-wordmark { display:flex; align-items:center; gap:9px; color:#392a4b; font-size:23px; font-weight:720; letter-spacing:-.055em; }
+.dashboard-wordmark svg { color:#73549d; flex:none; }
+.dashboard-nav { gap:7px; }
+.dashboard-nav > a { color:#776582; border-radius:12px; padding:12px 14px; font-size:14px; }
+.dashboard-nav > a:hover { background:#f3edf7; color:#523b68; }
+.dashboard-nav > a[aria-current=page] { background:#ece2f3; color:#533b6b; font-weight:650; }
+.dashboard-nav > a > span[aria-hidden] { background:#73549d; height:16px; }
+.dashboard-sidebar [data-testid=extension-status-chip] { background:#f3edf7; border:1px solid #e8deee; border-radius:12px; color:#776582; font-size:11px; }
+.dashboard-sidebar [data-testid=extension-status-chip] > span:first-child { background:#a694b4; }

@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Pencil, RotateCw, Trash2 } from "lucide-react";
 import type { MeetingSketch } from "@stash/meeting-spec";
@@ -33,6 +33,7 @@ export interface StageCard {
   ownerName: string;
   prompt?: string;
   isSelf: boolean;
+  renderContent?: (collapsed: boolean) => ReactNode;
 }
 type Gesture =
   | {
@@ -144,7 +145,6 @@ export function CardLayer({
     } else if (!usable) finishRef.current();
   }, [usable, own?.card.id]);
   useFaceClearance(root, cards.length > 0);
-  const traces = useRef<SVGSVGElement>(null);
   useHandPlacement(
     usable,
     camera,
@@ -307,9 +307,7 @@ export function CardLayer({
         lastSend.current = now;
       }
     },
-    traces,
   );
-  const fingers = [0, 1, 2, 3, 4, 5];
   const solid = drawing.shape ?? sharedSketch;
   const place = drawing.shape ? drawing.placement : solid?.placement ?? defaultSketchPlacement;
   function pointer(event: { clientX: number; clientY: number }) {
@@ -512,6 +510,7 @@ export function CardLayer({
         <MovableRoomCard
           key={entry.ownerId + ":" + entry.card.id}
           card={entry.card}
+          renderContent={entry.renderContent}
           editable={entry.isSelf}
           grabbed={entry.isSelf && held}
           onDismiss={entry.isSelf ? onDismiss : undefined}
@@ -520,18 +519,7 @@ export function CardLayer({
           onUpdate={onUpdate}
         />
       ))}
-      {usable && (
-        <svg ref={traces} className="room-finger-traces"
-          viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-          {[0, 1].map(index => (
-            <g key={index} visibility="hidden">
-              {fingers.map((_, finger) => (
-                <polyline key={finger} vectorEffect="non-scaling-stroke" />
-              ))}
-            </g>
-          ))}
-        </svg>
-      )}
+
     </div>
   );
 }

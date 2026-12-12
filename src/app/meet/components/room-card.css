@@ -189,3 +189,8 @@
 @media (prefers-reduced-motion: reduce) {
   .stage-fact.stage-fact-live { animation: none; }
 }
+
+.room-card-actions { position:absolute; z-index:2; top:5px; right:5px; display:flex; gap:2px; opacity:0; transition:opacity 120ms; }
+.stage-fact-position:hover .room-card-actions,.stage-fact-position:focus-within .room-card-actions { opacity:1; }
+.room-card-actions button { width:22px; height:22px; border-radius:7px; border:1px solid #ded0e8; background:#fffdf8; color:#73549d; font-size:14px; cursor:pointer; }
+@media (pointer:coarse) { .room-card-actions { opacity:1; } }

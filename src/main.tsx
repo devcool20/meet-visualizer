@@ -52,17 +52,17 @@ const AccountPage = lazy(() => import("./app/dashboard/AccountPage"));
 function RouteFallback() {
   return (
     <div
-     className="flex min-h-screen w-full items-center justify-center bg-background"
+     className="route-loading"
       role="status"
       aria-label="Loading"
     >
-      <span className="eyebrow flex items-center gap-2.5">
+      <span className="route-loading-label">
         <span className="relative flex size-1.5">
           <span
-           className="absolute inset-0 rounded-full bg-brand"
+           className="absolute inset-0 rounded-full bg-[#73549d]"
             style={{ animation: "pulse-ring 1.8s cubic-bezier(0.16,1,0.3,1) infinite" }}
           />
-          <span className="relative size-1.5 rounded-full bg-brand" />
+          <span className="relative size-1.5 rounded-full bg-[#73549d]" />
         </span>
         Loading
       </span>

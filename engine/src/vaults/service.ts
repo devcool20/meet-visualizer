@@ -10,6 +10,7 @@ import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
 import { config } from '../config.js';
 import { answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
+import { financialChart, normalizeVaultQuestion, resolveVaultFollowup } from './followups.js';
 import { VaultSearch, fuseResults } from './search.js';
 import { OpenRouterVaultProvider, routerEmbedding } from './openrouter.js';
 import { indexVisualPages } from './visual.js';
@@ -206,12 +207,14 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       throw new HttpError(400, 'Enter a question between 2 and 260 characters.');
     }
     if (!questions.tryConsume(owner)) throw new HttpError(429, 'Wait a moment before asking another vault question.');
-    const query = [question, ...history.slice(0, 1)].join(' ').slice(0, 550);
+    question = normalizeVaultQuestion(question);
+    const resolvedQuestion = resolveVaultFollowup(question as string, history);
+    const query = resolvedQuestion.slice(0, 550);
     const chartPreference = vaultChartPreferenceSchema.safeParse(preference ?? 'auto');
     if (!chartPreference.success) throw new HttpError(400, 'Choose a supported chart format.');
     const start = performance.now();
     const keyword = await search.keyword(owner, vault, query);
-    const overview = !history.length && performanceOverview(question, keyword, chartPreference.data);
+    const overview = financialChart(resolvedQuestion, keyword, chartPreference.data) || performanceOverview(resolvedQuestion, keyword, chartPreference.data);
     if (overview) return { ...overview, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };
     const vectorKey = owner + ':' + query;
     const vector = queryVectors.get(vectorKey) ?? await embedText(query, 3500).then(value => {
@@ -227,7 +230,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       else semantic = ((result.data ?? []) as Source[]).filter(row => !process.env.OPENROUTER_API_KEY || row.location.endsWith(' · embedding:' + (process.env.STASH_OPENROUTER_EMBED_MODEL || 'qwen/qwen3-embedding-8b')));
     }
     const retrievalMs = Math.round(performance.now() - start);
-    const result = await answerFromVault(generator, question, fuseResults(keyword, semantic), history, chartPreference.data);
+    const result = await answerFromVault(generator, question as string, fuseResults(keyword, semantic), history, chartPreference.data);
     for (const source of [...keyword, ...semantic]) {
       if (!result.sources.some(cited => cited.name === source.name && cited.location === source.location)) continue;
       const image = source.cells?.find(cell => cell.heading === '__vault_image');
@@ -273,13 +276,14 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     if (!isHost(seat) || selectionBySeat.get(seat) !== selection || selection.revision !== revision) {
       throw new HttpError(409, 'The meeting question or vault changed.');
     }
-    const turn = String(req.body.question).slice(0, 260) + (result.sources.length ? ' | ' + result.card.title : '');
+    const turn = String(req.body.question).slice(0, 260) + (result.sources.length ? ' | ' + result.card.title + ('visualization' in result && result.visualization ? ' | ' + result.visualization.measure + ' | ' + result.visualization.series.map(point => point.label).join(', ') : '') : '');
     selection.history = [turn, ...selection.history].slice(0, 4);
     res.json(result);
   }));
   router.post('/:id/answer', wrap(async (req, owner, res) => {
     const vault = await ownVault(owner, req.params.id);
-    res.json(await answer(owner, vault.id, req.body?.question, [], req.body?.chartPreference));
+    const history = Array.isArray(req.body?.history) ? req.body.history.filter((turn: unknown): turn is string => typeof turn === 'string').slice(0, 2).map((turn: string) => turn.slice(0, 700)) : [];
+    res.json(await answer(owner, vault.id, req.body?.question, history, req.body?.chartPreference));
   }));
 
   router.get('/:id/documents', wrap(async (req, owner, res) => {

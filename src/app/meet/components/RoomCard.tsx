@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { CardSpec } from "@stash/card-spec";
 import {
   bound,
@@ -119,6 +119,7 @@ export function MovableRoomCard({
   prompt,
   onUpdate,
   override,
+  renderContent,
 }: {
   card: CardSpec;
   editable: boolean;
@@ -127,6 +128,7 @@ export function MovableRoomCard({
   prompt?: string;
   onUpdate?: (patch: CardUpdate) => void;
   override?: CardUpdate | null;
+  renderContent?: (collapsed: boolean) => ReactNode;
 }) {
   const node = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<RoomPlacement | null>(null);
@@ -205,6 +207,7 @@ export function MovableRoomCard({
         drag.current = null;
         setDraft(null);
       }}
+      onDoubleClick={() => { if (editable) onUpdate?.({ roomPresentation: resolved.roomPresentation === "minimized" ? "normal" : "minimized", roomScale: 1 }); }}
       onKeyDown={(e) => {
         const d: Record<string, [number, number]> = {
           ArrowLeft: [-1, 0],
@@ -233,12 +236,18 @@ export function MovableRoomCard({
         });
       }}
     >
-      <RoomCard
+      {editable && onUpdate && <div className="room-card-actions" onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
+        <button type="button" aria-label={resolved.roomPresentation === "minimized" ? "Restore card" : "Minimize card"}
+          onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "minimized" ? "normal" : "minimized", roomScale: 1 })}>{resolved.roomPresentation === "minimized" ? '+' : '-'}</button>
+        <button type="button" aria-label={resolved.roomPresentation === "expanded" ? "Reset card size" : "Expand card"}
+          onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "expanded" ? "normal" : "expanded", roomScale: 1 })}>+</button>
+      </div>}
+      {renderContent ? renderContent(resolved.roomPresentation === "minimized") : <RoomCard
         card={card}
         onAir
         prompt={prompt}
         collapsed={resolved.roomPresentation === "minimized"}
-      />
+      />}
     </div>
   );
 }

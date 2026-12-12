@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Archive } from 'lucide-react';
 import { VaultChartSelect } from '@/app/dashboard/VaultChartSelect';
-import { VaultAnswerView } from '@/app/dashboard/VaultAnswerView';
 import { vaultRequest, type Vault } from '@/lib/vaults';
 import { useMeetingContext } from '../MeetingProvider';
 
@@ -39,10 +38,5 @@ export function MeetingVaultSelector() {
   </details>;
 }
 
-export function MeetingPrivateAnswer() {
-  const { vault, share } = useMeetingContext();
-  if (!vault.enabled || !vault.answer || share.track) return null;
-  return <aside className="meeting-private-vault" aria-label="Private vault result">
-    <VaultAnswerView answer={vault.answer} />
-  </aside>;
-}
+// Private answers now use NativeCardLayer and its shared interaction system.
+export function MeetingPrivateAnswer() { return null; }

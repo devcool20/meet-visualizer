@@ -10,7 +10,7 @@ const ink = '#62536d';
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 const plain = (value: number, unit?: string) => (
-  unit && /^[$€£₹]$/.test(unit) ? unit + number.format(value) : number.format(value) + (unit === '%' ? '%' : unit ? ' ' + unit : '')
+  unit && /^[$€£₹]$/.test(unit) ? (value < 0 ? '-' : '') + unit + number.format(Math.abs(value)) : number.format(value) + (unit === '%' ? '%' : unit ? ' ' + unit : '')
 );
 const shorten = (label: string, max: number) => label.length > max ? label.slice(0, max - 1) + '…' : label;
 const tick = { fill: ink, fontSize: 10 };
@@ -22,14 +22,14 @@ function ChartTooltip({ active, payload, unit }: { active?: boolean; payload?: r
   return <div className="vault-chart-tooltip"><span>{point.label}</span><strong>{plain(point.value, unit)}</strong></div>;
 }
 
-export function VaultChartCard({ chart, title }: { chart: VaultChart; title?: string }) {
+export function VaultChartCard({ chart, title, compact: small = false }: { chart: VaultChart; title?: string; compact?: boolean }) {
   const format = chart.type;
   const id = useId().replace(/:/g, '');
   const radial = format === 'donut' || format === 'pie';
   const horizontal = format === 'horizontal';
   const trend = format === 'line' || format === 'area';
   const total = chart.series.reduce((sum, point) => sum + point.value, 0);
-  const height = horizontal ? Math.max(180, chart.series.length * 32 + 36) : 210;
+  const height = small ? 112 : horizontal ? Math.max(180, chart.series.length * 32 + 36) : 210;
   const values = <ol className="vault-chart-series" aria-label={radial ? 'Breakdown' : 'Chart values'}>
     {chart.series.map((point, index) => <li key={point.label}>
       {radial && <span aria-hidden="true" className="vault-chart-swatch" style={{ background: colors[index] }} />}
@@ -46,8 +46,8 @@ export function VaultChartCard({ chart, title }: { chart: VaultChart; title?: st
     <figcaption>{chart.measure}{chart.unit && ' · ' + chart.unit}</figcaption>
     {format === 'table' ? values : radial ? <div className="vault-chart-radial">
       <div className="vault-chart-plot vault-chart-wheel" aria-label={chartFormatNames[format] + ' chart'}>
-        <ResponsiveContainer width="100%" height={156}>
-          <PieChart><Pie data={chart.series} dataKey="value" nameKey="label" outerRadius={69} innerRadius={format === 'donut' ? 46 : 0}
+        <ResponsiveContainer width="100%" height={small ? 112 : 156}>
+          <PieChart><Pie data={chart.series} dataKey="value" nameKey="label" outerRadius={small ? 48 : 69} innerRadius={format === 'donut' ? small ? 30 : 46 : 0}
             paddingAngle={chart.series.length > 1 ? 1.5 : 0} stroke="#fffdf8" strokeWidth={1.5} isAnimationActive={false}>
             {chart.series.map((point, index) => <Cell key={point.label} fill={colors[index]} />)}
           </Pie>{tooltip}</PieChart>
@@ -76,7 +76,7 @@ export function VaultChartCard({ chart, title }: { chart: VaultChart; title?: st
           </BarChart>}
         </ResponsiveContainer>
       </div>
-      {values}
+      {!small && values}
     </>}
   </figure>;
 }

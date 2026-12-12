@@ -12,6 +12,7 @@
  *    actually applies (it was an inline style, which does not transition).
  *  - The extension status chip announces changes via `aria-live`.
  */
+import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import {
@@ -31,7 +32,7 @@ import { isAccountAuthEnabled, isMockMode } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";
 import { useSetupStatus } from "@/app/hooks/useSetupStatus";
 import { SetupChecklist } from "@/app/onboarding/SetupChecklist";
-import { Pill, StatusDot, StatusMessage, Wordmark } from "@/app/components/primitives";
+import { Pill, StatusDot, StatusMessage } from "@/app/components/primitives";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
 import { cn } from "@/app/components/ui/utils";
 
@@ -92,10 +93,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [menuOpen]);
 
   const statusTone =
-    extensionPresent === null ? "neutral" : extensionPresent ? "success" : "danger";
+    extensionPresent === null ? "neutral" : extensionPresent ? "success" : "neutral";
 
   const nav = (
-    <nav aria-label="Dashboard" className="flex flex-col gap-0.5">
+    <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5">
       {NAV_ITEMS.filter(item => accountsEnabled || ["/dashboard", "/dashboard/cards", "/rehearse"].includes(item.to)).map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
@@ -130,7 +131,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background lg:flex-row">
+    <div className="dashboard-shell flex min-h-screen w-full flex-col bg-background lg:flex-row">
       {/* Skip link */}
       <a
         href="#dashboard-main"
@@ -140,10 +141,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </a>
 
       {/* ── Sidebar ── */}
-      <aside className="sticky top-0 z-40 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-background px-4 py-6 lg:flex">
+      <aside className="dashboard-sidebar sticky top-0 z-40 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-background px-4 py-6 lg:flex">
         <div className="mb-8 flex items-center justify-between gap-2 px-1">
           <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
-            <Wordmark size="md" className="block text-foreground" />
+            <span className="dashboard-wordmark"><Layers size={25} strokeWidth={1.6} />Stash Live</span>
           </Link>
           {isMockMode() && <Pill tone="brand">Demo</Pill>}
         </div>
@@ -161,7 +162,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <span className="text-xs leading-tight text-muted-foreground">
               {extensionPresent === null && "Checking extension…"}
               {extensionPresent === true && "Extension connected"}
-              {extensionPresent === false && "Extension not detected"}
+              {extensionPresent === false && "Extension optional"}
             </span>
           </div>
 
@@ -196,7 +197,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       {/* ── Mobile top bar ── */}
       <div className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-lg lg:hidden">
         <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
-          <Wordmark size="sm" className="block text-foreground" />
+          <span className="dashboard-wordmark"><Layers size={22} strokeWidth={1.6} />Stash Live</span>
         </Link>
         <button
           ref={menuButtonRef}

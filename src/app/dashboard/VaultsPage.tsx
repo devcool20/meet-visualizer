@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, useRef, type FormEvent } from 'react';
 import { Archive, ArrowRight, FileText, Plus, Upload } from 'lucide-react';
 import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
 import { isGuestVaultEnabled } from '@/lib/env';
@@ -87,6 +87,7 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState<VaultAnswer>();
   const [revision, setRevision] = useState(0);
+  const history = useRef<string[]>([]);
   const documentPath = '/' + vault.id + '/documents';
 
   useEffect(() => {
@@ -107,6 +108,7 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
   async function action(task: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
+    history.current = [];
     setError('');
     try { await task(); }
     catch (err) { setError((err as Error).message); }
@@ -119,7 +121,11 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
     setAsking(true);
     setAnswer(undefined);
     setError('');
-    try { setAnswer(await askVault(token, vault.id, question.trim(), { chartPreference })); }
+    try {
+      const result = await askVault(token, vault.id, question.trim(), { chartPreference, history: history.current });
+      setAnswer(result);
+      history.current = [question.trim() + ' | ' + result.card.title + (result.visualization ? ' | ' + result.visualization.measure + ' | ' + result.visualization.series.map(point => point.label).join(', ') : '')];
+    }
     catch (err) { setError((err as Error).message); }
     finally { setAsking(false); }
   }

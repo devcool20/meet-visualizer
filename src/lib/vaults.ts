@@ -30,9 +30,9 @@ export async function vaultRequest<T>(token: AccessToken, path = '', init: Reque
   return payload;
 }
 
-export async function askVault(token: AccessToken, vaultId: string, question: string, options: { signal?: AbortSignal; seat?: string; chartPreference?: VaultChartPreference } = {}) {
+export async function askVault(token: AccessToken, vaultId: string, question: string, options: { signal?: AbortSignal; seat?: string; chartPreference?: VaultChartPreference; history?: string[] } = {}) {
   const result = await vaultRequest<VaultAnswer>(token, options.seat ? '/meeting/answer' : '/' + vaultId + '/answer', {
-    method: 'POST', body: JSON.stringify({ question, vaultId, chartPreference: options.chartPreference }), signal: options.signal,
+    method: 'POST', body: JSON.stringify({ question, vaultId, chartPreference: options.chartPreference, history: options.history }), signal: options.signal,
     ...(options.seat ? { headers: { 'x-stash-vault-seat': options.seat } } : {}),
   });
   const parsed = parseCardSpec(result.card);

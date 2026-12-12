@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { VaultChartPreference } from '@stash/card-spec';
+import type { CardUpdate } from '../lib/card-layout';
 import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer } from '@/lib/vaults';
 
 export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken) {
@@ -16,6 +17,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const selected = identity && state?.identity === identity ? state.vault : null;
   const changing = !!identity && pending === identity;
   const answer = identity && state?.identity === identity ? state.answer : undefined;
+  useEffect(() => { if (selected) void import('@/app/dashboard/VaultChartCard'); }, [selected]);
 
   useEffect(() => {
     generation.current++;
@@ -47,7 +49,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     const revision = generation.current;
     const result = await askVault(token, selected.id, text, { seat, signal, chartPreference: chartPreferenceRef.current });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
-      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, answer: result } : current);
+      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: current.answer?.card.roomPlacement ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
   } : undefined, [selected, changing, token, seat, identity]);
 
@@ -55,6 +57,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     token, chartPreference, setChartPreference,
     enabled: !!identity, selected, changing, error, answer, select, privateAsk,
     scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') : '',
+    updateCard: (patch: CardUpdate) => setState(value => value?.answer ? { ...value, answer: { ...value.answer, card: { ...value.answer.card, ...patch } } } : value),
     clearAnswer: () => setState(value => value ? { ...value, answer: undefined } : value),
   };
 }

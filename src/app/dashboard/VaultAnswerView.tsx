@@ -5,25 +5,25 @@ import './vaults.css';
 
 const VaultChartCard = lazy(() => import('./VaultChartCard').then(module => ({ default: module.VaultChartCard })));
 
-export function VaultAnswerView({ answer }: { answer: VaultAnswer }) {
+export function VaultAnswerView({ answer, compact = false, collapsed = false }: { answer: VaultAnswer; compact?: boolean; collapsed?: boolean }) {
   const chart = answer.card.blocks.find(block => block.kind === 'bar_chart' || block.kind === 'line_chart');
   const visualization = answer.visualization ?? (chart && chart.series.length >= 2
     ? chooseVaultChart(chart.series, answer.card.title, chart.unit, 'auto', chart.kind === 'line_chart' ? 'line' : 'bar', false) : undefined);
   const metrics = answer.card.blocks.flatMap(block => block.kind === 'metric_row' ? block.items : []);
-  return <section className="vault-answer" aria-label="Private vault answer">
+  return <section className={"vault-answer" + (compact ? " vault-answer-compact" : "")} data-collapsed={collapsed} aria-label="Private vault answer">
     <article className="vault-answer-card">
       <h3>{answer.card.title}</h3>
-      {answer.card.blocks.map((block, index) => block.kind === 'image' ? <img className="vault-answer-image" src={block.url} alt={block.alt ?? answer.card.title} key={index} /> : null)}
-      {!!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
+      {answer.card.blocks.map((block, index) => !collapsed && block.kind === 'image' ? <img className="vault-answer-image" src={block.url} alt={block.alt ?? answer.card.title} key={index} /> : null)}
+      {!collapsed && !!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
         <dt>{item.label}</dt><dd>{item.value}</dd>
       </div>)}</dl>}
-      {visualization && <Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
-        <VaultChartCard key={answer.card.id} chart={visualization} />
+      {!collapsed && visualization && <Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
+        <VaultChartCard key={answer.card.id} chart={visualization} compact={compact} />
       </Suspense>}
-      {answer.card.blocks.map((block, index) => block.kind === 'text'
+      {!collapsed && answer.card.blocks.map((block, index) => block.kind === 'text'
         ? block.paragraphs.map((text, paragraph) => <p className="vault-answer-note" key={index + ':' + paragraph}>{text}</p>)
         : block.kind === 'bullets' ? <ul key={index}>{block.items.map((text, item) => <li key={item}>{text}</li>)}</ul> : null)}
-      {!visualization && chart && <dl className="vault-answer-metrics">{chart.series.map(point =>
+      {!collapsed && !visualization && chart && <dl className="vault-answer-metrics">{chart.series.map(point =>
         <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {chart.unit}</dd></div>)}</dl>}
     </article>
   </section>;

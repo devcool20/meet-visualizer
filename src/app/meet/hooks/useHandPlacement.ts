@@ -23,11 +23,6 @@ export type DrawingHand = {
 };
 type Hand = DrawingHand & { points: RoomPlacement[] };
 type Landmark = RoomPlacement & { z?: number };
-const fingerPaths = [
-  [0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12],
-  [0, 13, 14, 15, 16], [0, 17, 18, 19, 20], [5, 9, 13, 17],
-];
-
 export function useHandPlacement(
   enabled: boolean,
   stream: MediaStream | null,
@@ -39,7 +34,6 @@ export function useHandPlacement(
     hand?: DrawingHand,
     detected?: DrawingHand[],
   ) => void,
-  traces: RefObject<SVGSVGElement>,
 ) {
   const callback = useRef(onGesture);
   callback.current = onGesture;
@@ -56,23 +50,9 @@ export function useHandPlacement(
       priorTime = -1,
       holdUntil = 0;
     const tracked = new Map<string, Hand>();
-    function drawHands(hands: Hand[]) {
-      const groups = traces.current?.children;
-      if (!groups) return;
-      for (let index = 0; index < groups.length; index++) {
-        const group = groups[index];
-        const hand = hands[index];
-        group.setAttribute("visibility", hand ? "visible" : "hidden");
-        if (!hand) continue;
-        group.setAttribute("data-pinching", String(hand.pinching || hand.fist));
-        fingerPaths.forEach((finger, line) => group.children[line]?.setAttribute("points",
-          finger.map(j => [hand.points[j].x * 1000, hand.points[j].y * 1000].join(",")).join(" ")));
-      }
-    }
     function release() {
       if (!tracked.size) return;
       tracked.clear();
-      drawHands([]);
       callback.current({ x: 0, y: 0 }, false);
     }
     worker.onmessage = ({ data }) => {
@@ -181,7 +161,6 @@ export function useHandPlacement(
       tracked.clear();
       for (const [id, hand] of next) tracked.set(id, hand);
       const visible = [...next.values()];
-      drawHands(visible);
       const closed = visible
         .filter((hand) => (hand.pinching || hand.fist) && !hand.snap)
         .map((hand) => ({
