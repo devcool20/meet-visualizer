@@ -1,3 +1,4 @@
+import { useSceneActive } from "./landing/useSceneActive";
 import { FieldBook } from "@/app/components/PaperScene";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -18,10 +19,10 @@ import { isDemoSession } from "@/lib/auth";
 import { useMotionPrefs } from "./motion";
 import MeetingExample from "./landing/MeetingExample";
 import SketchBench from "./landing/SketchBench";
-import CharacterInterlude from "./landing/CharacterInterlude";
+
 import ListeningHero from "./landing/ListeningHero";
 import ClosingPrint from "./landing/ClosingPrint";
-import Worktable from "./landing/Worktable";
+
 import { GardenAnimal } from "./landing/GardenAnimals";
 import { BrandMark } from "./landing/SignalArt";
 import "./landing/signal.css";
@@ -29,10 +30,11 @@ import "./landing/garden.css";
 import "./landing/experience.css";
 import "./landing/landing-film.css";
 import "./landing/inside.css";
+import "./landing/first-call.css";
 
 const navigation = [
-  { label: "Meeting demo", href: "#demo" },
-  { label: "How it works", href: "#features" },
+  { label: "Sample report", href: "#features" },
+  { label: "Try voice", href: "#voice" },
   { label: "Sketchpad", href: "#sketchpad" },
 ];
 
@@ -124,6 +126,7 @@ function Header({ workspace }: { workspace: boolean }) {
 }
 
 function Footer({ workspace }: { workspace: boolean }) {
+  const {ref, seen} = useSceneActive<HTMLDivElement>();
   const { reduced, toggle } = useMotionPrefs();
   return (
     <footer className="sr-footer">
@@ -137,7 +140,7 @@ function Footer({ workspace }: { workspace: boolean }) {
             </Link>
           </div>
         </div>
-        <div className="sr-footer-perch" aria-hidden="true">
+        <div ref={ref} data-seen={seen} className="sr-footer-perch" aria-hidden="true">
           <GardenAnimal kind="tortoise" />
         </div>
         <div className="sr-footer-map">
@@ -195,11 +198,10 @@ export default function App() {
       </a>
       <Header workspace={workspace} />
       <main id="main" tabIndex={-1}>
-        <ListeningHero />
         <MeetingExample />
-        <Worktable />
+        <ListeningHero />
         <SketchBench />
-        <CharacterInterlude />
+
         <section className="sr-guide" id="integrations">
           <div className="sr-wrap sr-guide-inner">
             <div>

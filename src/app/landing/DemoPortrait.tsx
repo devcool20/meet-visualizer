@@ -5,7 +5,7 @@ export function DemoPortrait({ person = 0 }: { person?: number }) {
   const skin = ["#d7a58b", "#ba8063", "#edc0a3"][person % 3];
   return (
     <svg
-      viewBox="0 0 500 360"
+      viewBox="0 0 500 360" preserveAspectRatio="xMidYMid slice"
       className="demo-portrait"
       role="img"
       aria-label={
@@ -31,6 +31,7 @@ export function DemoPortrait({ person = 0 }: { person?: number }) {
         fill="#899e88"
         opacity=".7"
       />
+      <g className="portrait-person">
       <path
         d="M133 360c9-80 53-108 115-108 70 0 113 34 124 108"
         fill={person === 1 ? "#687c75" : "#656b83"}
@@ -48,6 +49,7 @@ export function DemoPortrait({ person = 0 }: { person?: number }) {
       <path className="portrait-mouth" d="M222 215q21 16 42-1-17 27-42 1" fill="#a46862" stroke="#98645c" />
       <path d="M203 283l39 35 38-35m-38 35v42" fill="none" stroke="#8990a1" strokeWidth="2" />
       <path d="M172 344q33-35 52-14l35 30h-91" fill={skin} />
+      </g>
     </svg>
   );
 }

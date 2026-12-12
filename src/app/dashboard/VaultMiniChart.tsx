@@ -16,7 +16,7 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
   const root = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(200);
   useLayoutEffect(() => {
-    const measure = () => { const value = root.current?.clientWidth; if (value) setWidth(Math.max(100, value)); };
+    const measure = () => { const value = root.current?.clientWidth; if (value) setWidth(Math.max(126, value)); };
     measure();
     const observer = new ResizeObserver(measure);
     if (root.current) observer.observe(root.current);
@@ -31,6 +31,7 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
   const span = high - low || 1;
   const left = 34, right = width - 8, top = 15, bottom = 119;
   const x = (i: number) => left + (i + .5) * (right - left) / points.length;
+  const barWidth = Math.min(28, (right - left) / points.length * .68);
   const y = (value: number) => bottom - (value - low) / span * (bottom - top);
   const labels = points.map(p => compactChartLabel(p.label).slice(0, points.length > 4 ? 7 : 12));
   const labelWidth = Math.max(24, ...labels.map(label => label.length * 5.5 + 6));
@@ -70,7 +71,7 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
             {chart.type === 'area' && <path d={`${path} L ${x(points.length - 1)} ${y(0)} L ${x(0)} ${y(0)} Z`} fill="#73549d20" />}
             <path d={path} fill="none" stroke={colors[0]} strokeWidth="2.5" strokeLinejoin="round" />
             {points.map((p, i) => <circle key={p.label} cx={x(i)} cy={y(p.value)} r="3" fill="#fffdf8" stroke={colors[0]} strokeWidth="2" />)}
-          </> : points.map((p, i) => <rect key={p.label} x={x(i) - Math.min(14, 60 / points.length)} y={Math.min(y(0), y(p.value))} width={Math.min(28, 120 / points.length)} height={Math.max(1, Math.abs(y(p.value) - y(0)))} rx="2" fill={p.value < 0 ? colors[2] : colors[0]} />)}
+          </> : points.map((p, i) => <rect key={p.label} x={x(i) - barWidth / 2} y={Math.min(y(0), y(p.value))} width={barWidth} height={Math.max(1, Math.abs(y(p.value) - y(0)))} rx="2" fill={p.value < 0 ? colors[2] : colors[0]} />)}
           {points.map((p, i) => labelIndices.includes(i) ? <text key={p.label} x={x(i)} y="137" textAnchor="middle">{labels[i]}</text> : null)}
         </>}
       </svg>}

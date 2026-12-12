@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, AudioLines, Mic, Send, Square, X } from "lucide-react";
+import { AudioLines, Mic, Send, Square, X } from "lucide-react";
 import type {
   SpeechRecognitionCtor,
   SpeechRecognitionLike,
@@ -7,10 +7,10 @@ import type {
 import { meetingApiBase } from "../meet/lib/meeting-url";
 import { parseCardSpec, type CardSpec } from "@stash/card-spec";
 import { InstrumentScene } from "./InstrumentScene";
-import { HeroMessenger } from "./HeroMessenger";
+import { GardenAnimal } from "./GardenAnimals";
 import "./hero-refinement.css";
 import "./motion-print.css";
-import { Waveform } from "./SignalArt";
+
 import { useSceneActive } from "./useSceneActive";
 
 export default function ListeningHero() {
@@ -231,37 +231,20 @@ export default function ListeningHero() {
       data-active={active}
     >
       <div className="hero-flight-field">
-        <HeroMessenger active={active} />
-        <section id="about" className="sr-wrap sr-hero">
+        <section id="voice" className="sr-wrap sr-hero">
           <div className="sr-hero-copy">
-            <p className="sr-label">
-              <AudioLines /> Meeting instruments
-            </p>
-            <h1>
-              <span className="room-line">Give the room</span>{" "}
-              <span className="answer-line">an answer.
-                <svg aria-hidden="true" viewBox="0 0 340 32" fill="none">
-                  <path pathLength="1" d="M3 22 Q75 9 164 14 T237 16 L243 16 247 11 251 20 256 5 261 26 266 9 271 18 275 14 280 16 Q310 17 330 19" />
-                  <path pathLength="1" d="M316 10l16 9-16 6" />
-                </svg>
-              </span>
-            </h1>
-            <p className="sr-lede">
-              Ask a question out loud. Stash turns your meeting notes and reports into visual answers while you talk.
-            </p>
-            <div className="sr-actions">
-              <a href="#demo" className="sr-primary cta-ink" data-intro={seen}>
-                See a meeting unfold <ArrowDown />
-              </a>
-            </div>
+            <p className="sr-label"><AudioLines/> Voice demo</p>
+            <h2>Ask out loud.</h2>
+            <p className="sr-lede">Try a question of your own. Speak or type it here to generate a card, just as you would in a meeting.</p>
+            <p className="demo-note">This demo uses general knowledge. Keep private details out of your question.</p>
           </div>
           <figure className="sr-plate listening-plate">
             <div className="sr-plate-head">
               <span>
                 <span className="sr-index-square" />
-                The listening instrument
+                Try a question
               </span>
-              <span>Voice → idea</span>
+              <span><GardenAnimal kind="bird"/></span>
             </div>
             <InstrumentScene phase={phase} card={card} active={active} />
             <div className="listening-controls">
@@ -293,7 +276,7 @@ export default function ListeningHero() {
                 answer(text);
               }}
             >
-              <label htmlFor="hero-thought">Or type a question</label>
+              <label htmlFor="hero-thought">Type a question</label>
               <div>
                 <input
                   id="hero-thought"
@@ -310,7 +293,7 @@ export default function ListeningHero() {
                   event.currentTarget.form?.querySelector("input")?.focus();
                 }}><X /></button>}
                 <button
-                  aria-label="Send thought"
+                  aria-label="Send question"
                   type="submit"
                   disabled={!text.trim() || phase === "generating"}
                 >
@@ -323,26 +306,6 @@ export default function ListeningHero() {
             </figcaption>
           </figure>
         </section>
-      </div>
-      <div className="sr-frequency">
-        <div className="sr-wrap">
-          <span>
-            {phase === "listening"
-              ? "Microphone input"
-              : "Listening instrument"}
-          </span>
-          <div className="sr-track" aria-hidden="true">
-            <Waveform />
-            <i />
-          </div>
-          <span>
-            {phase === "listening"
-              ? "Listening live"
-              : phase === "answer"
-                ? "Thought captured"
-                : "Ready when you are"}
-          </span>
-        </div>
       </div>
     </div>
   );
