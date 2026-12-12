@@ -1,12 +1,25 @@
 import type { GenerationProvider, StructuredRequest } from '../generation/provider.js';
 
 export async function routerRequest(path: string, body: object, timeout = 30000) {
-  const response = await fetch('https://openrouter.ai/api/v1/' + path, {
-    method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
-  });
-  if (!response.ok) throw new Error('OpenRouter request failed: HTTP ' + response.status);
-  return response.json();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch('https://openrouter.ai/api/v1/' + path, {
+        method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
+      });
+      if (!response.ok) {
+        if (attempt < 2 && (response.status === 429 || response.status >= 500)) {
+          await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1))); continue;
+        }
+        throw new Error('OpenRouter request failed: HTTP ' + response.status);
+      }
+      return await response.json();
+    } catch (error) {
+      if (attempt < 2 && error instanceof Error && ['TimeoutError', 'AbortError', 'TypeError'].includes(error.name)) continue;
+      throw error;
+    }
+  }
+  throw new Error('OpenRouter retry limit reached');
 }
 
 export async function routerEmbedding(text: string, timeout: number): Promise<number[]> {

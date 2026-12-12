@@ -70,6 +70,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
   if (error) throw error;
   const job = (data as Job[] | undefined)?.[0];
   if (!job) return;
+  const heartbeat = setInterval(() => { void db.from('vault_documents').update({ updated_at: new Date().toISOString() }).eq('id', job.id).eq('lease', job.lease).then(() => {}); }, 30000);
   try {
     const format = fileFormat(job.name);
     if (!format) throw new DocumentError('Unsupported document type.');
@@ -77,7 +78,13 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     if (downloaded.error) throw downloaded.error;
     const bytes = await downloaded.data.arrayBuffer();
     const entries = await extractInWorker(format, bytes);
-    if (format === 'pdf' && process.env.OPENROUTER_API_KEY) entries.push(...await indexVisualPages(bytes, job.object_key, db));
+    if (format === 'pdf' && process.env.OPENROUTER_API_KEY) {
+      try { entries.push(...await indexVisualPages(bytes, job.object_key, db)); }
+      catch (error) {
+        console.warn('[vaults] Visual indexing failed:', error instanceof Error ? error.name + ': ' + error.message.slice(0, 180) : 'unknown');
+        throw new DocumentError('Visual indexing was interrupted. Retry this file; check OpenRouter credits if it repeats.');
+      }
+    }
     // Embed each prose chunk and each table's shape. Full-text search still
     // ranks individual rows by their exact labels, periods and values.
     const groups = new Map<string, Evidence[]>();
@@ -122,7 +129,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     const failed = await db.from('vault_documents').update({ status: 'failed', error: message, lease: null, updated_at: new Date().toISOString() })
       .eq('id', job.id).eq('lease', job.lease).eq('status', 'indexing');
     if (failed.error) throw failed.error;
-  }
+  } finally { clearInterval(heartbeat); }
 }
 
 export function createVaultService(isHost: (seat: string) => boolean) {
