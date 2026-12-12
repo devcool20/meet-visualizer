@@ -1,0 +1,65 @@
+src/app/dashboard/VaultChartCard.tsx
+  s_a6cd64d1999b29::t_1fdc5bf46433da 25,45
+  s_a6cd64d1999b29::t_d44c34f4ffe901 1,3,26,44,46,78,80
+src/app/dashboard/VaultsPage.tsx
+  s_a6cd64d1999b29::t_4e001078db8434 150-151
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_7b0171093b870b 60-68,72,84
+  s_a6cd64d1999b29::t_31a4997e1ddede 82-83,90
+engine/src/vaults/search.ts
+  s_a6cd64d1999b29::t_fa69543af27943 63-64
+  s_a6cd64d1999b29::t_1fdc5bf46433da 6,8-11,69,71-72
+  s_a6cd64d1999b29::t_4700175e5470b0 1-5,7,12-61,65-68,70,73-131
+  s_a6cd64d1999b29::t_679694fb49d745 62
+engine/src/vaults/search.test.ts
+  s_a6cd64d1999b29::t_e2f0906042eea0 1-67
+engine/src/vaults/extract.ts
+  s_a6cd64d1999b29::t_9ab9327981417d 13-15,17-19,21,31-43,45-66,68-72,74-78,131-135
+  s_a6cd64d1999b29::t_1fdc5bf46433da 44,67,73
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_27b333d706018a 7,13,25,110,133-134,141,199,204-211,213,294,297,311
+  s_a6cd64d1999b29::t_63b735461e1e50 11,196,198,200
+  s_a6cd64d1999b29::t_8efd0e0a4dc8a2 197,201-202
+src/app/dashboard/VaultAnswerView.test.tsx
+  s_a6cd64d1999b29::t_82042618d4f8c7 2-40
+  s_a6cd64d1999b29::t_c50e19de9ffb43 1
+.env.example
+  s_a6cd64d1999b29::t_8efd0e0a4dc8a2 54-56
+engine/src/vaults/answer.ts
+  s_a6cd64d1999b29::t_63b735461e1e50 49
+  s_a6cd64d1999b29::t_82042618d4f8c7 232-234
+  s_a6cd64d1999b29::t_1fdc5bf46433da 125
+  s_a6cd64d1999b29::t_fa69543af27943 162-164,191,193
+  s_a6cd64d1999b29::t_57d2809da9e2c0 214-219,228-231
+  s_a6cd64d1999b29::t_8ed7248bcede2f 46-48,50-52,57-103,107
+  s_a6cd64d1999b29::t_8efd0e0a4dc8a2 53-56,106
+  s_a6cd64d1999b29::t_2f66596ed98217 23-25,27,109,113,119-122,129,146-147,151-153,166-167,208-213,220-227
+engine/src/vaults/vaults.test.ts
+  s_a6cd64d1999b29::t_e2f0906042eea0 5-6,35-68,71-79
+  s_a6cd64d1999b29::t_e1f27c0d5f30eb 4,69-70
+  s_a6cd64d1999b29::t_82042618d4f8c7 80-93
+src/app/meet/components/MeetingVault.tsx
+  s_a6cd64d1999b29::t_d44c34f4ffe901 2,45
+src/app/dashboard/VaultAnswerView.tsx
+  s_a6cd64d1999b29::t_d44c34f4ffe901 2,10-12,14-27
+docs/vault-search-and-graphs.md
+  s_a6cd64d1999b29::t_811529033b305f 1-26
+docs/stash-vault-embedding-policy.json
+  s_a6cd64d1999b29::t_f7741f16addc7e 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d0b8f2a09707664941decfa595d7ca76fbae990e",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
