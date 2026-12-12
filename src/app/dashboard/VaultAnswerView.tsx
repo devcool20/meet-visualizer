@@ -1,9 +1,15 @@
-import { lazy, Suspense } from 'react';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { chooseVaultChart } from '@stash/card-spec';
 import type { VaultAnswer } from '@/lib/vaults';
 import './vaults.css';
 
 const VaultChartCard = lazy(() => import('./VaultChartCard').then(module => ({ default: module.VaultChartCard })));
+
+class ChartBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
 
 export function VaultAnswerView({ answer, compact = false, collapsed = false }: { answer: VaultAnswer; compact?: boolean; collapsed?: boolean }) {
   const chart = answer.card.blocks.find(block => block.kind === 'bar_chart' || block.kind === 'line_chart');
@@ -17,9 +23,11 @@ export function VaultAnswerView({ answer, compact = false, collapsed = false }: 
       {!collapsed && !!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
         <dt>{item.label}</dt><dd>{item.value}</dd>
       </div>)}</dl>}
-      {!collapsed && visualization && <Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
+      {!collapsed && visualization && <ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
+        {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
+      </dl>}><Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
         <VaultChartCard key={answer.card.id} chart={visualization} compact={compact} />
-      </Suspense>}
+      </Suspense></ChartBoundary>}
       {!collapsed && answer.card.blocks.map((block, index) => block.kind === 'text'
         ? block.paragraphs.map((text, paragraph) => <p className="vault-answer-note" key={index + ':' + paragraph}>{text}</p>)
         : block.kind === 'bullets' ? <ul key={index}>{block.items.map((text, item) => <li key={item}>{text}</li>)}</ul> : null)}

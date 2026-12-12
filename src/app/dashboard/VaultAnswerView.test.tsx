@@ -4,10 +4,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { VaultAnswerView } from './VaultAnswerView';
 import type { VaultAnswer } from '@/lib/vaults';
 
-vi.mock('./VaultChartCard', () => ({ VaultChartCard: ({ chart }: { chart: { measure: string } }) => <figure aria-label="Answer graph">{chart.measure}</figure> }));
+const fixture = vi.hoisted(() => ({ failChart: false }));
+vi.mock('./VaultChartCard', () => ({ VaultChartCard: ({ chart }: { chart: { measure: string } }) => {
+  if (fixture.failChart) throw new Error('Chart could not load');
+  return <figure aria-label="Answer graph">{chart.measure}</figure>;
+} }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const roots: ReturnType<typeof createRoot>[] = [];
-afterEach(() => { act(() => roots.forEach(root => root.unmount())); roots.length = 0; document.body.replaceChildren(); });
+afterEach(() => { act(() => roots.forEach(root => root.unmount())); roots.length = 0; fixture.failChart = false; vi.restoreAllMocks(); document.body.replaceChildren(); });
 
 function answer(): VaultAnswer {
   return { card: { v: 1, id: 'test', revision: 1, title: 'Q3 performance', blocks: [
@@ -37,4 +41,15 @@ it('preserves a concise text answer without the public meeting card’s truncati
   const root = createRoot(container); roots.push(root);
   await act(async () => { root.render(<VaultAnswerView answer={response} />); });
   expect(container.textContent).toContain(text);
+});
+
+it('keeps figures and the surrounding interface available if the chart fails to load', async () => {
+  fixture.failChart = true;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const container = document.createElement('div'); document.body.append(container);
+  const root = createRoot(container); roots.push(root);
+  await act(async () => { root.render(<VaultAnswerView answer={answer()} />); });
+  expect(container.textContent).toContain('Q3 performance');
+  expect(container.textContent).toContain((162000).toLocaleString());
+  expect(container.textContent).toContain('Forecasted Financials');
 });

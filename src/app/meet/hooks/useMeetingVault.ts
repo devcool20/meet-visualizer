@@ -17,7 +17,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const selected = identity && state?.identity === identity ? state.vault : null;
   const changing = !!identity && pending === identity;
   const answer = identity && state?.identity === identity ? state.answer : undefined;
-  useEffect(() => { if (selected) void import('@/app/dashboard/VaultChartCard'); }, [selected]);
+  useEffect(() => { if (selected) void import('@/app/dashboard/VaultChartCard').catch(() => {}); }, [selected]);
 
   useEffect(() => {
     generation.current++;
