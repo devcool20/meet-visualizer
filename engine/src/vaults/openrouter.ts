@@ -24,7 +24,7 @@ export async function routerRequest(path: string, body: object, timeout = 30000)
 
 export async function routerEmbedding(text: string, timeout: number): Promise<number[]> {
   const result = await routerRequest('embeddings', { model: process.env.STASH_OPENROUTER_EMBED_MODEL || 'qwen/qwen3-embedding-8b',
-    input: text, dimensions: 512 }, timeout);
+    input: text, dimensions: 512, provider: { sort: 'latency' } }, timeout);
   const vector = result.data?.[0]?.embedding;
   if (!Array.isArray(vector) || vector.length !== 512 || vector.some(value => typeof value !== 'number' || !Number.isFinite(value))) throw new Error('Invalid OpenRouter embedding');
   return vector;

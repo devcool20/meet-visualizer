@@ -330,7 +330,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       .eq('vault_id', vault.id).eq('id', req.params.document).select('id,object_key').maybeSingle();
     if (doc.error) throw doc.error;
     if (!doc.data) { res.sendStatus(204); return; }
-    const pages = await db.storage.from(bucket).list(doc.data.object_key + '/pages', { limit: 150 });
+    const pages = await db.storage.from(bucket).list(doc.data.object_key + '/pages', { limit: 1000 });
     if (pages.error) throw pages.error;
     const objectKey = doc.data.object_key;
     const removed = await db.storage.from(bucket).remove([objectKey, ...(pages.data ?? []).map(page => objectKey + '/pages/' + page.name)]);

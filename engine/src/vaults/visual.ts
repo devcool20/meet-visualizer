@@ -12,6 +12,18 @@ export async function indexVisualPages(bytes: ArrayBuffer, objectKey: string, db
     const info = await parser.getInfo();
     if (info.total > 150) throw new Error('PDF exceeds 150 pages');
     for (let page = 1; page <= info.total; page++) {
+      const key = objectKey + '/pages/' + page + '.png';
+      const model = process.env.STASH_OPENROUTER_VISION_MODEL || 'qwen/qwen3-vl-8b-instruct';
+      const cached = await db.storage.from('stash-vault-files').download(key + '.json');
+      if (cached.data) {
+        try {
+          const data = JSON.parse(await cached.data.text());
+          if (data.model === model && typeof data.description === 'string' && data.description.trim()) {
+            entries.push({ location: 'Page ' + page + ' · Visual', content: data.description.slice(0, 6000), cells: [{ heading: '__vault_image', text: key }] });
+            continue;
+          }
+        } catch { /* Retry an interrupted or obsolete page description. */ }
+      }
       const shot = (await parser.getScreenshot({ partial: [page], desiredWidth: 1200 })).pages[0];
       const result = await routerRequest('chat/completions', {
         model: process.env.STASH_OPENROUTER_VISION_MODEL || 'qwen/qwen3-vl-8b-instruct', temperature: .1, max_tokens: 1600,
@@ -21,9 +33,10 @@ export async function indexVisualPages(bytes: ArrayBuffer, objectKey: string, db
       }, 45000);
       const description = result.choices?.[0]?.message?.content;
       if (typeof description !== 'string' || !description.trim()) throw new Error('Empty visual indexing response');
-      const key = objectKey + '/pages/' + page + '.png';
       const uploaded = await db.storage.from('stash-vault-files').upload(key, shot.data, { contentType: 'image/png', upsert: true });
       if (uploaded.error) throw uploaded.error;
+      const checkpoint = await db.storage.from('stash-vault-files').upload(key + '.json', JSON.stringify({ model, description }), { contentType: 'application/json', upsert: true });
+      if (checkpoint.error) throw checkpoint.error;
       entries.push({ location: 'Page ' + page + ' · Visual', content: description.slice(0, 6000), cells: [{ heading: '__vault_image', text: key }] });
     }
   } finally { await parser.destroy(); }
