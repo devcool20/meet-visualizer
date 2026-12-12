@@ -1,3 +1,4 @@
+import { useSceneActive } from "./useSceneActive";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { GardenAnimal, type AnimalKind } from "./GardenAnimals";
@@ -32,8 +33,9 @@ const creatures: { kind: AnimalKind; name: string; title: string; text: string }
 export default function CharacterInterlude() {
   const [selected, select] = useState(0);
   const character = creatures[selected];
+  const { ref, active } = useSceneActive<HTMLElement>();
   return (
-    <section className="sr-creature-section sr-wrap" aria-labelledby="creature-title">
+    <section ref={ref} data-active={active} className="sr-creature-section sr-wrap" aria-labelledby="creature-title">
       <div className="creature-portrait" data-character={character.kind}>
         <GardenAnimal kind={character.kind} key={character.kind} />
         <span className="creature-ground" />

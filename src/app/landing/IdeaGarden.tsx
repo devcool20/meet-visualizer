@@ -29,14 +29,27 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
     if (!awake) return;
     let frame = 0,
       last = performance.now();
+    const pathLength = elephantPath.current?.getTotalLength() ?? 0;
+    let gardenWidth = 0, elephantWidth = 0, elephantHeight = 0, turtleWidth = 0;
+    function measure() {
+      gardenWidth = ref.current?.clientWidth ?? 0;
+      elephantWidth = elephant.current?.offsetWidth ?? 0;
+      elephantHeight = elephant.current?.offsetHeight ?? 0;
+      turtleWidth = turtle.current?.offsetWidth ?? 0;
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const element of [ref.current, elephant.current, turtle.current]) {
+      if (element) observer.observe(element);
+    }
     function place(el: HTMLElement | null, path: SVGPathElement | null, t: number) {
-      if (!el || !path || !ref.current) return;
-      const p = t % 1, len = path.getTotalLength();
+      if (!el || !path || !pathLength) return;
+      const p = t % 1, len = pathLength;
       const point = path.getPointAtLength(p * len), ahead = path.getPointAtLength((p * len + 2) % len);
-      const dx = (ahead.x-point.x)*ref.current.clientWidth/1000, dy = ahead.y-point.y;
+      const dx = (ahead.x-point.x)*gardenWidth/1000, dy = ahead.y-point.y;
       const angle = Math.atan2(dy, Math.max(1,dx));
       el.style.opacity = String(Math.min(1,p*9,(1-p)*9));
-      el.style.transform = `translate(${point.x / 1000 * ref.current.clientWidth - el.offsetWidth / 2}px,${point.y - el.offsetHeight / 2}px) rotate(${Math.max(-9,Math.min(9,angle*180/Math.PI))}deg)`;
+      el.style.transform = `translate(${point.x / 1000 * gardenWidth - elephantWidth / 2}px,${point.y - elephantHeight / 2}px) rotate(${Math.max(-9,Math.min(9,angle*180/Math.PI))}deg)`;
 
 
     }
@@ -48,13 +61,13 @@ export default function IdeaGarden({ children, delivered }: { children: ReactNod
       ambient.current += dt;
       place(elephant.current, elephantPath.current, elapsed.current / 22);
       if (turtle.current && ref.current) {
-        const t = (ambient.current / 40) % 1, width = turtle.current.offsetWidth;
-        turtle.current.style.transform = `translateX(${-width + t * (ref.current.clientWidth + width * 2)}px)`;
+        const t = (ambient.current / 40) % 1, width = turtleWidth;
+        turtle.current.style.transform = `translateX(${-width + t * (gardenWidth + width * 2)}px)`;
       }
       frame = requestAnimationFrame(tick);
     }
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [awake, ref]);
   return (
     <div className="idea-garden" ref={ref} data-awake={awake} data-delivered={delivered}>

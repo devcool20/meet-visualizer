@@ -138,6 +138,12 @@ function ListeningHorn() {
         stroke="#af866d"
         strokeWidth="1.1"
       />
+      <g className="horn-song" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M206 88 C229 88 237 51 264 62 S282 97 319 81" stroke="#785391" pathLength="1"/>
+        <path d="M206 88 Q236 110 259 87 T319 81" stroke="#bd765b" pathLength="1"/>
+        <path d="M206 88 Q239 46 268 78 T319 81" stroke="#788761" pathLength="1"/>
+        <path d="M267 41q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11Z" stroke="#795d81" fill="#f8d485"/>
+      </g>
       <circle data-bell="" cx="193" cy="88" r="1" fill="transparent" />
     </svg>
   );
@@ -253,9 +259,16 @@ export function InstrumentScene({
 }) {
   return (
     <div className="printing-bed" data-state={phase}>
-      <ListeningHorn />
+      <div className="sound-source">
+        <ListeningHorn />
+        <div className="spoken-example" aria-hidden="true">
+          <span className="voice-ribbon">{[5,10,16,8,13,6,3].map((h,i) => <i key={i} style={{height:h, animationDelay:i*65+"ms"}} />)}</span>
+          {phase === "listening" ? "Listening…" : phase === "generating" ? "Finding an answer…" : card ? "Answer ready" : "“What’s a ginkgo?”"}
+        </div>
+      </div>
       <div className="receiving-sheet">
         <BotanicalProof />
+        {!card && <div className="specimen-caption"><strong>Ginkgo biloba</strong><span>A tree with fan-shaped leaves</span></div>}
         {card && <PrintedAnswer key={card.id} card={card} />}
       </div>
       <SignalParticles phase={phase} active={active} />

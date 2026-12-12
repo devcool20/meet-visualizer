@@ -45,8 +45,8 @@ export function GardenAnimal({kind,className="",juggling=false}:{kind:AnimalKind
     {["#edc491","#b9c7a0","#d2b4dc"].map((color,i)=><circle key={color} className="juggle-ball" r="8" fill={color}
       style={{animationDelay:-(i*1.2)+"s"}}/>)}
   </g>}
-  <g className="studio-monkey">
-   <path d="M110 192c-69 22-79-39-46-43 23-3 29 22 13 26" stroke="#9b7da7" strokeWidth="12"/>
+  <g className="monkey-pose"><g className="studio-monkey">
+   <path className="curious-tail" d="M110 192c-69 22-79-39-46-43 23-3 29 22 13 26" stroke="#9b7da7" strokeWidth="12"/>
    <path d="M128 143q-36-28-21-63m40 67q36-8 41-50" stroke="#a98cb5" strokeWidth="15"/><path d="m102 82 7-10m75 26 8-7" stroke="#d5b8b5" strokeWidth="9"/>
    <path d="M120 139c-27 4-38 54-18 74 22 23 60 1 57-31-1-24-17-46-39-43Z" fill="#b79ac2"/>
    <ellipse cx="126" cy="181" rx="19" ry="27" fill="#efdbc8"/>
@@ -54,8 +54,10 @@ export function GardenAnimal({kind,className="",juggling=false}:{kind:AnimalKind
    <circle cx="91" cy="124" r="15" fill="#d7b8c4"/><circle cx="157" cy="124" r="15" fill="#d7b8c4"/>
    <path d="M93 115c3-36 65-37 66 2 1 33-15 45-34 44-21-1-35-18-32-46Z" fill="#b79ac2"/>
    <path d="M105 117c8-16 18-4 20-3 9-16 27-4 24 15-4 27-45 26-47 1Z" fill="#f0decb"/>
-   <path d="m114 123 1 2m22-2 1 2" strokeWidth="3"/><path d="M120 140q9 6 17-1"/>
+   <path className="monkey-eyes" d="m114 123 1 2m22-2 1 2" strokeWidth="3"/><path d="M120 140q9 6 17-1"/>
    <path d="m117 90 10 7 8-7" />
+   <path d="M108 134l5 1m28-2 4-1" stroke="#d79389" strokeWidth="3" />
+   </g>
   </g>
  </g>}
  </svg>;

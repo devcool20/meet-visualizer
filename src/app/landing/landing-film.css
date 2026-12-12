@@ -336,19 +336,18 @@
   font: 710 150px/1 var(--signal-font);
   letter-spacing: -.073em;
 }
-.print-lift, .print-roller { pointer-events: none; }
-.print-roller { opacity: 0; transition: opacity 145ms ease; }
-.closing-print[data-phase="ready"] .print-roller[data-show="true"] { opacity: 1; }
-.print-color { animation: print-texture 7.2s ease-in-out alternate infinite; }
-@keyframes print-texture { to { transform: translate(16px, -12px); } }
-.print-sweep { animation: print-sweep 980ms cubic-bezier(.42,0,.26,1) both; }
-@keyframes print-sweep { from { transform: translateX(-1100px) skewX(-17deg); } to { transform: translateX(0); } }
-.closing-print[data-phase="lift"] .print-lift { animation: print-lift 1.33s cubic-bezier(.6,.02,.32,1) both; }
-@keyframes print-lift {
-  0%, 43% { transform: translateY(0); opacity: 1; }
-  100% { transform: translateY(-108px); opacity: 0; }
+.print-roller { pointer-events:none; opacity:0; }
+.closing-print[data-phase="ready"] .print-roller[data-show="true"] { opacity:1; }
+@media (pointer:fine) {
+  html[data-motion="full"] .closing-print[data-phase="ready"] .closing-sheet { cursor:none; }
 }
-.closing-print[data-active="false"] :is(.print-color, .print-lift, .print-sweep) { animation-play-state: paused; }
+.closing-print { --pass-time:820ms; }
+.print-pass { animation:roller-travel var(--pass-time) cubic-bezier(.46,.02,.23,1) both; }
+.last-pass { animation-direction:reverse; animation-delay:var(--pass-time); }
+@keyframes roller-travel { from { transform:translateX(-85px); } to { transform:translateX(1085px); } }
+.print-flourish { animation:print-spark 420ms ease-out both; }
+@keyframes print-spark { from {opacity:0; transform:translateY(5px);} }
+.closing-print[data-active="false"] :is(.print-pass,.print-flourish) { animation-play-state:paused; }
 .print-button {
   min-height: 40px;
   padding: 5px 11px;
@@ -357,7 +356,7 @@
   color: #eddef5;
 }
 .print-button:hover { background: #624f72; }
-.print-button[aria-disabled="true"] { opacity: .72; cursor: default; }
+.print-button:disabled { opacity: .72; cursor: default; }
 .signal-home .sr-footer-printed .sr-footer-start {
   display: flex;
   align-items: center;

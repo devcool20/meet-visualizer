@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, AudioLines, Mic, Send, Square } from "lucide-react";
+import { ArrowDown, AudioLines, Mic, Send, Square, X } from "lucide-react";
 import type {
   SpeechRecognitionCtor,
   SpeechRecognitionLike,
@@ -9,6 +9,7 @@ import { parseCardSpec, type CardSpec } from "@stash/card-spec";
 import { InstrumentScene } from "./InstrumentScene";
 import { HeroMessenger } from "./HeroMessenger";
 import "./hero-refinement.css";
+import "./motion-print.css";
 import { Waveform } from "./SignalArt";
 import { useSceneActive } from "./useSceneActive";
 
@@ -237,13 +238,16 @@ export default function ListeningHero() {
               <AudioLines /> Meeting instruments
             </p>
             <h1>
-              Give the room
-              <br />
-              <span>an answer.</span>
+              <span className="room-line">Give the room</span>{" "}
+              <span className="answer-line">an answer.
+                <svg aria-hidden="true" viewBox="0 0 340 32" fill="none">
+                  <path pathLength="1" d="M3 22 Q75 9 164 14 T237 16 L243 16 247 11 251 20 256 5 261 26 266 9 271 18 275 14 280 16 Q310 17 330 19" />
+                  <path pathLength="1" d="M316 10l16 9-16 6" />
+                </svg>
+              </span>
             </h1>
             <p className="sr-lede">
-              Bring the right fact into the conversation, with its source close
-              at hand.
+              Ask a question out loud. Stash turns your meeting notes and reports into visual answers while you talk.
             </p>
             <div className="sr-actions">
               <a href="#demo" className="sr-primary cta-ink" data-intro={seen}>
@@ -271,7 +275,7 @@ export default function ListeningHero() {
                 {phase === "listening" ? <Square /> : <Mic />}
                 {phase === "listening"
                   ? "Finish listening"
-                  : "Press me and speak"}
+                  : "Ask by voice"}
               </button>
               <button
                 className="listen-example"
@@ -289,15 +293,22 @@ export default function ListeningHero() {
                 answer(text);
               }}
             >
-              <label htmlFor="hero-thought">Or type a thought</label>
+              <label htmlFor="hero-thought">Or type a question</label>
               <div>
                 <input
                   id="hero-thought"
                   value={text}
                   maxLength={140}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder="An idea, a question, a shape…"
+                  onKeyDown={event => {
+                    if (event.key === "Escape" && phase !== "listening") setText("");
+                  }}
+                  placeholder="What is a ginkgo?"
                 />
+                {text && phase !== "listening" && <button type="button" aria-label="Clear question" onClick={event => {
+                  setText("");
+                  event.currentTarget.form?.querySelector("input")?.focus();
+                }}><X /></button>}
                 <button
                   aria-label="Send thought"
                   type="submit"
