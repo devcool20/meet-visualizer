@@ -1,0 +1,64 @@
+engine/src/vaults/followups.test.ts
+  s_a6cd64d1999b29::t_53dfb27779ae0e 1-32
+src/app/meet/components/NativeCardLayer.vault.test.tsx
+  s_a6cd64d1999b29::t_4736668e064e10 1-24
+src/lib/vaults.ts
+  s_a6cd64d1999b29::t_18119ab7ab2d76 33,35
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_6d1a63d0c01d5b 102
+  s_a6cd64d1999b29::t_47980ec7853f50 101,103-110
+src/app/meet/components/room-card.css
+  s_a6cd64d1999b29::t_18119ab7ab2d76 192-196
+engine/src/vaults/answer.ts
+  s_a6cd64d1999b29::t_aa8d60f20fdc77 117
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_18119ab7ab2d76 285-286
+  s_a6cd64d1999b29::t_aa8d60f20fdc77 13,210-212,217,233,279
+src/app/dashboard/VaultsPage.tsx
+  s_a6cd64d1999b29::t_92a956c376a2a4 111
+  s_a6cd64d1999b29::t_18119ab7ab2d76 1,90,124-128
+engine/src/vaults/followups.ts
+  s_a6cd64d1999b29::t_92a956c376a2a4 1-69
+docs/vault-search-and-graphs.md
+  s_a6cd64d1999b29::t_151bb18d9d6ea2 43-50
+src/app/meet/components/RoomCard.tsx
+  s_a6cd64d1999b29::t_18119ab7ab2d76 1,122,131,210,239-245,250
+src/app/dashboard/VaultAnswerView.tsx
+  s_a6cd64d1999b29::t_6d1a63d0c01d5b 26
+  s_a6cd64d1999b29::t_ec3807250124fb 8,13,16-17,20-21,23
+src/app/dashboard/VaultChartCard.tsx
+  s_a6cd64d1999b29::t_151bb18d9d6ea2 13
+  s_a6cd64d1999b29::t_e740ff58682d88 25,32,49-50,79
+src/app/dashboard/DashboardShell.tsx
+  s_a6cd64d1999b29::t_ee2bf8660ac686 15,35,96,99,134,144,147,165,200
+src/app/dashboard/dashboard-shell.css
+  s_a6cd64d1999b29::t_ee2bf8660ac686 1-11
+src/styles/index.css
+  s_a6cd64d1999b29::t_ee2bf8660ac686 6-8
+src/app/meet/components/CardLayer.tsx
+  s_a6cd64d1999b29::t_8ddddbaf83874c 1,36,513,522
+src/app/meet/components/MeetingVault.tsx
+  s_a6cd64d1999b29::t_eeccef47535d5c 41-42
+src/app/meet/components/NativeCardLayer.tsx
+  s_a6cd64d1999b29::t_316ed06533f157 3,17-21,30,38,41
+src/app/meet/hooks/useMeetingVault.ts
+  s_a6cd64d1999b29::t_80a38860d71208 3,20,52,60
+src/main.tsx
+  s_a6cd64d1999b29::t_d2345e65f69c16 55,59,62,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "26a1d32b9006e8839f0f47748d9fc76e93bf5385",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
