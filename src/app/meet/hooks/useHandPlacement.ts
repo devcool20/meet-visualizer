@@ -228,5 +228,5 @@ export function useHandPlacement(
       document.removeEventListener("visibilitychange", release);
       worker.terminate();
     };
-  }, [enabled, stream, root, traces]);
+  }, [enabled, stream, root]);
 }
