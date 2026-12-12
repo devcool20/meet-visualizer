@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { type VaultChart } from '@stash/card-spec';
 
 import { chartFormatNames } from './VaultChartSelect';
@@ -29,7 +29,7 @@ export function VaultChartCard({ chart, title }: { chart: VaultChart; title?: st
   const horizontal = format === 'horizontal';
   const trend = format === 'line' || format === 'area';
   const total = chart.series.reduce((sum, point) => sum + point.value, 0);
-  const height = horizontal ? Math.max(136, chart.series.length * 25 + 28) : 174;
+  const height = horizontal ? Math.max(180, chart.series.length * 32 + 36) : 210;
   const values = <ol className="vault-chart-series" aria-label={radial ? 'Breakdown' : 'Chart values'}>
     {chart.series.map((point, index) => <li key={point.label}>
       {radial && <span aria-hidden="true" className="vault-chart-swatch" style={{ background: colors[index] }} />}
@@ -59,17 +59,18 @@ export function VaultChartCard({ chart, title }: { chart: VaultChart; title?: st
         <ResponsiveContainer width="100%" height={height}>
           {format === 'area' ? <AreaChart data={chart.series} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
             <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={colors[0]} stopOpacity={0.38} /><stop offset="100%" stopColor={colors[0]} stopOpacity={0.05} /></linearGradient></defs>
-            <CartesianGrid stroke={grid} vertical={false} />{xAxis}{yAxis}{tooltip}
+            <CartesianGrid stroke={grid} strokeDasharray="3 5" vertical={false} />{xAxis}{yAxis}{tooltip}
             <Area dataKey="value" type="linear" baseValue={0} stroke={colors[0]} strokeWidth={2} fill={'url(#' + id + ')'} isAnimationActive={false} />
           </AreaChart> : trend ? <LineChart data={chart.series} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
-            <CartesianGrid stroke={grid} vertical={false} />{xAxis}{yAxis}{tooltip}
-            <Line dataKey="value" type="linear" stroke={colors[0]} strokeWidth={2.5} dot={{ r: 3, fill: '#fffdf8' }} isAnimationActive={false} />
+            <CartesianGrid stroke={grid} strokeDasharray="3 5" vertical={false} />{xAxis}{yAxis}{tooltip}
+            <Line dataKey="value" type="linear" stroke={colors[0]} strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fffdf8' }} isAnimationActive={false} />
           </LineChart> : <BarChart data={chart.series} layout={horizontal ? 'vertical' : 'horizontal'} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
             <CartesianGrid stroke={grid} vertical={horizontal} horizontal={!horizontal} />
             {horizontal ? <><XAxis type="number" tickFormatter={value => compact.format(value)} tick={tick} tickLine={false} axisLine={false} tickCount={4} />
               <YAxis type="category" dataKey="label" tickFormatter={label => shorten(String(label), 13)} tick={tick} tickLine={false} axisLine={false} width={78} interval={0} /></> : <>{xAxis}{yAxis}</>}
             {tooltip}
-            <Bar dataKey="value" maxBarSize={32} radius={horizontal ? [0,4,4,0] : [4,4,0,0]} isAnimationActive={false}>
+            <Bar dataKey="value" maxBarSize={36} radius={horizontal ? [0,4,4,0] : [4,4,0,0]} isAnimationActive={false}>
+              {chart.series.length <= 6 && <LabelList dataKey="value" position={horizontal ? "right" : "top"} formatter={(value: number) => compact.format(value)} style={{ fill: ink, fontSize: 10 }} />}
               {chart.series.map(point => <Cell key={point.label} fill={point.value < 0 ? colors[2] : colors[0]} />)}
             </Bar>
           </BarChart>}

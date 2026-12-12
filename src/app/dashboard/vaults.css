@@ -96,3 +96,5 @@ html[data-motion=reduced] .vault-auth-art .vault-art-folder { animation:none; }
 .vault-chart-share { font-size:10px; min-width:2.9em; text-align:right; }
 .vault-chart-tooltip { display:grid; gap:2px; background:#fffdf8; border:1px solid #d8c7e1; border-radius:8px; padding:6px 8px; font-size:12px; box-shadow:0 4px 15px #392a4b20; }
 @container (min-width:440px) { .vault-chart-radial { grid-template-columns:160px minmax(0,1fr); } }
+
+.vault-answer-image { display:block; width:100%; max-height:360px; object-fit:contain; border-radius:10px; margin-bottom:14px; background:#f4eef6; }

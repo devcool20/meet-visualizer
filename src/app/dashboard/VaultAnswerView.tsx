@@ -13,6 +13,7 @@ export function VaultAnswerView({ answer }: { answer: VaultAnswer }) {
   return <section className="vault-answer" aria-label="Private vault answer">
     <article className="vault-answer-card">
       <h3>{answer.card.title}</h3>
+      {answer.card.blocks.map((block, index) => block.kind === 'image' ? <img className="vault-answer-image" src={block.url} alt={block.alt ?? answer.card.title} key={index} /> : null)}
       {!!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
         <dt>{item.label}</dt><dd>{item.value}</dd>
       </div>)}</dl>}

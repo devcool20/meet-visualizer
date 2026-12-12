@@ -11,6 +11,8 @@ import { config } from '../config.js';
 import { answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
 import { VaultSearch, fuseResults } from './search.js';
+import { OpenRouterVaultProvider, routerEmbedding } from './openrouter.js';
+import { indexVisualPages } from './visual.js';
 
 const bucket = 'stash-vault-files';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -21,6 +23,7 @@ type EmbedText = (text: string, timeout: number) => Promise<number[] | null>;
 class HttpError extends Error { constructor(readonly status: number, message: string) { super(message); } }
 
 async function embed(client: BedrockRuntimeClient, text: string, timeout: number) {
+  if (process.env.OPENROUTER_API_KEY) return routerEmbedding(text, timeout);
   const result = await client.send(new InvokeModelCommand({
     modelId: process.env.STASH_VAULT_EMBED_MODEL || 'amazon.titan-embed-text-v2:0',
     contentType: 'application/json',
@@ -72,7 +75,9 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     if (!format) throw new DocumentError('Unsupported document type.');
     const downloaded = await db.storage.from(bucket).download(job.object_key);
     if (downloaded.error) throw downloaded.error;
-    const entries = await extractInWorker(format, await downloaded.data.arrayBuffer());
+    const bytes = await downloaded.data.arrayBuffer();
+    const entries = await extractInWorker(format, bytes);
+    if (format === 'pdf' && process.env.OPENROUTER_API_KEY) entries.push(...await indexVisualPages(bytes, job.object_key, db));
     // Embed each prose chunk and each table's shape. Full-text search still
     // ranks individual rows by their exact labels, periods and values.
     const groups = new Map<string, Evidence[]>();
@@ -97,7 +102,8 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
         await Promise.all(jobs.slice(start, start + 4).map(indexGroup));
       }
     }
-    const indexed = entries.map(entry => ({ ...entry, vector_index: vectorIndices.get(entry) }));
+    const marker = process.env.OPENROUTER_API_KEY ? ' · embedding:' + (process.env.STASH_OPENROUTER_EMBED_MODEL || 'qwen/qwen3-embedding-8b') : '';
+    const indexed = entries.map(entry => ({ ...entry, location: entry.location + marker, vector_index: vectorIndices.get(entry) }));
     if (Buffer.byteLength(JSON.stringify(indexed)) + Buffer.byteLength(JSON.stringify(vectors)) > 8 * 1024 * 1024) {
       throw new DocumentError('The extracted index exceeds 8 MB. Split this file into smaller documents.');
     }
@@ -107,7 +113,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     });
     if (completed.error) throw completed.error;
     if (completed.data && vectors.length < jobs.length) {
-      await db.from('vault_documents').update({ error: 'BM25 search is ready. Semantic search needs embedding model access on the server.' })
+      await db.from('vault_documents').update({ error: 'BM25 search is ready. Semantic search needs provider access or credits on the server.' })
         .eq('id', job.id).eq('status', 'ready');
     }
   } catch (error) {
@@ -142,12 +148,12 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     try { return await embed(embeddings, text, timeout); }
     catch (error) {
       const name = error instanceof Error ? error.name : '';
-      console.warn('[vaults] Embeddings unavailable:', name || 'UnknownError', '(check embedding model access and credentials)');
+      console.warn('[vaults] Embeddings unavailable:', name || 'UnknownError', '(check provider access, credits and credentials)');
       retryEmbeddingsAt = Date.now() + (name === 'ValidationException' || name === 'AccessDeniedException' ? 120_000 : 10_000);
       return null;
     }
   };
-  const generator = new BedrockGenerationProvider(process.env.STASH_VAULT_CHAT_MODEL || '');
+  const generator = process.env.OPENROUTER_API_KEY ? new OpenRouterVaultProvider() : new BedrockGenerationProvider(process.env.STASH_VAULT_CHAT_MODEL || '');
   const selectionBySeat = new Map<string, Selection>();
   const ownerBySeat = new Map<string, string>();
   const questions = new RateLimiter(15, 60_000);
@@ -201,7 +207,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     const overview = !history.length && performanceOverview(question, keyword, chartPreference.data);
     if (overview) return { ...overview, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };
     const vectorKey = owner + ':' + query;
-    const vector = queryVectors.get(vectorKey) ?? await embedText(query, 1200).then(value => {
+    const vector = queryVectors.get(vectorKey) ?? await embedText(query, 3500).then(value => {
       if (value) queryVectors.set(vectorKey, value);
       return value;
     });
@@ -211,10 +217,19 @@ export function createVaultService(isHost: (seat: string) => boolean) {
         owner_key: owner, vault_key: vault, question: query, query_vector: JSON.stringify(vector), take_count: 32,
       });
       if (result.error) console.warn('[vaults] Semantic retrieval unavailable; using BM25');
-      else semantic = (result.data ?? []) as Source[];
+      else semantic = ((result.data ?? []) as Source[]).filter(row => !process.env.OPENROUTER_API_KEY || row.location.endsWith(' · embedding:' + (process.env.STASH_OPENROUTER_EMBED_MODEL || 'qwen/qwen3-embedding-8b')));
     }
     const retrievalMs = Math.round(performance.now() - start);
     const result = await answerFromVault(generator, question, fuseResults(keyword, semantic), history, chartPreference.data);
+    for (const source of [...keyword, ...semantic]) {
+      if (!result.sources.some(cited => cited.name === source.name && cited.location === source.location)) continue;
+      const image = source.cells?.find(cell => cell.heading === '__vault_image');
+      if (!image || !image.text.startsWith(owner + '/' + vault + '/') || ('visualization' in result && result.visualization)) continue;
+      const signed = await db.storage.from(bucket).createSignedUrl(image.text, 900);
+      if (signed.error) throw signed.error;
+      result.card.blocks.unshift({ kind: 'image', url: signed.data.signedUrl, alt: source.content.slice(0, 150) });
+      break;
+    }
     return { ...result, retrievalMs, answerMs: Math.round(performance.now() - start) };
   }
 
@@ -308,7 +323,10 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       .eq('vault_id', vault.id).eq('id', req.params.document).select('id,object_key').maybeSingle();
     if (doc.error) throw doc.error;
     if (!doc.data) { res.sendStatus(204); return; }
-    const removed = await db.storage.from(bucket).remove([doc.data.object_key]);
+    const pages = await db.storage.from(bucket).list(doc.data.object_key + '/pages', { limit: 150 });
+    if (pages.error) throw pages.error;
+    const objectKey = doc.data.object_key;
+    const removed = await db.storage.from(bucket).remove([objectKey, ...(pages.data ?? []).map(page => objectKey + '/pages/' + page.name)]);
     if (removed.error) throw removed.error;
     const removedRow = await db.from('vault_documents').delete().eq('vault_id', vault.id).eq('id', doc.data.id);
     if (removedRow.error) throw removedRow.error;

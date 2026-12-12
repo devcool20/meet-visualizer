@@ -133,7 +133,7 @@ export async function extractEvidence(format: Format, data: Buffer): Promise<Evi
         addText(out, location, page.text);
         out.push(...extractTextTables(page.text, location));
       }
-      if (!out.length) throw new DocumentError('This PDF has no extractable text. Upload a searchable PDF or run OCR first.');
+      if (!out.length && !process.env.OPENROUTER_API_KEY) throw new DocumentError('This PDF has no extractable text. Upload a searchable PDF or run OCR first.');
       const tables = await pdf.getTable().catch(() => null);
       for (const page of tables?.pages ?? []) {
         page.tables.forEach((rows, index) => addRows(out, rows, row =>
@@ -183,7 +183,7 @@ export async function extractEvidence(format: Format, data: Buffer): Promise<Evi
       paragraphs.forEach((node, index) => addText(out, 'Paragraph ' + (index + 1), DomUtils.textContent(node)));
     }
   }
-  if (!out.length) throw new DocumentError('No searchable text or data rows were found.');
+  if (!out.length && !(format === 'pdf' && process.env.OPENROUTER_API_KEY)) throw new DocumentError('No searchable text or data rows were found.');
   if (out.length > 2400) throw new DocumentError('This file exceeds 2,400 indexed passages and rows. Split it into smaller files.');
   if (out.filter(entry => !entry.cells).length > 250) throw new DocumentError('This file has too many text passages. Split it into smaller files.');
   return out.map(entry => ({ ...entry, location: entry.location.slice(0, 180), content: entry.content.slice(0, 6000),
