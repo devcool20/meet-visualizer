@@ -1,0 +1,42 @@
+engine/src/vaults/visual.ts
+  s_a6cd64d1999b29::t_5ad3ea786e6451 1-31
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_4d9e5de75aa188 14-15,26,78-80,116,151,156,224-226,228-232,326-327
+  s_a6cd64d1999b29::t_4cd1241ce87ba5 210
+  s_a6cd64d1999b29::t_a25775c58d81e8 105-106,220,227,328-329
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_4d9e5de75aa188 99-100
+engine/src/vaults/extract.ts
+  s_a6cd64d1999b29::t_4d9e5de75aa188 136,186
+src/app/dashboard/VaultAnswerView.tsx
+  s_a6cd64d1999b29::t_4d9e5de75aa188 16
+engine/src/vaults/answer.ts
+  s_a6cd64d1999b29::t_c404af72289306 113
+  s_a6cd64d1999b29::t_a69e8b3c4051ef 125
+docs/vault-search-and-graphs.md
+  s_a6cd64d1999b29::t_c404af72289306 35-42
+engine/src/vaults/openrouter.ts
+  s_a6cd64d1999b29::t_5ad3ea786e6451 1-30
+engine/src/vaults/openrouter.test.ts
+  s_a6cd64d1999b29::t_aca9e6aa127580 1-18
+.env.example
+  s_a6cd64d1999b29::t_0095348bd491bb 63-68
+src/app/dashboard/VaultChartCard.tsx
+  s_a6cd64d1999b29::t_e0c1b4495095c8 2,32,62,65-66,72-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "36ab42f5089aaaec2213258cf3d4b427a6ecd65e",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
