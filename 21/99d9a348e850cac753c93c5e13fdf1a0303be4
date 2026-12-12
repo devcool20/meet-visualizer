@@ -1,0 +1,23 @@
+engine/src/vaults/openrouter.ts
+  s_a6cd64d1999b29::t_e1581ebc509de6 27
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_c37b281c56d1bd 333
+engine/src/vaults/visual.ts
+  s_a6cd64d1999b29::t_e4418bd6e9f56c 15-26,38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2199d9a348e850cac753c93c5e13fdf1a0303be4",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
