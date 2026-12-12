@@ -1,5 +1,7 @@
+import { FieldBook } from "@/app/components/PaperScene";
 import { useEffect, useState, useRef, type FormEvent } from 'react';
-import { Archive, ArrowRight, FileText, Plus, Upload } from 'lucide-react';
+import { Archive, FileText } from "@/app/components/InkIcons";
+import { ArrowRight, Plus, Upload } from "lucide-react";
 import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
 import { isGuestVaultEnabled } from '@/lib/env';
 import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultDocument } from '@/lib/vaults';
@@ -54,7 +56,7 @@ function VaultWorkspace({ token }: { token: AccessToken }) {
   return <section className="vault-workspace">
     <header className="vault-hero">
       <div><h1>Vaults</h1><p>Organize the documents you want within reach during a meeting.</p></div>
-      <div className="vault-art-folder" aria-hidden="true"><Archive size={54} strokeWidth={1.2} /></div>
+      <div className="hidden sm:block w-1/4 shrink-0"><FieldBook /></div>
     </header>
     <div className="vault-grid">
       <aside className="vault-section">

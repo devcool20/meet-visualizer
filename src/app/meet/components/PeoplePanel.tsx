@@ -8,7 +8,8 @@
  * A muted-by-host request mutes the recipient immediately (in the provider), so
  * this panel only has to tell them it happened.
  */
-import { Mic, MicOff, Shield, UserMinus, Video, VideoOff } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff } from "@/app/components/InkIcons";
+import { Shield, UserMinus } from "lucide-react";
 import { useState } from 'react';
 import { EndMeetingDialog } from './EndMeetingDialog';
 import { Button } from '@/app/components/ui/button';

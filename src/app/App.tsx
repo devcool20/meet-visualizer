@@ -1,3 +1,4 @@
+import { FieldBook } from "@/app/components/PaperScene";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -27,6 +28,7 @@ import "./landing/signal.css";
 import "./landing/garden.css";
 import "./landing/experience.css";
 import "./landing/landing-film.css";
+import "./landing/inside.css";
 
 const navigation = [
   { label: "Meeting demo", href: "#demo" },
@@ -205,6 +207,7 @@ export default function App() {
                 <BookOpen /> Field guide
               </p>
               <h2>Before the call.</h2>
+              <FieldBook />
             </div>
             <div className="sr-questions">
               <details>
@@ -233,8 +236,7 @@ export default function App() {
                   <ChevronDown />
                 </summary>
                 <p>
-                  Sign in and open data setup to choose the material you want to work with. The meeting demo
-                  above uses an example brief. <Link to="/setup/data">Open data setup ↗</Link>
+                  When private vaults are enabled, upload your reports in Vaults and choose a vault in the room. Otherwise, explore the sample workbook. <Link to="/dashboard">Open Vaults ↗</Link>
                 </p>
               </details>
               <details>
@@ -243,8 +245,7 @@ export default function App() {
                   <ChevronDown />
                 </summary>
                 <p>
-                  This sketchpad runs in your browser. The model stays on this page. Shared 3D objects are
-                  planned for the meeting room.
+                  This sketch stays in your tab. To draw with others, open the drawing tools in a meeting.
                 </p>
               </details>
             </div>

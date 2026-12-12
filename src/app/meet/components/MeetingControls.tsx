@@ -2,21 +2,8 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  Captions,
-  FlipHorizontal,
-  MessageSquare,
-  Mic,
-  MicOff,
-  MonitorUp,
-  MoreVertical,
-  PencilLine,
-  PhoneOff,
-  Sparkles,
-  Users,
-  Video,
-  VideoOff,
-} from 'lucide-react';
+import { MessageSquare, Mic, MicOff, MoreVertical, PencilLine, PhoneOff, Sparkles, Users, Video, VideoOff } from "@/app/components/InkIcons";
+import { Captions, FlipHorizontal, MonitorUp } from "lucide-react";
 import { Button } from '@/app/components/ui/button';
 import {
   Tooltip,
@@ -53,7 +40,7 @@ export function MeetingControls({
           onClick={() => ctx.setCamOn(!media.camOn)} danger={!media.camOn}
           icon={media.camOn ? <Video size={19} /> : <VideoOff size={19} />} />
         <ControlButton
-          label={stash.supported ? stashLabel(stash.phase) + ' (Shift)' : 'Type a prompt'}
+          label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + ' (Shift)' : 'Type a prompt'}
           pressed={stash.phase === 'listening'} active={stash.phase === 'listening'}
           disabled={stash.phase === 'generating'}
           onClick={stash.supported ? stash.toggleListening : () => setTyping(true)}
@@ -65,7 +52,7 @@ export function MeetingControls({
         <div className="drawing-dock" ref={drawingDockRef} />
         <MoreMenu onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />
         <Button type="button" onClick={onLeave} aria-label="Leave meeting"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive p-0 text-destructive-foreground sm:size-11">
+          className="end-call inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive p-0 text-destructive-foreground sm:size-11">
           <PhoneOff size={17} />
         </Button>
         {stash.phase === 'listening' && !typing && (

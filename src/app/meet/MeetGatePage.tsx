@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, ArrowUpRight, Hand, Video } from "lucide-react";
+import { PaperScene } from "../components/PaperScene";
+import { Video } from "../components/InkIcons";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { normalizeCode, CODE_PLACEHOLDER, createCodeGenerator } from "@stash/meeting-spec";
 import { MeetFrame } from "./components/MeetFrame";
 import { RoomBrand } from "./components/RoomBrand";
@@ -35,52 +37,13 @@ export default function MeetGatePage() {
       </header>
       <main className="entry-layout">
         <section className="entry-intro">
-          <span className="flow-eyebrow">
-            <span /> Stash Live meetings
-          </span>
-          <h1>
-            A little more
-            <br />
-            room for ideas.
-          </h1>
-          <p>
-            A conversation, your working material and space to think together. Start a room or join the people
-            already there.
-          </p>
-          <div className="entry-room-art" aria-hidden="true">
-            <div className="entry-art-top">
-              <i />
-              <i />
-              <i />
-              <span>One shared space</span>
-            </div>
-            <div className="entry-art-stage">
-              <div className="entry-art-avatar">Hi.</div>
-              <div className="entry-art-note">
-                <span>ROOM FOR THOUGHT</span>
-                <b>
-                  Make it
-                  <br />
-                  visible.
-                </b>
-                <i />
-                <i />
-              </div>
-              <div className="entry-art-hand">
-                <Hand />
-              </div>
-            </div>
-            <div className="entry-art-strip">
-              <i />
-              <i />
-              <i />
-            </div>
-          </div>
+          <h1>Meeting <em>room.</em></h1>
+          <p>Bring a report, ask a question, or sketch an idea together.</p>
+          <PaperScene />
         </section>
         <section className="entry-door" aria-labelledby="entry-title">
-          <span className="flow-eyebrow">Come on in</span>
-          <h2 id="entry-title">Your next conversation.</h2>
-          <p>Create a room, then check your camera and microphone before anyone sees you.</p>
+          <h2 id="entry-title">Start a meeting</h2>
+          <p>Check your camera and microphone before you join.</p>
           <button className="flow-primary" onClick={create}>
             <Video />
             New meeting
@@ -88,7 +51,7 @@ export default function MeetGatePage() {
           </button>
           <div className="entry-or">
             <span />
-            or join a room
+            or
             <span />
           </div>
           <form
@@ -97,7 +60,7 @@ export default function MeetGatePage() {
               if (normalized) navigate("/meet/" + normalized);
             }}
           >
-            <label htmlFor="room-code">Meeting code or invite link</label>
+            <label htmlFor="room-code">Join with a code or link</label>
             <input
               id="room-code"
               value={code}
@@ -120,12 +83,12 @@ export default function MeetGatePage() {
               <ArrowRight />
             </button>
           </form>
-          <small>Your device check opens next. You can join with your camera off.</small>
+          <small>You can join with your camera off.</small>
         </section>
       </main>
       <footer className="flow-bottom">
-        <span>Bring a thought. Find its place.</span>
-        <Link to="/help">Need a hand? ↗</Link>
+        <span>Stash Live</span>
+        <Link to="/help">Meeting help ↗</Link>
       </footer>
     </MeetFrame>
   );

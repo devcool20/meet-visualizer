@@ -8,7 +8,7 @@
  * a dark room is disorienting in exactly the wrong way.
  */
 import { useEffect, useRef } from 'react';
-import { MicOff, VideoOff } from 'lucide-react';
+import { MicOff, VideoOff } from "@/app/components/InkIcons";
 import { cn } from '@/app/components/ui/utils';
 import { initialsOf } from './MeetFrame';
 

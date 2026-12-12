@@ -17,11 +17,7 @@
 .vault-auth h1,.vault-hero h1 { font-size:clamp(42px,6vw,72px); letter-spacing:-.065em; line-height:1.02; font-weight:560; margin:24px 0 15px; }
 .vault-auth-art,.vault-hero { background:radial-gradient(#a48bb45c .8px,transparent 1px) 0 0/14px 14px,#eae0ef; }
 .vault-auth-art { display:grid; place-items:center; }
-.vault-art-folder { display:grid; place-items:center; border:1px solid #aa8bbd; border-radius:48% 49% 41% 45%;
-  background:#d7bfdc; color:#674a7e; width:116px; aspect-ratio:1; box-shadow:6px 8px 0 #8c70a032;
-  transform:rotate(-8deg); }
-.vault-auth-art .vault-art-folder { width:clamp(150px,27vw,430px); animation:vault-breathe 6s ease-in-out infinite alternate; }
-@keyframes vault-breathe { to { transform:translateY(-10px) rotate(-4deg); } }
+.vault-auth-art .field-book { max-width:clamp(220px,30vw,420px); }
 .vault-hero { display:flex; align-items:center; justify-content:space-between; gap:16px; border-radius:24px; padding:clamp(22px,4vw,48px); }
 .vault-hero h1 { margin:0 0 8px; }
 .vault-hero p,.vault-section p { color:var(--vault-muted,#675873); }
@@ -71,8 +67,6 @@
 .vault-picker label { padding:5px; }
 .meeting-private-vault { position:absolute; z-index:11; left:16px; top:calc(var(--top-dock) + 12px); width:min(390px,calc(100% - 32px)); max-height:calc(100% - var(--top-dock) - var(--bottom-dock) - 22px); overflow:auto; border-radius:16px; box-shadow:0 8px 22px #35254835; }
 @media (max-width:740px) { .vault-grid,.vault-auth { grid-template-columns:1fr; } .vault-auth-art { display:none; } }
-@media (prefers-reduced-motion:reduce) { .vault-auth-art .vault-art-folder { animation:none; } }
-html[data-motion=reduced] .vault-auth-art .vault-art-folder { animation:none; }
 
 .vault-chart-preference { display:grid; gap:7px; font-weight:690; font-size:13px; }
 .vault-chart-preference select,.vault-chart-card header select {

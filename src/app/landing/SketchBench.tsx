@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowDown, PencilRuler, RotateCw, Undo2 } from "lucide-react";
+import { PencilRuler } from "@/app/components/InkIcons";
+import { ArrowDown, RotateCw, Undo2 } from "lucide-react";
 import { blockOutline, ellipseOutline, prepareOutline, type SketchPoint } from "./sketch-outline";
 
 import { useSceneActive } from "./useSceneActive";
@@ -192,7 +193,7 @@ export default function SketchBench() {
     setMessage("A clean starting profile. Draw over it to make your own.");
   }
   return (
-    <section ref={ref} className="sr-wrap sr-sketch-section" id="sketchpad">
+    <section ref={ref} data-seen={seen} className="sr-wrap sr-sketch-section" id="sketchpad">
       <div className="sr-sketch-copy">
         <p className="sr-label">
           <PencilRuler /> Sketchpad
@@ -209,6 +210,17 @@ export default function SketchBench() {
         <a className="sr-text-link" href="#model-bench" onClick={() => pad.current?.focus()}>
           Draw an outline <ArrowDown />
         </a>
+        <svg aria-hidden="true" className="depth-study" viewBox="0 0 270 112" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <ellipse cx="43" cy="72" rx="38" ry="15" transform="rotate(-7 43 72)" strokeDasharray="3 4"/>
+          <path className="draft-line" d="M5 72c3-20 72-22 74-4 3 22-72 24-75 6"/>
+          <path className="draft-line" d="M91 59q31-38 69-12m-16 1 16-1-7-13"/>
+          <ellipse cx="216" cy="87" rx="45" ry="16" fill="#62426e" opacity=".12" stroke="none"/>
+          <g transform={`translate(0 ${(70-depth)*.76})`}>
+            <path d={`M175 27v${depth*.76}a39 15 0 0 0 78 0V27`} fill="#c9afd8"/>
+            <ellipse cx="214" cy="27" rx="39" ry="15" fill="#fdf5e6"/>
+            <path d={`M185 39v${depth*.68}M191 41v${depth*.68}M197 43v${depth*.68}`} opacity=".6"/>
+          </g>
+        </svg>
       </div>
       <div className="sr-bench sketch-workbench" id="model-bench">
         <div className="sr-bench-head">
@@ -259,17 +271,17 @@ export default function SketchBench() {
         </div>
         <div className="sr-bench-tools">
           <button type="button" onClick={() => preset(ellipseOutline())}>
-            Circle
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="10" cy="10" r="7" /></svg> Circle
           </button>
           <button type="button" onClick={() => preset(blockOutline)}>
-            Block
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 3h9v5h5v9H3Z"/></svg> Block
           </button>
           <button type="button" onClick={() => model.current?.turn()} disabled={!available}>
             <RotateCw />
             Turn
           </button>
           <label>
-            Depth
+            Depth <b>{depth}</b>
             <input
               type="range"
               min="10"

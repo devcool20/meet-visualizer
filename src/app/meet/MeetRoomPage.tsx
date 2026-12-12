@@ -14,10 +14,11 @@
  * layer. Each attendee receives the same validated card layout and can read
  * it at their own viewport size without reducing the camera's frame rate.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, ChevronDown, Loader2, LogOut, Users, X, Settings2, UserPlus } from 'lucide-react';
+import { Users, Settings2, UserPlus } from "@/app/components/InkIcons";
+import { AlertTriangle, ChevronDown, Loader2, LogOut, X } from "lucide-react";
 import { Button } from '@/app/components/ui/button';
 import { cn } from '@/app/components/ui/utils';
 import { EASE } from '@/app/motion';
@@ -154,13 +155,34 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
 function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
   const ctx=useMeetingContext();
   const [devices,setDevices]=useState(false);
+  const tools = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function dismiss(event: PointerEvent | KeyboardEvent) {
+      const panel = tools.current?.querySelector<HTMLDetailsElement>("details[open]");
+      if (!panel) return;
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== "Escape") return;
+        panel.querySelector("summary")?.focus();
+      } else if (event.target instanceof Node && panel.contains(event.target)) return;
+      panel.open = false;
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, []);
   return <><header className="live-room-header">
-    <RoomBrand/>
+    <div className="call-identity"><RoomBrand/>
     <span className="live-connection" role="status" aria-label={ctx.status==="open"?"Connected":"Reconnecting"}><i/></span>
     {ctx.compositing && <span className="live-on-air" role="status">On air</span>}
-    <button type="button" className="live-invite" onClick={onOpenInvite} aria-label="Invite people"><UserPlus size={16}/></button>
+    <time className="call-clock" aria-label="Elapsed time">{formatElapsed(ctx.elapsedMs)}</time>
+    </div>
+    <div className="call-tools" ref={tools}>
+    <button type="button" className="live-invite" onClick={onOpenInvite} aria-label="Invite people"><UserPlus size={19}/><span>Invite</span></button>
     <MeetingVaultSelector />
-    <details className="live-room-options">
+    <details name="call-popover" className="live-room-options">
       <summary aria-label="Room options" title="Room options"><Settings2 size={17}/></summary>
       <div>
         <p>Meeting room <time aria-label="Meeting duration">{formatElapsed(ctx.elapsedMs)}</time></p>
@@ -176,6 +198,7 @@ function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
         }}>Device settings</button>
       </div>
     </details>
+    </div>
   </header>{devices&&<RoomDevices onClose={()=>setDevices(false)}/>}</>;
 }
 

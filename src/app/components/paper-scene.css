@@ -1,0 +1,15 @@
+.paper-scene { position:relative; width:100%; max-width:520px; margin-top:22px; }
+.paper-scene > svg:first-child,.field-book { display:block; width:100%; height:auto; }
+.paper-scene > svg.garden-animal { position:absolute; width:52%; top:0; left:13%; height:auto; }
+.paper-scene > svg.garden-tortoise { width:39%; top:34%; left:22%; }
+.field-book { max-width:205px; }
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion="reduced"]) .paper-scene[data-active="true"] .garden-bird { animation:mail-arrival 1.1s cubic-bezier(.19,.73,.25,1) both; }
+  html:not([data-motion="reduced"]) .paper-scene[data-active="true"] .studio-bird-wing { transform-origin:159px 153px; transform-box:view-box; animation:delivery-flap .56s ease-in-out 3; }
+  html:not([data-motion="reduced"]) .paper-scene[data-active="true"] .paper-cloud { animation:cloud-drift 5s ease-in-out alternate 2; }
+  html:not([data-motion="reduced"]) .book-sprig { transform-origin:137px 91px; animation:book-sway .85s ease-out both; }
+}
+@keyframes mail-arrival { from {opacity:0;translate:-41% 13%;rotate:-8deg} 62% {opacity:1;translate:0 -6%} }
+@keyframes delivery-flap { 50% {transform:rotate(-31deg) scaleY(.73)} }
+@keyframes cloud-drift { to {translate:12px 0} }
+@keyframes book-sway { from {transform:rotate(17deg) scale(.6)} 72% {transform:rotate(-4deg)} }

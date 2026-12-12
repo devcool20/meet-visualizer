@@ -1,3 +1,4 @@
+import "../components/paper-workspace.css";
 /**
  * Onboarding shell — the frame for all five setup steps.
  *
@@ -29,7 +30,7 @@ export function OnboardingShell({
   const progress = Math.round(((step - 1) / Math.max(totalSteps - 1, 1)) * 100);
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col px-[var(--gutter)] py-8 sm:py-10">
+    <div className="paper-workspace relative flex min-h-screen w-full flex-col px-[var(--gutter)] py-8 sm:py-10">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4">
         <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
           <Wordmark size="md" className="block text-foreground" />

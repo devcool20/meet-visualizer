@@ -37,6 +37,19 @@ export default function CharacterInterlude() {
   return (
     <section ref={ref} data-active={active} className="sr-creature-section sr-wrap" aria-labelledby="creature-title">
       <div className="creature-portrait" data-character={character.kind}>
+        <svg key={"sky-"+character.kind} className="portrait-sky" viewBox="0 0 440 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <circle cx={selected % 2 ? 295 : 128} cy="109" r="45" fill="#f5c784"/>
+          <g stroke="#766183" strokeWidth="1.4" fill="none" strokeLinecap="round">
+            <path className="breeze" d="M34 142h66q17-1 12-12t-15 0m-46 21h85M313 96h53m-79 8h64"/>
+            <path d="M0 201Q95 174 237 250T440 204V340H0Z" fill="#c5b4d5"/>
+            <path d="M0 269Q94 300 265 234T440 200V340H0Z" fill="#abc5ae"/>
+            <path d="M0 284Q170 241 440 286V340H0Z" fill="#eee0bf"/>
+            {[0,1].map(i=><g key={i} transform={i ? "translate(440 18) scale(-1 1)" : undefined}>
+              <path d="M37 320Q43 244 16 213M40 295q8-43 33-59M38 310q-6-30-33-38"/>
+              <path d="M29 238Q1 220 12 193q25 12 17 45ZM53 260q-6-28 27-36-1 26-27 36Z" fill="#699782"/>
+            </g>)}
+          </g>
+        </svg>
         <GardenAnimal kind={character.kind} key={character.kind} />
         <span className="creature-ground" />
       </div>

@@ -9,7 +9,7 @@ import { Link } from "react-router";
  */
 import { useEffect, useState } from "react";
 import { CardPreview } from "@/app/components/CardPreview";
-import { Layers } from "lucide-react";
+import { Layers } from "@/app/components/InkIcons";
 import { Switch } from "@/app/components/ui/switch";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/auth/AuthContext";

@@ -1,5 +1,7 @@
+import { Archive } from "@/app/components/InkIcons";
+import { FieldBook } from "@/app/components/PaperScene";
 import { useState, type FormEvent } from 'react';
-import { Archive, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { getEmailAuth, isDemoSession } from '@/lib/auth';
 import { useAuth } from './AuthContext';
@@ -83,6 +85,6 @@ function AccountForm({ mode }: { mode: Mode }) {
           : <Link to="/login">Back to log in</Link>}
       </nav>
     </section>
-    <div className="vault-auth-art" aria-hidden="true"><div className="vault-art-folder"><Archive size={82} strokeWidth={1.15} /></div></div>
+    <div className="vault-auth-art" aria-hidden="true"><FieldBook /></div>
   </main>;
 }

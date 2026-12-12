@@ -1,6 +1,7 @@
 /** Shared Signal Room surfaces for entry, device checks and calls. */
 import '../meeting-room.css';
 import '../room-flow.css';
+import '../room-paper.css';
 import type { ReactNode } from 'react';
 import { cn } from '@/app/components/ui/utils';
 

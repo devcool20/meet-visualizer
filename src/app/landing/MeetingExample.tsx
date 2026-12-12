@@ -1,21 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import {
-  ArrowRight,
-  ArrowLeft,
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  Hand,
-  MessageSquare,
-  Mic,
-  MonitorUp,
-  Pause,
-  Play,
-  Radio,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { BookOpen, Hand, MessageSquare, Mic, Sparkles, Users } from "@/app/components/InkIcons";
+import { ArrowRight, ArrowLeft, ArrowUpRight, Check, MonitorUp, Pause, Play, Radio } from "lucide-react";
 import IdeaGarden from "./IdeaGarden";
 import { RoomCard } from "../meet/components/RoomCard";
 import { DemoPortrait } from "./DemoPortrait";
@@ -96,13 +82,12 @@ export default function MeetingExample() {
       <div className="sr-section-heading">
         <div>
           <p className="sr-label">
-            <Radio /> A look inside
+            <Radio /> Product tour
           </p>
-          <h2 id="demo-title">See a thought find its place.</h2>
+          <h2 id="demo-title">Inside a meeting.</h2>
         </div>
         <p>
-          A guided walk through a Stash Live meeting. Follow the conversation from a spoken question to a
-          shared idea.
+          Follow Mira from a question about timing to the exact line in the brief, then share the answer with the room.
         </p>
       </div>
       <IdeaGarden delivered={step >= 2}>
@@ -299,7 +284,7 @@ export default function MeetingExample() {
               <ArrowRight />
             </button>
           </div>
-          <div className="tour-timeline">
+          <div className="tour-timeline" data-playing={playing && visible}>
             <button
               aria-label={playing ? "Pause tour" : "Play tour"}
               aria-pressed={playing}
@@ -318,7 +303,7 @@ export default function MeetingExample() {
                   }}
                 >
                   <i />
-                  {m.name}
+                  <span>{m.name}</span>
                 </button>
               ))}
             </div>

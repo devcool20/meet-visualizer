@@ -1,0 +1,35 @@
+/* Paper surfaces in the lobby, private preview and post-call view. */
+.native-room .flow-header { padding:0; margin:0 auto !important; width:min(1150px,92%); border:0; border-bottom:1px solid #dbd0de; border-radius:0; background:transparent; min-height:80px; }
+.native-room .flow-header > :last-child { font-size:14px; color:#644b76; }
+.native-room .entry-intro h1 { font-weight:520; font-size:clamp(44px,5.55vw,82px); }
+.entry-intro em { margin-left:.09em; color:#725094; font-style:normal; }
+.native-room .entry-intro p { max-width:36ch; line-height:1.55; font-size:clamp(16px,1.35vw,20px); }
+.native-room :is(.entry-door,.preflight-setup) { border:1px solid #d6c8dc; border-radius:22px; background:#fffdf8; box-shadow:0 5px 0 -1px #e9dfed,0 6px 0 #cebed7; }
+.native-room .entry-door h2 { margin-top:0; }
+.native-room :is(.entry-door,.preflight-setup) :is(label,small,.entry-or,#code-guidance) { font-size:13px; line-height:1.5; color:#63536f; }
+.native-room :is(.entry-door,.preflight-setup) :is(input:not([type=checkbox]),select) { background:#fffefa; font-size:16px; }
+.native-room :is(.flow-primary,.flow-secondary) { font-size:15px; border-radius:13px; min-height:48px; }
+.native-room .flow-primary { box-shadow:0 3px #412c57; }
+.native-room .flow-primary:active:not(:disabled) { translate:0 2px; box-shadow:0 1px #412c57; }
+.native-room .preflight-heading h1 { font-size:clamp(32px,3.6vw,56px); margin:0 0 20px; }
+.native-room .preflight-preview { border-radius:20px; overflow:hidden; }
+.preflight-preview > div > div:first-child { background:radial-gradient(#75549924 1px,transparent 1px) 0 0/17px 17px,#e8dfef; }
+.native-room .preflight-setup h2 { font-size:30px; margin-block:20px 12px; }
+.native-room .preflight-device-buttons > button { min-height:42px; border-radius:12px; }
+.native-room .preflight-device-buttons > button[aria-pressed=false] { background:#f8e5e6; color:#8a344c; }
+.native-room .after-meeting > .paper-scene { display:block; margin:0 auto; width:min(405px,84vw); }
+.native-room .after-meeting h1 { font-size:clamp(36px,5vw,68px); }
+.native-room :is(button,a,summary):focus-visible { outline:3px solid #a384c1; outline-offset:3px; }
+@media(max-width:680px){
+  .native-room .flow-header { min-height:64px; gap:8px; }
+  .native-room .flow-header .room-brand { font-size:19px; gap:5px; }
+  .native-room .flow-header > :last-child { font-size:12px; }
+  .native-room .entry-layout { display:flex; flex-direction:column; width:min(92%,460px); gap:16px; padding:20px 0; }
+  .entry-intro .paper-scene { max-width:230px; margin:4px auto 0; }
+  .native-room .entry-intro { text-align:center; }
+  .native-room .entry-intro > p { display:none; }
+  .native-room .entry-door { padding:20px; width:100%; }
+  .native-room .entry-door h2 { font-size:26px; }
+  .native-room .preflight-layout { display:flex; flex-direction:column; gap:20px; }
+  .native-room :is(.preflight-camera,.preflight-setup) { width:100%; min-width:0; }
+}

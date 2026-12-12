@@ -25,11 +25,11 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-5 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-5 rounded-3xl bg-[#eee6f2] text-[#352842] p-6 sm:p-9 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
         className,
       )}
     >
-      <div className="min-w-0 flex-1 break-words">
+      <div className="min-w-0 flex-1 break-words sm:basis-64">
         {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
         <Display size="sm">{title}</Display>
         {description && (

@@ -1,6 +1,7 @@
 import { lazy, memo, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Pencil, RotateCw, Trash2 } from "lucide-react";
+import { Pencil } from "@/app/components/InkIcons";
+import { RotateCw, Trash2 } from "lucide-react";
 import type { MeetingSketch } from "@stash/meeting-spec";
 import { frontRotation } from "../lib/figure-rotation";
 import { defaultSketchPlacement, useRoomDrawing } from "../hooks/useRoomDrawing";

@@ -1,3 +1,5 @@
+import "../components/paper-workspace.css";
+import { FieldBook } from "@/app/components/PaperScene";
 import * as React from "react";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useScroll, useSpring } from "motion/react";
@@ -19,9 +21,9 @@ export const EASE = [0.16, 1, 0.3, 1] as const;
 export const SERIF = "var(--signal-font)";
 export const MONO = "var(--signal-font)";
 
-export const FG = "#1A1512";
-export const MUTED = "#5A5550";
-export const ACCENT = "#fb8500";
+export const FG = "#352842";
+export const MUTED = "#62546c";
+export const ACCENT = "#704991";
 
 /**
  * Re-export of the shared primitive, so `/docs` and `/help` use the exact same
@@ -32,11 +34,9 @@ export const AmbientBackground = SharedAmbientBackground;
 export type DocSection = { id: string; label: string };
 
 export const GLASS: React.CSSProperties = {
-  background: "rgba(255, 255, 255, 0.45)",
-  backdropFilter: "blur(20px) saturate(120%)",
-  WebkitBackdropFilter: "blur(20px) saturate(120%)",
-  border: "1px solid rgba(26,21,18,0.06)",
-  boxShadow: "0 8px 32px 0 rgba(26, 21, 18, 0.03)",
+  background: "#fffdf8",
+  border: "1px solid #e1d4e5",
+  boxShadow: "0 3px 0 #eee6ed",
 };
 
 /* ─────────────────────────  small building blocks  ───────────────────────── */
@@ -120,9 +120,9 @@ export function Callout({ children }: { children: React.ReactNode }) {
     <div
      className="flex items-start gap-3 p-5"
       style={{
-        background: "rgba(251,133,0,0.06)",
-        border: "1px solid rgba(251,133,0,0.18)",
-        color: "#5A5550",
+        background: "rgba(112,73,145,0.06)",
+        border: "1px solid rgba(112,73,145,0.18)",
+        color: "#62546c",
         lineHeight: 1.75,
       }}
     >
@@ -196,7 +196,7 @@ export function DocSectionBlock({
               fontSize: "clamp(1.9rem, 3vw, 2.6rem)",
               fontWeight: 300,
               letterSpacing: "-0.02em",
-              color: "#1A1512",
+              color: "#352842",
               lineHeight: 1.15,
             }}
           >
@@ -289,14 +289,14 @@ export function DocsPageShell({
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-background font-sans text-foreground">
+    <div className="paper-workspace relative min-h-screen w-full bg-background font-sans text-foreground">
       {/* The shell reads the app-wide motion preference rather than owning a
           private copy, so the footer toggle governs every screen. */}
       <AmbientBackground className="fixed -z-10 inset-0" />
 
       <motion.div
        className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left"
-        style={{ scaleX: progress, background: "linear-gradient(90deg, #fb8500, rgba(251,133,0,0.4))" }}
+        style={{ scaleX: progress, background: "linear-gradient(90deg, #704991, rgba(112,73,145,0.4))" }}
         aria-hidden
       />
 
@@ -402,6 +402,7 @@ export function DocsPageShell({
             animate={{ opacity: 1, y: 0 }}
             transition={reducedMotion ? { duration: 0.01 } : { duration: 0.6, ease: EASE }}
           >
+            <div className="hidden sm:block float-right w-1/4 ml-6"><FieldBook /></div>
             <div className="glass mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <span className="relative flex size-2">
                 {!reducedMotion && (
@@ -418,7 +419,7 @@ export function DocsPageShell({
                 fontSize: "clamp(2.5rem, 6vw, 4.5rem)",
                 fontWeight: 300,
                 letterSpacing: "-0.02em",
-                color: "#1A1512",
+                color: "#352842",
               }}
             >
               {heroTitle}
@@ -432,7 +433,7 @@ export function DocsPageShell({
                 <button
                   key={id}
                   onClick={() => scrollTo(id)}
-                 className="transition-colors duration-200 hover:-translate-y-0.5"
+                 className="rounded-full px-4 py-2 text-sm transition-transform motion-safe:hover:-translate-y-0.5"
                   style={{ ...GLASS, color: FG }}
                 >
                   <span className="capitalize">{id}</span>
@@ -508,7 +509,7 @@ export function DocsPageShell({
       {/* The toggle now drives the app-wide preference, so it governs the
           landing page, the dashboard, and the meet surfaces too — not just
           the animations on this page. */}
-      <div className="glass fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full px-3 py-2">
+      <div className="mx-auto mb-5 flex w-fit items-center gap-2 rounded-full border border-border bg-background px-3 py-2 lg:fixed lg:bottom-5 lg:right-5 lg:z-50 lg:mb-0">
         <button
           type="button"
           onClick={motionPrefs.toggle}
@@ -516,7 +517,7 @@ export function DocsPageShell({
           aria-checked={reducedMotion}
           aria-label="Reduce motion"
          className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200"
-          style={{ background: reducedMotion ? "#1A1512" : "rgba(26,21,18,0.15)" }}
+          style={{ background: reducedMotion ? "#352842" : "rgba(26,21,18,0.15)" }}
         >
 <span
             aria-hidden

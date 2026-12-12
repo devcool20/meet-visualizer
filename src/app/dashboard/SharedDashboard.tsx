@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Archive, FileSpreadsheet } from 'lucide-react';
+import { FieldBook } from '@/app/components/PaperScene';
+import { FileText as FileSpreadsheet } from '@/app/components/InkIcons';
 import { chooseVaultChart } from '@stash/card-spec';
 import { VaultChartCard } from './VaultChartCard';
 import './vaults.css';
@@ -29,7 +30,7 @@ export default function SharedDashboard() {
   return <section className="vault-workspace">
     <header className="vault-hero">
       <div><h1>Vaults</h1><p>Explore a shared sample workspace. Private uploads and meeting vaults are paused while sign-in is off.</p></div>
-      <div className="vault-art-folder" aria-hidden="true"><Archive size={54} strokeWidth={1.2} /></div>
+      <div className="w-1/4 shrink-0"><FieldBook /></div>
     </header>
     <div className="vault-grid">
       <aside className="vault-section">

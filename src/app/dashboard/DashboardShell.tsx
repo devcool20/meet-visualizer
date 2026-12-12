@@ -15,18 +15,8 @@
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import {
-  Archive,
-  Layers,
-  Plug,
-  Mic,
-  Activity,
-  Settings,
-  User,
-  LogOut,
-  Menu,
-  X,
-} from "lucide-react";
+import { Archive, Layers, Mic } from "@/app/components/InkIcons";
+import { Plug, Activity, Settings, User, LogOut, Menu, X } from "lucide-react";
 import { hasChromeRuntime, probeExtensionPresence } from "@/lib/extension";
 import { isAccountAuthEnabled, isMockMode } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";

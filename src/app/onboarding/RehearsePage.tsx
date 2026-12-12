@@ -1,3 +1,4 @@
+import { Mic as PracticeMic } from "@/app/components/InkIcons";
 /**
  * `/rehearse` — step 4 of 5 (plan §5.6).
  *
@@ -407,9 +408,9 @@ export default function RehearsePage() {
     <OnboardingShell step={4} totalSteps={5} maxWidth={isExpandedStage ? 'max-w-5xl' : 'max-w-3xl'}>
       <StepHeader
         className="mb-6"
-        step="Step four"
-        title="Let's rehearse"
-        description="Turn your camera on, hold the key, and say what you would say in a real call. Your card synthesises instantly and floats over your shoulder in live video. Nothing is broadcast anywhere."
+        step="Private rehearsal"
+        title="Try a question"
+        description="Turn on your camera, hold the key and ask a question. Your card appears beside you in the preview."
       />
 
       {/* Status strip */}
@@ -428,10 +429,10 @@ export default function RehearsePage() {
       {/* Presentation Stage Widescreen Container (Expanded Meeting View) */}
       <div className="flex flex-col items-center gap-3 mb-6 w-full">
         {/* Placement & Mode toolbar */}
-        <div className="flex flex-wrap items-center justify-between w-full px-2 gap-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-3">
+        <div className="practice-setup flex flex-wrap items-center justify-between w-full gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="font-medium text-foreground">Card Position:</span>
+              <span className="font-medium text-foreground">Position</span>
               <div className="inline-flex rounded-lg bg-accent p-0.5 border border-border-strong">
                 {(['auto', 'right', 'left'] as const).map((pos) => (
                   <button
@@ -443,7 +444,7 @@ export default function RehearsePage() {
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    {pos === 'auto' ? '⚡ Auto-detect' : pos}
+                    {pos === 'auto' ? 'Auto' : pos}
                   </button>
                 ))}
               </div>
@@ -452,7 +453,7 @@ export default function RehearsePage() {
             {/* Camera Switcher Dropdown */}
             {videoDevices.length > 0 && (
               <div className="flex items-center gap-1.5">
-                <span className="font-medium text-foreground">Camera:</span>
+                <span className="font-medium text-foreground">Camera</span>
                 <select
                   value={selectedDeviceId}
                   onChange={(e) => {
@@ -673,10 +674,11 @@ export default function RehearsePage() {
             onPointerDown={() => h2t.startListening()}
             onPointerUp={() => h2t.stopListening()}
             onPointerLeave={() => h2t.stopListening()}
-            className={`h-auto rounded-full px-12 py-5 text-sm font-medium text-white shadow-brand transition-transform active:scale-95 ${
-              h2t.state.phase === 'listening' ? 'bg-brand-hover' : 'bg-brand'
+            className={`h-auto rounded-2xl px-10 py-4 text-sm font-medium text-white shadow-brand transition-transform active:scale-95 ${
+              h2t.state.phase === 'listening' ? 'bg-[#316a58]' : 'bg-brand'
             }`}
           >
+            <PracticeMic size={19} />
             {h2t.state.phase === 'listening' ? 'Listening to your voice…' : 'Hold to talk'}
           </Button>
           <span className="text-xs text-muted-foreground">

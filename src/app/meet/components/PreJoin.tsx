@@ -1,4 +1,5 @@
-import { Camera, CameraOff, Check, Hand, Mic, MicOff, ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
+import { Camera, CameraOff, Hand, Mic, MicOff } from "@/app/components/InkIcons";
+import { ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
 import { useMeetingContext } from "../MeetingProvider";
 import { MeetingPreview } from "./MeetingPreview";
 import { RoomBrand } from "./RoomBrand";
@@ -30,12 +31,7 @@ export function PreJoin({
       <main className="preflight-layout">
         <section className="preflight-camera">
           <div className="preflight-heading">
-            <span className="flow-eyebrow">Your space before the room</span>
-            <h1>
-              Look good.
-              <br />
-              Sound like yourself.
-            </h1>
+            <h1>Camera &amp; sound</h1>
           </div>
           <div className="preflight-preview">
             <MeetingPreview
@@ -47,7 +43,7 @@ export function PreJoin({
             />
             <span className="preflight-private">
               <span />
-              Only you can see this preview
+              Private preview
             </span>
           </div>
           <div className="preflight-device-buttons">
@@ -77,8 +73,8 @@ export function PreJoin({
             <VideoLabel /> <span>{joining ? "Joining a room" : "Your new room"}</span>
             <code>{code}</code>
           </div>
-          <h2>Ready when you are.</h2>
-          <p>Choose how you appear and what you bring into the conversation.</p>
+          <h2>Your details</h2>
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -131,21 +127,13 @@ export function PreJoin({
             </div>
             <div className="preflight-hands">
               <span className="preflight-hand-icon"><Hand /></span>
-              <span><b>Finger controls</b><small>With your camera on, pinch a card to move it. Two pinches resize it.</small></span>
+              <span><b>Finger controls</b><small>Pinch to move a card. Pinch twice to resize it.</small></span>
             </div>
             <div className="preflight-checks">
               {!joining && <label className="preflight-admission">
                 <input type="checkbox" checked={ctx.requireApproval} disabled={joiningNow} onChange={e => ctx.setRequireApproval(e.target.checked)} />
                 <span><b>Ask before joining</b><small>You decide who enters this room.</small></span>
               </label>}
-              <span>
-                <Check />
-                Your preview stays private until you join.
-              </span>
-              <span>
-                <Check />
-                Bring useful material into the conversation.
-              </span>
             </div>
             {ctx.failure && (
               <div className="flow-error" role="alert">

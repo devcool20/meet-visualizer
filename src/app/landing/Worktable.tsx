@@ -1,5 +1,7 @@
+import { FieldBook } from "@/app/components/PaperScene";
 import { useId, useState, type CSSProperties, type DragEvent, type PointerEvent } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, FileText } from "lucide-react";
+import { FileText } from "@/app/components/InkIcons";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { useSceneActive } from "./useSceneActive";
 
 const questions = [
@@ -168,7 +170,7 @@ export default function Worktable() {
                 Build brief <ArrowUpRight size={14} aria-hidden="true" />
               </button>
               <blockquote hidden={!source} id={sourceId}><span>{answer.section}</span>{answer.source}</blockquote>
-            </div> : <p className="worktable-empty">Choose a transcript line to see its answer.</p>}
+            </div> : <p className="worktable-empty"><FieldBook /> Pick a question to reveal its answer.</p>}
           </div>
           <section className="worktable-stage" aria-label="Sample meeting stage" data-dragging={dragging} onDragOver={(event) => {
             if (event.dataTransfer.types.includes(sampleCardDragType)) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; }

@@ -9,7 +9,8 @@
  * Mirror the local camera in CSS while keeping the sent track unchanged.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Hand, MicOff, MonitorUp, WifiOff } from 'lucide-react';
+import { Hand, MicOff } from "@/app/components/InkIcons";
+import { MonitorUp, WifiOff } from "lucide-react";
 import { cn } from '@/app/components/ui/utils';
 import { initialsOf, hueOf } from './MeetFrame';
 
