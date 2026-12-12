@@ -1,0 +1,42 @@
+src/app/landing/GardenAnimals.tsx
+  s_a6cd64d1999b29::t_d84570f88dc6d2 48-49,57,59-60
+src/app/landing/motion-print.css
+  s_a6cd64d1999b29::t_5942145690c24f 5,27,69-85
+  s_a6cd64d1999b29::t_f091d8628ec9cb 1-4,6-26,28-68
+  s_a6cd64d1999b29::t_5e51a82d302a66 98-101,104-110
+  s_a6cd64d1999b29::t_b90a38d23aac35 86-97
+  s_a6cd64d1999b29::t_4a8b47fb4129de 102-103
+src/app/landing/ListeningHero.tsx
+  s_a6cd64d1999b29::t_5942145690c24f 2,244,278,296,303-306,308-311
+  s_a6cd64d1999b29::t_d84570f88dc6d2 12,241-243,245-247,250
+src/app/landing/ClosingPrint.tsx
+  s_a6cd64d1999b29::t_5942145690c24f 19,56,76,82,85
+  s_a6cd64d1999b29::t_b90a38d23aac35 104
+  s_a6cd64d1999b29::t_3dbe022f8a0e9f 7,23,98-101,106-113,129-133,140,145-153,155
+src/app/landing/InstrumentScene.tsx
+  s_a6cd64d1999b29::t_d84570f88dc6d2 141-146,262-268,271
+src/app/landing/IdeaGarden.tsx
+  s_a6cd64d1999b29::t_b90a38d23aac35 32-44,46-47,49,52,64-65,70
+src/app/landing/CharacterInterlude.tsx
+  s_a6cd64d1999b29::t_b90a38d23aac35 1,36,38
+.agents/skills/motion-design-engineering/SKILL.md
+  s_a6cd64d1999b29::t_a8502abeb620a2 1-26
+src/app/landing/landing-film.css
+  s_a6cd64d1999b29::t_3dbe022f8a0e9f 339-350,359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6b0831334ab599762357d66f4344d18a09d9d0af",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
