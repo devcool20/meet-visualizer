@@ -129,7 +129,11 @@ export function createVaultService(isHost: (seat: string) => boolean) {
   const db = createClient(config.supabaseUrl, config.supabaseServiceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const embeddings = new BedrockRuntimeClient({ region: process.env.AWS_REGION || 'us-east-1', maxAttempts: 2 });
+  const embeddings = new BedrockRuntimeClient({
+    region: process.env.AWS_REGION || 'us-east-1', maxAttempts: 2,
+    ...(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
+      ? { authSchemePreference: ['aws.auth#sigv4'] } : {}),
+  });
   const search = new VaultSearch(db);
   const queryVectors = new LRUCache<string, number[]>({ max: 128, ttl: 5 * 60_000 });
   let retryEmbeddingsAt = 0;

@@ -24,3 +24,11 @@ The supplied 14-page monthly report produced 337 evidence entries, including 317
 On this development computer, extraction took about 1.64 seconds, index construction 4.77 ms, median BM25 lookup over 100 warm runs 0.12 ms, and direct card assembly about 4 ms. A read-only check against the existing Supabase evidence measured 389 ms cold and 113 ms warm including the database round trip. These are individual local checks, not production latency guarantees or a large-vault benchmark. Render startup, network distance, database size and model calls still affect end-to-end latency.
 
 The rendered card was inspected in the browser: the SVG graph was present, the full figures were visible, there was no horizontal overflow, and the answer contained no buttons, format selector or source disclosure. The repository verification command and the engine production build passed. Regression tests cover quarter selection, borderless tables, negative amounts, partial quarters, BM25 ranking, owner isolation, cache revision changes and chart evidence validation.
+
+## Current AWS access repair
+
+The configured IAM user is `BedrockAPIKey-bwkz`. Titan rejected both bearer and explicit SigV4 requests with `ValidationException: Operation not allowed`. Attaching the embedding policy was denied because this identity lacks `iam:PutUserPolicy`.
+
+An AWS administrator must attach the inline policy in [stash-vault-embedding-policy.json](./stash-vault-embedding-policy.json) to the engine IAM user. It allows only bedrock:InvokeModel on Titan Text Embeddings V2 in us-east-1. If rejection persists, check the account's model availability, IAM permission boundary and organization SCPs: an Allow cannot override an explicit Deny or account restriction.
+
+Set the authorized AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in Render (plus AWS_SESSION_TOKEN for temporary credentials), and AWS_REGION=us-east-1. Embeddings prefer SigV4 when these credentials exist; the existing bearer token can remain for chat. Restart Render, reindex the PDF, and confirm the semantic-unavailable message disappears. Model access cannot be repaired using this application's current IAM permissions.
