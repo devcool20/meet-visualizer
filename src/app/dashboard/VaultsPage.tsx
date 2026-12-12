@@ -147,8 +147,8 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
       {docs.map(doc => <li key={doc.id}><FileText size={17} /><div><strong>{doc.name}</strong>
         <p><span className="vault-status" data-status={doc.status}>{doc.status}</span>{doc.error && ' ' + doc.error}</p>
       </div><div className="vault-document-actions">
-        {(doc.status === 'failed' || (doc.status === 'ready' && doc.error)) && <button type="button" disabled={busy} onClick={() => void action(() =>
-          vaultRequest(token, documentPath + '/' + doc.id + '/retry', { method: 'POST' }))}>{doc.status === 'failed' ? 'Retry' : 'Reindex'}</button>}
+        {(doc.status === 'failed' || doc.status === 'ready') && <button type="button" disabled={busy} onClick={() => { setAnswer(undefined); void action(() =>
+          vaultRequest(token, documentPath + '/' + doc.id + '/retry', { method: 'POST' })); }}>{doc.status === 'failed' ? 'Retry' : 'Reindex'}</button>}
         <button type="button" disabled={busy} onClick={() => {
           if (!window.confirm('Delete ' + doc.name + '? This removes the original file and its search index.')) return;
           setAnswer(undefined);

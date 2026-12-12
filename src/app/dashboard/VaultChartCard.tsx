@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { compatibleVaultCharts, type VaultChart } from '@stash/card-spec';
+import { type VaultChart } from '@stash/card-spec';
 
 import { chartFormatNames } from './VaultChartSelect';
 
@@ -22,10 +22,8 @@ function ChartTooltip({ active, payload, unit }: { active?: boolean; payload?: r
   return <div className="vault-chart-tooltip"><span>{point.label}</span><strong>{plain(point.value, unit)}</strong></div>;
 }
 
-export function VaultChartCard({ chart, title }: { chart: VaultChart; title: string }) {
-  const formats = compatibleVaultCharts(chart);
-  const [chosen, setChosen] = useState(chart.type);
-  const format = formats.includes(chosen) ? chosen : formats[0];
+export function VaultChartCard({ chart, title }: { chart: VaultChart; title?: string }) {
+  const format = chart.type;
   const id = useId().replace(/:/g, '');
   const radial = format === 'donut' || format === 'pie';
   const horizontal = format === 'horizontal';
@@ -43,12 +41,9 @@ export function VaultChartCard({ chart, title }: { chart: VaultChart; title: str
   const yAxis = <YAxis tickFormatter={value => compact.format(value)} tick={tick} tickLine={false} axisLine={false} width={36} tickCount={4} />;
   const tooltip = <Tooltip content={<ChartTooltip unit={chart.unit} />} cursor={{ fill: '#ebe2f2' }} />;
 
-  return <article className="vault-chart-card">
-    <header><div><span>{chart.measure}{chart.unit && ' · ' + chart.unit}</span><h3>{title}</h3></div>
-      <select aria-label="Change chart format" value={format} onChange={event => setChosen(event.target.value as VaultChart['type'])}>
-        {formats.map(type => <option key={type} value={type}>{chartFormatNames[type]}</option>)}
-      </select>
-    </header>
+  return <figure className="vault-chart-card">
+    {title && <h3>{title}</h3>}
+    <figcaption>{chart.measure}{chart.unit && ' · ' + chart.unit}</figcaption>
     {format === 'table' ? values : radial ? <div className="vault-chart-radial">
       <div className="vault-chart-plot vault-chart-wheel" aria-label={chartFormatNames[format] + ' chart'}>
         <ResponsiveContainer width="100%" height={156}>
@@ -80,7 +75,7 @@ export function VaultChartCard({ chart, title }: { chart: VaultChart; title: str
           </BarChart>}
         </ResponsiveContainer>
       </div>
-      <details><summary>Chart values</summary>{values}</details>
+      {values}
     </>}
-  </article>;
+  </figure>;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, X } from 'lucide-react';
+import { Archive } from 'lucide-react';
 import { VaultChartSelect } from '@/app/dashboard/VaultChartSelect';
 import { VaultAnswerView } from '@/app/dashboard/VaultAnswerView';
 import { vaultRequest, type Vault } from '@/lib/vaults';
@@ -42,9 +42,7 @@ export function MeetingVaultSelector() {
 export function MeetingPrivateAnswer() {
   const { vault, share } = useMeetingContext();
   if (!vault.enabled || !vault.answer || share.track) return null;
-  return <aside className="meeting-private-vault">
-    <header><span>Private · {vault.selected?.name}</span>
-      <button type="button" aria-label="Close private answer" onClick={vault.clearAnswer}><X size={16} /></button></header>
+  return <aside className="meeting-private-vault" aria-label="Private vault result">
     <VaultAnswerView answer={vault.answer} />
   </aside>;
 }

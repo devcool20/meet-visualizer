@@ -10,12 +10,15 @@ export interface Evidence { location: string; content: string; cells?: Cell[] }
 
 export class DocumentError extends Error {}
 
-function typedCell(heading: string, text: string): Cell {
-  const match = /^([$€£₹])?\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(%)?$/.exec(text);
+export function typedCell(heading: string, text: string): Cell {
+  const normalized = text.trim().replace(/\u2212/g, '-');
+  const match = /^(\()?(-)?\s*([$€£₹])?\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*([KMB])?\s*(%)?\s*(\))?$/i.exec(normalized);
   if (!match) return { heading, text };
-  const value = Number(match[2].replaceAll(',', ''));
+  if (!!match[1] !== !!match[7]) return { heading, text };
+  const scale = ({ K: 1e3, M: 1e6, B: 1e9 } as Record<string, number>)[match[5]?.toUpperCase()] ?? 1;
+  const value = Number(match[4].replaceAll(',', '')) * scale * (match[1] || match[2] ? -1 : 1);
   if (!Number.isFinite(value)) return { heading, text };
-  return { heading, text, value, unit: match[1] || match[3] || undefined };
+  return { heading, text, value, unit: match[3] || match[6] || undefined };
 }
 
 function addText(out: Evidence[], location: string, text: string) {
@@ -23,6 +26,54 @@ function addText(out: Evidence[], location: string, text: string) {
   for (let index = 0; index < words.length; index += 155) {
     out.push({ location, content: words.slice(Math.max(0, index - 20), index + 155).join(' ') });
   }
+}
+
+const monthNames = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const periodPattern = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Q[1-4])\s+(?:19|20)\d{2}\b/gi;
+const amountPattern = /(?:\(?-?[$€£₹]-?\s*\d[\d,]*(?:\.\d+)?[KMB]?\)?|\(?-?\d[\d,]*(?:\.\d+)?[KMB]?%?\)?)/gi;
+
+/** Recover borderless financial tables without estimating values from chart pixels.
+ * Only rows with an exact one-to-one match to a printed period header are accepted.
+ * Each period becomes a row so every value keeps its metric, quarter and year.
+ */
+export function extractTextTables(text: string, location: string): Evidence[] {
+  const out: Evidence[] = [];
+  let periods: string[] = [];
+  let hasTotal = false;
+  let section = '';
+  let group = '';
+  for (const line of text.split('\n').map(line => line.trim()).filter(Boolean)) {
+    const found = [...line.matchAll(periodPattern)].map(match => match[0]);
+    const rest = line.replace(periodPattern, '').trim();
+    if (found.length >= 2 && !/[$€£₹%]/.test(rest) && new Set(found).size === found.length) {
+      periods = found;
+      hasTotal = /\btotal\s*$/i.test(line);
+      continue;
+    }
+    const amounts = [...line.matchAll(amountPattern)];
+    const first = amounts[0];
+    const label = first ? line.slice(0, first.index).trim() : '';
+    // Reject prose, partial tables, axes and detached chart labels.
+    if (periods.length && first && label && /[a-z]/i.test(label) &&
+        amounts.length === periods.length + (hasTotal ? 1 : 0) &&
+        line.slice(first.index).replace(amountPattern, '').replace(/[\s\t]+/g, '') === '') {
+      amounts.slice(0, periods.length).forEach((amount, index) => {
+        const period = periods[index];
+        const year = period.match(/\d{4}/)![0];
+        const month = monthNames.indexOf(period.slice(0, 3).toLowerCase());
+        const quarter = month >= 0 ? 'Q' + (Math.floor(month / 3) + 1) : period.slice(0, 2).toUpperCase();
+        const cells = [typedCell('Metric', label), typedCell('Year', year), typedCell('Quarter', quarter),
+          typedCell('Period', period), typedCell(label, amount[0])];
+        out.push({ location: location + ' · ' + period, content: [section, group, label, year, quarter, period,
+          label + ': ' + amount[0]].filter(Boolean).join(' | '), cells });
+      });
+    } else if (!amounts.length && !found.length && line.length < 100) {
+      // Retain the enclosing heading, especially forecast/budget qualification.
+      if (!periods.length || /forecast|budget|actual/i.test(line)) section = line;
+      else group = line;
+    }
+  }
+  return out;
 }
 
 function addRows(out: Evidence[], rows: string[][], location: (row: number) => string) {
@@ -77,7 +128,11 @@ export async function extractEvidence(format: Format, data: Buffer): Promise<Evi
       const info = await pdf.getInfo();
       if (info.total > 150) throw new DocumentError('PDF files can contain up to 150 pages.');
       const pages = await pdf.getText();
-      for (const page of pages.pages) addText(out, 'Page ' + page.num, page.text);
+      for (const page of pages.pages) {
+        const location = 'Page ' + page.num;
+        addText(out, location, page.text);
+        out.push(...extractTextTables(page.text, location));
+      }
       if (!out.length) throw new DocumentError('This PDF has no extractable text. Upload a searchable PDF or run OCR first.');
       const tables = await pdf.getTable().catch(() => null);
       for (const page of tables?.pages ?? []) {

@@ -4,11 +4,13 @@ import { fork } from 'node:child_process';
 import { Router, raw, type Request, type RequestHandler } from 'express';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
+import { LRUCache } from 'lru-cache';
 import { RateLimiter } from '../util/rate-limiter.js';
 import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
 import { config } from '../config.js';
-import { answerFromVault, type Source } from './answer.js';
+import { answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
+import { VaultSearch, fuseResults } from './search.js';
 
 const bucket = 'stash-vault-files';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -20,7 +22,7 @@ class HttpError extends Error { constructor(readonly status: number, message: st
 
 async function embed(client: BedrockRuntimeClient, text: string, timeout: number) {
   const result = await client.send(new InvokeModelCommand({
-    modelId: 'amazon.titan-embed-text-v2:0',
+    modelId: process.env.STASH_VAULT_EMBED_MODEL || 'amazon.titan-embed-text-v2:0',
     contentType: 'application/json',
     body: JSON.stringify({ inputText: text, dimensions: 512, normalize: true }),
   }), { abortSignal: AbortSignal.timeout(timeout) });
@@ -105,7 +107,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     });
     if (completed.error) throw completed.error;
     if (completed.data && vectors.length < jobs.length) {
-      await db.from('vault_documents').update({ error: 'Keyword search is ready. Semantic indexing was unavailable.' })
+      await db.from('vault_documents').update({ error: 'BM25 search is ready. Semantic search needs embedding model access on the server.' })
         .eq('id', job.id).eq('status', 'ready');
     }
   } catch (error) {
@@ -128,12 +130,15 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const embeddings = new BedrockRuntimeClient({ region: process.env.AWS_REGION || 'us-east-1', maxAttempts: 2 });
+  const search = new VaultSearch(db);
+  const queryVectors = new LRUCache<string, number[]>({ max: 128, ttl: 5 * 60_000 });
   let retryEmbeddingsAt = 0;
   const embedText: EmbedText = async (text, timeout) => {
     if (Date.now() < retryEmbeddingsAt) return null;
     try { return await embed(embeddings, text, timeout); }
     catch (error) {
       const name = error instanceof Error ? error.name : '';
+      console.warn('[vaults] Embeddings unavailable:', name || 'UnknownError', '(check embedding model access and credentials)');
       retryEmbeddingsAt = Date.now() + (name === 'ValidationException' || name === 'AccessDeniedException' ? 120_000 : 10_000);
       return null;
     }
@@ -188,13 +193,24 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     const chartPreference = vaultChartPreferenceSchema.safeParse(preference ?? 'auto');
     if (!chartPreference.success) throw new HttpError(400, 'Choose a supported chart format.');
     const start = performance.now();
-    const vector = await embedText(query, 1600);
-    const { data, error } = await db.rpc('search_vault', {
-      owner_key: owner, vault_key: vault, question: query, query_vector: vector ? JSON.stringify(vector) : null, take_count: 32,
+    const keyword = await search.keyword(owner, vault, query);
+    const overview = !history.length && performanceOverview(question, keyword, chartPreference.data);
+    if (overview) return { ...overview, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };
+    const vectorKey = owner + ':' + query;
+    const vector = queryVectors.get(vectorKey) ?? await embedText(query, 1200).then(value => {
+      if (value) queryVectors.set(vectorKey, value);
+      return value;
     });
-    if (error) throw error;
+    let semantic: Source[] = [];
+    if (vector) {
+      const result = await db.rpc('search_vault', {
+        owner_key: owner, vault_key: vault, question: query, query_vector: JSON.stringify(vector), take_count: 32,
+      });
+      if (result.error) console.warn('[vaults] Semantic retrieval unavailable; using BM25');
+      else semantic = (result.data ?? []) as Source[];
+    }
     const retrievalMs = Math.round(performance.now() - start);
-    const result = await answerFromVault(generator, question, (data ?? []) as Source[], history, chartPreference.data);
+    const result = await answerFromVault(generator, question, fuseResults(keyword, semantic), history, chartPreference.data);
     return { ...result, retrievalMs, answerMs: Math.round(performance.now() - start) };
   }
 
@@ -275,9 +291,10 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     const changed = await db.from('vault_documents')
       .update({ status: 'queued', error: null, attempts: 0, lease: null, updated_at: new Date().toISOString() })
       .eq('vault_id', vault.id).eq('id', req.params.document)
-      .or('status.eq.failed,and(status.eq.ready,error.not.is.null)').select(documentFields).maybeSingle();
+      .in('status', ['failed', 'ready']).select(documentFields).maybeSingle();
     if (changed.error) throw changed.error;
     if (!changed.data) throw new HttpError(409, 'This document is not waiting for a retry.');
+    search.invalidate(owner, vault.id);
     res.json(changed.data);
   }));
   router.delete('/:id/documents/:document', wrap(async (req, owner, res) => {
@@ -291,6 +308,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     if (removed.error) throw removed.error;
     const removedRow = await db.from('vault_documents').delete().eq('vault_id', vault.id).eq('id', doc.data.id);
     if (removedRow.error) throw removedRow.error;
+    search.invalidate(owner, vault.id);
     res.sendStatus(204);
   }));
   router.use((err: { status?: number }, _req: Request, res: Parameters<RequestHandler>[1], _next: Parameters<RequestHandler>[2]) => {

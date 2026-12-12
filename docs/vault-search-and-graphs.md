@@ -1,0 +1,26 @@
+# Vault search and graphs
+
+The vault now builds an inverted BM25 index (k1 1.2, b 0.75) from extracted Supabase evidence. It expands broad performance questions into financial terms, normalizes month names, and narrows structured rows to requested quarters and years. Optional semantic results are combined with BM25 using reciprocal rank fusion. Keyword answers do not depend on an embedding provider being available.
+
+Indexes are cached in the engine with a 24 MiB LRU budget, isolated by owner and vault. Each question checks ready document IDs and update timestamps against Supabase before reusing an index. Reindexing or deleting a document changes that revision. Concurrent loads of the same revision share a promise. Query embeddings have a separate bounded, owner-scoped cache. Nothing is added to the public meeting card stream.
+
+PDF extraction preserves text and ruled tables, and also recovers borderless financial tables with printed monthly/quarterly headers. A row must contain exactly one numeric value per header; totals are excluded from the monthly series. Negative currency, accounting parentheses, percentages, and K/M/B suffixes are parsed explicitly. Forecast headings stay attached to the evidence and are visible as a short qualification on the card. Scanned documents still need OCR; numeric values cannot be reconstructed from chart pixels alone.
+
+For an unambiguous, complete calendar-quarter performance table, the engine creates the card directly from validated cells without an embedding or chat request. It prefers revenue/income, plots the three months, and shows up to three period-end metrics. Other questions use structured generation with exact cell references and server-side calculation/validation. Missing or ambiguous evidence still produces a clarification or missing-data answer. More complex questions retain model and network latency.
+
+The answer UI shows a compact title, key figures, graph, exact plotted values and any necessary qualification. Source metadata remains on the private API for verification, but is not rendered. The meeting card has no close button or source panel. Chart preference remains available before asking a question.
+
+## Release
+
+1. Deploy the engine with `npm run build:engine` / `npm run start:engine` on Render. Deploy the frontend with `npm run build` on Vercel. No Supabase schema migration or extra database extension is needed for this change.
+2. After the new engine is running, click **Reindex** on existing report documents. Previously ready documents are eligible too. Keep the browser open until the document returns to Ready. Old evidence is not automatically rewritten by deployment.
+3. Ask “What were our Q3 performances?” against the report. Check the July–September values against the printed financial table and confirm that forecast qualification appears. Do not replace that qualification with an assertion of actual quarterly results.
+4. For semantic search, authorize `amazon.titan-embed-text-v2:0` on the engine's Bedrock Runtime credentials in the configured region, then reindex again. Chat model access does not prove embedding access. `STASH_VAULT_EMBED_MODEL` optionally selects a Titan-compatible text embedding model with a 512-dimensional response. The current configured endpoint returned `ValidationException: Operation not allowed` during verification; changing application code cannot grant model access. Logs expose the error class, never credentials or document text.
+
+## Verification on 12 December 2026
+
+The supplied 14-page monthly report produced 337 evidence entries, including 317 structured rows, through both the source extractor and the compiled worker with its existing 192 MiB heap limit. July–September café income was recovered as 162,000 / 162,162 / 189,000, with signs and forecast context preserved for the other financial rows.
+
+On this development computer, extraction took about 1.64 seconds, index construction 4.77 ms, median BM25 lookup over 100 warm runs 0.12 ms, and direct card assembly about 4 ms. A read-only check against the existing Supabase evidence measured 389 ms cold and 113 ms warm including the database round trip. These are individual local checks, not production latency guarantees or a large-vault benchmark. Render startup, network distance, database size and model calls still affect end-to-end latency.
+
+The rendered card was inspected in the browser: the SVG graph was present, the full figures were visible, there was no horizontal overflow, and the answer contained no buttons, format selector or source disclosure. The repository verification command and the engine production build passed. Regression tests cover quarter selection, borderless tables, negative amounts, partial quarters, BM25 ranking, owner isolation, cache revision changes and chart evidence validation.

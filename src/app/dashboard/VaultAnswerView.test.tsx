@@ -1,0 +1,40 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, expect, it, vi } from 'vitest';
+import { VaultAnswerView } from './VaultAnswerView';
+import type { VaultAnswer } from '@/lib/vaults';
+
+vi.mock('./VaultChartCard', () => ({ VaultChartCard: ({ chart }: { chart: { measure: string } }) => <figure aria-label="Answer graph">{chart.measure}</figure> }));
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const roots: ReturnType<typeof createRoot>[] = [];
+afterEach(() => { act(() => roots.forEach(root => root.unmount())); roots.length = 0; document.body.replaceChildren(); });
+
+function answer(): VaultAnswer {
+  return { card: { v: 1, id: 'test', revision: 1, title: 'Q3 performance', blocks: [
+    { kind: 'metric_row', items: [{ label: 'Gross profit', value: '$114,238' }] },
+    { kind: 'line_chart', unit: '$', series: [{ label: 'Jul 2021', value: 162000 }, { label: 'Aug 2021', value: 162162 }] },
+    { kind: 'text', paragraphs: ['Figures from the report’s Forecasted Financials table.'] },
+  ] }, sources: [{ name: 'Internal.pdf', location: 'Page 13', excerpt: 'Private source excerpt' }], retrievalMs: 0, answerMs: 0 };
+}
+
+it('shows figures, graph and qualification without source disclosures or extra controls', async () => {
+  const container = document.createElement('div'); document.body.append(container);
+  const root = createRoot(container); roots.push(root);
+  await act(async () => { root.render(<VaultAnswerView answer={answer()} />); });
+  expect(container.textContent).toContain('$114,238');
+  expect(container.querySelector('figure')?.textContent).toBe('Q3 performance');
+  expect(container.textContent).toContain('Forecasted Financials');
+  expect(container.textContent).not.toContain('Internal.pdf');
+  expect(container.textContent).not.toContain('Private source excerpt');
+  expect(container.querySelectorAll('button,select,details')).toHaveLength(0);
+});
+
+it('preserves a concise text answer without the public meeting card’s truncation', async () => {
+  const response = answer();
+  const text = 'The report has incomplete quarterly data. Please select another reporting period or upload the missing months so that the comparison includes all three monthly values.';
+  response.card.blocks = [{ kind: 'text', paragraphs: [text] }];
+  const container = document.createElement('div'); document.body.append(container);
+  const root = createRoot(container); roots.push(root);
+  await act(async () => { root.render(<VaultAnswerView answer={response} />); });
+  expect(container.textContent).toContain(text);
+});
