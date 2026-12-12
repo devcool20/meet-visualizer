@@ -98,7 +98,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     const vectorIndices = new Map<Evidence, number>();
     const vectors: number[][] = [];
     async function indexGroup(group: Evidence[]) {
-      const vector = await embedText(group.slice(0, 3).map(entry => entry.content).join('\n').slice(0, 6500), 10_000);
+      const vector = await embedText(group.slice(0, 3).map(entry => entry.content).join('\n').slice(0, 6500), 20_000);
       if (!vector) return;
       const index = vectors.push(vector) - 1;
       for (const entry of group) vectorIndices.set(entry, index);

@@ -64,7 +64,7 @@ export function VaultChartCard({ chart, title }: { chart: VaultChart; title?: st
           </AreaChart> : trend ? <LineChart data={chart.series} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
             <CartesianGrid stroke={grid} strokeDasharray="3 5" vertical={false} />{xAxis}{yAxis}{tooltip}
             <Line dataKey="value" type="linear" stroke={colors[0]} strokeWidth={3} dot={{ r: 4, strokeWidth: 2, fill: '#fffdf8' }} isAnimationActive={false} />
-          </LineChart> : <BarChart data={chart.series} layout={horizontal ? 'vertical' : 'horizontal'} margin={{ top: 10, right: 14, bottom: 4, left: 0 }}>
+          </LineChart> : <BarChart data={chart.series} layout={horizontal ? 'vertical' : 'horizontal'} margin={{ top: 16, right: horizontal ? 48 : 18, bottom: 4, left: 0 }}>
             <CartesianGrid stroke={grid} vertical={horizontal} horizontal={!horizontal} />
             {horizontal ? <><XAxis type="number" tickFormatter={value => compact.format(value)} tick={tick} tickLine={false} axisLine={false} tickCount={4} />
               <YAxis type="category" dataKey="label" tickFormatter={label => shorten(String(label), 13)} tick={tick} tickLine={false} axisLine={false} width={78} interval={0} /></> : <>{xAxis}{yAxis}</>}
