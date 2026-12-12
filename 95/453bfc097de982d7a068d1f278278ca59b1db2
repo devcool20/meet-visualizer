@@ -1,0 +1,75 @@
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_b2908b22853d93 13,217-218,291-295
+src/app/dashboard/VaultChartCard.tsx
+  s_a6cd64d1999b29::t_3933a0e46be463 2,41,44,51,53,55-56,58
+  s_a6cd64d1999b29::t_1bde555caac565 62
+engine/src/vaults/followups.ts
+  s_a6cd64d1999b29::t_ffa8c527a07b79 12,18,32,34
+  s_a6cd64d1999b29::t_db2b193383da97 4,7,11,14,19,24-30,37-41
+  s_a6cd64d1999b29::t_74e03fd7c697e7 15,20,31,33,35-36
+packages/meeting-spec/src/transcript.ts
+  s_a6cd64d1999b29::t_ffa8c527a07b79 1-21
+src/app/meet/MeetingProvider.tsx
+  s_a6cd64d1999b29::t_b2908b22853d93 244
+src/app/meet/hooks/useStashLiveCards.ts
+  s_a6cd64d1999b29::t_e85157debe6ad7 3,61,101-102,219-221,275-278,466,644,730,836-837
+  s_a6cd64d1999b29::t_3670a22b955e4d 268,463,620
+  s_a6cd64d1999b29::t_b2908b22853d93 446
+src/app/dashboard/VaultMiniChart.test.tsx
+  s_a6cd64d1999b29::t_69b803e728f411 1-2,4,7-19,21-25
+  s_a6cd64d1999b29::t_689867fa8a7734 3,5-6,20
+packages/meeting-spec/src/index.ts
+  s_a6cd64d1999b29::t_f583b398f2104b 3-4
+src/app/meet/hooks/useStashLiveCards.voice-review.test.tsx
+  s_a6cd64d1999b29::t_854505a46f3bb1 1-39
+src/app/meet/components/MeetingControls.tsx
+  s_a6cd64d1999b29::t_e85157debe6ad7 88,95-96,100,106,111
+  s_a6cd64d1999b29::t_b2908b22853d93 86-87
+engine/src/vaults/followups.test.ts
+  s_a6cd64d1999b29::t_69b803e728f411 3,20-25
+  s_a6cd64d1999b29::t_cf10aed29f25e6 26-27
+packages/meeting-spec/test/transcript.test.ts
+  s_a6cd64d1999b29::t_69b803e728f411 1-16
+engine/src/vaults/search.ts
+  s_a6cd64d1999b29::t_db2b193383da97 21,97-108
+  s_a6cd64d1999b29::t_bae5563229fb93 109
+src/app/dashboard/VaultAnswerView.tsx
+  s_a6cd64d1999b29::t_498169490afcb9 28,32
+  s_a6cd64d1999b29::t_3933a0e46be463 5,27
+engine/src/vaults/answer.ts
+  s_a6cd64d1999b29::t_b2908b22853d93 154-155,195
+src/app/dashboard/VaultMiniChart.tsx
+  s_a6cd64d1999b29::t_74e03fd7c697e7 2-8,10-31,33-34,43-46,48-49,51-52,57-61,64,67-73,75-78
+  s_a6cd64d1999b29::t_498169490afcb9 9
+  s_a6cd64d1999b29::t_a839dd88985fa3 1,32,35-42,47,50,53-56,62-63,65-66,74
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_3933a0e46be463 102,111-122
+  s_a6cd64d1999b29::t_498169490afcb9 127-130
+  s_a6cd64d1999b29::t_b2908b22853d93 123-126
+src/app/meet/hooks/useMeetingVault.ts
+  s_a6cd64d1999b29::t_b2908b22853d93 12,65
+  s_a6cd64d1999b29::t_9dc86324eb0d23 21-27
+src/app/dashboard/VaultAnswerView.test.tsx
+  s_a6cd64d1999b29::t_3670a22b955e4d 30
+  s_a6cd64d1999b29::t_3b668444f87cb3 7
+docs/vault-search-and-graphs.md
+  s_a6cd64d1999b29::t_c6d7d8c5c7a603 50-59
+src/app/meet/components/RoomCard.tsx
+  s_a6cd64d1999b29::t_b52fcef511f0d9 189-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95453bfc097de982d7a068d1f278278ca59b1db2",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
