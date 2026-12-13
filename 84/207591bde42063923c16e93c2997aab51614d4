@@ -1,0 +1,38 @@
+src/app/components/Appearance.tsx
+  s_a6cd64d1999b29::t_f9e571e92c269f 1-56
+index.html
+  s_a6cd64d1999b29::t_4c29b34ae420f8 12,21-28,36,39
+src/app/components/elephant.css
+  s_a6cd64d1999b29::t_52a20f9bcf769c 1-3,5-23
+  s_a6cd64d1999b29::t_7522875cf98ef2 4
+src/app/components/paper-workspace.css
+  s_a6cd64d1999b29::t_8c74bc22a09012 6,8
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_d1b52567b0eb60 1-45
+  s_a6cd64d1999b29::t_334d1e473d1930 46-124
+package.json
+  s_a6cd64d1999b29::t_762c814985073a 23-24
+src/app/components/Elephant.tsx
+  s_a6cd64d1999b29::t_7fe5b16d9af32d 1-90
+src/main.tsx
+  s_a6cd64d1999b29::t_4c29b34ae420f8 1,10,12,94
+  s_a6cd64d1999b29::t_2eb667c1a204d0 9
+package-lock.json
+  s_a6cd64d1999b29::t_cb6d7acd76aaa6 18-19,1988-2003
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "84207591bde42063923c16e93c2997aab51614d4",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
