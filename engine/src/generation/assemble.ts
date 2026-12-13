@@ -24,6 +24,7 @@ export interface AssembleContext {
   /** From UserSettings. */
   autoDismissMs: number;
   sourceLabel?: string;
+  sourceUrl?: string;
 }
 
 function normalizedUtterance(text: string): string {
@@ -68,7 +69,7 @@ export function assembleCardSpec(draft: GeneratedDraft, ctx: AssembleContext): V
   const sourceInfo = ctx.sourceLabel ?? getSourceInfo(draft, ctx.candidates);
   finalBlocks.push({
     kind: 'status_list',
-    rows: [{ text: sourceInfo, state: 'info' }],
+    rows: [{ text: sourceInfo, state: 'info', ...(ctx.sourceUrl ? { sourceUrl: ctx.sourceUrl } : {}) }],
   });
 
   const ttlMs = clamp(ctx.autoDismissMs, 1000, 120000);

@@ -1042,7 +1042,7 @@
 .room-card-position[data-presentation="minimized"] .rc-eyebrow {
   display: none;
 }
-.room-card-position[data-presentation="minimized"] h3 {
+.room-card-position[data-presentation="minimized"] .room-card h3 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -41,7 +41,7 @@ export function createGenerateCardRouter(
       res.status(429).json({ message: 'The live demo is busy. Please try again in a little while.' }); return;
     }
     visitors.set(address, { ...visitor, count: visitor.count + 1 }); hourCount++;
-    const outcome = await generator.generate('public-landing-demo', transcript.trim(), { autoDismissMs: 0, history: readHistory(req.body?.history) });
+    const outcome = await generator.generate('public-landing-demo', transcript.trim(), { web: true, autoDismissMs: 0, history: readHistory(req.body?.history) });
     if (outcome.kind === 'failed') {
       res.status(503).json({ message: 'The instrument could not find an answer. Please try again.' }); return;
     }
@@ -61,6 +61,7 @@ export function createGenerateCardRouter(
     }
 
     const outcome: GenerateOutcome = await generator.generate(req.user!.id, transcript, {
+      web: _context === "meeting",
       history: _context === 'meeting' ? readHistory(req.body?.history) : [],
       autoDismissMs: 12_000, // default; the WS path uses the user's actual setting
     });

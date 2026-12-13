@@ -39,6 +39,7 @@ export interface Person {
 export type StatusState = 'ok' | 'warn' | 'error' | 'info';
 
 export interface StatusRow {
+  sourceUrl?: string;
   text: string;
   state: StatusState;
 }

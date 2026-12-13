@@ -35,6 +35,7 @@ export const personSchema = z.object({
 });
 
 export const statusRowSchema = z.object({
+  sourceUrl: z.string().max(1024).url().regex(/^https:\/\//i).optional(),
   text: z.string().min(1).max(120),
   state: z.enum(['ok', 'warn', 'error', 'info']),
 });

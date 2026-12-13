@@ -69,15 +69,16 @@ export function RoomCard({
   const [failed, setFailed] = useState<string>();
   const imageVisible = image && failed !== image.url;
   const question = cleanQuestionEcho(prompt?.trim() || card.title);
-  const subject = question.match(/^who(?: is| was|'s)\s+([^?]+?)\s*[?.]?$/i)?.[1];
-  const attribution = card.blocks.flatMap(b => b.kind === "status_list" ? b.rows : [])
-    .find(row => /^source:/i.test(row.text))?.text;
+  const subject = /\b(?:the|of|current|at)\b/i.test(question) ? undefined : question.match(/^who(?: is| was|'s)\s+([^?]+?)\s*[?.]?$/i)?.[1];
+  const source = card.blocks.flatMap(b => b.kind === "status_list" ? b.rows : [])
+    .find(row => /^source:/i.test(row.text));
+  const attribution = source?.text;
   const facts = card.blocks.flatMap(b => b.kind === "text" ? b.paragraphs :
     b.kind === "bullets" ? b.items : b.kind === "status_list" ? b.rows.map(row => row.text)
       .filter(t => !/^(source:|unverified|calculated in|clarification needed)/i.test(t)) : []);
   const figures = card.blocks.flatMap(b => b.kind === "metric_row" ? b.items.map(item=>item.value+" "+item.label)
     : b.kind === "bar_chart" || b.kind === "line_chart" ? b.series.map(p=>p.label+" "+p.value+(b.unit??"")) : []);
-  const needsEvidence = figures.length > 0 || /(?:\d|percent|released|launched|founded|according to|flagship|first ever|largest|fastest|latest|record high)/i.test(facts.join(" "));
+  const needsEvidence = !!source?.sourceUrl || figures.length > 0 || /(?:\d|percent|released|launched|founded|according to|flagship|first ever|largest|fastest|latest|record high)/i.test(facts.join(" "));
   const answer = [...new Set([...facts,...figures])];
   if (!answer.length && card.subtitle) answer.push(card.subtitle);
   const points = subject ? profileFacts(answer, subject) : answer.slice(0, 5);
@@ -93,7 +94,9 @@ export function RoomCard({
           ? <ul className="stage-answer">{points.map(line => <li key={line}><span>{line}</span></li>)}</ul>
           : <div className="stage-answer">{points.map(line => <p key={line}>{line}</p>)}</div>)}
         {onAir && attribution && needsEvidence && <p className="stage-fact-attribution">
-          {image && /^https:\/\/developers\.openai\.com\/showcase\/[a-z-]+\/cover\.webp$/.test(image.url)
+          {source?.sourceUrl
+            ? <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer" onPointerDown={e=>e.stopPropagation()}>{attribution}</a>
+            : image && /^https:\/\/developers\.openai\.com\/showcase\/[a-z-]+\/cover\.webp$/.test(image.url)
             ? <a href={image.url.replace("/cover.webp","")} target="_blank" rel="noopener noreferrer" onPointerDown={e=>e.stopPropagation()}>{attribution}</a>
             : attribution === "Source: OpenAI model catalog"
               ? <a href="https://developers.openai.com/api/docs/models" target="_blank" rel="noopener noreferrer" onPointerDown={e=>e.stopPropagation()}>{attribution}</a>
@@ -207,7 +210,7 @@ export function MovableRoomCard({
         drag.current = null;
         setDraft(null);
       }}
-      onDoubleClick={() => { if (editable) onUpdate?.({ roomPresentation: resolved.roomPresentation === "minimized" ? "normal" : "minimized", roomScale: 1 }); }}
+
       onKeyDown={(e) => {
         delete e.currentTarget.dataset.pointerFocus;
         const d: Record<string, [number, number]> = {
@@ -237,13 +240,13 @@ export function MovableRoomCard({
         });
       }}
     >
-      <span className="card-glints" aria-hidden="true"><i/><i/></span>
+      <span className="card-glints" aria-hidden="true"><i/><i/><i/><i/></span>
       {editable && onUpdate && <div className="room-card-actions" onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
         {onDismiss && <button type="button" aria-label="Dismiss card" onClick={onDismiss}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 4h12M6 4V2h4v2M4 5l1 9h6l1-9"/></svg></button>}
         <button type="button" aria-label={resolved.roomPresentation === "minimized" ? "Restore card" : "Minimize card"}
-          onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "minimized" ? "normal" : "minimized", roomScale: 1 })}>{resolved.roomPresentation === "minimized" ? '+' : '-'}</button>
+          onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "minimized" ? "normal" : "minimized", roomScale: 1 })}>{resolved.roomPresentation === "minimized" ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="2" y="5" width="9" height="9" rx="1"/><path d="M5 5V2h9v9h-3"/></svg> : "-"}</button>
         <button type="button" aria-label={resolved.roomPresentation === "expanded" ? "Reset card size" : "Expand card"}
-          onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "expanded" ? "normal" : "expanded", roomScale: 1 })}>+</button>
+          onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "expanded" ? "normal" : "expanded", roomScale: 1 })}>{resolved.roomPresentation === "expanded" ? "↙" : "+"}</button>
       </div>}
       {renderContent ? renderContent(resolved.roomPresentation === "minimized") : <RoomCard
         card={card}

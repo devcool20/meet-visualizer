@@ -41,11 +41,8 @@ type Gesture =
       mode: "move";
       start: RoomPlacement;
       origin: RoomPlacement;
-      startedAt: number;
       handId?: string;
       byPinch: boolean;
-      moved: boolean;
-      stationaryPresentation?: "expanded" | "minimized";
     }
   | { mode: "resize"; span: number; scale: number };
 // Each viewer may order the grid differently. Keep placement relative to
@@ -115,8 +112,6 @@ export function CardLayer({
   const [held, setHeld] = useState(false);
   const [removing, setRemoving] = useState(false);
   const removeArmed = useRef(false);
-  const resizePose = useRef<{ id: string; pose: "spread" | "gathered"; since: number; lastSeen: number; point: RoomPlacement } | null>(null);
-  const resizeQuietUntil = useRef(0);
   const activeShape = useRef(drawing.shape);
   activeShape.current = drawing.shape;
   const sendShape = useRef(publishSketch);
@@ -137,15 +132,9 @@ export function CardLayer({
     !!camera
       ?.getVideoTracks()
       .some((track) => track.enabled && track.readyState === "live");
-  function finish(allowDismiss = false, commit = true, opened = false) {
+  function finish(allowDismiss = false, commit = true) {
     if (allowDismiss && removeArmed.current) onDismiss?.();
-    else if (
-      commit && opened && gesture.current?.mode === "move" &&
-      !gesture.current.moved && gesture.current.stationaryPresentation &&
-      performance.now() - gesture.current.startedAt >= 230
-    ) {
-      onUpdate({ roomPresentation: gesture.current.stationaryPresentation, roomScale: 1 });
-    } else if (commit && gesture.current && draftRef.current) {
+    else if (commit && gesture.current && draftRef.current) {
       const presentation =
         gesture.current.mode === "resize"
           ? rawScale.current < 0.72
@@ -159,10 +148,8 @@ export function CardLayer({
         ...(presentation ? { roomPresentation: presentation } : {}),
       });
     }
-    if (gesture.current) resizeQuietUntil.current = performance.now() + 220;
     gesture.current = null;
     draftRef.current = null;
-    resizePose.current = null;
     removeArmed.current = false;
     setHeld(false);
     setRemoving(false);
@@ -206,6 +193,9 @@ export function CardLayer({
       const seat = element.parentElement!.getBoundingClientRect();
       const now = performance.now();
       const active = gesture.current;
+      // Lock a drag to its original hand. A second hand entering the frame
+      // cannot turn a move into a resize until the first grip releases.
+      if (active?.mode === "move") span = undefined;
       const trackingHand = active?.mode === "move"
         ? detected?.find(candidate => candidate.id === active.handId)
         : hand;
@@ -228,39 +218,12 @@ export function CardLayer({
         return;
       }
       if (!moving && span === undefined) {
-        if (gesture.current) finish(byPinch || !!trackingHand?.open, true, !!trackingHand?.open);
+        if (gesture.current) finish(byPinch || !!trackingHand?.open);
         waitForRelease.current = false;
-        const previous = resizePose.current;
-        if (!hand || !inside(palm) || now < resizeQuietUntil.current) {
-          resizePose.current = null;
-          return;
-        }
-        if (!hand.pose) {
-          if (previous && now - previous.lastSeen > 330) resizePose.current = null;
-          return;
-        }
-        if (!previous || previous.id !== hand.id ||
-          Math.hypot((previous.point.x - palm.x) * bounds.width, (previous.point.y - palm.y) * bounds.height) > 65) {
-          resizePose.current = { id: hand.id, pose: hand.pose, since: now, lastSeen: now, point: palm };
-          return;
-        }
-        if (previous.pose === hand.pose) {
-          previous.lastSeen = now;
-          return;
-        }
-        // Require a deliberate start pose before interpreting a finger transition.
-        if (now - previous.since < 85) return;
-        onUpdate({
-          roomPresentation: hand.pose === "spread" ? "expanded" : "minimized",
-          roomScale: 1,
-        });
-        resizePose.current = null;
-        resizeQuietUntil.current = now + 160;
         return;
       }
       if ((!pinching && !moving) || waitForRelease.current) return;
-      const priorPose = resizePose.current;
-      resizePose.current = null;
+      if (span !== undefined && !active && span < 0.08) return;
       const mode = moving ? "move" : "resize";
       if (mode === "move") point = byPinch && trackingHand ? trackingHand.grip : palm;
       if (gesture.current && gesture.current.mode !== mode) {
@@ -290,12 +253,6 @@ export function CardLayer({
                 start: point,
                 handId: trackingHand?.id,
                 byPinch,
-                startedAt: now,
-                moved: false,
-                stationaryPresentation: own?.card.roomPresentation === "minimized"
-                  ? "expanded"
-                  : priorPose?.pose === "spread" && now - priorPose.since > 85
-                    ? "minimized" : undefined,
                 origin: {
                   x: bound(
                     (rect.left - seat.left) /
@@ -322,7 +279,6 @@ export function CardLayer({
         const y = bounds.top + point.y * bounds.height;
         const dx = point.x - current.start.x;
         const dy = point.y - current.start.y;
-        current.moved ||= Math.hypot(dx * bounds.width, dy * bounds.height) > 28;
         const atEdge = (x < seat.left + 10 && dx * bounds.width < -seat.width * .14) ||
           (x > seat.right - 10 && dx * bounds.width > seat.width * .14);
         const overDrop = !!drop && x >= drop.left && x <= drop.right &&

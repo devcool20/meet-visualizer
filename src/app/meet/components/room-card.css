@@ -215,13 +215,24 @@
 .card-seat .room-card-actions {top:-12px;right:8px}
 .card-seat .room-card-actions button {display:grid;place-items:center;width:26px;height:26px}
 .card-glints {position:absolute;inset:0;pointer-events:none;z-index:1}
-.card-glints i {position:absolute;width:14px;height:14px;top:-4px;left:-3px;background:#c4a4ed;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 36%)}
-.card-glints i+i {top:auto;left:auto;right:-4px;bottom:0;width:12px;height:12px}
+.card-glints i {position:absolute;width:19px;height:19px;top:-6px;left:-5px;background:#9958dc;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 36%)}
+.card-glints i:nth-child(even) {top:auto;left:auto;right:-5px;bottom:-5px}
+.card-glints i:nth-child(n+3) {width:10px;height:10px;background:#be89fa}
+.card-glints i:nth-child(3) {left:12px;top:-5px}
+.card-glints i:nth-child(4) {right:12px;bottom:-5px}
+.card-glints {filter:drop-shadow(0 0 1px white) drop-shadow(0 0 3px #a863ea77)}
+.card-seat [data-presentation=minimized] :is(.stage-fact-live,.vault-answer-card) {
+  padding: 12px 14px;
+}
+.card-seat [data-presentation=minimized] h3 {
+  white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
+}
 @media(prefers-reduced-motion:no-preference) {
   html:not([data-motion=reduced]) .card-glints i {animation:glint 3.2s ease-in-out infinite}
   html:not([data-motion=reduced]) .card-glints i+i {animation-delay:-1.4s}
 }
-@keyframes glint {0%,65%,100%{opacity:.72;transform:scale(.78)}80%{opacity:1;transform:rotate(45deg) scale(1.14)}}
+@keyframes glint {0%,65%,100%{opacity:.95;transform:scale(.95)}80%{opacity:1;transform:rotate(28deg) scale(1.2)}}
 
 .card-seat .stage-fact-attribution a {text-decoration:underline;text-underline-offset:2px}
 @media(max-width:650px),(pointer:coarse) {
