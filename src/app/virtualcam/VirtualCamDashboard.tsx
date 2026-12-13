@@ -24,7 +24,7 @@ export function VirtualCamDashboard() {
     revision: 1,
     title: 'Stash Live Traction',
     subtitle: 'Over-the-Shoulder In-Camera Overlays',
-    theme: { accent: '#fb8500' },
+    theme: { accent: 'var(--accent-brand)' },
     blocks: [
       {
         kind: 'metric_row',

@@ -3,9 +3,9 @@
   align-content: start;
   gap: 13px;
   padding: 15px 14px 16px;
-  color: #302641;
-  background: #fffcf4;
-  border: 1px solid #d8c9db;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
   font-family: var(--signal-font);
   min-height: 136px;
@@ -144,7 +144,7 @@
   margin-bottom: 4px;
 }
 .stage-fact-live .stage-fact-prompt {
-  color: #6b557f;
+  color: var(--muted-foreground);
   font-size: 11px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -192,7 +192,7 @@
 
 .room-card-actions { position:absolute; z-index:2; top:5px; right:5px; display:flex; gap:2px; opacity:0; transition:opacity 120ms; }
 .stage-fact-position:hover .room-card-actions,.stage-fact-position:focus-within .room-card-actions { opacity:1; }
-.room-card-actions button { width:22px; height:22px; border-radius:7px; border:1px solid #ded0e8; background:#fffdf8; color:#73549d; font-size:14px; cursor:pointer; }
+.room-card-actions button { width:22px; height:22px; border-radius:7px; border:1px solid var(--border-strong); background:var(--card); color:var(--signal-violet); font-size:14px; cursor:pointer; }
 @media (pointer:coarse) { .room-card-actions { opacity:1; } }
 
 /* Keep a reachable handle even when the presenter moves behind a card. */
@@ -206,7 +206,7 @@
 }
 .card-seat .stage-fact-live {display:block;padding:15px 16px}
 .card-seat .stage-fact-live h3,.card-seat .vault-answer-card > h3 {
-  display:block;overflow:visible;font-size:13px;line-height:1.35;color:#634789;font-weight:650;
+  display:block;overflow:visible;font-size:13px;line-height:1.35;color:var(--signal-violet);font-weight:650;
   -webkit-line-clamp:unset;letter-spacing:-.015em;overflow-wrap:anywhere
 }
 .card-seat .stage-fact-live > * + * {margin-top:9px}

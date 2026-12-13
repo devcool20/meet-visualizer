@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router";
-import { PaperScene } from "../components/PaperScene";
+import { Elephant } from "../components/Elephant";
+import { ThemeToggle } from "../components/Appearance";
 import { ArrowRight } from "lucide-react";
 import { MeetFrame } from "./components/MeetFrame";
 import { RoomBrand } from "./components/RoomBrand";
@@ -13,11 +14,11 @@ export default function MeetingEndedPage() {
   return (
     <MeetFrame className="meeting-ended">
       <header className="flow-header">
-        <RoomBrand />
+        <RoomBrand /><ThemeToggle/>
         <Link to="/">Back to the site ↗</Link>
       </header>
       <main className="after-meeting">
-        <PaperScene home />
+        <Elephant interactive mood="bye"/>
         <h1>You’ve left the meeting.</h1>
         <p>Your camera and microphone are off.</p>
         {elapsed > 0 && <span className="after-duration">Time together · {formatElapsed(elapsed)}</span>}

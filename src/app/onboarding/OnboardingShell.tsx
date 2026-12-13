@@ -1,3 +1,4 @@
+import { ThemeToggle } from "../components/Appearance";
 import "../components/paper-workspace.css";
 /**
  * Onboarding shell — the frame for all five setup steps.
@@ -45,6 +46,7 @@ export function OnboardingShell({
           aria-valuetext={`Step ${step} of ${totalSteps}`}
           aria-label="Setup progress"
         >
+          <ThemeToggle/>
           <span className="eyebrow hidden text-muted-subtle sm:inline">
             {String(step).padStart(2, "0")} / {String(totalSteps).padStart(2, "0")}
           </span>

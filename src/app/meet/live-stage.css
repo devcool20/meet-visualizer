@@ -167,7 +167,7 @@
   border-radius: 50%;
   border: 1px solid #d9cbe6;
   color: #392956;
-  background: #fffdf8;
+  background: var(--card);
   cursor: pointer;
   list-style: none;
 }
@@ -187,7 +187,7 @@
   max-width: min(290px, calc(100vw - 30px));
   padding: 8px;
   border-radius: 16px;
-  background: #fffdf8;
+  background: var(--card);
   color: #392956;
   box-shadow: 0 4px 20px #1c13283b;
   border: 1px solid #d9cbe6;
@@ -327,7 +327,7 @@
   max-width: min(340px, calc(100vw - 24px));
   border-radius: 15px;
   padding: 12px 15px;
-  background: #fffdf8;
+  background: var(--card);
   color: #392956;
   border: 1px solid #d9cbe6;
   box-shadow: 0 4px 20px #1c13283b;
@@ -353,7 +353,7 @@
   font-size: 13px;
 }
 .meeting-room .room-more-panel {
-  border-radius:18px; background:#fffdf8; border:1px solid #d4c6db; color:#352842; --accent-brand:#684488; --accent:#efe6f4;
+  border-radius:18px; background:var(--card); border:1px solid #d4c6db; color:var(--foreground); --accent-brand:#684488; --accent:#efe6f4;
   bottom: 72px;
   left: 50%;
   translate: -50% 0;
@@ -393,7 +393,7 @@
   gap:8px; pointer-events:none; overflow:visible;
 }
 .call-identity,.call-tools,.native-room.live-stage-room > .room-controls.room-controls-compact {
-  background:#fffdf9; border:1px solid #d4c6db; box-shadow:0 3px 0 #36214420,0 6px 22px #2c183626;
+  background:var(--card); border:1px solid #d4c6db; box-shadow:0 3px 0 #36214420,0 6px 22px #2c183626;
   display:flex; align-items:center; border-radius:17px; gap:4px; padding:5px; pointer-events:auto;
 }
 .call-identity { min-height:48px; padding-inline:13px; gap:11px; }
@@ -409,7 +409,7 @@
 .call-tools .vault-picker > div { right:-47px; }
 .live-stage-room .room-controls-compact :is(button,.room-draw-ui > summary):not(.room-draw-menu *, .room-prompt-form *) { border-radius:12px; }
 .live-stage-room .room-controls-compact > button:not(.end-call,.voice-card-toggle,[aria-pressed=true]),
-.live-stage-room .room-controls-compact > div > button,.live-stage-room .room-controls-compact .room-draw-ui:not([open]) > summary { border-color:transparent; background:#f3eef5; color:#433153; }
+.live-stage-room .room-controls-compact > div > button,.live-stage-room .room-controls-compact .room-draw-ui:not([open]) > summary { border-color:transparent; background:var(--secondary); color:var(--foreground); }
 .live-stage-room .room-controls-compact > .voice-card-toggle { background:#66428b; border:1px solid #513171; color:white; font-size:14px; font-weight:600; padding-inline:17px; }
 .live-stage-room .room-controls-compact > .voice-card-toggle[aria-pressed=true] { background:#315e54; }
 .live-stage-room .room-controls-compact > .end-call { background:#af3854; width:54px; }

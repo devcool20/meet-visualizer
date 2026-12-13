@@ -1,3 +1,4 @@
+import { ThemeToggle } from "../components/Appearance";
 /**
  * `/meet/:code` — the lobby and the call, on one route.
  *
@@ -186,6 +187,7 @@ function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
       <summary aria-label="Room options" title="Room options"><Settings2 size={17}/></summary>
       <div>
         <p>Meeting room <time aria-label="Meeting duration">{formatElapsed(ctx.elapsedMs)}</time></p>
+        <div className="room-appearance">Theme <ThemeToggle/></div>
         <p>Room code <span>{ctx.code}</span></p>
         <p className="live-room-identity"><span>{ctx.displayName} (you)</span>{ctx.isHost && <span>Host</span>}</p>
         <div className="live-layout-switch" role="group" aria-label="Meeting layout">

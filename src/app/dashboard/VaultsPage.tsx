@@ -1,7 +1,7 @@
-import { FieldBook } from "@/app/components/PaperScene";
+import { Elephant } from "../components/Elephant";
 import { useEffect, useState, useRef, type FormEvent } from 'react';
 import { Archive, FileText } from "@/app/components/InkIcons";
-import { ArrowRight, Plus, Upload } from "lucide-react";
+import { ArrowRight, Plus, Upload, FileSpreadsheet, Ellipsis } from "lucide-react";
 import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
 import { isGuestVaultEnabled } from '@/lib/env';
 import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultDocument } from '@/lib/vaults';
@@ -55,8 +55,8 @@ function VaultWorkspace({ token }: { token: AccessToken }) {
   const vault = vaults.find(item => item.id === selected);
   return <section className="vault-workspace">
     <header className="vault-hero">
-      <div><h1>Vaults</h1><p>Organize the documents you want within reach during a meeting.</p></div>
-      <div className="hidden sm:block w-1/4 shrink-0"><FieldBook /></div>
+      <div><h1>Your workspace</h1><p>Keep your documents ready for questions during a call.</p></div>
+
     </header>
     <div className="vault-grid">
       <aside className="vault-section">
@@ -75,7 +75,7 @@ function VaultWorkspace({ token }: { token: AccessToken }) {
         </nav>
       </aside>
       {vault ? <VaultPanel key={vault.id} vault={vault} token={token} />
-        : <section className="vault-section vault-empty"><FileText size={35} strokeWidth={1.2} /><h2>Start with one vault</h2><p>Give it a name, then add the source files you want to ask about.</p></section>}
+        : <section className="vault-section vault-empty"><Elephant interactive/><h2>Start with one vault</h2><p>Give it a name, then add the source files you want to ask about.</p></section>}
     </div>
   </section>;
 }
@@ -132,29 +132,37 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
     finally { setAsking(false); }
   }
 
-  return <section className="vault-section">
+  const [dropping,setDropping] = useState(false);
+  function upload(files: File[]) {
+    if (!files.length) return;
+    void action(async () => {
+      const failures: string[] = [];
+      for (const file of files) {
+        try { await vaultRequest(token, documentPath, { method: 'POST', body: file,
+          headers: { 'Content-Type': 'application/octet-stream', 'x-vault-filename': encodeURIComponent(file.name) } }); }
+        catch (err) { failures.push(file.name + ' · ' + (err as Error).message); }
+      }
+      if (failures.length) throw new Error(failures.join(' '));
+    });
+  }
+  return <section className="vault-section vault-files" data-dropping={dropping}
+    onDragOver={event=>{event.preventDefault(); if(!busy) setDropping(true)}}
+    onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDropping(false)}}
+    onDrop={event=>{event.preventDefault();setDropping(false);if(!busy)upload(Array.from(event.dataTransfer.files))}}>
     <div className="vault-doc-header"><div><h2>{vault.name}</h2><p>PDF, DOCX, CSV, and XLSX. Up to 12 MB per file.</p></div>
       <label className="vault-upload"><Upload size={16} /> {busy ? 'Working…' : 'Upload documents'}
         <input type="file" accept=".pdf,.docx,.csv,.xlsx" multiple disabled={busy} onChange={event => {
           const files = [...(event.target.files ?? [])];
           event.target.value = '';
-          if (!files.length) return;
-          void action(async () => {
-            const failures: string[] = [];
-            for (const file of files) {
-              try { await vaultRequest(token, documentPath, { method: 'POST', body: file,
-                headers: { 'Content-Type': 'application/octet-stream', 'x-vault-filename': encodeURIComponent(file.name) } }); }
-              catch (err) { failures.push(file.name + ' · ' + (err as Error).message); }
-            }
-            if (failures.length) throw new Error(failures.join(' '));
-          });
+          upload(files);
         }} />
       </label>
     </div>
+    {busy && <progress aria-label="Updating documents"/>}
     <ul className="vault-document-list" aria-label="Documents">
-      {docs.map(doc => <li key={doc.id}><FileText size={17} /><div><strong>{doc.name}</strong>
+      {docs.map(doc => <li key={doc.id}>{/\.(csv|xlsx)$/i.test(doc.name)?<FileSpreadsheet size={20}/>:<FileText size={20}/>}<div><strong>{doc.name}</strong>
         <p><span className="vault-status" data-status={doc.status}>{doc.status}</span>{doc.error && ' ' + doc.error}</p>
-      </div><div className="vault-document-actions">
+      </div><details className="vault-document-actions" name="doc-options"><summary aria-label={"Actions for " + doc.name}><Ellipsis size={18}/></summary><div>
         {(doc.status === 'failed' || doc.status === 'ready') && <button type="button" disabled={busy} onClick={() => { setAnswer(undefined); void action(() =>
           vaultRequest(token, documentPath + '/' + doc.id + '/retry', { method: 'POST' })); }}>{doc.status === 'failed' ? 'Retry' : 'Reindex'}</button>}
         <button type="button" disabled={busy} onClick={() => {
@@ -162,9 +170,9 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
           setAnswer(undefined);
           void action(() => vaultRequest(token, documentPath + '/' + doc.id, { method: 'DELETE' }));
         }}>Delete</button>
-      </div></li>)}
+      </div></details></li>)}
     </ul>
-    {!docs.length && <p className="vault-empty-note">Add a document to start searching.</p>}
+    {!docs.length && <p className="vault-empty-note">Drop documents here or use Upload documents.</p>}
     <form className="vault-preview" onSubmit={preview}>
       <label>Try a question<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
         placeholder="How did Q3 revenue compare across years?" required /></label>

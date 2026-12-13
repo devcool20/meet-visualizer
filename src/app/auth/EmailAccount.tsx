@@ -1,5 +1,5 @@
 import { Archive } from "@/app/components/InkIcons";
-import { FieldBook } from "@/app/components/PaperScene";
+import { Elephant } from "../components/Elephant";
 import { useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
@@ -85,6 +85,6 @@ function AccountForm({ mode }: { mode: Mode }) {
           : <Link to="/login">Back to log in</Link>}
       </nav>
     </section>
-    <div className="vault-auth-art" aria-hidden="true"><FieldBook /></div>
+    <div className="vault-auth-art" aria-hidden="true"><Elephant/></div>
   </main>;
 }

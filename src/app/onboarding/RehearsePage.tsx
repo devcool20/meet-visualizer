@@ -405,11 +405,11 @@ export default function RehearsePage() {
   }
 
   return (
-    <OnboardingShell step={4} totalSteps={5} maxWidth={isExpandedStage ? 'max-w-5xl' : 'max-w-3xl'}>
+    <OnboardingShell step={4} totalSteps={5} maxWidth={isExpandedStage ? 'max-w-7xl' : 'max-w-5xl'}>
       <StepHeader
         className="mb-6"
         step="Private rehearsal"
-        title="Try a question"
+        title="Rehearsal studio"
         description="Turn on your camera, hold the key and ask a question. Your card appears beside you in the preview."
       />
 
@@ -426,6 +426,7 @@ export default function RehearsePage() {
         </span>
       </div>
 
+      <div className="rehearsal-grid">
       {/* Presentation Stage Widescreen Container (Expanded Meeting View) */}
       <div className="flex flex-col items-center gap-3 mb-6 w-full">
         {/* Placement & Mode toolbar */}
@@ -663,6 +664,7 @@ export default function RehearsePage() {
         </div>
       </div>
 
+      <aside className="rehearsal-inputs">
       {/* Speech & Manual Interaction Controls */}
       <div className="flex flex-col items-center gap-4 mb-6">
         {/* Hold to talk button */}
@@ -732,11 +734,9 @@ export default function RehearsePage() {
         </p>
         <div className="flex flex-wrap gap-2 justify-center max-w-xl mx-auto">
           {[
-            'Fable 5',
-            'Ranbir Kapoor',
-            'Our ARR and Gross Margin',
-            'Playground Games',
-            'YC W25 Pitch Metrics',
+            'Visualize a hexagon',
+            'What is a solar eclipse?',
+            'How does a heat pump work?',
           ].map((topic) => (
             <button
               key={topic}
@@ -759,6 +759,8 @@ export default function RehearsePage() {
         </div>
       </div>
 
+      </aside>
+      </div>
       {/* Next Step CTA */}
       <div className="flex justify-center pb-6">
         <Button size="lg" disabled={!anyCardShown} onClick={handleContinue} className="px-8">
