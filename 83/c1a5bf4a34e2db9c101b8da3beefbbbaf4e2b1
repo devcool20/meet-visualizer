@@ -1,0 +1,33 @@
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_b886e4f7122020 125-142
+src/app/meet/hooks/useStashLiveCards.ts
+  s_a6cd64d1999b29::t_b886e4f7122020 153
+src/app/onboarding/RehearsePage.tsx
+  s_a6cd64d1999b29::t_b886e4f7122020 12-18,43-56,65,72,112-115,117-130,134,139,263,370,373,428-439,445,457-464,506,533,537,546
+src/app/dashboard/VaultsPage.tsx
+  s_a6cd64d1999b29::t_1b5d402ae912b6 78
+src/app/landing/MeetingExample.tsx
+  s_a6cd64d1999b29::t_b886e4f7122020 1
+src/app/landing/sky.css
+  s_a6cd64d1999b29::t_b886e4f7122020 28,30
+src/app/dashboard/PageHeader.tsx
+  s_a6cd64d1999b29::t_b886e4f7122020 9,28,34
+src/app/dashboard/CardsLibraryPage.tsx
+  s_a6cd64d1999b29::t_b886e4f7122020 1,79-85,89,105-113,118,124,131-132,168,185-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83c1a5bf4a34e2db9c101b8da3beefbbbaf4e2b1",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
