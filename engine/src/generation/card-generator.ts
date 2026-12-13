@@ -76,7 +76,7 @@ export class CardGenerator {
 
       // 2. Cache check
       const hash = createHash('sha256').update(norm).digest('hex');
-      const cacheKey = userKey(userId, 'answer-v7', hash);
+      const cacheKey = userKey(userId, 'answer-v8', hash);
       const history = opts.history ?? [];
       const cached = history.length ? null : await this.deps.cache.get(cacheKey);
       if (cached) {
@@ -187,7 +187,7 @@ export class CardGenerator {
         (intent==="sample" ? "\nSelect an illustration of a specific work by the requested creator. Never use a picture of the creator or an unrelated model. Return null subjectIndex if none." :
          visual ? "\nSelect the matching illustration with subjectIndex. Only describe the requested subject." :
          overview ? "\nReturn just ONE bullets block. Each bullet must explain a DIFFERENT development from a different relevant source and its benefit. No intro or repeated features. Do not label something new without dates." :
-         intent==="explain" ? "\nAnswer the question directly in one short paragraph under 180 characters. Do not repeat it in bullets or request an image." : "");
+         intent==="explain" ? "\nAnswer the question directly in one short paragraph under 95 characters. Do not repeat it in bullets or request an image." : "");
       const schema = buildDraftJsonSchema();
       const schemaName = 'generated_card';
 

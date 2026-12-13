@@ -1,8 +1,13 @@
+/** Some recognizers append a second, identical subject after the question. */
+export function cleanQuestionEcho(text: string) {
+  return text.replace(/^(who\s+(?:is|was)\s+([^?]+)\?)\s*\2[.!?]*$/i, '$1');
+}
+
 const ordinals: Record<string, number> = { one:1, first:1, two:2, second:2, three:3, third:3, tree:3, four:4, fourth:4 };
 /** Only explicit phonetic forms are normalized. QT has no unique quarter. */
 export function normalizeVoiceTranscript(text: string, vocabulary: string[] = []) {
   const digit = (word:string) => ["zero","one","two","three","four","five","six","seven","eight","nine"].indexOf(word.toLowerCase());
-  let result = text.trim().replace(/\s+/g, ' ')
+  let result = cleanQuestionEcho(text.trim().replace(/\s+/g, ' '))
     .replace(/\bg[ .-]*p[ .-]*t[ -]*(\d+|one|two|three|four|five|six|seven|eight|nine)(?:\s*(?:point|dot|\.)\s*(\d+|zero|one|two|three|four|five|six|seven|eight|nine))?\b/gi,
       (_,major:string,minor?:string) => "GPT-"+(digit(major)<0?major:digit(major))+(minor?"."+(digit(minor)<0?minor:digit(minor)):""))
     .replace(/\b(?:q|cue|queue|quarter)\s*[-:]?\s*(one|two|three|tree|four|first|second|third|fourth|[1-4])\b/gi,

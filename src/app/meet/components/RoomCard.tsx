@@ -6,7 +6,53 @@ import {
   type CardUpdate,
   type RoomPlacement,
 } from "../lib/card-layout";
+import { cleanQuestionEcho } from "@stash/meeting-spec";
 import "./room-card.css";
+
+function profileFacts(lines: string[], subject: string) {
+  const points = lines.flatMap(line => {
+    let text = line.trim().replace(/^[•*-]\s*/, "").replace(/\.$/, "");
+    if (text.toLowerCase().startsWith(subject.toLowerCase() + " ") && /^\s+(is|was)\s/i.test(text.slice(subject.length))) {
+      text = text.slice(subject.length).replace(/^\s+(?:is|was)\s+(?:an?\s+)?/i, "").trim();
+    }
+    return text.replace(/^born on /i, "Born ")
+      .split(/\s+(?:best known for|known for|who plays|and plays)\s+/i)
+      .map(part => part.replace(/^(\S+) international (cricketer|footballer|player)$/i, "$1 $2"))
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1));
+  }).filter(Boolean);
+  const short = points.filter(p => p.length <= 38 && !/^(he|she|they) (is|was|are|were) /i.test(p));
+  return [...new Set(short.length ? short : points)].slice(0, 5);
+}
+
+// Budget actual wrapped lines. Restore all rows before measuring a wider tile.
+function useAnswerFit(question: string, content: string) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const card = ref.current;
+    const seat = card?.closest(".card-seat");
+    if (!card || !seat) return;
+    const rows = Array.from(card.querySelectorAll<HTMLElement>(".stage-answer > *"));
+    if (!rows.length) return;
+    const fit = () => {
+      rows.forEach(row => { row.hidden = false; });
+      const heights = rows.map(row => Math.round(row.offsetHeight / parseFloat(getComputedStyle(row).lineHeight)));
+      let remaining = 5;
+      rows.forEach((row, index) => {
+        if (index && heights[index] > remaining) row.hidden = true;
+        else remaining -= heights[index];
+      });
+      for (let i = rows.length - 1; i > 0 && card.scrollHeight > card.clientHeight + 1; i--) {
+        rows[i].hidden = true;
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(seat);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [question, content]);
+  return ref;
+}
 
 export function RoomCard({
   card,
@@ -22,7 +68,8 @@ export function RoomCard({
   const image = card.blocks.find((block) => block.kind === "image");
   const [failed, setFailed] = useState<string>();
   const imageVisible = image && failed !== image.url;
-  const question = prompt?.trim() || card.title;
+  const question = cleanQuestionEcho(prompt?.trim() || card.title);
+  const subject = question.match(/^who(?: is| was|'s)\s+([^?]+?)\s*[?.]?$/i)?.[1];
   const attribution = card.blocks.flatMap(b => b.kind === "status_list" ? b.rows : [])
     .find(row => /^source:/i.test(row.text))?.text;
   const facts = card.blocks.flatMap(b => b.kind === "text" ? b.paragraphs :
@@ -33,14 +80,18 @@ export function RoomCard({
   const needsEvidence = figures.length > 0 || /(?:\d|percent|released|launched|founded|according to|flagship|first ever|largest|fastest|latest|record high)/i.test(facts.join(" "));
   const answer = [...new Set([...facts,...figures])];
   if (!answer.length && card.subtitle) answer.push(card.subtitle);
+  const points = subject ? profileFacts(answer, subject) : answer.slice(0, 5);
+  const article = useAnswerFit(question, JSON.stringify([points, collapsed, imageVisible, attribution]));
   return (
-    <article className={onAir ? "stage-fact stage-fact-live" : "stage-fact"} data-collapsed={collapsed}>
+    <article ref={article} className={onAir ? "stage-fact stage-fact-live" : "stage-fact"} data-collapsed={collapsed}>
       <h3>{question}</h3>
       {!collapsed && <>
         {imageVisible && <img className="stage-fact-image" src={image.url} alt={image.alt || card.title}
           referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(image.url)} />}
         {image && !imageVisible && <p>Image unavailable.</p>}
-        {answer.map((line,i)=><p key={i}>{line}</p>)}
+        {points.length > 0 && (subject
+          ? <ul className="stage-answer">{points.map(line => <li key={line}><span>{line}</span></li>)}</ul>
+          : <div className="stage-answer">{points.map(line => <p key={line}>{line}</p>)}</div>)}
         {onAir && attribution && needsEvidence && <p className="stage-fact-attribution">
           {image && /^https:\/\/developers\.openai\.com\/showcase\/[a-z-]+\/cover\.webp$/.test(image.url)
             ? <a href={image.url.replace("/cover.webp","")} target="_blank" rel="noopener noreferrer" onPointerDown={e=>e.stopPropagation()}>{attribution}</a>
@@ -126,12 +177,14 @@ export function MovableRoomCard({
         editable ? (prompt || card.title) + ". Arrow keys move, plus expands, minus minimizes, Delete removes." : undefined
       }
       style={{ width, maxHeight:area.height > 1 ? area.height : undefined, left: placement.x * freeX, top: placement.y * freeY }}
+      onBlur={e => { delete e.currentTarget.dataset.pointerFocus; }}
       onPointerDown={(e) => {
         if (!editable || e.button !== 0) return;
-        const target = (e.target as Element).closest<HTMLElement>(".stage-fact-live,.vault-answer-compact");
+        const target = (e.target as Element).closest<HTMLElement>(".vault-answer-compact");
         if (e.pointerType === "touch" && target && target.scrollHeight > target.clientHeight &&
           !(e.target as Element).closest("h3")) return;
         e.preventDefault();
+        e.currentTarget.dataset.pointerFocus = "true";
         e.currentTarget.focus({ preventScroll: true });
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = {
@@ -156,6 +209,7 @@ export function MovableRoomCard({
       }}
       onDoubleClick={() => { if (editable) onUpdate?.({ roomPresentation: resolved.roomPresentation === "minimized" ? "normal" : "minimized", roomScale: 1 }); }}
       onKeyDown={(e) => {
+        delete e.currentTarget.dataset.pointerFocus;
         const d: Record<string, [number, number]> = {
           ArrowLeft: [-1, 0],
           ArrowRight: [1, 0],

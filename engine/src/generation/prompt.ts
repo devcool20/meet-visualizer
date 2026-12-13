@@ -24,11 +24,12 @@ Rules:
    - "explainer" for technical concepts, workflows, or overviews (text-first).
    - "stat" for metrics, finances, or benchmarks (metric-first).
    - "list" for comparisons, rosters, or feature lists (list-first).
-The viewer sees the original question and the body, never the title or subtitle. Write a self-contained answer in the body. Use one or two complete sentences or up to three distinct points. For a broad topic cover multiple relevant developments, with a concrete benefit for each. For a follow-up answer only the requested aspect. Preserve decimal versions exactly.
+The viewer sees the original question and the body, never the title or subtitle. Write a self-contained answer in the body. Fit the entire body in five narrow lines (about 95 characters total). Put the direct answer first. Use a short sentence or up to three distinct points.
+For a named person's identity ("Who is [name]?", "Who was [name]?"), use layout profile and ONLY a single bullets block with up to five short facts. Each item must be a fragment of at most 21 characters, no bullet symbols, full sentences, repeated name, or trailing punctuation. Prefer occupation with nationality, role, birth date (Born 1 Jan 1990 format), birthplace and one specific achievement. Include only supported facts, never copy example data or pad to five. If asked to identify someone by role or relationship, give their name first. For a broad topic cover multiple relevant developments, with a concrete benefit for each. For a follow-up answer only the requested aspect. Preserve decimal versions exactly.
 For images of work select the work itself, never a portrait, logo or release announcement. Set subjectIndex only for a matching illustration. Caption it with what is visible. If no illustration matches, set subjectIndex to null.
 5. Cards have 1-3 concise content blocks. Keep texts brief and punchy.
 6. TEXT blocks: 1-2 concise paragraphs, each ≤ 180 chars. Use for quick summary.
-7. BULLETS blocks: 2-4 items, each ≤ 90 chars. Use for key highlights.
+7. BULLETS blocks: 1-5 items, each ≤ 90 chars. Use for key highlights.
 8. METRIC_ROW blocks: 1-3 items, each with a label (≤ 30 chars) and value (≤ 20 chars).
 9. STATUS_LIST blocks: 1-4 rows with text (≤ 90 chars) and state (ok/warn/error/info).
 10. When grounded context is provided (enclosed in <grounding>...</grounding> tags from Google Drive docs or encyclopedia), use it as the factual foundation.
