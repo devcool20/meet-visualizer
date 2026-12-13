@@ -1,7 +1,10 @@
 .sky-home.signal-home{--haze:#83bfff;--horizon:#f4faff;--cloud:#fff;--inner:min(1060px,90vw);background:var(--card);color:var(--foreground);overflow:clip}
 .dark .sky-home.signal-home{--haze:#101d38;--horizon:#273b69;--cloud:#8292cc55}
 .signal-home.sky-home main#main{padding-top:0;background:linear-gradient(var(--haze),var(--horizon) 700px,var(--card) 1100px)}
-.sky-home :is(section,main,#model-bench){scroll-margin-top:96px}
+/* The document already reserves the fixed navigation height. */
+.sky-home :is(section,main,#model-bench){scroll-margin-top:0}
+.sky-home #demo{scroll-margin-top:20px}
+@media(max-width:650px){.sky-home #demo{scroll-margin-top:0}}
 html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-nav{position:fixed;z-index:50;top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--glass-bg);backdrop-filter:blur(22px) saturate(1.4);border-radius:40px;border:1px solid #fff5;width:min(950px,94%);padding:8px 10px 8px 18px;box-shadow:var(--float-shadow);font-size:14px;letter-spacing:-.03em}
 .sky-logo,.sky-nav nav{display:flex;align-items:center}
@@ -62,7 +65,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-home :is(.sky-story>div:first-child,.sr-sketch-copy,.sr-hero-copy)>p:not(.sr-label){font:450 18px/1.56 var(--signal-font);letter-spacing:-.025em;color:var(--muted-foreground);margin:20px 0;max-width:39ch}
 .sky-home :is(.sky-story,.sr-sketch-copy,.sky-faq) a{display:inline-flex;gap:6px;align-items:center;font-size:15px;font-weight:590;color:var(--signal-violet)}
 .story-icon,.sky-home .sr-label{display:inline-flex;align-items:center;gap:8px;color:var(--signal-violet);font:570 15px var(--signal-font);margin-bottom:16px}
-.sky-home :is(.demo-report,.listening-plate,.sketch-workbench){background:var(--background);color:var(--foreground);border:1px solid var(--border);box-shadow:var(--control-shadow);border-radius:28px;padding:clamp(18px,2.5vw,36px);width:100%;min-width:0}
+.signal-home.sky-home :is(.demo-report,.listening-plate,.sketch-workbench){background:var(--background);color:var(--foreground);border:1px solid var(--border);box-shadow:var(--control-shadow);border-radius:28px;padding:clamp(18px,2.5vw,36px);width:100%;min-width:0}
 .demo-report strong,.demo-report a{display:flex;align-items:center;gap:10px}
 .demo-report table{margin:24px 0 32px;font-size:14px;width:100%;text-align:right;letter-spacing:-.03em}
 .demo-report tr{border-bottom:1px solid var(--border)}
@@ -89,8 +92,8 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .try-voice .ell{width:146px}
 .try-voice .stage-fact{width:min(100%,290px);padding:17px}
 .sky-home .listen-button{background:var(--primary);color:var(--primary-foreground);border:0;border-radius:36px;box-shadow:var(--control-shadow)}
-.sky-home :is(.listening-input>div,.listening-input input,.sketch-panes,.sr-bench-tools button){background:var(--card);color:var(--foreground);border-color:var(--border-strong)}
-.sky-home :is(.listening-status,.listening-input label,.sr-bench-tools label,.sr-bench>p){color:var(--muted-foreground)}
+.signal-home.sky-home :is(.listening-input>div,.listening-input input,.sketch-panes,.sr-bench-tools button){background:var(--card);color:var(--foreground);border-color:var(--border-strong)}
+.signal-home.sky-home .listening-hero :is(.listening-status,.listening-input label,.sr-bench-tools label,.sr-bench>p){color:var(--muted-foreground)}
 .sky-home .sketch-workbench{padding:18px;min-height:0}
 .sky-home .sr-bench-head .sr-label{margin:0}
 .sky-home .sr-bench-tools{flex-wrap:wrap}
@@ -153,3 +156,9 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
   .meadow{padding-top:90px}
   .move-stage{height:270px}
 }
+
+.sky-home .listening-hero .listen-example{color:var(--signal-violet)}
+.sky-home .listening-hero .listening-input>div:focus-within{outline:2px solid var(--signal-violet)}
+.sky-home .listening-hero .listening-input button{background:var(--primary);color:var(--primary-foreground)}
+.sky-home .sketch-panes>div>span{font-size:12px;color:var(--muted-foreground)}
+.sky-home .sketch-input polyline{stroke:var(--signal-violet)}

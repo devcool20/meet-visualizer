@@ -47,8 +47,8 @@ export function Elephant({ mood = "idle", interactive = false, className = "" }:
       <ellipse fill={paint("belly")} cx="108" cy="154" rx="37" ry="30"/>
       {[false,true].map(right=><g key={String(right)} transform={right?"translate(216 0) scale(-1 1)":undefined}>
         <g className={right?"ell-wave":"ell-arm"}>
-          <path d="M75 110Q58 106 44 130C29 157 55 168 69 146Q83 127 75 110" fill={paint("skin")}/>
-          <path d="M44 141q2-7 6-10" fill="none" stroke="#cfddff" strokeWidth="3" strokeLinecap="round"/>
+          <path d="M73 111Q58 101 33 127C11 148 39 168 57 147Q82 127 73 111" fill={paint("skin")}/>
+          <path d="M32 141q2-7 8-10" fill="none" stroke="#cfddff" strokeWidth="3" strokeLinecap="round"/>
         </g>
         <g transform="rotate(-24 68 163)">
           <ellipse cx="68" cy="163" rx="25" ry="29" fill={paint("skin")}/>

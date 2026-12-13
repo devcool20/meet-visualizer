@@ -1,11 +1,4 @@
-/**
- * Card editor.
- *
- * The one genuinely two-pane screen in the dashboard, so it keeps the split
- * layout. What changed is the material: the preview stage is now the espresso
- * "studio" surface shared with Studio and the virtual cam, and every form
- * control uses the shared input treatment.
- */
+import { RoomCard } from "../meet/components/RoomCard";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { CardPreview } from "@/app/components/CardPreview";
@@ -52,6 +45,7 @@ function Field({
 
 export default function CardEditorPage() {
   const { id } = useParams();
+  const [inRoom, setInRoom] = useState(false);
   const { getAccessToken } = useAuth();
   const [card, setCard] = useState<ApiCard | null>(null);
   const [allCards, setAllCards] = useState<ApiCard[]>([]);
@@ -209,8 +203,8 @@ export default function CardEditorPage() {
         {/* ── Preview ── */}
         <div className="space-y-4 lg:sticky lg:top-10 lg:self-start">
           <div
-           className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-panel border border-border"
-            style={{ background: "#141210" }}
+           className="relative flex w-full h-[330px] sm:h-auto sm:aspect-[4/3] items-center justify-center overflow-hidden rounded-panel border border-border"
+            style={{ background: "var(--muted)" }}
           >
             {cameraStill && (
               <img
@@ -221,14 +215,19 @@ export default function CardEditorPage() {
             )}
             <div className="relative h-full w-full p-5">
               {/* Reflect the in-progress title so the preview matches the form. */}
-              <CardPreview spec={{ ...card.spec, title: card.title }} maxWidth={300} fitHeight />
+              {inRoom ? <div className="editor-room card-seat">
+                <RoomCard onAir card={{ ...card.spec, title: card.title }} prompt={phraseText.split("\n").find(phrase=>phrase.trim())}/>
+              </div> : <CardPreview spec={{ ...card.spec, title: card.title }} maxWidth={300} fitHeight />}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <Button variant={inRoom ? "default" : "outline"} size="sm" aria-pressed={inRoom} onClick={()=>setInRoom(!inRoom)}>
+              Meeting preview
+            </Button>
             <Button variant="outline" size="sm" onClick={captureCameraStill}>
               <Camera className="size-3.5" strokeWidth={2} aria-hidden />
-              Use my camera as background
+              Use camera background
             </Button>
             {cameraStill && (
               <Button variant="ghost" size="sm" onClick={() => setCameraStill(null)}>
