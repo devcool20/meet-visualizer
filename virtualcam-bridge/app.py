@@ -1,5 +1,5 @@
 """
-High-Performance Stash Live Virtual Camera Streaming Bridge (Windows / OBS Virtual Cam).
+High-Performance Orumi Virtual Camera Streaming Bridge (Windows / OBS Virtual Cam).
 
 Features:
 - Audience-First Orientation (mirror=False by default so other meeting attendees see 100% normal un-mirrored text)
@@ -64,7 +64,7 @@ class ThreadedCamera:
                     cap.set(cv2.CAP_PROP_FPS, 30)
                     ret, frame = cap.read()
                     if ret and frame is not None:
-                        print(f"[Stash Live] Camera active on device {idx} ({frame.shape[1]}x{frame.shape[0]})")
+                        print(f"[Orumi] Camera active on device {idx} ({frame.shape[1]}x{frame.shape[0]})")
                         self.cap = cap
                         with self.lock:
                             self.frame = frame
@@ -143,14 +143,14 @@ class StashVirtualCamBridge:
                 return raw
 
         fallback = np.full((self.height, self.width, 3), 32, dtype=np.uint8)
-        cv2.putText(fallback, "STASH LIVE PRESENTER FEED", (60, 80), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (120, 120, 120), 2)
+        cv2.putText(fallback, "ORUMI PRESENTER FEED", (60, 80), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (120, 120, 120), 2)
         return fallback
 
     def trigger_card(self, utterance: str):
         cleaned = utterance.strip()
         if not cleaned:
             return
-        print(f"[Stash Live] Synthesizing topic: '{cleaned}'...")
+        print(f"[Orumi] Synthesizing topic: '{cleaned}'...")
         self.hud_state = "generating"
         self.transcript = cleaned
         try:
@@ -167,7 +167,7 @@ class StashVirtualCamBridge:
                     self.hud_state = "idle"
                     return
         except Exception as e:
-            print(f"[Stash Live] Trigger error: {e}")
+            print(f"[Orumi] Trigger error: {e}")
         self.hud_state = "idle"
 
     def show_card(self, card: Dict[str, Any], source: str = "Google Drive"):
@@ -175,7 +175,7 @@ class StashVirtualCamBridge:
         self.active_source = source
         self.last_card_id = str(card.get("id", ""))
         self.target_card_progress = 1.0
-        print(f"[Stash Live] Showing card: '{card.get('title')}' on {self.side} shoulder (Source: {source})")
+        print(f"[Orumi] Showing card: '{card.get('title')}' on {self.side} shoulder (Source: {source})")
 
     def dismiss_card(self):
         self.target_card_progress = 0.0
@@ -219,7 +219,7 @@ class StashVirtualCamBridge:
                 mic = sr.Microphone()
                 with mic as source:
                     recognizer.adjust_for_ambient_noise(source, duration=0.8)
-                print("[Stash Live] Microphone voice listener active and calibrated.")
+                print("[Orumi] Microphone voice listener active and calibrated.")
 
                 while self.running:
                     try:
@@ -231,7 +231,7 @@ class StashVirtualCamBridge:
                             self.hud_state = "listening"
                             text = recognizer.recognize_google(audio)
                             if text and len(text.strip()) > 2:
-                                print(f"[Stash Live] Heard voice: '{text}'")
+                                print(f"[Orumi] Heard voice: '{text}'")
                                 self.trigger_card(text)
                     except sr.WaitTimeoutError:
                         pass
@@ -240,7 +240,7 @@ class StashVirtualCamBridge:
                     except Exception:
                         time.sleep(0.5)
             except Exception as e:
-                print(f"[Stash Live] Microphone notice: {e}")
+                print(f"[Orumi] Microphone notice: {e}")
 
         t = threading.Thread(target=voice_loop, daemon=True)
         t.start()
@@ -251,7 +251,7 @@ class StashVirtualCamBridge:
             hotkey_topics = [
                 "Akshay Kumar",
                 "Drake (musician)",
-                "Stash Live YC W25 Pitch Metrics and Traction ARR gross margins",
+                "Orumi YC W25 Pitch Metrics and Traction ARR gross margins",
                 "Q2 SaaS Revenue and Growth",
             ]
             topic_idx = [0]
@@ -259,13 +259,13 @@ class StashVirtualCamBridge:
             def on_hotkey():
                 topic = hotkey_topics[topic_idx[0] % len(hotkey_topics)]
                 topic_idx[0] += 1
-                print(f"[Stash Live] Hotkey triggered topic: '{topic}'")
+                print(f"[Orumi] Hotkey triggered topic: '{topic}'")
                 threading.Thread(target=self.trigger_card, args=(topic,), daemon=True).start()
 
             keyboard.add_hotkey("alt+shift+space", on_hotkey)
-            print("[Stash Live] Registered global hotkey: Alt+Shift+Space")
+            print("[Orumi] Registered global hotkey: Alt+Shift+Space")
         except Exception as e:
-            print(f"[Stash Live] Hotkey notice: {e}")
+            print(f"[Orumi] Hotkey notice: {e}")
 
     def run(self):
         self.running = True
@@ -277,7 +277,7 @@ class StashVirtualCamBridge:
         # Seed initial topic card
         threading.Thread(target=self.trigger_card, args=("Akshay Kumar",), daemon=True).start()
 
-        print("[Stash Live] Opening OBS Virtual Camera at 720p HD (1280x720 @ 30 FPS)...")
+        print("[Orumi] Opening OBS Virtual Camera at 720p HD (1280x720 @ 30 FPS)...")
         try:
             with pyvirtualcam.Camera(
                 width=self.width,
@@ -287,7 +287,7 @@ class StashVirtualCamBridge:
                 backend="obs",
             ) as vcam:
                 print("==================================================================")
-                print(f"  [STASH LIVE] STREAMING TO VIRTUAL CAMERA: {vcam.device}")
+                print(f"  [ORUMI] STREAMING TO VIRTUAL CAMERA: {vcam.device}")
                 print(f"  Resolution: {self.width}x{self.height} @ {self.target_fps} FPS (720p HD)")
                 print(f"  Audience-First Mode: {'ENABLED (Un-mirrored for all meeting attendees)' if not self.mirror else 'PRESENTER SELFIE MIRROR'}")
                 print("  ----------------------------------------------------------------")
@@ -334,7 +334,7 @@ class StashVirtualCamBridge:
                         time.sleep(0.033)
 
         except Exception as e:
-            print(f"[Stash Live] Virtual camera stream error: {e}")
+            print(f"[Orumi] Virtual camera stream error: {e}")
         finally:
             if self.camera:
                 self.camera.stop()
@@ -342,7 +342,7 @@ class StashVirtualCamBridge:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Stash Live Virtual Camera Broadcaster")
+    parser = argparse.ArgumentParser(description="Orumi Virtual Camera Broadcaster")
     parser.add_argument("--camera", type=int, default=0, help="Physical webcam index")
     parser.add_argument("--width", type=int, default=1280, help="Output width")
     parser.add_argument("--height", type=int, default=720, help="Output height")
@@ -368,7 +368,7 @@ def main():
             except Exception:
                 pass
 
-    print(f"[Stash Live] Connecting to Backend AI Engine at: {engine_url}")
+    print(f"[Orumi] Connecting to Backend AI Engine at: {engine_url}")
 
     bridge = StashVirtualCamBridge(
         camera_index=args.camera,

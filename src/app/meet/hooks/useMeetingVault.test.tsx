@@ -1,0 +1,38 @@
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import { vaultRequest } from "@/lib/vaults";
+import { useMeetingVault } from "./useMeetingVault";
+
+vi.mock("@/lib/vaults", () => ({ vaultRequest: vi.fn() }));
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+it("waits for a host seat and keeps private questions private after a failed reconnect", async () => {
+  const root = createRoot(document.createElement("div"));
+  const token = async () => "test";
+  let vault!: ReturnType<typeof useMeetingVault>;
+  function Harness({seat}: {seat:string | null}) {
+    vault = useMeetingVault(seat, "owner", token);
+    return null;
+  }
+  const request = vi.mocked(vaultRequest);
+  await act(async () => root.render(<Harness seat={null}/>));
+  expect(vault.privateAsk).toBeUndefined();
+  await act(async () => vault.setRequested("report"));
+  expect(request).not.toHaveBeenCalled();
+  expect(vault.privateAsk).toBeDefined();
+  request.mockResolvedValueOnce({id:"report", name:"Report"}).mockResolvedValueOnce({terms:[]});
+  await act(async () => root.render(<Harness seat="host"/>));
+  expect(vault.selected?.id).toBe("report");
+  expect(request).toHaveBeenCalledWith(token, "/meeting/selection", expect.objectContaining({
+    headers: {"x-stash-vault-seat":"host"}, body: JSON.stringify({vaultId:"report"})
+  }));
+  request.mockRejectedValueOnce(new Error("Unavailable"));
+  await act(async () => root.render(<Harness seat="new-seat"/>));
+  expect(vault.error).toBe("Unavailable");
+  await expect(vault.privateAsk!("private",new AbortController().signal)).rejects.toThrow();
+  request.mockResolvedValueOnce(null);
+  await act(async () => vault.select(null));
+  expect(vault.privateAsk).toBeUndefined();
+  await act(async () => root.unmount());
+});

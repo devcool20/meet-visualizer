@@ -1,5 +1,5 @@
 /**
- * Stash Live card contract.
+ * Orumi card contract.
  *
  * A CardSpec is the ONLY thing that crosses the wire between the engine and the
  * in-meeting client. It is plain JSON: no bitmaps, no functions, no DOM. Both

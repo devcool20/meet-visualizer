@@ -94,7 +94,7 @@ export default function ClosingPrint() {
     <div className="closing-print" ref={ref} data-active={active} data-phase={phase}>
       <h2 className="sr-film-visually-hidden">Bring it into the room.</h2>
       <div className="closing-print-controls">
-        <p className="sr-label"><Radio aria-hidden="true" /> Stash Live meetings</p>
+        <p className="sr-label"><Radio aria-hidden="true" /> Orumi meetings</p>
         {!reduced && <button type="button" className="print-button" disabled={phase === "sweep"} onClick={() => {
           if (phase === "done") { freshSheet(); setPhase("ready"); }
           else { stopInk(); setPhase("sweep"); }

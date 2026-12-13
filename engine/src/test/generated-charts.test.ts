@@ -32,7 +32,7 @@ function assemble(blocks: unknown[], layout: 'stat' | 'explainer' | 'profile' = 
     sourceIndex: null,
     subjectIndex: null,
     title: 'ARR & Gross Margin',
-    subtitle: 'Stash Live Financial Highlights',
+    subtitle: 'Orumi Financial Highlights',
     accent: 'amber',
     layout,
     imageWanted: false,

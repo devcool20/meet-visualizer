@@ -1,7 +1,7 @@
 /**
  * The meeting platform section.
  *
- * This is the section that has to carry a strategic shift: Stash Live used to
+ * This is the section that has to carry a strategic shift: Orumi used to
  * be a plugin for somebody else's call, and now it *is* the call. The argument
  * it makes is therefore not "we also integrate with Meet" but "we stopped
  * needing Meet's permission" — and the honest detail underneath that is that
@@ -57,7 +57,7 @@ const CAPABILITIES = [
   {
     icon: Shield,
     title: "Media never touches our servers",
-    body: "Peer-to-peer WebRTC with DTLS-SRTP. Stash Live relays the connection and holds the cards, nothing else.",
+    body: "Peer-to-peer WebRTC with DTLS-SRTP. Orumi relays the connection and holds the cards, nothing else.",
   },
 ];
 
@@ -72,7 +72,7 @@ export function MeetPlatform() {
       <div className="mx-auto grid w-full max-w-[1240px] items-start gap-10 px-[var(--gutter)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-x-12 lg:gap-y-10">
         <div>
           <SectionHeading
-            eyebrow="Stash Live meetings"
+            eyebrow="Orumi meetings"
             title={
               <>
                 We stopped waiting for
@@ -80,13 +80,13 @@ export function MeetPlatform() {
                 <Accent>someone else's call.</Accent>
               </>
             }
-            description="Stash Live used to be an overlay that had to convince a browser to hand us a modified camera stream. Now it is a meeting platform, and the card is composited into the video we transmit ourselves. Nothing is layered on top of a call you are borrowing — the numbers are in the pixels."
+            description="Orumi used to be an overlay that had to convince a browser to hand us a modified camera stream. Now it is a meeting platform, and the card is composited into the video we transmit ourselves. Nothing is layered on top of a call you are borrowing — the numbers are in the pixels."
           />
 
           <Reveal delay={0.14}>
             <div className="mt-8 rounded-panel border border-border bg-card/50 p-5">
               <p className="text-[0.9375rem] leading-relaxed text-foreground">
-                Hold the Stash Live button mid-sentence and say what you are about to describe. The engine
+                Hold the Orumi button mid-sentence and say what you are about to describe. The engine
                 grounds it against the sources you connected, writes a card, and it is live on your camera
                 within a second — for every participant, with no one to click a link.
               </p>

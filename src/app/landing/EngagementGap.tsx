@@ -44,7 +44,7 @@ export function EngagementGap() {
           <Reveal delay={0.14}>
             <div className="mt-8 space-y-4 border-l-2 border-brand/30 pl-6">
               <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
-                Stash Live removes the trade-off. Voice runs on your machine, the engine matches what you
+                Orumi removes the trade-off. Voice runs on your machine, the engine matches what you
                 said against the cards in your library, and the data appears beside your shoulder in the
                 video frame.
               </p>

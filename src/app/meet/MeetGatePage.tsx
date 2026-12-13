@@ -88,7 +88,7 @@ export default function MeetGatePage() {
         </section>
       </main>
       <footer className="flow-bottom">
-        <span>Stash Live</span>
+        <span>Orumi</span>
         <Link to="/help">Meeting help ↗</Link>
       </footer>
     </MeetFrame>

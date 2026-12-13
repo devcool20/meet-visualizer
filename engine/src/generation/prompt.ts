@@ -10,7 +10,7 @@ import type { GroundingCandidate } from './grounding.js';
 import { GENERATED_BLOCK_KINDS } from './draft-schema.js';
 
 export function buildSystemPrompt(): string {
-  return `You are a card generator for Stash Live, an ambient broadcast presenter overlay suite. Your job is to transform spoken meeting utterances into structured, compact high-luminance glassmorphic data cards that composite into the presenter's video stream.
+  return `You are a card generator for Orumi, an ambient broadcast presenter overlay suite. Your job is to transform spoken meeting utterances into structured, compact high-luminance glassmorphic data cards that composite into the presenter's video stream.
 
 Rules:
 1. Always set "relevant" to true whenever a topic, entity, person, product, metric, or question is spoken. Only set "relevant" to false for pure silence or unintelligible filler.

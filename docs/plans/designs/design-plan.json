@@ -1,6 +1,6 @@
 {
-  "title": "Stash Live V1 \u2014 Card System & Setup Flow",
-  "summary": "Visual design for the Stash Live V1: the AI-generated glassmorphic card system composited into the presenter's outbound video (card archetypes, presenter HUD states, in-video pending/error placeholders), plus the guided web setup flow (extension install and pairing, AI provider key, rehearsal, joining Meet, trigger mode, cards library).",
+  "title": "Orumi V1 \u2014 Card System & Setup Flow",
+  "summary": "Visual design for the Orumi V1: the AI-generated glassmorphic card system composited into the presenter's outbound video (card archetypes, presenter HUD states, in-video pending/error placeholders), plus the guided web setup flow (extension install and pairing, AI provider key, rehearsal, joining Meet, trigger mode, cards library).",
   "sections": [
     {
       "title": "Card recipes contract",
@@ -288,7 +288,7 @@
           "is_recommended": true
         },
         {
-          "title": "Selecting the Stash Live camera in Meet",
+          "title": "Selecting the Orumi camera in Meet",
           "key": "camera-select",
           "html_link": "setup-screens-join-meet-camera-select.html",
           "is_recommended": false

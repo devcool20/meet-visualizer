@@ -1,5 +1,5 @@
 """
-Ultra-Compact Safe-Zone GlassCard Renderer for Stash Live Virtual Camera.
+Ultra-Compact Safe-Zone GlassCard Renderer for Orumi Virtual Camera.
 
 Optimizations:
 1. Ultra-Compact Geometry: Width = 290px, Max Height = 280px (Takes only ~22% of frame).
@@ -404,7 +404,7 @@ class CardOverlayRenderer:
 
         draw.ellipse((16 * SUPER_SCALE, 10 * SUPER_SCALE, 24 * SUPER_SCALE, 18 * SUPER_SCALE), fill=dot_color)
 
-        label = "STASH LIVE" if hud_state == "idle" else hud_state.upper()
+        label = "ORUMI" if hud_state == "idle" else hud_state.upper()
         if transcript:
             label = transcript[:14] + "…" if len(transcript) > 14 else transcript
 

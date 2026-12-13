@@ -10,7 +10,7 @@
  * Design notes:
  *
  *  - **No authentication.** The invite code is the capability, exactly as it
- *    is on Google Meet. Requiring a Stash Live account to *join* a call whose
+ *    is on Google Meet. Requiring an Orumi account to *join* a call whose
  *    entire point is dropping a stranger into a room with one click would be
  *    the wrong product decision; the host gate is the control that matters.
  *

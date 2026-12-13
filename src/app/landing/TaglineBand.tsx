@@ -183,7 +183,7 @@ export function TaglineBand() {
           <div className="absolute inset-0 flex items-center justify-center px-6">
             {/* The typewriter is decorative; the accessible name is the full
                 set of taglines so a screen reader is not read a fragment. */}
-            <h2 className="sr-only">Stash Live taglines</h2>
+            <h2 className="sr-only">Orumi taglines</h2>
             <p
               aria-hidden
               className="text-center font-serif text-[clamp(1.375rem,3.4vw,2.5rem)] font-light tracking-tight text-white [text-shadow:0_2px_16px_rgba(0,0,0,0.28)]"

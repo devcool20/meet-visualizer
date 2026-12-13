@@ -195,13 +195,13 @@ export class DriveDocsAggregator {
   public seedDefaultDocs(userId: string): void {
     this.addDocument(userId, {
       id: 'doc-yc-metrics',
-      title: 'Stash Live YC W25 Pitch Metrics & Traction',
+      title: 'Orumi YC W25 Pitch Metrics & Traction',
       mimeType: 'application/vnd.google-apps.document',
       sourceUrl: 'https://docs.google.com/document/d/yc-pitch-metrics',
       updatedAt: new Date().toISOString(),
       content: `
 # Executive Summary & Financial Highlights
-Stash Live is the ambient broadcast presenter overlay suite.
+Orumi is the ambient broadcast presenter overlay suite.
 ARR: $148,000 Annual Recurring Revenue growing at 28% MoM.
 Gross Margin: 84% on SaaS software subscriptions.
 Active Enterprise Pilots: 18 Fortune 500 sales teams including Stripe, Figma, and Datadog.
@@ -222,7 +222,7 @@ Server composite rendering cost: Less than $0.002 per meeting minute.
 
     this.addDocument(userId, {
       id: 'doc-exec-team',
-      title: 'Stash Live Leadership & Key Team',
+      title: 'Orumi Leadership & Key Team',
       mimeType: 'application/vnd.google-apps.document',
       sourceUrl: 'https://docs.google.com/document/d/exec-team',
       updatedAt: new Date().toISOString(),
@@ -237,15 +237,15 @@ Aria Thorne: VP of Enterprise Sales. Led B2B SaaS revenue expansion from $1M to 
 
     this.addDocument(userId, {
       id: 'doc-product-comparison',
-      title: 'Stash Live vs Traditional Screen Share Comparison',
+      title: 'Orumi vs Traditional Screen Share Comparison',
       mimeType: 'application/vnd.google-apps.document',
       sourceUrl: 'https://docs.google.com/document/d/product-comparison',
       updatedAt: new Date().toISOString(),
       content: `
-# Stash Live vs Traditional Screen Share
-Stash Live: Keeps the presenter full screen, maintains direct eye contact, triggers glassmorphic overlays in under 500ms, and aggregates Google Drive / Notion docs in real time.
+# Orumi vs Traditional Screen Share
+Orumi: Keeps the presenter full screen, maintains direct eye contact, triggers glassmorphic overlays in under 500ms, and aggregates Google Drive / Notion docs in real time.
 Traditional Screen Sharing: Shrinks host face to thumbnail, breaks viewer engagement, requires manual window tab hunting, and causes presentation friction.
-Key Trade-offs: Stash Live prioritizes audience presence and high-value data cards without interrupting conversation flow.
+Key Trade-offs: Orumi prioritizes audience presence and high-value data cards without interrupting conversation flow.
       `,
     });
   }

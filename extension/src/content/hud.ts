@@ -30,10 +30,10 @@ export interface HudState {
 }
 
 const PHASE_LABELS: Record<HudPhase, string> = {
-  idle: 'Stash Live — idle  (Alt+Shift+Space to talk)',
-  listening: 'Stash Live — listening',
-  generating: 'Stash Live — generating card…',
-  error: 'Stash Live — error',
+  idle: 'Orumi — idle  (Alt+Shift+Space to talk)',
+  listening: 'Orumi — listening',
+  generating: 'Orumi — generating card…',
+  error: 'Orumi — error',
 };
 
 export class Hud {
@@ -79,7 +79,7 @@ export class Hud {
 
     const dismissBtn = document.createElement('button');
     dismissBtn.textContent = '✕';
-    dismissBtn.setAttribute('aria-label', 'Dismiss Stash Live HUD');
+    dismissBtn.setAttribute('aria-label', 'Dismiss Orumi HUD');
     dismissBtn.style.background = 'transparent';
     dismissBtn.style.border = 'none';
     dismissBtn.style.color = '#fff';

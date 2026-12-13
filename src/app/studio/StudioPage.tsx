@@ -1,5 +1,5 @@
 /**
- * Stash Live — Web Studio Broadcaster (`/studio`).
+ * Orumi — Web Studio Broadcaster (`/studio`).
  *
  * Dedicated standalone presenter studio for browser-based presenting.
  * Allows presenters to stream camera + mic + live over-the-shoulder ambient cards
@@ -551,7 +551,7 @@ export default function StudioPage() {
               <p className="text-sm font-medium text-brand">Share this tab</p>
               <p className="text-sm leading-relaxed text-muted-foreground">
                 In Google Meet choose <strong className="font-medium text-foreground">Present now
-                {" → "}A tab</strong> and select this Stash Live Studio window. Your video and cards
+                {" → "}A tab</strong> and select this Orumi Studio window. Your video and cards
                 stream at full quality.
               </p>
             </Surface>
@@ -559,7 +559,7 @@ export default function StudioPage() {
             <Surface tone="outline" className="space-y-1.5 p-4">
               <p className="text-sm font-medium text-brand">Meet add-on</p>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Launch Stash Live inside Meet&rsquo;s side panel or main stage using the official
+                Launch Orumi inside Meet&rsquo;s side panel or main stage using the official
                 Google Meet SDK.
               </p>
               <Action

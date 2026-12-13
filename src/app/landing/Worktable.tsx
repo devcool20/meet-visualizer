@@ -68,7 +68,7 @@ export default function Worktable({rows, selected, select}: {
       <div className="open-ledger" id="sample-worktable" ref={ref} onPointerMove={follow} onPointerLeave={e=>e.currentTarget.style.removeProperty("--look")}>
         <div>
           <h2 id="worktable-title">Where did {rows[selected].total} come from?</h2>
-          <p>Stash adds up July, August and September from this sample report. Pick another row to update the chart.</p>
+          <p>Orumi adds up July, August and September from this sample report. Pick another row to update the chart.</p>
           <a className="sr-text-link" href="#demo">View the updated chart <ArrowUpRight/></a>
         </div>
         <div className="report-page">

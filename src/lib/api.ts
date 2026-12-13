@@ -632,7 +632,7 @@ export class MockApiClient implements ApiClient {
         id: `gen_${Date.now()}`,
         revision: 1,
         title: cleanTitle || 'Revenue & Traction',
-        subtitle: 'Stash Live · YC W25 Performance',
+        subtitle: 'Orumi · YC W25 Performance',
         theme: { accent: '#fb8500' },
         blocks: [
           {

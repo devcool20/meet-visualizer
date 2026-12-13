@@ -1,6 +1,6 @@
 import type { MeetingSketch } from '@stash/meeting-spec';
 /**
- * The meeting context — one place where media, signalling, mesh and Stash Live
+ * The meeting context — one place where media, signalling, mesh and Orumi
  * cards are wired together.
  *
  * Composition lives here rather than in the room page so the route, the lobby
@@ -76,7 +76,7 @@ export interface MeetingContextValue {
   setCamOn: (on: boolean) => void;
   toggleShare: () => void;
 
-  /* ---- stash live ---- */
+  /* ---- Orumi ---- */
   stash: ReturnType<typeof useStashLiveCards>;
   vault: ReturnType<typeof useMeetingVault>;
   sketches: Record<string, MeetingSketch>;
@@ -104,7 +104,7 @@ outbound: MediaStream | null;
   /** The card's on-air position. Mirrors `UserSettings.position`. */
   cardPosition: CardPosition;
   setCardPosition: (p: CardPosition) => void;
-  /** Whether Stash Live generates from everything you say. */
+  /** Whether Orumi generates from everything you say. */
   /** The card on air, whichever peer owns it. */
   activeCard: { card: CardSpec; ownerId: string; ownerName: string; isSelf: boolean } | null;
   /** Clears the card off air. Only meaningful for the owner's own card. */
@@ -237,7 +237,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
   });
 
   const vaultSeat = joined && socket.isHost && socket.status === 'open' ? socket.vaultSeat : null;
-  const vaultIdentity = useVaultIdentity(!!vaultSeat);
+  const vaultIdentity = useVaultIdentity(!!vaultSeat || intent.mode === "create");
   const vault = useMeetingVault(vaultSeat, vaultIdentity.owner, vaultIdentity.token);
   const stash = useStashLiveCards({
     privateAsk: vault.privateAsk,
@@ -277,7 +277,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
   }, [socket.selfId, socket.send]);
 
   /* ------------------------------------------------------------------ */
-  /* Stash Live -> outbound track arbitration                           */
+  /* Orumi -> outbound track arbitration                           */
   /* ------------------------------------------------------------------ */
 
   const cameraTrack = media.camOn ? media.cameraTrack : null;
@@ -449,7 +449,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
    * The card the room is looking at.
    *
    * Broadcast metadata is the only way a remote participant can know that the
-   * data now burned into their video of somebody else is Stash Live output —
+   * data now burned into their video of somebody else is Orumi output —
    * the pixels alone cannot say so. Their own video is the source of truth;
    * the room's newest validated broadcast is the fallback.
    */

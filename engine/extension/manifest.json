@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Stash Live GMeet Interceptor",
+  "name": "Orumi GMeet Interceptor",
   "version": "1.0.0",
-  "description": "Bakes Stash Live glassmorphic cards directly into your Google Meet video feed.",
+  "description": "Bakes Orumi glassmorphic cards directly into your Google Meet video feed.",
   "permissions": [],
   "content_scripts": [
     {

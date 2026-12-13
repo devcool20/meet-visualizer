@@ -1,7 +1,7 @@
 /**
  * `/setup/meet` — step 5 of 5, the launch pad for the *Google Meet* path.
  *
- * Distinct from `/meet`, which is now the built-in Stash Live meeting
+ * Distinct from `/meet`, which is now the built-in Orumi meeting
  * platform. This page exists to hand a presenter's first rehearsal off to
  * Google Meet; the in-product alternative is the `/meet` gate reached from the
  * landing nav.

@@ -133,7 +133,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new MeetingUnavailableError(
       'old-engine',
       'The deployed engine does not have the meeting routes yet.',
-      'The engine at this URL is an older deploy. Redeploy the Stash Live engine (it must be running the current `npm run build:engine` bundle) and try again.',
+      'The engine at this URL is an older deploy. Redeploy the Orumi engine (it must be running the current `npm run build:engine` bundle) and try again.',
     );
   }
 
@@ -215,7 +215,7 @@ export async function diagnoseMeetingOutage(): Promise<MeetingUnavailableError> 
     return new MeetingUnavailableError(
       'old-engine',
       'The deployed engine does not have the meeting routes yet.',
-      `The engine at ${where} is running an older build. Redeploy the Stash Live engine so it picks up the current bundle, then try again.`,
+      `The engine at ${where} is running an older build. Redeploy the Orumi engine so it picks up the current bundle, then try again.`,
     );
   }
 

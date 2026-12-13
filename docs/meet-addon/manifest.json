@@ -1,9 +1,9 @@
 {
-  "name": "Stash Live",
+  "name": "Orumi",
   "version": "1.0.0",
   "description": "Ambient Broadcast Presenter Overlays for Google Meet — contextual data cards, charts, and entity stills projected into your meeting stage.",
   "developer": {
-    "name": "Stash Live Team",
+    "name": "Orumi Team",
     "url": "https://stashlive.app"
   },
   "meetAddon": {

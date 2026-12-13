@@ -1,7 +1,7 @@
 {
   "name": "stash-live-engine",
   "version": "2.0.0",
-  "description": "Stash Live backend engine — WebSocket trigger pipeline, Notion sync, device pairing.",
+  "description": "Orumi backend engine — WebSocket trigger pipeline, Notion sync, device pairing.",
   "main": "dist/server.js",
   "type": "module",
   "scripts": {

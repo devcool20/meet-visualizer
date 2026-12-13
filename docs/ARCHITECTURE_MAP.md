@@ -1,4 +1,4 @@
-# Stash Live — Complete Architecture & Connection Blueprint
+# Orumi — Complete Architecture & Connection Blueprint
 
 This document maps out how the **Standalone Desktop App (`StashLive.exe`)**, **Backend AI Engine (Render)**, and **Frontend Web Dashboard (Vercel)** connect and communicate in real time.
 

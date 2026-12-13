@@ -2,7 +2,7 @@
 
 ## What this slice does
 
-Two changes to make Stash Live actually usable in a real call:
+Two changes to make Orumi actually usable in a real call:
 
 1. **The card moves out of the presenter's way.** Today it is always pinned to the right third,
    regardless of where the presenter is sitting. This adds a cheap image heuristic that decides

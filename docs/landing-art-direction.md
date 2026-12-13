@@ -74,7 +74,7 @@ The linked resources were reviewed as public reference material on 4 December 20
 
 | References | Observed material and decision |
 | --- | --- |
-| [Tines](https://www.tines.com/) | Product narrative and illustrations. Retain the idea of a legible product surface surrounded by an animated world. Keep Stash Live's own characters and geometry. |
+| [Tines](https://www.tines.com/) | Product narrative and illustrations. Retain the idea of a legible product surface surrounded by an animated world. Keep Orumi's own characters and geometry. |
 | [beUI](https://beui.dev/), [Rare UI](https://www.rareui.com/), [shadcn/ui](https://ui.shadcn.com/docs/components) | Interactive component catalogues. Existing project controls already supply the needed primitives. Directly triggered character delivery is the new interaction. |
 | [Footer Design](https://www.footer.design/) | Gallery includes illustrative, animated and typographic categories. Carry a character into the closing surface and retain useful destination groups. |
 | [Fonts In Use](https://fontsinuse.com/), [Font In Logo](https://www.fontinlogo.com/) | Typography archives. Retain the approved upright single-family system. |

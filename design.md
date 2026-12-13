@@ -1,4 +1,4 @@
-# Stash Live design system
+# Orumi design system
 
 Signal Room is the visual direction for the homepage and native meeting room. The homepage implements the rules below. The speaker, figures and source excerpts in its meeting demo are sample material. The native room uses the shared visual tokens and movable HTML cards. The outbound virtual-camera renderer remains a separate integration.
 

@@ -1,4 +1,4 @@
-// Stash Live engine datastore (plan §2.1).
+// Orumi engine datastore (plan §2.1).
 //
 // RLS caveat: Supabase row-level security does NOT apply to queries made over
 // this direct Prisma connection (a privileged Postgres connection string, not

@@ -1,11 +1,11 @@
 // Injected script running in the main page context of meet.google.com.
-// Monkeypatches getUserMedia to intercept webcam and blend Stash Live cards.
+// Monkeypatches getUserMedia to intercept webcam and blend Orumi cards.
 
 (function() {
-  console.log('[Stash Live Interceptor] Initializing WebRTC MediaStream interceptor...');
+  console.log('[Orumi Interceptor] Initializing WebRTC MediaStream interceptor...');
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    console.warn('[Stash Live Interceptor] getUserMedia not available on navigator.mediaDevices.');
+    console.warn('[Orumi Interceptor] getUserMedia not available on navigator.mediaDevices.');
     return;
   }
 
@@ -31,7 +31,7 @@
       return;
     }
 
-    console.log('[Stash Live Interceptor] Connecting to local server ws://localhost:5000 ...');
+    console.log('[Orumi Interceptor] Connecting to local server ws://localhost:5000 ...');
     socket = new WebSocket('ws://localhost:5000');
     socket.binaryType = 'blob';
 
@@ -58,7 +58,7 @@
     };
 
     socket.onclose = () => {
-      console.log('[Stash Live Interceptor] Connection to engine lost. Retrying in 3s...');
+      console.log('[Orumi Interceptor] Connection to engine lost. Retrying in 3s...');
       hasOverlay = false;
       socket = null;
       setTimeout(connectEngineSocket, 3000);
@@ -76,7 +76,7 @@
   navigator.mediaDevices.getUserMedia = async function(constraints) {
     // Only intercept when video stream is requested
     if (constraints && constraints.video) {
-      console.log('[Stash Live Interceptor] Intercepting video constraints:', constraints);
+      console.log('[Orumi Interceptor] Intercepting video constraints:', constraints);
       
       // Ensure we are connected to the orchestrator socket
       connectEngineSocket();
@@ -90,7 +90,7 @@
           return rawStream;
         }
 
-        console.log(`[Stash Live Interceptor] Intercepted camera track: "${videoTracks[0].label}". Launching Canvas Blender...`);
+        console.log(`[Orumi Interceptor] Intercepted camera track: "${videoTracks[0].label}". Launching Canvas Blender...`);
 
         // 1. Create offscreen video element to parse incoming camera frames
         const videoEl = document.createElement('video');
@@ -114,7 +114,7 @@
         canvasEl.height = height;
         const ctx = canvasEl.getContext('2d');
 
-        console.log(`[Stash Live Interceptor] Canvas initialized at: ${width}x${height}`);
+        console.log(`[Orumi Interceptor] Canvas initialized at: ${width}x${height}`);
 
         // 3. Rendering loop combining camera stream and transparent cards
         let isLoopActive = true;
@@ -149,14 +149,14 @@
 
         // Handle stream ending cleanups
         videoTracks[0].addEventListener('ended', () => {
-          console.log('[Stash Live Interceptor] Camera stream ended. Cleaning up canvas blender loop.');
+          console.log('[Orumi Interceptor] Camera stream ended. Cleaning up canvas blender loop.');
           isLoopActive = false;
           rawStream.getTracks().forEach(t => t.stop());
         });
 
         return compositeStream;
       } catch (err) {
-        console.error('[Stash Live Interceptor] Error intercepting stream. Falling back to raw webcam:', err);
+        console.error('[Orumi Interceptor] Error intercepting stream. Falling back to raw webcam:', err);
         return originalGetUserMedia(constraints);
       }
     }
@@ -164,5 +164,5 @@
     return originalGetUserMedia(constraints);
   };
 
-  console.log('[Stash Live Interceptor] navigator.mediaDevices.getUserMedia monkeypatched successfully.');
+  console.log('[Orumi Interceptor] navigator.mediaDevices.getUserMedia monkeypatched successfully.');
 })();

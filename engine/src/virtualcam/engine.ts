@@ -30,7 +30,7 @@ const DEFAULT_CONFIG: VirtualCamConfig = {
 };
 
 /**
- * Main coordinator for the Stash Live Virtual Camera Engine.
+ * Main coordinator for the Orumi Virtual Camera Engine.
  */
 export class VirtualCamEngine {
   private config: VirtualCamConfig;

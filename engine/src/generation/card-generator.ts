@@ -111,7 +111,7 @@ export class CardGenerator {
           relevant: true, title: calculation.expression.slice(0, 60), accent: 'indigo',
           layout: 'stat', imageWanted: false, sourceIndex: null, subjectIndex: null,
           blocks: [{ kind: 'metric_row', items: [{ label: 'Result', value: calculation.answer.slice(0, 20) }] }],
-        }, { utterance, candidates: [], imageUrl: null, autoDismissMs: opts.autoDismissMs, sourceLabel: 'Calculated in Stash Live' });
+        }, { utterance, candidates: [], imageUrl: null, autoDismissMs: opts.autoDismissMs, sourceLabel: 'Calculated in Orumi' });
         if (assembled.ok) return { kind: 'card', card: assembled.value, fromCache: false, provider: 'calculator', model: 'arithmetic', grounded: true };
       }
 

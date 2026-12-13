@@ -57,7 +57,7 @@ export default function DocsPage() {
     <DocsPageShell
       routeLabel="docs"
       badgeLabel="Docs · runs offline by default"
-      heroTitle="Build with Stash Live."
+      heroTitle="Build with Orumi."
       heroDescription={
         <>
           Everything you need to run the ambient presenter engine locally — from a first{" "}
@@ -70,10 +70,10 @@ export default function DocsPage() {
       sections={SECTIONS}
     >
           {/* Overview */}
-          <DocSectionBlock index={1} id="overview" eyebrow="Overview" title="What Stash Live is" reducedMotion={reducedMotion}>
+          <DocSectionBlock index={1} id="overview" eyebrow="Overview" title="What Orumi is" reducedMotion={reducedMotion}>
             <Prose>
               <p>
-                Stash Live is a real-time, speech-triggered overlay engine for video calls. As you
+                Orumi is a real-time, speech-triggered overlay engine for video calls. As you
                 speak, it identifies intent, looks up the matching data card, renders it on a
                 transparent canvas, and streams the frames into your outbound Google Meet webcam feed —
                 so context appears beside your shoulder while you keep eye contact.
@@ -182,12 +182,12 @@ npm run dev   # Vite dev server`}</CodeBlock>
 
           {/* Configuration */}
           {/* The meeting platform */}
-          <DocSectionBlock index={4} id="meetings" eyebrow="The meeting platform" title="Stash Live's own calls" reducedMotion={reducedMotion}>
+          <DocSectionBlock index={4} id="meetings" eyebrow="The meeting platform" title="Orumi's own calls" reducedMotion={reducedMotion}>
             <Prose>
               <p>
                 <strong style={{ color: "var(--foreground)" }}>This is not an extension.</strong> The Chrome
                 extension and the virtual-camera bridge still work, and they are how a presenter uses
-                Stash Live inside Google Meet. But the product now also ships its own meeting room at{" "}
+                Orumi inside Google Meet. But the product now also ships its own meeting room at{" "}
                 <Code>/meet</Code>, and that path is the reason the card integration is exact rather than
                 approximate.
               </p>
@@ -369,7 +369,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
           </DocSectionBlock>
 
           {/* Extension */}
-          <DocSectionBlock index={8} id="extension" eyebrow="Chrome extension" title="Stash Live GMeet Interceptor" reducedMotion={reducedMotion}>
+          <DocSectionBlock index={8} id="extension" eyebrow="Chrome extension" title="Orumi GMeet Interceptor" reducedMotion={reducedMotion}>
             <Prose>
               <p>
                 The Manifest V3 extension injects <Code>inject.js</Code> into <Code>meet.google.com</Code>
@@ -538,7 +538,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-4 h-4" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
                 </svg>
-                Back to Stash Live
+                Back to Orumi
               </Link>
             </div>
           </Reveal>

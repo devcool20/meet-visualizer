@@ -226,7 +226,7 @@ export default function InstallExtensionPage() {
       {/* Checking */}
       {pageState.phase === 'checking' && (
         <p className="text-sm text-center text-muted-foreground">
-          Looking for the Stash Live extension…
+          Looking for the Orumi extension…
         </p>
       )}
 
@@ -235,7 +235,7 @@ export default function InstallExtensionPage() {
         <Surface tone="danger" className="mb-6 space-y-4 p-6 text-left">
           <p className="text-sm font-semibold text-destructive">Service unreachable</p>
           <p className="text-sm text-muted-foreground">
-            The Stash Live service at <strong>{pageState.origin}</strong> did not answer. This may be
+            The Orumi service at <strong>{pageState.origin}</strong> did not answer. This may be
             a CORS configuration issue — check that the engine&apos;s CORS allowlist includes the
             dashboard origin, or see the deploy guide in /docs.
           </p>
@@ -358,7 +358,7 @@ export default function InstallExtensionPage() {
             Extension paired
           </Pill>
           <p className="text-sm text-muted-foreground">
-            Your browser is now connected to the Stash Live extension.
+            Your browser is now connected to the Orumi extension.
           </p>
           <Button size="lg" onClick={handleContinue}>
             Continue

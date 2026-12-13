@@ -1,12 +1,12 @@
-# Stash Live — Google Meet Add-on & Cloud Backend Deployment Guide
+# Orumi — Google Meet Add-on & Cloud Backend Deployment Guide
 
-This guide walks you through registering the **Stash Live Google Meet Add-on** in Google Cloud Console, testing it locally in real Google Meet calls, and deploying the backend engine.
+This guide walks you through registering the **Orumi Google Meet Add-on** in Google Cloud Console, testing it locally in real Google Meet calls, and deploying the backend engine.
 
 ---
 
 ## 1. Local Testing in Real Google Meet
 
-You can test the Stash Live Add-on inside `meet.google.com` calls immediately using Google Meet's Developer Preview mode.
+You can test the Orumi Add-on inside `meet.google.com` calls immediately using Google Meet's Developer Preview mode.
 
 ### Step 1: Start Frontend and Backend
 ```bash
@@ -37,7 +37,7 @@ Copy your forwarding URL (e.g. `https://xyz.ngrok-free.app`).
 
 ## 2. Google Cloud Console Registration
 
-To distribute Stash Live in the Google Workspace Marketplace for your team or public users:
+To distribute Orumi in the Google Workspace Marketplace for your team or public users:
 
 1. **Create/Open Project in Google Cloud Console**:
    * Go to [console.cloud.google.com](https://console.cloud.google.com).
@@ -59,7 +59,7 @@ To distribute Stash Live in the Google Workspace Marketplace for your team or pu
 
 ## 3. Backend Engine Deployment (Cloud Hosting)
 
-The Stash Live Engine is a high-performance Node.js / TypeScript WebSocket service located in `engine/`.
+The Orumi Engine is a high-performance Node.js / TypeScript WebSocket service located in `engine/`.
 
 ### Environment Variables
 Configure the following in your cloud host (Railway, Render, AWS ECS, Fly.io, or DigitalOcean):

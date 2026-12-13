@@ -10,7 +10,7 @@ import { useReducedMotion } from '@/app/motion';
 
 const SAMPLE_TOPICS = [
   'Ranbir Kapoor',
-  'Stash Live YC W25 Pitch Metrics & Traction',
+  'Orumi YC W25 Pitch Metrics & Traction',
   'Q2 SaaS Revenue and Growth',
   'Postgres vs DynamoDB for High Scale',
   'Fable 5 Gameplay Release Notes',
@@ -22,7 +22,7 @@ export function VirtualCamDashboard() {
     v: 1,
     id: 'card-live-sample',
     revision: 1,
-    title: 'Stash Live Traction',
+    title: 'Orumi Traction',
     subtitle: 'Over-the-Shoulder In-Camera Overlays',
     theme: { accent: 'var(--accent-brand)' },
     blocks: [
@@ -282,7 +282,7 @@ export function VirtualCamDashboard() {
               </li>
               <li>
                 Under <strong className="text-foreground">Camera</strong>, select{" "}
-                <Telemetry className="text-success">Stash Live Camera</Telemetry>.
+                <Telemetry className="text-success">Orumi Camera</Telemetry>.
               </li>
               <li>Your tile in Meet now shows you with cards over your shoulder.</li>
             </ol>

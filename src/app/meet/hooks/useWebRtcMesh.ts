@@ -18,7 +18,7 @@
  * ## Track replacement
  *
  * The outbound video track changes constantly â€” the presenter's camera, a
- * Stash Live card composited over it, screen share, camera off. Rather than
+ * Orumi card composited over it, screen share, camera off. Rather than
  * renegotiating for each change, the mesh adds the track once and then calls
  * `RTCRtpSender.replaceTrack`. Replacing a track keeps the transceiver and the
  * connection intact, so a card appearing costs nothing on the wire.

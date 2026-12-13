@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Stash Live",
-  "short_name": "Stash Live",
+  "name": "Orumi",
+  "short_name": "Orumi",
   "description": "Speak naturally in a Google Meet call; glassmorphic data cards composite directly into your outbound webcam video.",
   "version": "0.1.0",
   "minimum_chrome_version": "116",
@@ -34,7 +34,7 @@
   },
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_title": "Stash Live"
+    "default_title": "Orumi"
   },
   "icons": {
     "16": "icons/icon16.png",

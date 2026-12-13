@@ -1,4 +1,4 @@
-# Stash Live V1 — Implementation Plan
+# Orumi V1 — Implementation Plan
 
 ## 1. Goal and scope
 
@@ -294,14 +294,14 @@ already-configured (last-4 only, with replace/remove).
 generated card composited on their own face before risking it in front of anyone. Fixture
 preview remains as the no-extension fallback.
 
-**Correction to the design mockups: there is no "Stash Live Camera" device.** Verified in
+**Correction to the design mockups: there is no "Orumi Camera" device.** Verified in
 `extension/src/inject/compositor.ts` — the extension intercepts `getUserMedia` and returns
 `canvas.captureStream(30)` on the *existing* device. No new entry appears in Meet's camera
 picker. The `/meet` instructions must therefore say **"keep your normal webcam selected"** —
-never "select Stash Live Camera", which would be a dead end at the most important step. A
+never "select Orumi Camera", which would be a dead end at the most important step. A
 critical clarification: the extension patches `getUserMedia` at document start, so any camera
 that was already granted *before* the extension loaded is not intercepted. The `/meet` page
-should include this fallback copy: *"If you installed Stash Live while a Meet tab was already
+should include this fallback copy: *"If you installed Orumi while a Meet tab was already
 open, that tab still sees your raw camera. Refresh the Meet tab, or open Settings → Video and
 re-select your camera to force Meet to re-negotiate the stream."* The mockup copy is wrong and
 must not be implemented verbatim.

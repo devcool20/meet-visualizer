@@ -67,7 +67,7 @@ export default function ReviewDraftsPage() {
       <PageHeader
         eyebrow="Review"
         title="Drafts"
-        description="Cards Stash Live inferred from your connected sources. Nothing goes live on your feed until you approve it here."
+        description="Cards Orumi inferred from your connected sources. Nothing goes live on your feed until you approve it here."
       />
 
       {error && <StatusMessage tone="danger">{error} <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>Try again</button></StatusMessage>}
@@ -79,7 +79,7 @@ export default function ReviewDraftsPage() {
         <EmptyState
           icon={<Inbox className="size-5" strokeWidth={1.7} />}
           title="Nothing to review"
-          description="Drafts appear here when Stash Live infers a card from Notion. Yours will show up the next time you connect a workspace."
+          description="Drafts appear here when Orumi infers a card from Notion. Yours will show up the next time you connect a workspace."
           action={
             <Button asChild variant="outline">
               <Link to="/dashboard/cards">Back to cards</Link>
@@ -155,7 +155,7 @@ export default function ReviewDraftsPage() {
             <AlertDialogTitle>Reject “{pendingReject?.spec.title}”?</AlertDialogTitle>
             <AlertDialogDescription>
               This permanently deletes the draft. Nothing goes live either way — rejecting just
-              means Stash Live will not infer it again.
+              means Orumi will not infer it again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

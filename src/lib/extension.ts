@@ -1,5 +1,5 @@
 /**
- * Everything the dashboard needs to know about the Stash Live Chrome
+ * Everything the dashboard needs to know about the Orumi Chrome
  * extension: its identity, presence detection, and the silent pairing
  * handshake (plan §2.2, §4.2).
  *

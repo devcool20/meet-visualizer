@@ -113,7 +113,7 @@ export class WikipediaGroundingProvider implements GroundingProvider {
         formatversion: '2', redirects: '1', titles: key,
       });
       const response = await this.fetch(`https://${this.lang}.wikipedia.org/w/api.php?${params}`, {
-        headers: { 'User-Agent': 'StashLive/0.1 (https://stashlive.vercel.app)' },
+        headers: { 'User-Agent': 'Orumi/0.1 (https://stashlive.vercel.app)' },
         signal,
       });
       if (!response.ok) return '';
@@ -159,7 +159,7 @@ export class WikipediaGroundingProvider implements GroundingProvider {
       prop:'imageinfo', iiprop:'url|mime|extmetadata', iiurlwidth:'640',
       iiextmetadatafilter:'ImageDescription|Artist'});
     const res = await this.fetch('https://commons.wikimedia.org/w/api.php?'+params,{
-      signal, headers:{'User-Agent':'StashLive/1.0 (https://stashlive.vercel.app)'}
+      signal, headers:{'User-Agent':'Orumi/1.0 (https://stashlive.vercel.app)'}
     });
     if (!res.ok) return [];
     type Info = {mime:string; thumburl?:string; descriptionurl:string; extmetadata?:Record<string,{value:string}>};
@@ -184,7 +184,7 @@ export class WikipediaGroundingProvider implements GroundingProvider {
     const encoded = encodeURIComponent(query);
     const searchUrl = `https://${this.lang}.wikipedia.org/w/rest.php/v1/search/page?q=${encoded}&limit=${limit}`;
     const searchRes = await this.fetch(searchUrl, {
-      headers: { 'User-Agent': 'StashLive/0.1 (https://meet-visualizer.vercel.app)' },
+      headers: { 'User-Agent': 'Orumi/0.1 (https://meet-visualizer.vercel.app)' },
       signal,
     });
     if (!searchRes.ok) return [];
@@ -197,7 +197,7 @@ export class WikipediaGroundingProvider implements GroundingProvider {
       topPages.map((page) => {
         const summaryUrl = `https://${this.lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`;
         return this.fetch(summaryUrl, {
-          headers: { 'User-Agent': 'StashLive/0.1 (https://meet-visualizer.vercel.app)' },
+          headers: { 'User-Agent': 'Orumi/0.1 (https://meet-visualizer.vercel.app)' },
           signal,
         }).then((r) => (r.ok ? r.json() : null));
       }),

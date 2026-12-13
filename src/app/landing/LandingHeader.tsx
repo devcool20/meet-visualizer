@@ -96,7 +96,7 @@ export function LandingHeader() {
           {/* Brand */}
           <Link
             to="/"
-            aria-label="Stash Live home"
+            aria-label="Orumi home"
            className={cn("shrink-0 rounded-full px-2 py-1 transition-opacity duration-200 hover:opacity-75", scrolled ? "text-foreground" : "text-[#FBF9F6]")}
           >
             <Wordmark

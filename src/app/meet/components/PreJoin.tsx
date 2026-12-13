@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
+import { vaultRequest, type Vault } from "@/lib/vaults";
+import "./prejoin.css";
 import { ThemeToggle } from "../../components/Appearance";
-import { Camera, CameraOff, Hand, Mic, MicOff } from "@/app/components/InkIcons";
+import { Camera, CameraOff, Mic, MicOff } from "@/app/components/InkIcons";
 import { ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
 import { useMeetingContext } from "../MeetingProvider";
 import { MeetingPreview } from "./MeetingPreview";
@@ -32,7 +35,7 @@ export function PreJoin({
       <main className="preflight-layout">
         <section className="preflight-camera">
           <div className="preflight-heading">
-            <h1>Camera &amp; sound</h1>
+            <h1>{joining ? "Ready to join?" : "Set up your meeting"}</h1>
           </div>
           <div className="preflight-preview">
             <MeetingPreview
@@ -60,38 +63,6 @@ export function PreJoin({
               <i style={{ width: Math.round(ctx.micLevel.level * 100) + "%" }} />
             </div>
           </div>
-          {media.message && (
-            <div className="flow-device-message" role="status">
-              <p>{media.message}</p>
-              <button type="button" onClick={media.retry}>
-                Try devices again
-              </button>
-            </div>
-          )}
-        </section>
-        <section className="preflight-setup">
-          <div className="preflight-room-id">
-            <VideoLabel /> <span>{joining ? "Joining a room" : "Your new room"}</span>
-            <code>{code}</code>
-          </div>
-          <h2>Your details</h2>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (valid && !requesting && !joiningNow) ctx.setJoined(true);
-            }}
-          >
-            <label htmlFor="meeting-name">Your name</label>
-            <input
-              id="meeting-name"
-              value={ctx.displayName}
-              onChange={(e) => ctx.setDisplayName(e.target.value)}
-              maxLength={64}
-              autoComplete="name"
-              placeholder="How others will see you"
-              disabled={joiningNow}
-            />
             <div className="preflight-device-selects">
               <label>
                 Camera
@@ -126,10 +97,39 @@ export function PreJoin({
                 </select>
               </label>
             </div>
-            <div className="preflight-hands">
-              <span className="preflight-hand-icon"><Hand /></span>
-              <span><b>Finger controls</b><small>Pinch to move a card. Pinch with both hands to resize.</small></span>
+          {media.message && (
+            <div className="flow-device-message" role="status">
+              <p>{media.message}</p>
+              <button type="button" onClick={media.retry}>
+                Try devices again
+              </button>
             </div>
+          )}
+        </section>
+        <section className="preflight-setup">
+          <div className="preflight-room-id">
+            <span>{joining ? "Joining a room" : "Your new room"}</span>
+            <code>{code}</code>
+          </div>
+          <h2>Your details</h2>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (valid && !requesting && !joiningNow) ctx.setJoined(true);
+            }}
+          >
+            <label htmlFor="meeting-name">Your name</label>
+            <input
+              id="meeting-name"
+              value={ctx.displayName}
+              onChange={(e) => ctx.setDisplayName(e.target.value)}
+              maxLength={64}
+              autoComplete="name"
+              placeholder="How others will see you"
+              disabled={joiningNow}
+            />
+            {!joining && <VaultChoice disabled={joiningNow} />}
             <div className="preflight-checks">
               {!joining && <label className="preflight-admission">
                 <input type="checkbox" checked={ctx.requireApproval} disabled={joiningNow} onChange={e => ctx.setRequireApproval(e.target.checked)} />
@@ -164,10 +164,33 @@ export function PreJoin({
     </div>
   );
 }
-function VideoLabel() {
-  return (
-    <span className="preflight-room-symbol" aria-hidden="true">
-      ↗
-    </span>
-  );
+
+function VaultChoice({disabled}: {disabled:boolean}) {
+  const { vault } = useMeetingContext();
+  const { owner, token, requested, setRequested } = vault;
+  const [items, setItems] = useState<Vault[]>([]);
+  const [status,setStatus] = useState("Loading vaults...");
+  useEffect(()=>{
+    setItems([]);
+    setRequested(null);
+    if (!owner) return;
+    const controller = new AbortController();
+    vaultRequest<Vault[]>(token, "", {signal:controller.signal}).then(rows=>{
+      if (controller.signal.aborted) return;
+      setItems(rows);
+      setStatus(rows.length ? "" : "No vaults in this workspace.");
+    }).catch(()=>{if(!controller.signal.aborted)setStatus("Vaults unavailable. You can retry in the meeting.")});
+    return ()=>controller.abort();
+  },[owner,token,setRequested]);
+  return <div className="preflight-vault">
+    <label htmlFor="meeting-vault">Meeting vault</label>
+    <select id="meeting-vault" disabled={disabled || !items.length} value={requested ?? ""}
+      onChange={e=>setRequested(e.target.value || null)}>
+      <option value="">No vault</option>
+      {items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+    </select>
+    <small role="status">{!owner ? "Vaults require a connected workspace." : status || (requested
+      ? "Only you can see answers from this vault."
+      : "Public answers are shared with everyone in the room.")}</small>
+  </div>;
 }

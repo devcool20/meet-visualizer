@@ -4,6 +4,7 @@ import type { CardUpdate } from '../lib/card-layout';
 import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer } from '@/lib/vaults';
 
 export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken) {
+  const [requested, setRequested] = useState<string | null>(null);
   const identity = seat && owner ? seat + ':' + owner : null;
   const [state, setState] = useState<{ identity: string; vault: Vault | null; question?: string; answer?: VaultAnswer }>();
   const [chartPreference, setChartPreference] = useState<VaultChartPreference>('auto');
@@ -35,6 +36,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
 
   async function select(vaultId: string | null) {
     if (!seat || !identity || changing) return;
+    if (vaultId) setRequested(vaultId);
     const revision = ++generation.current;
     setPending(identity);
     setError(undefined);
@@ -43,7 +45,11 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
       const vault = await vaultRequest<Vault | null>(token, '/meeting/selection', {
         method: 'PUT', headers: { 'x-stash-vault-seat': seat }, body: JSON.stringify({ vaultId }),
       });
-      if (generation.current === revision && activeIdentity.current === identity) setState({ identity, vault });
+      if (generation.current === revision && activeIdentity.current === identity) {
+        if (vaultId && !vault) throw new Error("Vault unavailable. Choose another vault or public answers.");
+        setRequested(vault?.id ?? null);
+        setState({ identity, vault });
+      }
     } catch (err) {
       if (generation.current === revision) setError((err as Error).message);
     } finally {
@@ -51,19 +57,24 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     }
   }
 
+  // Bind only after the server grants this host a seat. Rebind on reconnect.
+  useEffect(() => {
+    if (identity && requested) void select(requested);
+  }, [identity]);
+
   const lastPlacement = useRef<CardUpdate["roomPlacement"]>(undefined);
   useEffect(()=>{lastPlacement.current=undefined;},[identity]);
-  const privateAsk = useMemo(() => selected || changing ? async (text: string, signal: AbortSignal) => {
+  const privateAsk = useMemo(() => requested || selected || changing ? async (text: string, signal: AbortSignal) => {
     if (!seat || !identity || !selected || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
     const revision = generation.current;
     const result = await askVault(token, selected.id, text, { seat, signal, chartPreference: chartPreferenceRef.current });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
       setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text, answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
-  } : undefined, [selected, changing, token, seat, identity]);
+  } : undefined, [requested, selected, changing, token, seat, identity]);
 
   return {
-    token, chartPreference, setChartPreference,
+    token, owner, requested, setRequested, chartPreference, setChartPreference,
     speechTerms: selected && vocabulary?.scope === identity + '/' + selected.id ? vocabulary.terms : [],
     enabled: !!identity, selected, changing, error, answer, question:answer ? state?.question : undefined, select, privateAsk,
     scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') : '',

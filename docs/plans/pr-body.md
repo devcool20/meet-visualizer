@@ -1,6 +1,6 @@
 ## Summary
 
-V1 of Stash Live: AI-powered card generation, adaptive placement that avoids the presenter, hold-to-talk capture (Alt+Shift+Space), and a 5-step onboarding funnel. Adds generation engine, image proxy, Wikipedia grounding, provider abstraction (Gemini/OpenAI/Anthropic), brightness-based busyness scoring for side selection, four HUD states, card TTL auto-dismiss, and a guided setup from signup to first live card.
+V1 of Orumi: AI-powered card generation, adaptive placement that avoids the presenter, hold-to-talk capture (Alt+Shift+Space), and a 5-step onboarding funnel. Adds generation engine, image proxy, Wikipedia grounding, provider abstraction (Gemini/OpenAI/Anthropic), brightness-based busyness scoring for side selection, four HUD states, card TTL auto-dismiss, and a guided setup from signup to first live card.
 
 ## Changes
 

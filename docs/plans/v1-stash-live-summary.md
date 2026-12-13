@@ -1,4 +1,4 @@
-# Stash Live V1 — what we're building
+# Orumi V1 — what we're building
 
 ## The short version
 

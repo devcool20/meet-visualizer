@@ -1,7 +1,7 @@
 # MASTER UI/UX DESIGN & CODE-GENERATION PROMPT
 
 **Role:** Elite UI/UX Principal Designer & Senior Frontend Architect  
-**Project:** Premium Light-Mode Web Ecosystem for Stash Live (The Ambient Presenter Suite)  
+**Project:** Premium Light-Mode Web Ecosystem for Orumi (The Ambient Presenter Suite)
 **Design Paradigm:** High-End Editorial Clean-Tech (Inspired by Claura, Linear, Vercel, and Stripe)  
 
 ---
@@ -36,7 +36,7 @@ Construct an open-air header structured as a precise 3-column split system:
 Left Column Group: Low-profile, lowercase geometric text links spaced evenly: about, features, integrations.
 
 
-Center Anchor: The core "Stash Live" display logotype, centered perfectly along the vertical axis.
+Center Anchor: The core "Orumi" display logotype, centered perfectly along the vertical axis.
 
 
 Right Column Action: A crisp, high-contrast primary CTA pill button labeled Download Client or Book Live Demo using the deep espresso (#1A1512) background with warm cream text.
@@ -60,7 +60,7 @@ Left Wing Composition (Left side of the person): Render the core headline in a l
 Right Wing Composition (Right side of the person): Place a block of minimalist sans-serif copy explaining the real-time local voice processing engine. Below this text, embed an elegant interactive text input box styled in frosted glass. When keywords are typed, it simulates how the engine displays matching visual assets live on screen.
 
 +-----------------------------------------------------------------------+
-|  [about] [features]                 Stash Live           [Download]   |
+|  [about] [features]                 Orumi           [Download]   |
 +-----------------------------------------------------------------------+
 |                                                                       |
 |   Elegant Serif Heading                                Minimalist Copy|
@@ -76,7 +76,7 @@ Directly below the fold, design a balanced split-screen layout that pairs high-v
 Left Column: The Genuine Value Matrix
 Display structured copy analyzing the real-time engagement gap found in virtual meetings.
 
-Explain the functional value: Stash Live automatically projects clean, context-aware data cards directly next to a presenter's shoulder. This allows users to retain direct eye contact, maintain natural human connection, and eliminate the awkward disruptions caused by traditional desktop screen sharing.
+Explain the functional value: Orumi automatically projects clean, context-aware data cards directly next to a presenter's shoulder. This allows users to retain direct eye contact, maintain natural human connection, and eliminate the awkward disruptions caused by traditional desktop screen sharing.
 
 Right Column: Monochromatic Abstract Core
 
@@ -90,7 +90,7 @@ Model the footer closely after the clean layout framework of premium design patt
 
               ★ ★ ★ ★ ★ Helped over 100+ businesses
               
-     [about] [case studies]        Stash Live         [Book a free call]
+     [about] [case studies]        Orumi         [Book a free call]
   ========================================================================
    Product            Company            Resources          Status
    -- features        -- team            -- docs            -- [●] operational

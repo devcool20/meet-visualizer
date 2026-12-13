@@ -1,4 +1,4 @@
-# Stash Live V1 — Dashboard & Setup Flow (summary)
+# Orumi V1 — Dashboard & Setup Flow (summary)
 
 ## The problem
 
@@ -30,7 +30,7 @@ in a real meeting.
    labelled preview so the funnel never dead-ends.
 6. **The meeting (5 of 5).** A pre-join checklist, Chrome's permission prompt explained, and
    the awkward truth about camera interception stated plainly: no virtual camera device, keep
-   your normal webcam, and if Meet grabbed the camera before Stash Live loaded, re-pick your
+   your normal webcam, and if Meet grabbed the camera before Orumi loaded, re-pick your
    camera in Meet's settings.
 
 After that, the dashboard shows a setup checklist until every required item is genuinely done —

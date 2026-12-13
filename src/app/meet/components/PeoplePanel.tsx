@@ -92,7 +92,7 @@ export function PeoplePanel() {
       {ctx.isHost && <div className="room-host-actions"><span className="flow-eyebrow">Host controls</span><button type="button" onClick={() => setEnding(true)}>End meeting for everyone</button></div>}
       {ending && <EndMeetingDialog onClose={() => setEnding(false)} />}
       <p className="mt-auto px-4 py-3 text-[0.6875rem] leading-relaxed text-muted-foreground">
-        Video and audio travel peer to peer over WebRTC. Stash Live relays the connection, and holds a
+        Video and audio travel peer to peer over WebRTC. Orumi relays the connection, and holds a
         validated copy of every card that goes on air so the room can read them.
       </p>
     </div>

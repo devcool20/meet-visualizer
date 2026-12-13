@@ -1,12 +1,12 @@
 /**
- * Google Meet Add-on — Stash Live In-Meeting Application.
+ * Google Meet Add-on — Orumi In-Meeting Application.
  *
  * Runs inside Google Meet's Side Panel (`SIDE_PANEL`) or Main Stage (`MAIN_STAGE`).
  * Also runs seamlessly in standalone mode for local development and direct testing.
  *
  * Features:
  * - Real-time speech recognition & hold-to-talk voice capture
- * - Live CardSpec generation via Stash Live Engine WebSocket
+ * - Live CardSpec generation via Orumi Engine WebSocket
  * - Responsive GlassCard rendering with entity portrait images and topic recipes
  * - 1-Click "Promote to Main Stage" via Google Meet Add-ons SDK
  * - Live CoDoing state synchronization between all meeting participants
@@ -85,7 +85,7 @@ export default function MeetAddonApp() {
     };
   }, [searchParams]);
 
-  // 2. Connect to Stash Live Engine WebSocket
+  // 2. Connect to Orumi Engine WebSocket
   useEffect(() => {
     const defaultEngineUrl = (import.meta.env.VITE_ENGINE_WS_URL || 'ws://localhost:5000').replace(/^http/, 'ws');
     let socket: WebSocket | null = null;
@@ -125,7 +125,7 @@ export default function MeetAddonApp() {
               setErrorMessage(data.message || 'Generation failed');
             }
           } catch (e) {
-            console.warn('[Stash Meet Add-on] Error handling message:', e);
+            console.warn('[Orumi Meet Add-on] Error handling message:', e);
           }
         };
 
@@ -173,7 +173,7 @@ export default function MeetAddonApp() {
 
         rec.onerror = (e: any) => {
           if (e.error !== 'no-speech') {
-            console.warn('[Stash Meet Add-on] Speech error:', e.error);
+            console.warn('[Orumi Meet Add-on] Speech error:', e.error);
           }
         };
 
@@ -187,7 +187,7 @@ export default function MeetAddonApp() {
 
         recognitionRef.current = rec;
       } catch (err) {
-        console.warn('[Stash Meet Add-on] Speech init error:', err);
+        console.warn('[Orumi Meet Add-on] Speech init error:', err);
       }
     }
   }, []);
@@ -322,7 +322,7 @@ export default function MeetAddonApp() {
               className="text-xs font-semibold tracking-wide uppercase"
               style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}
             >
-              Stash Live
+              Orumi
             </h1>
             <span className="text-[10px]" style={{ color: isMainStage ? '#9CA3AF' : 'var(--muted-foreground)' }}>
               {sessionState.isMeetContext ? `Google Meet · ${sessionState.meetingCode || 'Live'}` : 'Standalone Studio'}

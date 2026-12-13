@@ -195,3 +195,5 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
   transform-origin:right center;
   transition:scale .14s ease-out;
 }
+
+.sky-home .field-type{font-size:27vw;letter-spacing:-.075em}

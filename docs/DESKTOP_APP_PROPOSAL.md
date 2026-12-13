@@ -1,23 +1,23 @@
-# Stash Live — Unified Desktop Studio Proposal & Specification
+# Orumi — Unified Desktop Studio Proposal & Specification
 
 ---
 
 ## 📌 Executive Summary
 
-**Stash Live Studio** is an all-in-one desktop application designed to bridge the gap between AI-driven meeting intelligence, local video stream composition, and user document grounding. 
+**Orumi Studio** is an all-in-one desktop application designed to bridge the gap between AI-driven meeting intelligence, local video stream composition, and user document grounding.
 
 Currently, users must manage three disparate systems:
 1. Running a background virtual camera streamer.
 2. Navigating to the web dashboard (`stash-live.vercel.app`) on a separate tab or phone.
 3. Managing permissions in video conferencing clients (Google Meet, Zoom, Microsoft Teams).
 
-By unifying these components into a single native desktop application (built with **Tauri v2** or **Electron + React**), Stash Live transforms into an intuitive, Apple-grade productivity tool that delivers zero-friction onboarding, instant hardware access, and seamless live meeting presentations.
+By unifying these components into a single native desktop application (built with **Tauri v2** or **Electron + React**), Orumi transforms into an intuitive, Apple-grade productivity tool that delivers zero-friction onboarding, instant hardware access, and seamless live meeting presentations.
 
 ---
 
 ## 🎯 Target User Persona & Pain Points
 
-| Persona | Core Pain Point Today | How Stash Live Studio Solves It |
+| Persona | Core Pain Point Today | How Orumi Studio Solves It |
 | :--- | :--- | :--- |
 | **Founders & Sales Reps** | Struggling to switch between pitch slides, meeting screens, and notes while speaking. | Floating HUD & voice-triggered cards glide in over their shoulder without touching a window. |
 | **Educators & Presenters** | Clunky screen-sharing that blocks their video feed and attendee engagement. | Presenter stays front-and-center while metrics, citations, and visuals float beside them. |
@@ -31,7 +31,7 @@ By unifying these components into a single native desktop application (built wit
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 🎙️ STASH LIVE STUDIO                                                  [—] [口] [✕]     │
+│ 🎙️ ORUMI STUDIO                                                  [—] [口] [✕]     │
 ├────────────────────────────────────────────────────────┬───────────────────────────────┤
 │  LIVE STAGE & CAMERA VIEW (60%)                        │  CONTROL DECK & SOURCES (40%) │
 │                                                        │                               │
@@ -63,7 +63,7 @@ When minimized or placed in "Meeting Companion Mode", the app collapses into an 
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                STASH LIVE STUDIO (Client)                              │
+│                                ORUMI STUDIO (Client)                              │
 │                                                                                        │
 │   ┌────────────────────────┐  IPC / Rust Bridge  ┌──────────────────────────────────┐  │
 │   │   React / Vite UI      │ ◄─────────────────► │   Tauri Core / VirtualCam Engine │  │

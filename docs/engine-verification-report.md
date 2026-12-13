@@ -1,4 +1,4 @@
-# Stash Live — Engine Verification & Fix Report
+# Orumi — Engine Verification & Fix Report
 
 **Date:** 2026-08-21
 **Scope:** Complete the extension-based Google Meet path end-to-end; real providers

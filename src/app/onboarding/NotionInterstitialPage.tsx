@@ -21,7 +21,7 @@ import { StepActions, StepHeader } from "./StepHeader";
 const STEPS = [
   {
     title: "You choose what to share",
-    body: "Notion opens its own picker. Stash Live only ever sees the pages and databases you select there.",
+    body: "Notion opens its own picker. Orumi only ever sees the pages and databases you select there.",
   },
   {
     title: "Nothing else is read",

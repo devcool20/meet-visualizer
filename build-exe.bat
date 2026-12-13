@@ -1,9 +1,9 @@
 @echo off
-title Stash Live - Standalone EXE Builder
+title Orumi - Standalone EXE Builder
 color 0B
 
 echo ==================================================================
-echo              BUILDING STASH LIVE STANDALONE EXE
+echo              BUILDING ORUMI STANDALONE EXE
 echo ==================================================================
 echo.
 

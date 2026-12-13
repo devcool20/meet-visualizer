@@ -91,7 +91,7 @@ export default function CardsLibraryPage() {
         eyebrow="Library"
         title="Cards"
         description={isAccountAuthEnabled()
-          ? "Every card Stash Live can project on your feed. Toggle one on and it becomes matchable the moment you speak."
+          ? "Every card Orumi can project on your feed. Toggle one on and it becomes matchable the moment you speak."
           : "Explore sample cards. Changes to this library last until you reload."}
         actions={
           hasDrafts ? (
@@ -158,7 +158,7 @@ export default function CardsLibraryPage() {
           <EmptyState
             icon={<Layers className="size-5" strokeWidth={1.7} />}
             title="No cards yet"
-            description="Rehearse with a prompt and Stash Live will draft your first card for you to review."
+            description="Rehearse with a prompt and Orumi will draft your first card for you to review."
             action={<Action to="/rehearse" variant="primary">Create your first card</Action>}
           />
         )}

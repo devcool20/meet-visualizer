@@ -17,7 +17,7 @@ const COLUMNS: { title: string; links: { label: string; to?: string; href?: stri
     title: "Product",
     links: [
       { label: "How it works", to: "/#demo" },
-      { label: "Why Stash Live", to: "/#features" },
+      { label: "Why Orumi", to: "/#features" },
       { label: "Integrations", to: "/#integrations" },
       { label: "Add to Chrome", href: chromeWebStoreUrl() },
     ],
@@ -169,7 +169,7 @@ export function LandingFooter() {
         </div>
 
         <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-subtle">© 2026 Stash Live Inc. All rights reserved.</p>
+          <p className="text-xs text-muted-subtle">© 2026 Orumi Inc. All rights reserved.</p>
           <p className="text-xs text-muted-subtle">Ambient presenter suite</p>
         </div>
       </div>

@@ -5,7 +5,7 @@
   "runtimeVersion": "V8",
   "addOns": {
     "common": {
-      "name": "Stash Live",
+      "name": "Orumi",
       "logoUrl": "https://app.stashlive.com/icons/icon128.png",
       "layoutProperties": {
         "primaryColor": "#fb8500",

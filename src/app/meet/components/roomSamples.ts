@@ -30,7 +30,7 @@ export function roomSamples(): CardSpec[] {
           url: new URL("/signal/listening-horn.svg", location.origin).href,
           alt: "Violet listening horn illustration",
         },
-        { kind: "text", paragraphs: ["An acoustic study for the Stash Live instrument collection."] },
+        { kind: "text", paragraphs: ["An acoustic study for the Orumi instrument collection."] },
       ],
     },
     {

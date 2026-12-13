@@ -33,7 +33,7 @@ function Header({workspace}:{workspace:boolean}) {
     return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("keydown",close)};
   },[]);
   return <header className="sky-nav" data-open={open}>
-    <a href="#main" className="sky-logo" onClick={()=>setOpen(false)}>Stash Live</a>
+    <a href="#main" className="sky-logo" onClick={()=>setOpen(false)}>Orumi</a>
     <nav id="site-links" onClick={()=>setOpen(false)}>
       {sections.map(([label,id])=><a key={id} href={"#"+id} aria-current={current===id?"location":undefined}>{label}</a>)}
       <Link to={workspace?"/dashboard":"/login"}>{workspace?"Dashboard":"Sign in"}</Link>
@@ -69,12 +69,12 @@ function Meadow() {
       {Array.from({length:17},(_,i)=><span key={i} aria-hidden="true" style={{left:(2+i*5.9)+"%",bottom:(4+(i*19)%24)+"%",fontSize:(10+(i*3)%12)+"px"}}>{i%3?"✿":"〃"}</span>)}
     </div>
     <div className="meadow-links">
-      <strong>© {new Date().getFullYear()} Stash Live</strong>
+      <strong>© {new Date().getFullYear()} Orumi</strong>
       <Link to="/dashboard">Dashboard</Link><Link to="/rehearse">Rehearse</Link><Link to="/docs">Docs</Link><Link to="/help">Help</Link>
       <button type="button" onClick={toggle} aria-pressed={!reduced}>{reduced?"Motion reduced":"Motion on"}</button>
       <a href="#main" aria-label="Back to top"><ArrowUp size={18}/></a>
     </div>
-    <div className="field-type" aria-hidden="true">Stash Live</div>
+    <div className="field-type" aria-hidden="true">Orumi</div>
   </footer>
 }
 
@@ -97,7 +97,7 @@ export default function App() {
       <section className="sky-hero" id="about">
         <Sky/>
         <Elephant interactive className="hero-friend"/>
-        <h1>Stash Live</h1>
+        <h1>Orumi</h1>
         <p>Ask out loud. See the answer in your call.</p>
         <div className="sky-actions">
           <Link to="/meet" className="ink-button"><Video size={20}/> Open meeting room</Link>

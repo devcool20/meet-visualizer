@@ -9,7 +9,7 @@ import { ThemeToggle } from "../components/Appearance";
  * participant reconnects mid-call, they land back in the same room rather than
  * a stale one.
  *
- * ## Where the Stash Live work actually lands
+ * ## Where the Orumi work actually lands
  *
  * Native camera and screen tracks travel separately from the shared HTML card
  * layer. Each attendee receives the same validated card layout and can read
@@ -313,7 +313,7 @@ function SidePanel() {
 function panelLabel(panel: string): string {
   if (panel === 'people') return 'People';
   if (panel === 'chat') return 'Chat';
-  return 'Stash Live cards';
+  return 'Orumi cards';
 }
 
 /* ------------------------------------------------------------------ */

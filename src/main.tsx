@@ -28,7 +28,7 @@ const VirtualCamDashboard = lazy(() =>
   import("./app/virtualcam/VirtualCamDashboard").then((m) => ({ default: m.VirtualCamDashboard })),
 );
 
-// Stash Live's own meeting platform. Deliberately NOT behind ProtectedRoute:
+// Orumi's own meeting platform. Deliberately NOT behind ProtectedRoute:
 // the landing nav's "Join Meet" is a stranger-facing entry point, and requiring
 // an account before someone can see what the product is would defeat it.
 const MeetGatePage = lazy(() => import("./app/meet/MeetGatePage"));

@@ -88,6 +88,6 @@ export function Elephant({ mood = "idle", interactive = false, className = "" }:
     </g>
   </svg>;
   return <span className={"ell "+className} ref={ref} data-active={active} data-mood={mood} data-wave={wave}>
-    {interactive ? <button type="button" onClick={()=>setWave(true)} aria-label="Wave to the Stash Live elephant">{art}</button> : art}
+    {interactive ? <button type="button" onClick={()=>setWave(true)} aria-label="Wave to the Orumi elephant">{art}</button> : art}
   </span>;
 }

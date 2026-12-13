@@ -1,5 +1,5 @@
 /**
- * Google Meet Add-ons SDK Adapter for Stash Live.
+ * Google Meet Add-ons SDK Adapter for Orumi.
  *
  * Provides a resilient, type-safe wrapper over `@googleworkspace/meet-addons`.
  * Handles:
@@ -74,7 +74,7 @@ export function decodeSharedState(coState: { bytes: Uint8Array }): SharedCardBro
     const jsonStr = decoder.decode(coState.bytes);
     return JSON.parse(jsonStr) as SharedCardBroadcastState;
   } catch (err) {
-    console.warn('[Stash Meet SDK] Failed to decode binary state:', err);
+    console.warn('[Orumi Meet SDK] Failed to decode binary state:', err);
     return null;
   }
 }
@@ -156,7 +156,7 @@ export class MeetAddonManager {
         mainStageClient: this.mainStageClient ?? undefined,
       };
     } catch (error) {
-      console.warn('[Stash Meet SDK] Initializing in fallback standalone mode due to:', error);
+      console.warn('[Orumi Meet SDK] Initializing in fallback standalone mode due to:', error);
       this.frameType = 'STANDALONE';
       return {
         isMeetContext: false,
@@ -174,7 +174,7 @@ export class MeetAddonManager {
         this.onStateChangeCallback(parsed);
       }
     } catch (err) {
-      console.warn('[Stash Meet SDK] Error parsing frameToFrameMessage:', err);
+      console.warn('[Orumi Meet SDK] Error parsing frameToFrameMessage:', err);
     }
   }
 
@@ -190,7 +190,7 @@ export class MeetAddonManager {
         });
         return true;
       } catch (err) {
-        console.error('[Stash Meet SDK] Failed to promote to Main Stage:', err);
+        console.error('[Orumi Meet SDK] Failed to promote to Main Stage:', err);
         return false;
       }
     }
@@ -216,7 +216,7 @@ export class MeetAddonManager {
         void this.mainStageClient.notifySidePanel(jsonStr).catch(() => {});
       }
     } catch (err) {
-      console.warn('[Stash Meet SDK] Broadcast notice:', err);
+      console.warn('[Orumi Meet SDK] Broadcast notice:', err);
     }
   }
 

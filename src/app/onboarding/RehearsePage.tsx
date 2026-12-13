@@ -126,7 +126,7 @@ export default function RehearsePage() {
           const parsed = parseCardSpec(result.card);
           if (!parsed.ok) throw new Error("Invalid rehearsal card");
           setGeneratedCard({spec:parsed.value,question:transcript});
-          recordGeneratedCard({title:parsed.value.title,spec:parsed.value,provider:result.provider??"Stash Live"});
+          recordGeneratedCard({title:parsed.value.title,spec:parsed.value,provider:result.provider??"Orumi"});
         }
         setAnyCardShown(true);
         h2t.markShown();

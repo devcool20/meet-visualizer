@@ -6,6 +6,6 @@ script.src = chrome.runtime.getURL('inject.js');
 (document.head || document.documentElement).appendChild(script);
 
 script.onload = function() {
-  console.log('[Stash Live Extension] Interceptor hook injected successfully.');
+  console.log('[Orumi Extension] Interceptor hook injected successfully.');
   script.remove();
 };

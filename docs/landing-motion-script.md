@@ -1,4 +1,4 @@
-# Stash Live landing page motion script
+# Orumi landing page motion script
 
 ## Opening. A thought enters the room
 

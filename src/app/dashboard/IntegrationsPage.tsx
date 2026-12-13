@@ -72,7 +72,7 @@ export default function IntegrationsPage() {
       <PageHeader
         eyebrow="Connections"
         title="Integrations"
-        description="Stash Live reads from the tools you already keep your numbers in, so the overlay always shows current data."
+        description="Orumi reads from the tools you already keep your numbers in, so the overlay always shows current data."
         actions={
           connection && (
             <>
@@ -119,7 +119,7 @@ export default function IntegrationsPage() {
               <div>
                 <h3 className="font-serif text-lg font-normal text-foreground">Notion</h3>
                 <p className="mt-1 max-w-[42ch] text-sm leading-relaxed text-muted-foreground">
-                  Sync database records and workspace tables so Stash Live can infer cards from what
+                  Sync database records and workspace tables so Orumi can infer cards from what
                   you already maintain.
                 </p>
               </div>

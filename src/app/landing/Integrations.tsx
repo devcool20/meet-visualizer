@@ -27,7 +27,7 @@ export function Integrations() {
               Connect your workflow <AccentWord />
             </>
           }
-          description="Stash Live reads directly from the tools you already keep your numbers in, so the data on your overlay is the same data your team maintains."
+          description="Orumi reads directly from the tools you already keep your numbers in, so the data on your overlay is the same data your team maintains."
           className="mx-auto max-w-3xl"
         />
 

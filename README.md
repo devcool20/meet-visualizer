@@ -1,4 +1,4 @@
-# Stash Live 🎛️
+# Orumi 🎛️
 ### The Ambient Broadcast Presenter Overlay Suite
 
 ```
@@ -13,9 +13,9 @@
 [![Engine Mode](https://img.shields.io/badge/engine-SaaS--Ready-blue.svg)](https://github.com/devcool20/meet-visualizer)
 [![License](https://img.shields.io/badge/license-MIT-purple.svg)](https://github.com/devcool20/meet-visualizer)
 
-**Stash Live** is a zero-friction, cloud-integrated ambient broadcast engine that redefines executive presence and enterprise communication for the remote era. By shifting the video conferencing paradigm away from manual screen sharing, Stash Live introduces a unified workflow where spoken topics act as the **content generator**, automatically projecting visual overlays directly into the presenter's video stream.
+**Orumi** is a zero-friction, cloud-integrated ambient broadcast engine that redefines executive presence and enterprise communication for the remote era. By shifting the video conferencing paradigm away from manual screen sharing, Orumi introduces a unified workflow where spoken topics act as the **content generator**, automatically projecting visual overlays directly into the presenter's video stream.
 
-Running as a SaaS integration platform, Stash Live connects with your existing B2B workspace hooks (Airtable, Notion, Google Drive, Salesforce) to inject context-aware, high-luminance glassmorphic data cards directly into the outbound webcam video feed.
+Running as a SaaS integration platform, Orumi connects with your existing B2B workspace hooks (Airtable, Notion, Google Drive, Salesforce) to inject context-aware, high-luminance glassmorphic data cards directly into the outbound webcam video feed.
 
 ---
 
@@ -25,13 +25,13 @@ Running as a SaaS integration platform, Stash Live connects with your existing B
 [ TRADITIONAL SCREEN SHARING ]
 Presenter ──► Clicks "Share Screen" ──► Minimizes Windows ──► Face Shrinks ──► Engagement Drops
 
-[ STASH LIVE STREAM ENGINE ]
+[ ORUMI STREAM ENGINE ]
 Presenter ──► Speaks Naturally ──► Cloud Voice Parsing ──► SaaS Workspace Hook ──► Stream Overlay Ingestion
 ```
 
 Traditional presentation workflows break critical communication loops: sharing a window shrinks the presenter's face into a tiny thumbnail, destroys direct eye contact, and stalls momentum while the host searches through desktop tabs.
 
-Stash Live preserves human connection and authority by allowing presenters to remain full-sized on screen. Data assets glide into the video feed automatically based on spoken context, delivering real-time, in-the-moment value during high-stakes sales engineering pitches and executive corporate keynotes.
+Orumi preserves human connection and authority by allowing presenters to remain full-sized on screen. Data assets glide into the video feed automatically based on spoken context, delivering real-time, in-the-moment value during high-stakes sales engineering pitches and executive corporate keynotes.
 
 ---
 
@@ -73,7 +73,7 @@ flowchart TD
 
 ## 📞 The Meeting Platform (`/meet`)
 
-Stash Live used to be an overlay that had to convince someone else's browser to
+Orumi used to be an overlay that had to convince someone else's browser to
 hand us a modified camera stream. It is now also its own meeting room, which is
 what makes the card integration exact rather than approximate.
 
@@ -114,7 +114,7 @@ invalidates invite links shared before it, and nothing else.
 
 ## 📅 Onboarding Journey & Interactive Checklist
 
-Stash Live V1 provides a guided 5-step onboarding funnel that moves the user from initial sign-up to a working meeting with real overlays.
+Orumi V1 provides a guided 5-step onboarding funnel that moves the user from initial sign-up to a working meeting with real overlays.
 
 ```mermaid
 flowchart TD
@@ -152,7 +152,7 @@ needed to join.
 
 ## 🎙️ Trigger Modes & Hold-to-Talk State Machine
 
-Stash Live supports two capture and triggering modes, ensuring that you only broadcast when you want to:
+Orumi supports two capture and triggering modes, ensuring that you only broadcast when you want to:
 
 * **`hold-to-talk` (Default)**: The microphone is closed until the presenter holds the hotkey chord (`Alt+Shift+Space`). Releasing the chord flushes the speech transcript, mints a `captureId`, and sends a `generate` request to the AI generation engine.
 * **`ambient` (Demo Mode)**: Continual background listening. Transcripts are forwarded as `transcript` frames and matched against predefined phrase fixtures (e.g., Notion pages). The hotkey chord is inert in this mode.
@@ -203,7 +203,7 @@ Adopted from **Premium Editorial Light Mode** guidelines, the system prioritizes
 
 ## 📋 Topic Recipes & Composition Laws
 
-Stash Live dynamically maps the generated LLM content to one of seven rigid recipes based on topic domain to ensure clean visual layout and optimal readability over subsampled streams. See [`recipes.ts`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/packages/card-core/src/recipes.ts) and the design plan details at [`design-plan-card-system.json`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/docs/plans/designs/design-plan-card-system.json).
+Orumi dynamically maps the generated LLM content to one of seven rigid recipes based on topic domain to ensure clean visual layout and optimal readability over subsampled streams. See [`recipes.ts`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/packages/card-core/src/recipes.ts) and the design plan details at [`design-plan-card-system.json`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/docs/plans/designs/design-plan-card-system.json).
 
 <details>
 <summary><b>🔍 View 7 Topic Recipes</b></summary>
@@ -273,7 +273,7 @@ Where $\sigma(\text{Luma})$ measures brightness variance, and $E_{\text{edge}}$ 
 
 ## ⚡ Compression-Aware Rendering (CAR) Engine
 
-Virtual cameras and overlays degrade over WebRTC because platforms aggressively compress feeds using **4:2:0 Chroma Subsampling**, pixelating thin borders and small text. Stash Live combats this with two protocols:
+Virtual cameras and overlays degrade over WebRTC because platforms aggressively compress feeds using **4:2:0 Chroma Subsampling**, pixelating thin borders and small text. Orumi combats this with two protocols:
 
 * **Protocol A: High-Luminance Contrast Mapping**: Utilizes hardcoded high-luminance alpha channels (`rgba(255,255,255,0.62)`) and thin, high-contrast borders. Video encoders preserve these sharp brightness transitions, keeping cards legible.
 * **Protocol B: Spatial Bitrate Optimization**: When cards remain static, the composition engine caps the coordinate zone's update rate, allowing the encoder to allocate bitrates to the presenter's camera feed.
@@ -282,7 +282,7 @@ Virtual cameras and overlays degrade over WebRTC because platforms aggressively 
 
 ## 🔐 Signed Image Proxy
 
-Rendering third-party images onto the web-camera canvas risks taint blocks that lock `captureStream` with a `SecurityError`. Stash Live routes illustrations through a secure signed proxy:
+Rendering third-party images onto the web-camera canvas risks taint blocks that lock `captureStream` with a `SecurityError`. Orumi routes illustrations through a secure signed proxy:
 1. The WebSocket engine resolves topic illustrations from Wikipedia.
 2. The engine fetches image bytes, validates content-types/sizes, and signatures URLs.
 3. The engine serves images from its own origin with strict CORS headers.

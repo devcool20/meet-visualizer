@@ -466,7 +466,7 @@ export function Wordmark({
       className={cn("font-serif font-medium tracking-tight leading-none", className)}
       style={{ fontSize: scale }}
     >
-      Stash Live
+      Orumi
     </Tag>
   );
 }

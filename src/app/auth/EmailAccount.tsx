@@ -64,7 +64,7 @@ function AccountForm({ mode }: { mode: Mode }) {
 
   return <main className="vault-auth">
     <section className="vault-auth-form">
-      <Link className="vault-brand" to="/"><Archive size={25} /> Stash Live</Link>
+      <Link className="vault-brand" to="/"><Archive size={25} /> Orumi</Link>
       <h1>{labels[mode]}</h1>
       {auth ? <form onSubmit={submit}>
         {mode !== 'reset' && <label>Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>}

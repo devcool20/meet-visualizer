@@ -1,5 +1,5 @@
 /**
- * Cross-context constants for Stash Live.
+ * Cross-context constants for Orumi.
  *
  * Single source of truth for the production origin, the (currently
  * development) extension ID, and the WebSocket engine origin. Every other
@@ -8,7 +8,7 @@
  */
 
 /**
- * The Stash Live product origin. `externally_connectable` in the manifest,
+ * The Orumi product origin. `externally_connectable` in the manifest,
  * host_permissions, and the pairing-origin check in the service worker all
  * key off this EXACT string — no wildcard, no subdomain match (plan §2.2).
  */

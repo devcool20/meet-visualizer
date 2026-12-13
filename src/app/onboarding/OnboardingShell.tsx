@@ -33,7 +33,7 @@ export function OnboardingShell({
   return (
     <div className="paper-workspace relative flex min-h-screen w-full flex-col px-[var(--gutter)] py-8 sm:py-10">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4">
-        <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
+        <Link to="/" aria-label="Orumi home" className="transition-opacity hover:opacity-70">
           <Wordmark size="md" className="block text-foreground" />
         </Link>
 

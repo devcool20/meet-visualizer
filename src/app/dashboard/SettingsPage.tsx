@@ -168,7 +168,7 @@ export default function SettingsPage() {
 
       <SettingsSection
         title="How cards are triggered"
-        description="When Stash Live is allowed to listen."
+        description="When Orumi is allowed to listen."
       >
         <div className="py-5">
           <TriggerModePanel

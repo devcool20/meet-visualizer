@@ -2,7 +2,7 @@
  * `/setup/data` — step 3 of 5.
  *
  * Two routes forward: an AI key (needed to generate new cards) or Notion (lets
- * Stash Live infer cards from what you already maintain). Either satisfies the
+ * Orumi infer cards from what you already maintain). Either satisfies the
  * step.
  *
  * Fixed here: the Continue button used to disable with no explanation, so a
@@ -97,7 +97,7 @@ export default function DataSetupPage() {
           {notion === null && (
             <div className="space-y-4">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Connect Notion and Stash Live turns your pages and databases into cards that fire when
+                Connect Notion and Orumi turns your pages and databases into cards that fire when
                 you say their trigger phrases. You can skip this — an AI key on its own is enough to
                 continue.
               </p>

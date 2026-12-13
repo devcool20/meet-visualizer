@@ -60,7 +60,7 @@ const INSECURE_DEV_ONLY_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 
 
 /**
- * Stash Live engine — composition root (plan §2.9: index.ts -> server.ts +
+ * Orumi engine — composition root (plan §2.9: index.ts -> server.ts +
  * ws/ + routes/).
  */
 export async function buildApp() {
@@ -200,7 +200,7 @@ async function main() {
   const stopVaults = vaults.start();
 
   httpServer.listen(config.port, () => {
-    console.log(`[Stash Live Engine] listening on :${config.port} (mode=${config.isLocal ? 'local' : 'production'})`);
+    console.log(`[Orumi Engine] listening on :${config.port} (mode=${config.isLocal ? 'local' : 'production'})`);
   });
 
   reconciliation.start();
@@ -210,7 +210,7 @@ async function main() {
   const stopMeetingReaper = meetingRegistry.start();
 
   const shutdown = () => {
-    console.log('\n[Stash Live Engine] shutting down...');
+    console.log('\n[Orumi Engine] shutting down...');
     reconciliation.stop();
     activitySweep.stop();
     stopMeetingReaper();
@@ -230,7 +230,7 @@ const isMain =
 
 if (isMain) {
   main().catch((err) => {
-    console.error('[Stash Live Engine] failed to start:', err);
+    console.error('[Orumi Engine] failed to start:', err);
     process.exit(1);
   });
 }

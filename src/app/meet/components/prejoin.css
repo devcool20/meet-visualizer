@@ -1,0 +1,45 @@
+
+#root .preflight-flow {background:var(--background)}
+#root .preflight-layout {
+  width:min(1110px,92%); margin:auto; padding:32px 0 44px;
+  grid-template-columns:minmax(0,1.45fr) minmax(335px,1fr);
+  align-items:center;gap:clamp(30px,5vw,76px)
+}
+#root .preflight-heading h1{font:680 clamp(32px,3.4vw,48px)/1.08 var(--signal-font);letter-spacing:-.06em;margin:0 0 22px}
+#root .preflight-camera{min-width:0}
+#root .preflight-preview{border-radius:26px;border:1px solid var(--border);box-shadow:var(--control-shadow)}
+#root .preflight-preview>div{aspect-ratio:16/9;min-height:0}
+#root .preflight-private{padding:6px 12px;font-size:12px}
+#root .preflight-device-buttons{gap:8px;flex-wrap:wrap;margin:16px 0}
+#root .preflight-device-buttons button{border-radius:22px;padding:0 16px;font-size:13px;font-weight:560;border:1px solid var(--border)}
+#root .preflight-device-buttons button[aria-pressed=true]{background:var(--card);color:var(--foreground)}
+#root .preflight-meter{display:none}
+#root .preflight-device-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#root .preflight-device-selects label{display:grid;min-width:0;gap:7px;color:var(--muted-foreground);font-size:13px}
+#root .preflight-device-selects select,#root .preflight-setup :is(input:not([type=checkbox]),select){
+  appearance:auto;min-width:0;width:100%;height:46px;background:var(--card);color:var(--foreground);border:1px solid var(--border-strong);border-radius:14px;padding:0 12px;font:500 14px var(--signal-font);text-overflow:ellipsis
+}
+#root .preflight-flow .preflight-setup{padding:clamp(22px,2.6vw,38px);border-radius:30px;background:var(--card);box-shadow:var(--float-shadow)}
+#root .preflight-room-id{display:flex;justify-content:space-between;align-items:center;padding:0;border:none;font-size:13px;color:var(--muted-foreground)}
+#root .preflight-room-id code{color:var(--signal-violet);background:var(--secondary);padding:5px 9px;border-radius:9px;font-size:12px}
+#root .preflight-setup h2{font-size:32px;font-weight:660;letter-spacing:-.055em;margin:22px 0}
+#root .preflight-setup form{gap:8px;margin:0}
+#root .preflight-setup form label{font-size:14px;font-weight:570;color:var(--foreground)}
+#root .preflight-setup form :is(input:not([type=checkbox]),select){background:var(--background);border-color:var(--border)}
+.preflight-vault{display:grid;gap:8px;margin-top:11px}
+#root .preflight-setup small{font-size:13px;line-height:1.45;color:var(--muted-foreground)}
+#root .preflight-checks{padding:0;border:none;margin:12px 0}
+#root .preflight-setup label.preflight-admission{display:flex;align-items:center;gap:12px;border-top:1px solid var(--border);padding-top:18px;cursor:pointer}
+#root .preflight-admission span{flex:1}
+#root .preflight-admission input{order:2;appearance:none;width:40px;height:24px;border-radius:30px;cursor:pointer;background:var(--border-strong);padding:3px;border:0}
+#root .preflight-admission input:checked{background:var(--signal-violet)}
+#root .preflight-admission input::before{display:block;content:"";width:18px;height:18px;background:white;border-radius:50%;box-shadow:0 1px 4px #0002;transition:translate .18s}
+#root .preflight-admission input:checked::before{translate:16px}
+#root .preflight-setup .flow-primary{margin:8px 0 0;border-radius:24px;font-size:15px}
+#root .preflight-ready{text-align:center}
+@media(max-width:820px){
+ #root .preflight-layout{display:flex;flex-direction:column;gap:24px;width:min(92%,530px);padding-top:24px}
+ #root .preflight-layout section{width:100%}
+ #root .preflight-device-buttons button{padding:0 10px;font-size:12px}
+ #root .preflight-setup h2{margin:14px 0;font-size:26px}
+}

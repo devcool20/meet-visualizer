@@ -93,13 +93,13 @@ export default function SignUpPage() {
       <header className="relative flex items-center justify-between gap-4">
         <Link
           to="/"
-          aria-label="Back to Stash Live home"
+          aria-label="Back to Orumi home"
          className="transition-opacity hover:opacity-70"
         >
           <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden />
           Back
         </Link>
-        <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
+        <Link to="/" aria-label="Orumi home" className="transition-opacity hover:opacity-70">
           <Wordmark size="md" className="block text-foreground" />
         </Link>
       </header>
@@ -115,7 +115,7 @@ export default function SignUpPage() {
           </Display>
 
           <p className="mx-auto mt-5 max-w-[38ch] text-[0.9375rem] leading-relaxed text-muted-foreground">
-            We&rsquo;ll seed three sample cards so you can see Stash Live working before you connect
+            We&rsquo;ll seed three sample cards so you can see Orumi working before you connect
             anything.
           </p>
 
@@ -147,7 +147,7 @@ export default function SignUpPage() {
           </ul>
 
           <p className="mt-7 text-xs leading-relaxed text-muted-subtle">
-            By continuing you agree to let Stash Live read the Notion pages you choose and process
+            By continuing you agree to let Orumi read the Notion pages you choose and process
             your microphone locally while a meeting is open.
           </p>
         </div>

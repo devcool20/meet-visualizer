@@ -4,7 +4,7 @@ import { Code, Card, Callout, DocSectionBlock, DocsPageShell, type DocSection } 
 import { useReducedMotion } from "@/app/motion";
 
 /**
- * Stash Live — end-user Help page (/help), split out of the old
+ * Orumi — end-user Help page (/help), split out of the old
  * DocsPage.tsx per plan §4.4. Written for someone using the product, not
  * building it: what it does, how the funnel works, how sensitivity and
  * privacy settings behave, and what to do when something goes wrong in a
@@ -27,14 +27,14 @@ export default function HelpPage() {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    document.title = "Help — Stash Live";
+    document.title = "Help — Orumi";
   }, []);
 
   return (
     <DocsPageShell
       routeLabel="help"
-      badgeLabel="Help · using Stash Live"
-      heroTitle="Get the most out of Stash Live."
+      badgeLabel="Help · using Orumi"
+      heroTitle="Get the most out of Orumi."
       heroDescription={
         <>
           How setup works, how cards fire, and how to fix the handful of things that can go wrong
@@ -48,9 +48,9 @@ export default function HelpPage() {
       quickJumpIds={["getting-started", "rehearsal", "sensitivity", "troubleshooting"]}
       sections={SECTIONS}
     >
-      <DocSectionBlock index={1} id="overview" eyebrow="Overview" title="What Stash Live does" reducedMotion={reducedMotion}>
+      <DocSectionBlock index={1} id="overview" eyebrow="Overview" title="What Orumi does" reducedMotion={reducedMotion}>
         <p className="text-sm" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
-          Stash Live listens for phrases you choose — things you actually say in meetings —
+          Orumi listens for phrases you choose — things you actually say in meetings —
           and shows a small glass card with the matching data beside your shoulder in your outbound
           video. You keep looking at the camera; the numbers show up when you talk about them.
         </p>
@@ -110,7 +110,7 @@ export default function HelpPage() {
 
       <DocSectionBlock index={6} id="privacy" eyebrow="Privacy" title="What we keep, and what we don't" reducedMotion={reducedMotion}>
         <p className="text-sm mb-3" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
-          By default, Stash Live does not store what you say. Turning on{" "}
+          By default, Orumi does not store what you say. Turning on{" "}
           <strong style={{ color: "var(--foreground)" }}>Save activity snippets</strong> in Settings (off by
           default) keeps near-miss transcript text for 24 hours so you can tune your phrases from the
           Activity page — you can turn it off again at any time.

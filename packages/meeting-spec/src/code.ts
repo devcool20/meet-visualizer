@@ -1,5 +1,5 @@
 /**
- * Invite-code generation and normalisation for Stash Live meetings.
+ * Invite-code generation and normalisation for Orumi meetings.
  *
  * Codes are Google Meet-shaped: three lowercase groups in a 3-4-4 split
  * (`abc-defg-mnpq`), so they can be read aloud over a phone line, dictated

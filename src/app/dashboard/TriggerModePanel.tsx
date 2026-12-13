@@ -16,13 +16,13 @@ const OPTIONS: { value: TriggerMode; title: string; description: string }[] = [
     value: 'hold-to-talk',
     title: 'Hold to talk',
     description:
-      'Nothing is generated until you ask. Hold Alt+Shift+Space, say what you want on screen, and let go. Stash Live only listens while you are holding the key.',
+      'Nothing is generated until you ask. Hold Alt+Shift+Space, say what you want on screen, and let go. Orumi only listens while you are holding the key.',
   },
   {
     value: 'ambient',
     title: 'Ambient',
     description:
-      'Stash Live listens for the whole call and shows a card when you say one of your saved phrases. It won\'t invent new cards — it only matches the phrases already in your library.',
+      'Orumi listens for the whole call and shows a card when you say one of your saved phrases. It won\'t invent new cards — it only matches the phrases already in your library.',
   },
 ];
 

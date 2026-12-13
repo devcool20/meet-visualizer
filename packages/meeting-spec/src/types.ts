@@ -1,5 +1,5 @@
 /**
- * Stash Live meeting wire contract.
+ * Orumi meeting wire contract.
  *
  * This is the signalling protocol for the built-in meeting platform — the
  * `/ws/meeting` endpoint on the engine. It is plain JSON in both directions
@@ -11,7 +11,7 @@
  *  1. `SignalPayload` — opaque SDP/ICE. The relay never inspects it; it only
  *     routes it to exactly one `to` peer. It is still structurally validated
  *     so a hostile client cannot use the relay as an arbitrary-bytes smuggler.
- *  2. `CardSpec` — the Stash Live card, validated with `parseCardSpec` from
+ *  2. `CardSpec` — the Orumi card, validated with `parseCardSpec` from
  *     `@stash/card-spec` before it is fanned out to the room. A card that
  *     fails validation is dropped, never broadcast.
  *

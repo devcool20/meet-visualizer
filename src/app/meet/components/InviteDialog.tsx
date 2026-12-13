@@ -51,8 +51,8 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
       void (navigator as Navigator & { share: (d: ShareData) => Promise<void> })
         .share({
-          title: 'Stash Live meeting',
-          text: 'Join my Stash Live meeting.',
+          title: 'Orumi meeting',
+          text: 'Join my Orumi meeting.',
           url: link,
         })
         .catch(() => {});

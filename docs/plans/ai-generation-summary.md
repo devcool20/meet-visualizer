@@ -2,7 +2,7 @@
 
 ## What this changes
 
-Today Stash Live can only show four hand-authored cards. It listens to your speech and tries to
+Today Orumi can only show four hand-authored cards. It listens to your speech and tries to
 match what you said against those four. That is the demo.
 
 This slice adds a second, separate path: you **hold Alt+Shift+Space, say a sentence, and let go**,

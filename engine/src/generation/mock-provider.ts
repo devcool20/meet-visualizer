@@ -110,7 +110,7 @@ export class MockGenerationProvider implements GenerationProvider {
         relevant: true,
         sourceIndex: 0,
         title: cleanTitle || 'Revenue & Traction',
-        subtitle: 'Stash Live · YC W25 Performance',
+        subtitle: 'Orumi · YC W25 Performance',
         accent: 'amber',
         layout: 'metric_callout',
         imageWanted: false,

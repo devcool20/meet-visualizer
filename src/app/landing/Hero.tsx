@@ -108,7 +108,7 @@ export function Hero({ topic }: { topic: TopicKey }) {
             </h1>
 
             <p className="mt-7 max-w-full text-[0.9375rem] sm:text-[1.0625rem] leading-[1.65] text-[#FBF9F6]/72 lg:max-w-[46ch]">
-              Stash Live listens to your voice during a call and projects real-time charts and data
+              Orumi listens to your voice during a call and projects real-time charts and data
               from Notion, Airtable, and Google&nbsp;Drive straight onto your camera feed. Your face
               stays on screen the whole time.
             </p>
