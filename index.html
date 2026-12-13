@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/signal/mark.svg" />
+    <link rel="icon" type="image/svg+xml" href="/signal/elephant.svg" />
     <title>Stash Live — Give the room an answer.</title>
     <meta
       name="description"
       content="Explore a sample meeting, check a source, sketch an idea, and open a Stash Live room."
     />
-    <meta name="theme-color" content="#faf8f2" />
+    <meta name="theme-color" content="#f5f6f8" />
     <meta property="og:title" content="Stash Live — Give the room an answer." />
     <meta
       property="og:description"
@@ -18,7 +18,14 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preload" href="/fonts/manrope-variable.ttf" as="font" type="font/ttf" crossorigin />
+    <script>
+      try {
+        const mode = localStorage.getItem("stash.theme");
+        if (mode === "dark" || (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch {}
+    </script>
 
     <style>
       /* Reserve the brand canvas before the bundle paints so there is no flash. */
@@ -26,9 +33,10 @@
       body {
         height: 100%;
         margin: 0;
-        background: #faf8f2;
+        background: #f5f6f8;
         color: #1a1512;
       }
+      html.dark, html.dark body { background:#101114; color:#f5f5f7; }
       #root {
         height: 100%;
       }

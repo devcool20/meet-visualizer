@@ -49,7 +49,7 @@ export default function HelpPage() {
       sections={SECTIONS}
     >
       <DocSectionBlock index={1} id="overview" eyebrow="Overview" title="What Stash Live does" reducedMotion={reducedMotion}>
-        <p className="text-sm" style={{ color: "#5A5550", lineHeight: 1.8 }}>
+        <p className="text-sm" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
           Stash Live listens for phrases you choose — things you actually say in meetings —
           and shows a small glass card with the matching data beside your shoulder in your outbound
           video. You keep looking at the camera; the numbers show up when you talk about them.
@@ -57,12 +57,12 @@ export default function HelpPage() {
       </DocSectionBlock>
 
       <DocSectionBlock index={2} id="getting-started" eyebrow="Setup" title="Getting started" reducedMotion={reducedMotion}>
-        <p className="text-sm mb-4" style={{ color: "#5A5550", lineHeight: 1.8 }}>
+        <p className="text-sm mb-4" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
           Setup is about a minute, and nothing you do here appears live in a real meeting until you
           choose to join one.
         </p>
         <Card>
-          <ol className="space-y-2 text-sm list-decimal list-inside" style={{ color: "#5A5550", lineHeight: 1.8 }}>
+          <ol className="space-y-2 text-sm list-decimal list-inside" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
             <li>Sign in with Google.</li>
             <li>Seed three sample cards (step 1 of 5).</li>
             <li>Install the Chrome extension — Web Store or load-unpacked (step 2 of 5).</li>
@@ -74,7 +74,7 @@ export default function HelpPage() {
       </DocSectionBlock>
 
       <DocSectionBlock index={3} id="rehearsal" eyebrow="Rehearsal" title="Why rehearse first" reducedMotion={reducedMotion}>
-        <p className="text-sm mb-3" style={{ color: "#5A5550", lineHeight: 1.8 }}>
+        <p className="text-sm mb-3" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
           Rehearsal runs the exact same extension, matching, and rendering pipeline a real meeting
           uses — just on this page instead of meet.google.com. If a card fires correctly here, it
           will fire the same way in a client call.
@@ -86,20 +86,20 @@ export default function HelpPage() {
       </DocSectionBlock>
 
       <DocSectionBlock index={4} id="cards" eyebrow="Cards" title="Your cards" reducedMotion={reducedMotion}>
-        <p className="text-sm mb-3" style={{ color: "#5A5550", lineHeight: 1.8 }}>
+        <p className="text-sm mb-3" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
           Every card has a title, some data, and a list of trigger phrases. You can edit any card
           from the dashboard's Cards library — rename it, change its phrases, enable or disable
           it, or delete it. Cards imported from Notion arrive as <em>drafts</em> first; nothing goes
           live until you approve it in Review drafts.
         </p>
-        <p className="text-sm" style={{ color: "#5A5550", lineHeight: 1.8 }}>
-          Use <strong style={{ color: "#1A1512" }}>Test this phrase</strong> in the card editor to
+        <p className="text-sm" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
+          Use <strong style={{ color: "var(--foreground)" }}>Test this phrase</strong> in the card editor to
           check whether a phrase would actually fire before you rely on it live.
         </p>
       </DocSectionBlock>
 
       <DocSectionBlock index={5} id="sensitivity" eyebrow="Settings" title="Sensitivity" reducedMotion={reducedMotion}>
-        <p className="text-sm" style={{ color: "#5A5550", lineHeight: 1.8 }}>
+        <p className="text-sm" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
           Sensitivity is a simple three-way choice in Settings —{" "}
           <Code>Only when I'm certain</Code>, <Code>Balanced</Code>, or <Code>Eager</Code> — no
           raw numbers to tune. "Certain" means fewer, more confident cards; "Eager" means more cards,
@@ -109,13 +109,13 @@ export default function HelpPage() {
       </DocSectionBlock>
 
       <DocSectionBlock index={6} id="privacy" eyebrow="Privacy" title="What we keep, and what we don't" reducedMotion={reducedMotion}>
-        <p className="text-sm mb-3" style={{ color: "#5A5550", lineHeight: 1.8 }}>
+        <p className="text-sm mb-3" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
           By default, Stash Live does not store what you say. Turning on{" "}
-          <strong style={{ color: "#1A1512" }}>Save activity snippets</strong> in Settings (off by
+          <strong style={{ color: "var(--foreground)" }}>Save activity snippets</strong> in Settings (off by
           default) keeps near-miss transcript text for 24 hours so you can tune your phrases from the
           Activity page — you can turn it off again at any time.
         </p>
-        <p className="text-sm" style={{ color: "#5A5550", lineHeight: 1.8 }}>
+        <p className="text-sm" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
           Google handles sign-in and, in a meeting, your camera/microphone permission. If you connect
           Notion, only the pages and databases you explicitly select are shared. Settings lists every
           data processor by name.
@@ -135,11 +135,11 @@ export default function HelpPage() {
             ["No card appears in Meet", "The extension patches getUserMedia at document start. If Meet was open before the extension loaded, refresh the Meet tab or re-select your camera in Meet Settings → Video."],
           ].map(([q, a]) => (
             <div key={q} className="rounded-2xl p-5">
-              <p className="font-semibold text-sm mb-2 flex items-center gap-2" style={{ color: "#1A1512" }}>
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#fb8500" }} />
+              <p className="font-semibold text-sm mb-2 flex items-center gap-2" style={{ color: "var(--foreground)" }}>
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--accent-brand)" }} />
                 {q}
               </p>
-              <p className="text-sm pl-3.5" style={{ color: "#5A5550", lineHeight: 1.7 }}>{a}</p>
+              <p className="text-sm pl-3.5" style={{ color: "var(--muted-foreground)", lineHeight: 1.7 }}>{a}</p>
             </div>
           ))}
         </div>

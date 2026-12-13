@@ -1,0 +1,23 @@
+.ell{display:block;width:112px;position:relative;isolation:isolate}
+.ell button,.ell .ell-art{display:block;width:100%;height:auto;overflow:visible;background:none;border:0;padding:0}
+.ell button{cursor:pointer}
+.ell-art g:not([transform]){transform-box:fill-box;transform-origin:center}
+.ell-art .ell-ear{transform-origin:right center;transition:transform .35s}
+.ell-art .ell-trunk{transform-origin:50% 10%;transform:rotate(var(--lean,0deg));transition:transform .24s}
+.ell-art .ell-wave{transform-origin:80% 15%}
+.ell-art .ell-body{transform-origin:50% 100%}
+.ell-look{transform:translate(var(--look,0px),var(--lift,0px));transition:transform .16s}
+.ell[data-active=true] .ell-eye{animation:ell-blink 5.3s infinite}
+.ell[data-active=true] .ell-body{animation:ell-breathe 4s ease-in-out infinite}
+.ell[data-active=true]:is([data-mood=listening],:has(button:hover)) .ell-ear{transform:rotate(16deg)}
+.ell[data-active=true][data-mood=listening] .ell-head{transform:rotate(-7deg) translateY(4px)}
+.ell[data-active=true][data-mood=failed] .ell-head{transform:rotate(12deg)}
+.ell[data-active=true][data-mood=generating] .ell-trunk{animation:ell-think 1.5s infinite alternate}
+.ell[data-active=true]:is([data-wave=true],[data-mood=bye]) .ell-wave,.meadow:has(a:hover) .ell[data-active=true] .ell-wave{animation:ell-wave .95s ease-in-out}
+.ell[data-active=true]:is([data-mood=live],[data-wave=true]) .ell-body{animation:ell-hop .58s ease-out}
+.ell[data-active=true] .ell-head{transition:transform .36s}
+@keyframes ell-hop{18%{transform:scale(1.07,.9)}49%{transform:translateY(-18%) scale(.96,1.05)}80%{transform:scale(1.07,.93)}}
+@keyframes ell-breathe{50%{transform:scale(1.008,1.027)}}
+@keyframes ell-wave{28%,65%{transform:rotate(99deg)}45%,82%{transform:rotate(69deg)}}
+@keyframes ell-blink{0%,41%,45%,95%,99%,100%{transform:scaleY(1)}43%,97%{transform:scaleY(.08)}}
+@keyframes ell-think{to{transform:rotate(-22deg)}}

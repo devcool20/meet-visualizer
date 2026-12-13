@@ -6,14 +6,15 @@ import type {
 } from "../meet/hooks/useStashLiveCards";
 import { meetingApiBase } from "../meet/lib/meeting-url";
 import { parseCardSpec, type CardSpec } from "@stash/card-spec";
-import { InstrumentScene } from "./InstrumentScene";
-import { GardenAnimal } from "./GardenAnimals";
+import { RoomCard } from "../meet/components/RoomCard";
+import { Elephant } from "../components/Elephant";
 import "./hero-refinement.css";
 import "./motion-print.css";
 
 import { useSceneActive } from "./useSceneActive";
 
 export default function ListeningHero() {
+  const [prompt,setPrompt] = useState("");
   const [card, setCard] = useState<CardSpec | null>(null);
   const generation = useRef(0);
   const pending = useRef<AbortController | null>(null);
@@ -83,6 +84,7 @@ export default function ListeningHero() {
         setMessage("Still waiting for the answer. You can leave this open.");
     }, 8_000);
     const deadline = window.setTimeout(() => controller.abort(), 75_000);
+    setPrompt(phrase);
     setText(phrase);
     setCard(null);
     setPhase("generating");
@@ -191,7 +193,8 @@ export default function ListeningHero() {
           { length: e.results.length },
           (_, i) => e.results[i][0].transcript,
         ).join(" ");
-        setText(phrase);
+        setPrompt(phrase);
+    setText(phrase);
         if (e.results[e.results.length - 1].isFinal) {
           heard.current = true;
           answer(phrase);
@@ -234,19 +237,14 @@ export default function ListeningHero() {
         <section id="voice" className="sr-wrap sr-hero">
           <div className="sr-hero-copy">
             <p className="sr-label"><AudioLines/> Voice demo</p>
-            <h2>Ask out loud.</h2>
+            <h2>Ask anything.</h2>
             <p className="sr-lede">Try a question of your own. Speak or type it here to generate a card, just as you would in a meeting.</p>
-            <p className="demo-note">This demo uses general knowledge. Keep private details out of your question.</p>
+            <p className="demo-note">This public demo can search the web. Leave private details out.</p>
           </div>
           <figure className="sr-plate listening-plate">
-            <div className="sr-plate-head">
-              <span>
-                <span className="sr-index-square" />
-                Try a question
-              </span>
-              <span><GardenAnimal kind="bird"/></span>
+            <div className="try-voice">
+              {card ? <RoomCard card={card} prompt={prompt} onAir/> : <Elephant interactive mood={phase==="error"?"failed":phase}/>}
             </div>
-            <InstrumentScene phase={phase} card={card} active={active} />
             <div className="listening-controls">
               <button
                 className="listen-button"
@@ -264,7 +262,7 @@ export default function ListeningHero() {
                 className="listen-example"
                 type="button"
                 disabled={phase === "generating"}
-                onClick={() => answer("Ginkgo biloba")}
+                onClick={() => answer("Draw a hexagon")}
               >
                 Try an example ↗
               </button>
@@ -286,7 +284,7 @@ export default function ListeningHero() {
                   onKeyDown={event => {
                     if (event.key === "Escape" && phase !== "listening") setText("");
                   }}
-                  placeholder="What is a ginkgo?"
+                  placeholder="Draw a hexagon"
                 />
                 {text && phase !== "listening" && <button type="button" aria-label="Clear question" onClick={event => {
                   setText("");

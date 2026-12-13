@@ -87,17 +87,17 @@ export default function DocsPage() {
                 { t: "src/ (this site)", d: "The marketing/landing showcase (React + Vite). It is standalone and does not talk to the engine." },
               ].map((c) => (
                 <div key={c.t} className="rounded-2xl p-5 motion-safe:transition-transform motion-safe:hover:-translate-y-1" style={GLASS}>
-                  <p className="mb-2 font-semibold text-sm" style={{ fontFamily: MONO, color: "#1A1512" }}>
+                  <p className="mb-2 font-semibold text-sm" style={{ fontFamily: MONO, color: "var(--foreground)" }}>
                     {c.t}
                   </p>
-                  <p className="text-sm" style={{ color: "#5A5550", lineHeight: 1.7 }}>
+                  <p className="text-sm" style={{ color: "var(--muted-foreground)", lineHeight: 1.7 }}>
                     {c.d}
                   </p>
                 </div>
               ))}
             </div>
             <Callout>
-              <strong style={{ color: "#1A1512" }}>Runs offline by default.</strong> Every external
+              <strong style={{ color: "var(--foreground)" }}>Runs offline by default.</strong> Every external
               dependency has a local fallback: with no <Code>GEMINI_API_KEY</Code> the engine uses a
               local keyword simulator; with no <Code>NOTION_API_KEY</Code> it loads three built-in mock
               rows; with no <Code>REDIS_URL</Code> it uses an in-memory cache. You can run the full demo
@@ -116,7 +116,7 @@ export default function DocsPage() {
               </p>
             </Prose>
             <Card>
-              <ol className="space-y-3 text-sm" style={{ color: "#5A5550", lineHeight: 1.7 }}>
+              <ol className="space-y-3 text-sm" style={{ color: "var(--muted-foreground)", lineHeight: 1.7 }}>
                 {[
                   ["Speech in", "Dashboard or a WS client sends { type: 'speech', text }."],
                   ["Intent parse", "GeminiService keeps a rolling transcript, pre-warms on keywords, and returns a structured intent (type + anchor + confidence)."],
@@ -129,19 +129,19 @@ export default function DocsPage() {
                   <li key={k} className="flex gap-3">
                     <span
                      className="flex size-6 shrink-0 items-center justify-center rounded-full"
-                      style={{ background: "rgba(251,133,0,0.12)", color: "#fb8500" }}
+                      style={{ background: "rgba(251,133,0,0.12)", color: "var(--accent-brand)" }}
                     >
                       {i + 1}
                     </span>
                     <span>
-                      <strong style={{ color: "#1A1512" }}>{k}.</strong> {v}
+                      <strong style={{ color: "var(--foreground)" }}>{k}.</strong> {v}
                     </span>
                   </li>
                 ))}
               </ol>
             </Card>
             <Callout>
-              <strong style={{ color: "#1A1512" }}>Note:</strong> the <Code>gmeet.ts</Code> proxy
+              <strong style={{ color: "var(--foreground)" }}>Note:</strong> the <Code>gmeet.ts</Code> proxy
               service exists in the codebase but is experimental and not wired into the server — it does
               not consume the streamed frames. The extension is the supported path into Meet.
             </Callout>
@@ -165,7 +165,7 @@ npm run dev            # tsx watch, serves the dashboard on :5000`}</CodeBlock>
               <p>Engine scripts:</p>
             </Prose>
             <Card>
-              <ul className="space-y-2 text-sm" style={{ color: "#5A5550", lineHeight: 1.7 }}>
+              <ul className="space-y-2 text-sm" style={{ color: "var(--muted-foreground)", lineHeight: 1.7 }}>
                 <li><Code>npm run dev</Code> — watch mode via <Code>tsx</Code>.</li>
                 <li><Code>npm run build</Code> — compile TypeScript to <Code>dist/</Code>.</li>
                 <li><Code>npm start</Code> — run the compiled server (<Code>node dist/index.js</Code>).</li>
@@ -185,7 +185,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
           <DocSectionBlock index={4} id="meetings" eyebrow="The meeting platform" title="Stash Live's own calls" reducedMotion={reducedMotion}>
             <Prose>
               <p>
-                <strong style={{ color: "#1A1512" }}>This is not an extension.</strong> The Chrome
+                <strong style={{ color: "var(--foreground)" }}>This is not an extension.</strong> The Chrome
                 extension and the virtual-camera bridge still work, and they are how a presenter uses
                 Stash Live inside Google Meet. But the product now also ships its own meeting room at{" "}
                 <Code>/meet</Code>, and that path is the reason the card integration is exact rather than
@@ -204,7 +204,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
 
             <Prose>
               <p>
-                <strong style={{ color: "#1A1512" }}>Mesh, not SFU.</strong> Each participant holds one{" "}
+                <strong style={{ color: "var(--foreground)" }}>Mesh, not SFU.</strong> Each participant holds one{" "}
                 <Code>RTCPeerConnection</Code> per other participant, so media never touches the engine.
                 The engine is a signalling relay at <Code>/ws/meeting</Code> plus two thin REST routes; it
                 carries SDP, ICE, chat, captions, reactions and cards, and nothing else. That is why the
@@ -221,12 +221,12 @@ npm run dev   # Vite dev server`}</CodeBlock>
             </Prose>
 
             <div className="overflow-x-auto my-5 rounded-2xl" style={GLASS}>
-              <table className="w-full text-sm" style={{ color: "#5A5550" }}>
+              <table className="w-full text-sm" style={{ color: "var(--muted-foreground)" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid rgba(26,21,18,0.08)" }}>
-                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "#1A1512" }}>Variable</th>
-                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "#1A1512" }}>Default</th>
-                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "#1A1512" }}>Purpose</th>
+                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "var(--foreground)" }}>Variable</th>
+                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "var(--foreground)" }}>Default</th>
+                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "var(--foreground)" }}>Purpose</th>
                   </tr>
                 </thead>
                 <tbody style={{ fontFamily: MONO }}>
@@ -239,7 +239,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
                     ["STASH_MEETING_MESH_LIMIT", "6", "Max remote peers per participant (1–12)."],
                   ].map(([k, d, p]) => (
                     <tr key={k} style={{ borderBottom: "1px solid rgba(26,21,18,0.04)" }}>
-                      <td className="px-5 py-3" style={{ color: "#1A1512" }}>{k}</td>
+                      <td className="px-5 py-3" style={{ color: "var(--foreground)" }}>{k}</td>
                       <td className="px-5 py-3">{d}</td>
                       <td className="px-5 py-3" style={{ fontFamily: "var(--signal-font)" }}>{p}</td>
                     </tr>
@@ -250,7 +250,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
 
             <Prose>
               <p>
-                <strong style={{ color: "#1A1512" }}>Without TURN, expect failures.</strong> STUN is enough
+                <strong style={{ color: "var(--foreground)" }}>Without TURN, expect failures.</strong> STUN is enough
                 for two participants on permissive networks. Symmetric NAT, corporate firewalls and some
                 mobile carriers will simply not connect, and the symptom is a tile that stays on
                 "Connecting…" forever. If your audience includes enterprise networks, run a TURN server
@@ -258,14 +258,14 @@ npm run dev   # Vite dev server`}</CodeBlock>
                 variables. Everything else — invite codes, the host gate, cards, chat — works unchanged.
               </p>
               <p>
-                <strong style={{ color: "#1A1512" }}>Rooms are in memory.</strong> A process restart loses
+                <strong style={{ color: "var(--foreground)" }}>Rooms are in memory.</strong> A process restart loses
                 them. Every client reconnects with jittered backoff and re-sends its join frame, and the
                 landing CTA mints a fresh code over REST, so the only visible effect is that an invite link
                 shared before the restart will need re-sharing. Nothing durable is stored: a room is a
                 roster, a chat buffer and a list of cards.
               </p>
               <p>
-                <strong style={{ color: "#1A1512" }}>Captions are device-side.</strong> Each speaker
+                <strong style={{ color: "var(--foreground)" }}>Captions are device-side.</strong> Each speaker
                 recognises their own voice in the browser and relays the text as data; no audio is sent to
                 an ASR provider. The trade-off is honest and stated in the UI: captions only appear for
                 people whose browser supports the Web Speech API, and quality varies by engine.
@@ -282,12 +282,12 @@ npm run dev   # Vite dev server`}</CodeBlock>
               </p>
             </Prose>
             <div className="overflow-x-auto my-5 rounded-2xl" style={GLASS}>
-              <table className="w-full text-sm" style={{ color: "#5A5550" }}>
+              <table className="w-full text-sm" style={{ color: "var(--muted-foreground)" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid rgba(26,21,18,0.08)" }}>
-                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "#1A1512" }}>Variable</th>
-                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "#1A1512" }}>Default / Fallback</th>
-                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "#1A1512" }}>Purpose</th>
+                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "var(--foreground)" }}>Variable</th>
+                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "var(--foreground)" }}>Default / Fallback</th>
+                    <th className="text-left px-5 py-3 font-semibold" style={{ color: "var(--foreground)" }}>Purpose</th>
                   </tr>
                 </thead>
                 <tbody style={{ fontFamily: MONO }}>
@@ -299,7 +299,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
                     ["REDIS_URL", "in-memory cache", "Backing store for the anchor cache."],
                   ].map(([k, d, p]) => (
                     <tr key={k} style={{ borderBottom: "1px solid rgba(26,21,18,0.04)" }}>
-                      <td className="px-5 py-3" style={{ color: "#1A1512" }}>{k}</td>
+                      <td className="px-5 py-3" style={{ color: "var(--foreground)" }}>{k}</td>
                       <td className="px-5 py-3">{d}</td>
                       <td className="px-5 py-3" style={{ fontFamily: "var(--signal-font)" }}>{p}</td>
                     </tr>
@@ -322,14 +322,14 @@ npm run dev   # Vite dev server`}</CodeBlock>
           <DocSectionBlock index={6} id="usage" eyebrow="Usage" title="Driving the engine" reducedMotion={reducedMotion}>
             <Prose>
               <p>
-                <strong style={{ color: "#1A1512" }}>Dashboard.</strong> With the engine running, open{" "}
+                <strong style={{ color: "var(--foreground)" }}>Dashboard.</strong> With the engine running, open{" "}
                 <Code>http://localhost:5000</Code>. The Ambient Control Console has sample trigger
                 buttons, a live-mic input (Web Speech API), a dismiss button, a static hot-cache
                 explorer, a mock presenter canvas, and a live pipeline log stream. Click a trigger and
                 watch the card render.
               </p>
               <p>
-                <strong style={{ color: "#1A1512" }}>Real Meet, via the extension.</strong> Load the
+                <strong style={{ color: "var(--foreground)" }}>Real Meet, via the extension.</strong> Load the
                 unpacked extension, join a Meet, and keep your <em>normal</em> webcam selected — there
                 is no separate virtual-camera device. Then drive triggers from a separate source (the
                 dashboard buttons, the dashboard mic, or a manual WS client). The extension composites
@@ -417,7 +417,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
               </p>
             </Prose>
             <Card>
-              <ol className="space-y-2 text-sm list-decimal list-inside" style={{ color: "#5A5550", lineHeight: 1.7 }}>
+              <ol className="space-y-2 text-sm list-decimal list-inside" style={{ color: "var(--muted-foreground)", lineHeight: 1.7 }}>
                 <li>Cache set/get round-trips.</li>
                 <li>Notion sync populates the expected anchor keys.</li>
                 <li>Gemini intent parsing + pre-warm fires on a matching transcript.</li>
@@ -440,11 +440,11 @@ npm run dev   # Vite dev server`}</CodeBlock>
                 ["No overlay in Meet", "Confirm the engine is running, the extension is loaded, and a trigger source is actively driving the engine — the extension itself does not trigger cards."],
               ].map(([q, a]) => (
                 <div key={q} className="rounded-2xl p-5 motion-safe:transition-transform motion-safe:hover:-translate-y-0.5" style={GLASS}>
-                  <p className="font-semibold text-sm mb-2 flex items-center gap-2" style={{ color: "#1A1512" }}>
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#fb8500" }} />
+                  <p className="font-semibold text-sm mb-2 flex items-center gap-2" style={{ color: "var(--foreground)" }}>
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--accent-brand)" }} />
                     {q}
                   </p>
-                  <p className="text-sm pl-3.5" style={{ color: "#5A5550", lineHeight: 1.7 }}>{a}</p>
+                  <p className="text-sm pl-3.5" style={{ color: "var(--muted-foreground)", lineHeight: 1.7 }}>{a}</p>
                 </div>
               ))}
             </div>
@@ -455,7 +455,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
               ⚠ Performed by a human, not by the build. The engine is a long-lived Express + ws
               server and cannot run on Vercel (WebSocket timeout limitation).
             </p>
-            <ol className="space-y-2 text-sm" style={{ color: '#5A5550', lineHeight: 1.7, listStyle: 'decimal', paddingLeft: '1.2rem' }}>
+            <ol className="space-y-2 text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: 1.7, listStyle: 'decimal', paddingLeft: '1.2rem' }}>
               <li>Create a service from the repo, root directory <code>engine/</code>, Node 20.</li>
               <li>Build: <code>npm ci {'&&'} npm run build -w engine</code>; start: <code>node engine/dist/index.js</code>. Ensure the platform routes HTTP and WebSocket upgrade traffic to the same port.</li>
               <li>Set env vars: <code>DATABASE_URL</code>, <code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>STASH_ENCRYPTION_KEY</code> (32 bytes, base64/hex), <code>STASH_PRODUCT_ORIGIN</code> (the Vercel dashboard origin), and optionally <code>GEMINI_API_KEY</code> / <code>OPENAI_API_KEY</code> / <code>ANTHROPIC_API_KEY</code>.</li>
@@ -471,7 +471,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
               ⚠ Performed by a human, not by the build. Requires a Chrome Web Store developer
               account (one-time registration fee), and a review period measured in days.
             </p>
-            <ol className="space-y-2 text-sm" style={{ color: '#5A5550', lineHeight: 1.7, listStyle: 'decimal', paddingLeft: '1.2rem' }}>
+            <ol className="space-y-2 text-sm" style={{ color: 'var(--muted-foreground)', lineHeight: 1.7, listStyle: 'decimal', paddingLeft: '1.2rem' }}>
               <li>Register a Chrome Web Store developer account and pay the one-time fee.</li>
               <li>Build the extension against the final <code>PRODUCT_ORIGIN</code> and <code>ENGINE_ORIGIN</code>, zip the build output.</li>
               <li>Prepare listing assets: name, description, at least one 1280×800 screenshot, a 128×128 icon, a category, a privacy policy URL, and permission justifications for microphone and camera access.</li>
@@ -482,17 +482,17 @@ npm run dev   # Vite dev server`}</CodeBlock>
           </DocSectionBlock>
 
           <DocSectionBlock index={14} id="configuration-table" eyebrow="Reference" title="Configuration values" reducedMotion={reducedMotion}>
-            <p className="text-sm mb-3" style={{ color: '#5A5550' }}>
+            <p className="text-sm mb-3" style={{ color: 'var(--muted-foreground)' }}>
               All client-side env vars with their defaults. The product origin and engine origin
               are now separate — see the deploy instructions above.
             </p>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm" style={{ color: '#5A5550' }}>
+              <table className="w-full text-sm" style={{ color: 'var(--muted-foreground)' }}>
                 <thead>
                   <tr className="border-b" style={{ borderColor: 'rgba(26,21,18,0.06)' }}>
-                    <th className="text-left py-2 pr-4 font-medium" style={{ color: '#1A1512' }}>Var</th>
-                    <th className="text-left py-2 pr-4 font-medium" style={{ color: '#1A1512' }}>Default</th>
-                    <th className="text-left py-2 font-medium" style={{ color: '#1A1512' }}>Purpose</th>
+                    <th className="text-left py-2 pr-4 font-medium" style={{ color: 'var(--foreground)' }}>Var</th>
+                    <th className="text-left py-2 pr-4 font-medium" style={{ color: 'var(--foreground)' }}>Default</th>
+                    <th className="text-left py-2 font-medium" style={{ color: 'var(--foreground)' }}>Purpose</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -507,7 +507,7 @@ npm run dev   # Vite dev server`}</CodeBlock>
                     ['VITE_STASH_EXT_ZIP_URL', 'unset', 'Optional pre-built extension download URL'],
                   ].map(([k, d, p]) => (
                     <tr key={k} className="border-b" style={{ borderColor: 'rgba(26,21,18,0.04)' }}>
-                      <td className="py-2 pr-4 font-mono text-xs" style={{ color: '#1A1512' }}>{k}</td>
+                      <td className="py-2 pr-4 font-mono text-xs" style={{ color: 'var(--foreground)' }}>{k}</td>
                       <td className="py-2 pr-4 text-xs">{d}</td>
                       <td className="py-2 text-xs">{p}</td>
                     </tr>
@@ -523,17 +523,17 @@ npm run dev   # Vite dev server`}</CodeBlock>
               style={GLASS}
             >
               <div>
-                <p style={{ fontFamily: SERIF, fontSize: "1.6rem", fontWeight: 300, color: "#1A1512", letterSpacing: "-0.01em" }}>
+                <p style={{ fontFamily: SERIF, fontSize: "1.6rem", fontWeight: 300, color: "var(--foreground)", letterSpacing: "-0.01em" }}>
                   Ready to present with presence?
                 </p>
-                <p className="text-sm mt-1" style={{ color: "#5A5550" }}>
+                <p className="text-sm mt-1" style={{ color: "var(--muted-foreground)" }}>
                   Head back and try the live demo on the landing page.
                 </p>
               </div>
               <Link
                 to="/"
                className="inline-flex items-center gap-2 self-start rounded-full px-6 py-3 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] sm:self-auto"
-                style={{ background: "#1A1512", color: "#FBF9F6" }}
+                style={{ background: "var(--foreground)", color: "var(--background)" }}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-4 h-4" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />

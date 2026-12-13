@@ -1,3 +1,4 @@
+import { Appearance } from "./app/components/Appearance";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Routes, Route } from "react-router";
@@ -5,7 +6,10 @@ import App from "./app/App";
 import { AuthProvider, ProtectedRoute } from "./app/auth/AuthContext";
 import { MotionProvider } from "./app/motion";
 import { isAccountAuthEnabled, isGuestVaultEnabled } from "./lib/env";
+import "@fontsource-variable/inter/index.css";
+import "@fontsource/caveat/latin-600.css";
 import "./styles/index.css";
+import "./styles/workspace.css";
 
 const accountsEnabled = isAccountAuthEnabled();
 
@@ -87,6 +91,7 @@ function Page({ children }: { children: React.ReactNode }) {
 
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
+    <Appearance />
     <AuthProvider>
       <MotionProvider>
         <Routes>

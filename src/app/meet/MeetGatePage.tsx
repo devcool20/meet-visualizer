@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { PaperScene } from "../components/PaperScene";
+import { Elephant } from "../components/Elephant";
+import { ThemeToggle } from "../components/Appearance";
 import { Video } from "../components/InkIcons";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { normalizeCode, CODE_PLACEHOLDER, createCodeGenerator } from "@stash/meeting-spec";
@@ -30,7 +31,7 @@ export default function MeetGatePage() {
   return (
     <MeetFrame className="meeting-entry">
       <header className="flow-header">
-        <RoomBrand />
+        <RoomBrand /><ThemeToggle/>
         <Link to="/">
           Back to the site <ArrowUpRight />
         </Link>
@@ -39,7 +40,7 @@ export default function MeetGatePage() {
         <section className="entry-intro">
           <h1>Meeting <em>room.</em></h1>
           <p>Bring a report, ask a question, or sketch an idea together.</p>
-          <PaperScene />
+          <Elephant interactive/>
         </section>
         <section className="entry-door" aria-labelledby="entry-title">
           <h2 id="entry-title">Start a meeting</h2>

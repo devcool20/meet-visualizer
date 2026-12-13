@@ -1,5 +1,5 @@
 import "../components/paper-workspace.css";
-import { FieldBook } from "@/app/components/PaperScene";
+import { Elephant } from "../components/Elephant";
 import * as React from "react";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useScroll, useSpring } from "motion/react";
@@ -21,9 +21,9 @@ export const EASE = [0.16, 1, 0.3, 1] as const;
 export const SERIF = "var(--signal-font)";
 export const MONO = "var(--signal-font)";
 
-export const FG = "#352842";
-export const MUTED = "#62546c";
-export const ACCENT = "#704991";
+export const FG = "var(--foreground)";
+export const MUTED = "var(--muted-foreground)";
+export const ACCENT = "var(--signal-violet)";
 
 /**
  * Re-export of the shared primitive, so `/docs` and `/help` use the exact same
@@ -34,9 +34,9 @@ export const AmbientBackground = SharedAmbientBackground;
 export type DocSection = { id: string; label: string };
 
 export const GLASS: React.CSSProperties = {
-  background: "#fffdf8",
-  border: "1px solid #e1d4e5",
-  boxShadow: "0 3px 0 #eee6ed",
+  background: "var(--card)",
+  border: "1px solid var(--border-strong)",
+  boxShadow: "0 3px 0 var(--secondary)",
 };
 
 /* ─────────────────────────  small building blocks  ───────────────────────── */
@@ -122,7 +122,7 @@ export function Callout({ children }: { children: React.ReactNode }) {
       style={{
         background: "rgba(112,73,145,0.06)",
         border: "1px solid rgba(112,73,145,0.18)",
-        color: "#62546c",
+        color: "var(--muted-foreground)",
         lineHeight: 1.75,
       }}
     >
@@ -196,7 +196,7 @@ export function DocSectionBlock({
               fontSize: "clamp(1.9rem, 3vw, 2.6rem)",
               fontWeight: 300,
               letterSpacing: "-0.02em",
-              color: "#352842",
+              color: "var(--foreground)",
               lineHeight: 1.15,
             }}
           >
@@ -296,7 +296,7 @@ export function DocsPageShell({
 
       <motion.div
        className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left"
-        style={{ scaleX: progress, background: "linear-gradient(90deg, #704991, rgba(112,73,145,0.4))" }}
+        style={{ scaleX: progress, background: "linear-gradient(90deg, var(--signal-violet), rgba(112,73,145,0.4))" }}
         aria-hidden
       />
 
@@ -402,7 +402,7 @@ export function DocsPageShell({
             animate={{ opacity: 1, y: 0 }}
             transition={reducedMotion ? { duration: 0.01 } : { duration: 0.6, ease: EASE }}
           >
-            <div className="hidden sm:block float-right w-1/4 ml-6"><FieldBook /></div>
+            <div className="hidden sm:block float-right w-1/4 ml-6"><Elephant/></div>
             <div className="glass mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <span className="relative flex size-2">
                 {!reducedMotion && (
@@ -419,7 +419,7 @@ export function DocsPageShell({
                 fontSize: "clamp(2.5rem, 6vw, 4.5rem)",
                 fontWeight: 300,
                 letterSpacing: "-0.02em",
-                color: "#352842",
+                color: "var(--foreground)",
               }}
             >
               {heroTitle}
@@ -517,7 +517,7 @@ export function DocsPageShell({
           aria-checked={reducedMotion}
           aria-label="Reduce motion"
          className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200"
-          style={{ background: reducedMotion ? "#352842" : "rgba(26,21,18,0.15)" }}
+          style={{ background: reducedMotion ? "var(--foreground)" : "rgba(26,21,18,0.15)" }}
         >
 <span
             aria-hidden

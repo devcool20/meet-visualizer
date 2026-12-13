@@ -295,9 +295,9 @@ export default function MeetAddonApp() {
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col text-[#1A1512] select-none"
+      className="min-h-screen w-full flex flex-col text-foreground select-none"
       style={{
-        background: isMainStage ? '#12100E' : '#FBF9F6',
+        background: isMainStage ? 'var(--foreground)' : 'var(--background)',
         fontFamily: "var(--signal-font)",
       }}
     >
@@ -314,17 +314,17 @@ export default function MeetAddonApp() {
           <span
             className="w-2.5 h-2.5 rounded-full"
             style={{
-              background: engineStatus === 'connected' ? '#22c55e' : engineStatus === 'connecting' ? '#fb8500' : '#ef4444',
+              background: engineStatus === 'connected' ? '#22c55e' : engineStatus === 'connecting' ? 'var(--accent-brand)' : '#ef4444',
             }}
           />
           <div>
             <h1
               className="text-xs font-semibold tracking-wide uppercase"
-              style={{ color: isMainStage ? '#FBF9F6' : '#1A1512' }}
+              style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}
             >
               Stash Live
             </h1>
-            <span className="text-[10px]" style={{ color: isMainStage ? '#9CA3AF' : '#5A5550' }}>
+            <span className="text-[10px]" style={{ color: isMainStage ? '#9CA3AF' : 'var(--muted-foreground)' }}>
               {sessionState.isMeetContext ? `Google Meet · ${sessionState.meetingCode || 'Live'}` : 'Standalone Studio'}
             </span>
           </div>
@@ -336,7 +336,7 @@ export default function MeetAddonApp() {
             className="text-[10px] px-2 py-0.5 rounded-full font-medium"
             style={{
               background: isMainStage ? 'rgba(251,133,0,0.2)' : 'rgba(26,21,18,0.06)',
-              color: isMainStage ? '#fb8500' : '#5A5550',
+              color: isMainStage ? 'var(--accent-brand)' : 'var(--muted-foreground)',
             }}
           >
             {isMainStage ? 'Main Stage' : 'Side Panel'}
@@ -347,7 +347,7 @@ export default function MeetAddonApp() {
               size="sm"
               variant="outline"
               onClick={handlePromoteToMainStage}
-              className="text-[11px] h-7 px-2.5 border-[#fb8500]/40 text-[#fb8500] hover:bg-[#fb8500]/10"
+              className="text-[11px] h-7 px-2.5 border-[#fb8500]/40 text-[#fb8500] hover:bg-brand/10"
               title="Expand to meeting main stage for all participants"
             >
               Expand to Stage
@@ -388,10 +388,10 @@ export default function MeetAddonApp() {
                 }}
               >
                 <div className="w-8 h-8 rounded-full border-2 border-[#fb8500] border-t-transparent animate-spin" />
-                <p className="text-xs font-medium" style={{ color: isMainStage ? '#FBF9F6' : '#1A1512' }}>
+                <p className="text-xs font-medium" style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
                   Synthesizing card…
                 </p>
-                <p className="text-[11px]" style={{ color: isMainStage ? '#9CA3AF' : '#5A5550' }}>
+                <p className="text-[11px]" style={{ color: isMainStage ? '#9CA3AF' : 'var(--muted-foreground)' }}>
                   Grounding entity details via Drive & Wikipedia
                 </p>
               </motion.div>
@@ -424,13 +424,13 @@ export default function MeetAddonApp() {
                   border: isMainStage ? '1px dashed rgba(255,255,255,0.1)' : '1px dashed rgba(26,21,18,0.1)',
                 }}
               >
-                <div className="w-10 h-10 rounded-full mx-auto flex items-center justify-center bg-[#fb8500]/10 text-[#fb8500] text-lg font-bold">
+                <div className="w-10 h-10 rounded-full mx-auto flex items-center justify-center bg-brand/10 text-[#fb8500] text-lg font-bold">
                   🎛️
                 </div>
-                <h3 className="text-sm font-semibold" style={{ color: isMainStage ? '#FBF9F6' : '#1A1512' }}>
+                <h3 className="text-sm font-semibold" style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
                   Ready for Presentation
                 </h3>
-                <p className="text-xs" style={{ color: isMainStage ? '#9CA3AF' : '#5A5550' }}>
+                <p className="text-xs" style={{ color: isMainStage ? '#9CA3AF' : 'var(--muted-foreground)' }}>
                   Hold the button below or speak naturally to materialize visual cards into Google Meet.
                 </p>
               </motion.div>
@@ -453,14 +453,14 @@ export default function MeetAddonApp() {
               animate={{ opacity: 1, y: 0 }}
               className="p-3 rounded-xl flex items-center gap-3 border shadow-sm"
               style={{
-                background: isMainStage ? 'rgba(251,133,0,0.15)' : '#FFF7ED',
-                borderColor: '#fb8500',
+                background: isMainStage ? 'rgba(251,133,0,0.15)' : 'var(--secondary)',
+                borderColor: 'var(--accent-brand)',
               }}
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-[#fb8500] animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-brand animate-pulse" />
               <div className="flex-1 text-xs">
                 <span className="font-semibold text-[#fb8500]">Listening: </span>
-                <span style={{ color: isMainStage ? '#FBF9F6' : '#1A1512' }}>
+                <span style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
                   {interimTranscript || 'Speak topic, entity, or metric…'}
                 </span>
               </div>
@@ -476,7 +476,7 @@ export default function MeetAddonApp() {
               onTouchEnd={stopListening}
               className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-xs transition-all flex-1 select-none ${
                 isListening
-                  ? 'bg-[#fb8500] text-white shadow-lg scale-[0.98]'
+                  ? 'bg-brand text-white shadow-lg scale-[0.98]'
                   : 'bg-[#1A1512] text-white hover:bg-[#2D2520] active:scale-[0.98]'
               }`}
               style={{
@@ -496,7 +496,7 @@ export default function MeetAddonApp() {
                 onClick={() => setShowHistory(!showHistory)}
                 className="h-10 px-3 text-xs"
                 style={{
-                  color: isMainStage ? '#FBF9F6' : '#1A1512',
+                  color: isMainStage ? 'var(--background)' : 'var(--foreground)',
                   borderColor: isMainStage ? 'rgba(255,255,255,0.15)' : 'rgba(26,21,18,0.1)',
                 }}
               >
@@ -523,8 +523,8 @@ export default function MeetAddonApp() {
               onChange={(e) => setManualInput(e.target.value)}
               className="text-xs h-9"
               style={{
-                background: isMainStage ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
-                color: isMainStage ? '#FBF9F6' : '#1A1512',
+                background: isMainStage ? 'rgba(255,255,255,0.06)' : 'var(--card)',
+                color: isMainStage ? 'var(--background)' : 'var(--foreground)',
                 borderColor: isMainStage ? 'rgba(255,255,255,0.15)' : 'rgba(26,21,18,0.1)',
               }}
             />
@@ -532,7 +532,7 @@ export default function MeetAddonApp() {
               type="submit"
               size="sm"
               disabled={!manualInput.trim() || isGenerating}
-              className="h-9 px-3 text-xs bg-[#fb8500] hover:bg-[#ea7700] text-white"
+              className="h-9 px-3 text-xs bg-brand hover:bg-[#ea7700] text-white"
             >
               Send
             </Button>
@@ -550,7 +550,7 @@ export default function MeetAddonApp() {
                 style={{
                   background: isMainStage ? 'rgba(255,255,255,0.04)' : 'rgba(26,21,18,0.03)',
                   borderColor: isMainStage ? 'rgba(255,255,255,0.08)' : 'rgba(26,21,18,0.06)',
-                  color: isMainStage ? '#D1D5DB' : '#5A5550',
+                  color: isMainStage ? '#D1D5DB' : 'var(--muted-foreground)',
                 }}
               >
                 {topic.label}
@@ -569,7 +569,7 @@ export default function MeetAddonApp() {
             }}
           >
             <div className="flex flex-wrap items-center justify-between">
-              <span className="text-xs font-semibold" style={{ color: isMainStage ? '#FBF9F6' : '#1A1512' }}>
+              <span className="text-xs font-semibold" style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
                 Recent Meeting Cards
               </span>
               <button
@@ -589,11 +589,11 @@ export default function MeetAddonApp() {
                   }}
                   className="text-left p-2 rounded-lg border text-xs transition-colors hover:border-[#fb8500]"
                   style={{
-                    background: isMainStage ? 'rgba(255,255,255,0.03)' : '#FFFFFF',
+                    background: isMainStage ? 'rgba(255,255,255,0.03)' : 'var(--card)',
                     borderColor: isMainStage ? 'rgba(255,255,255,0.08)' : 'rgba(26,21,18,0.06)',
                   }}
                 >
-                  <p className="font-semibold truncate" style={{ color: isMainStage ? '#FBF9F6' : '#1A1512' }}>
+                  <p className="font-semibold truncate" style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
                     {card.title}
                   </p>
                   {card.subtitle && (

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FieldBook } from '@/app/components/PaperScene';
+import { Elephant } from '../components/Elephant';
 import { FileText as FileSpreadsheet } from '@/app/components/InkIcons';
 import { chooseVaultChart } from '@stash/card-spec';
 import { VaultChartCard } from './VaultChartCard';
@@ -30,7 +30,7 @@ export default function SharedDashboard() {
   return <section className="vault-workspace">
     <header className="vault-hero">
       <div><h1>Vaults</h1><p>Explore a shared sample workspace. Private uploads and meeting vaults are paused while sign-in is off.</p></div>
-      <div className="w-1/4 shrink-0"><FieldBook /></div>
+      <div className="w-1/4 shrink-0"><Elephant/></div>
     </header>
     <div className="vault-grid">
       <aside className="vault-section">

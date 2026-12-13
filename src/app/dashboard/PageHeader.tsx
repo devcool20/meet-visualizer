@@ -6,7 +6,7 @@
  * the single one, so moving between dashboard pages keeps your bearings.
  */
 import { type ReactNode } from "react";
-import { Display } from "@/app/components/primitives";
+
 import { cn } from "@/app/components/ui/utils";
 
 export function PageHeader({
@@ -25,13 +25,13 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-5 rounded-3xl bg-[#eee6f2] text-[#352842] p-6 sm:p-9 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+        "flex flex-col gap-5 workspace-title text-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
         className,
       )}
     >
       <div className="min-w-0 flex-1 break-words sm:basis-64">
         {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-        <Display size="sm">{title}</Display>
+        <h1 className="text-4xl font-semibold tracking-tighter">{title}</h1>
         {description && (
           <p className="mt-3 max-w-[var(--measure)] text-[0.9375rem] leading-relaxed text-muted-foreground">
             {description}

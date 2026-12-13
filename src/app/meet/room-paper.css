@@ -1,13 +1,13 @@
 /* Paper surfaces in the lobby, private preview and post-call view. */
-.native-room .flow-header { padding:0; margin:0 auto !important; width:min(1150px,92%); border:0; border-bottom:1px solid #dbd0de; border-radius:0; background:transparent; min-height:80px; }
-.native-room .flow-header > :last-child { font-size:14px; color:#644b76; }
+.native-room .flow-header { padding:0; margin:0 auto !important; width:min(1150px,92%); border:0; border-bottom:1px solid var(--border-strong); border-radius:0; background:transparent; min-height:80px; }
+.native-room .flow-header > :last-child { font-size:14px; color:var(--signal-violet); }
 .native-room .entry-intro h1 { font-weight:520; font-size:clamp(44px,5.55vw,82px); }
-.entry-intro em { margin-left:.09em; color:#725094; font-style:normal; }
+.entry-intro em { margin-left:.09em; color:var(--signal-violet); font-style:normal; }
 .native-room .entry-intro p { max-width:36ch; line-height:1.55; font-size:clamp(16px,1.35vw,20px); }
-.native-room :is(.entry-door,.preflight-setup) { border:1px solid #d6c8dc; border-radius:22px; background:#fffdf8; box-shadow:0 5px 0 -1px #e9dfed,0 6px 0 #cebed7; }
+.native-room :is(.entry-door,.preflight-setup) { border:1px solid var(--border-strong); border-radius:22px; background:var(--card); box-shadow:0 5px 0 -1px #e9dfed,0 6px 0 #cebed7; }
 .native-room .entry-door h2 { margin-top:0; }
-.native-room :is(.entry-door,.preflight-setup) :is(label,small,.entry-or,#code-guidance) { font-size:13px; line-height:1.5; color:#63536f; }
-.native-room :is(.entry-door,.preflight-setup) :is(input:not([type=checkbox]),select) { background:#fffefa; font-size:16px; }
+.native-room :is(.entry-door,.preflight-setup) :is(label,small,.entry-or,#code-guidance) { font-size:13px; line-height:1.5; color:var(--muted-foreground); }
+.native-room :is(.entry-door,.preflight-setup) :is(input:not([type=checkbox]),select) { background:var(--card); font-size:16px; }
 .native-room :is(.flow-primary,.flow-secondary) { font-size:15px; border-radius:13px; min-height:48px; }
 .native-room .flow-primary { box-shadow:0 3px #412c57; }
 .native-room .flow-primary:active:not(:disabled) { translate:0 2px; box-shadow:0 1px #412c57; }

@@ -1,11 +1,18 @@
-.dashboard-shell { color:#392a4b; background:#faf8f5; font-family:var(--signal-font,sans-serif); }
-.dashboard-sidebar { background:#fffdf8; border-color:#e4d9ea; padding:28px 18px; width:224px; }
-.dashboard-wordmark { display:flex; align-items:center; gap:9px; color:#392a4b; font-size:23px; font-weight:720; letter-spacing:-.055em; }
-.dashboard-wordmark svg { color:#73549d; flex:none; }
-.dashboard-nav { gap:7px; }
-.dashboard-nav > a { color:#776582; border-radius:12px; padding:12px 14px; font-size:14px; }
-.dashboard-nav > a:hover { background:#f3edf7; color:#523b68; }
-.dashboard-nav > a[aria-current=page] { background:#ece2f3; color:#533b6b; font-weight:650; }
-.dashboard-nav > a > span[aria-hidden] { background:#73549d; height:16px; }
-.dashboard-sidebar [data-testid=extension-status-chip] { background:#f3edf7; border:1px solid #e8deee; border-radius:12px; color:#776582; font-size:11px; }
-.dashboard-sidebar [data-testid=extension-status-chip] > span:first-child { background:#a694b4; }
+.dashboard-shell{font-family:var(--signal-font);letter-spacing:-.018em}
+.dashboard-sidebar,.workspace-mobile{padding:14px clamp(16px,4vw,80px);background:var(--glass-bg-strong);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);align-items:center;justify-content:space-between}
+.dashboard-sidebar>div:first-child{margin:0;padding:0}
+.dashboard-wordmark,.workspace-actions,.workspace-account,.workspace-account>a,.workspace-account button{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.dashboard-wordmark{font:710 20px var(--signal-font);letter-spacing:-.05em;gap:6px}
+.dashboard-wordmark .ell{width:36px}
+.dashboard-sidebar .dashboard-nav{flex-direction:row;gap:4px}
+.dashboard-nav > a{font-size:14px;letter-spacing:-.018em;padding:10px 15px;gap:8px;border-radius:22px}
+.dashboard-nav > a > span[aria-hidden]{display:none}
+.dashboard-nav > a[aria-current=page]{color:var(--signal-violet);font-weight:600;background:color-mix(in srgb,var(--accent-brand) 10%,transparent)}
+#root .dashboard-shell .ink-button{min-height:40px;font-size:14px;padding:0 17px}
+.workspace-account button,.workspace-account a{font-size:0;padding:6px;width:auto;gap:0}
+#dashboard-main{padding:clamp(26px,4vw,64px) max(16px,5vw)}
+#dashboard-main>div{max-width:1140px}
+#dashboard-main [data-testid=extension-status-chip]{margin:36px 0 0;width:fit-content;background:none;padding:0}
+@media(max-width:1290px){.dashboard-sidebar .dashboard-nav a{padding:9px 11px}.dashboard-sidebar .dashboard-nav svg{display:none}.dashboard-sidebar{padding-inline:2vw}}
+@media(max-width:520px){.workspace-mobile{gap:7px;padding:12px}.workspace-mobile .dashboard-wordmark{font-size:16px}.workspace-mobile .ell{width:26px}#root .workspace-mobile .ink-button{font-size:12px;padding:0 12px;min-height:35px}}
+@media(max-width:365px){.workspace-mobile .ell{display:none}}

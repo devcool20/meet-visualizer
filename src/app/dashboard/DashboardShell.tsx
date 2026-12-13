@@ -1,17 +1,5 @@
-/**
- * Dashboard shell.
- *
- * The app's frame, so it sets the frame for everything inside it. Changes from
- * the previous version:
- *
- *  - Responsive. The sidebar was a fixed 224px that ate a third of a phone
- *    viewport and never collapsed. It is now a top bar on small screens.
- *  - Icons and an active indicator, not five bare words distinguished only by
- *    a background tint.
- *  - The nav active state is a conditional class, so `transition-colors`
- *    actually applies (it was an inline style, which does not transition).
- *  - The extension status chip announces changes via `aria-live`.
- */
+import { Elephant } from "../components/Elephant";
+import { ThemeToggle } from "../components/Appearance";
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
@@ -121,7 +109,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="dashboard-shell flex min-h-screen w-full flex-col bg-background lg:flex-row">
+    <div className="dashboard-shell flex min-h-screen w-full flex-col bg-background">
       {/* Skip link */}
       <a
         href="#dashboard-main"
@@ -130,33 +118,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      {/* ── Sidebar ── */}
-      <aside className="dashboard-sidebar sticky top-0 z-40 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-background px-4 py-6 lg:flex">
+
+      <aside className="dashboard-sidebar sticky top-0 z-40 hidden lg:flex">
         <div className="mb-8 flex items-center justify-between gap-2 px-1">
           <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
-            <span className="dashboard-wordmark"><Layers size={25} strokeWidth={1.6} />Stash Live</span>
+            <span className="dashboard-wordmark"><Elephant/>Stash Live</span>
           </Link>
           {isMockMode() && <Pill tone="brand">Demo</Pill>}
         </div>
 
         {nav}
-
-        <div className="mt-auto space-y-1 pt-6">
-          <div
-           className="flex items-center gap-2.5 rounded-lg bg-accent/60 px-3 py-2.5"
-            data-testid="extension-status-chip"
-            role="status"
-            aria-live="polite"
-          >
-            <StatusDot tone={statusTone} pulse={extensionPresent === null} />
-            <span className="text-xs leading-tight text-muted-foreground">
-              {extensionPresent === null && "Checking extension…"}
-              {extensionPresent === true && "Extension connected"}
-              {extensionPresent === false && "Extension optional"}
-            </span>
-          </div>
-
-          {accountsEnabled && <div className="hairline-t mt-3 pt-3">
+        <div className="workspace-actions">
+          <ThemeToggle/>
+          <Link className="ink-button" to="/meet">Open meeting room ↗</Link>
+          {accountsEnabled && <div className="workspace-account">
             <NavLink
               to="/dashboard/account"
               className={({ isActive }) =>
@@ -185,10 +160,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* ── Mobile top bar ── */}
-      <div className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-lg lg:hidden">
+      <div className="workspace-mobile sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-lg lg:hidden">
         <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
-          <span className="dashboard-wordmark"><Layers size={22} strokeWidth={1.6} />Stash Live</span>
+          <span className="dashboard-wordmark"><Elephant/>Stash Live</span>
         </Link>
+        <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button">Open room</Link></div>
         <button
           ref={menuButtonRef}
           type="button"
@@ -237,6 +213,21 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           {signOutAction.error && <StatusMessage tone="danger" className="mb-6">{signOutAction.error}</StatusMessage>}
           {accountsEnabled && !loading && <SetupChecklist signals={signals} />}
           {children}
+          <div
+           className="flex items-center gap-2.5 rounded-lg bg-accent/60 px-3 py-2.5"
+            data-testid="extension-status-chip"
+            role="status"
+            aria-live="polite"
+          >
+            <StatusDot tone={statusTone} pulse={extensionPresent === null} />
+            <span className="text-xs leading-tight text-muted-foreground">
+              {extensionPresent === null && "Checking extension…"}
+              {extensionPresent === true && "Extension connected"}
+              {extensionPresent === false && "Extension optional"}
+            </span>
+          </div>
+
+
         </div>
       </main>
     </div>

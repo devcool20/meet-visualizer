@@ -1,3 +1,4 @@
+import { Elephant } from "../../components/Elephant";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,10 +30,18 @@ export function MeetingControls({
 }) {
   const ctx = useMeetingContext();
   const { media, stash } = ctx;
+  const [mascot,setMascot] = useState(()=>{
+    try { return localStorage.getItem("stash.hideElephant") !== "1"; } catch { return true; }
+  });
+  const toggleMascot = () => {
+    try { localStorage.setItem("stash.hideElephant",mascot ? "1" : "0"); } catch { /* Session only */ }
+    setMascot(!mascot);
+  };
   const [typing, setTyping] = useState(false);
   return (
     <TooltipProvider delayDuration={300}>
       <div className="room-controls room-controls-compact">
+        {mascot && <Elephant className="room-elephant" mood={stash.phase}/>}
         <ControlButton label={media.micOn ? 'Mute' : 'Unmute'} pressed={!media.micOn}
           onClick={() => ctx.setMicOn(!media.micOn)} danger={!media.micOn}
           icon={media.micOn ? <Mic size={19} /> : <MicOff size={19} />} />
@@ -50,7 +59,7 @@ export function MeetingControls({
           className="voice-card-toggle"
         />
         <div className="drawing-dock" ref={drawingDockRef} />
-        <MoreMenu onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />
+        <MoreMenu mascot={mascot} toggleMascot={toggleMascot} onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />
         <Button type="button" onClick={onLeave} aria-label="Leave meeting"
           className="end-call inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive p-0 text-destructive-foreground sm:size-11">
           <PhoneOff size={17} />
@@ -154,7 +163,7 @@ export function ControlButton({
   );
 }
 
-function MoreMenu({ onOpenInvite, onType }: { onOpenInvite: () => void; onType: () => void }) {
+function MoreMenu({ onOpenInvite, onType, mascot, toggleMascot }: { mascot: boolean; toggleMascot: () => void; onOpenInvite: () => void; onType: () => void }) {
   const ctx = useMeetingContext();
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -196,6 +205,8 @@ function MoreMenu({ onOpenInvite, onType }: { onOpenInvite: () => void; onType: 
                 >
                   <MenuRow icon={<PencilLine size={16} />} label="Type a prompt"
                     onClick={() => { setOpen(false); onType(); }} />
+                  <MenuRow icon={<Elephant/>} label={mascot?"Hide elephant":"Show elephant"}
+                    onClick={() => { toggleMascot(); setOpen(false); }} />
                   <MenuRow icon={<MonitorUp size={16} />} label={ctx.share.sharing ? 'Stop sharing' : 'Share screen'}
                     onClick={() => { setOpen(false); void ctx.toggleShare(); }} />
                   {ctx.captionsSupported && <MenuRow icon={<Captions size={16} />}

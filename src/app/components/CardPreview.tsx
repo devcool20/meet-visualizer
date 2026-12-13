@@ -63,7 +63,9 @@ export function CardPreview({
             flexShrink: 0,
           }}
         >
-          <GlassCard spec={spec} width={width} reducedMotion={reduced} />
+          <GlassCard spec={spec} width={width} reducedMotion={reduced}
+            className="workspace-preview"
+            theme={{accent:"var(--signal-violet)", ...spec.theme, text:"var(--foreground)", textMuted:"var(--muted-foreground)"}} />
         </div>
       )}
     </div>

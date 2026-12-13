@@ -9,8 +9,13 @@ import { Mic as PracticeMic } from "@/app/components/InkIcons";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { GlassCard } from '@stash/card-react';
-import { CARD } from '@stash/card-core';
+import { parseCardSpec, type CardSpec } from "@stash/card-spec";
+import { isAccountAuthEnabled, isGuestVaultEnabled } from "@/lib/env";
+import { useVaultIdentity } from "../auth/useVaultIdentity";
+import { vaultRequest, askVault, type Vault, type VaultAnswer } from "@/lib/vaults";
+import { VaultAnswerView } from "../dashboard/VaultAnswerView";
+import { CardLayer } from "../meet/components/CardLayer";
+import { generateGuestCard } from "../meet/hooks/useStashLiveCards";
 import { Button } from '@/app/components/ui/button';
 import { useAuth } from '@/app/auth/AuthContext';
 import { getDashboardApiClient, type ApiCard } from '@/lib/api';
@@ -29,169 +34,26 @@ type CameraState =
   | { phase: 'denied' }
   | { phase: 'not-readable' };
 
-/**
- * Renders a card at the requested width, then shrinks it if the stage is too
- * small to hold it.
- *
- * Two things make this less trivial than a CSS `max-width`:
- *
- *  1. The stage is 16:9, so its height collapses fast. A `min-h` on the stage
- *     keeps a phone usable, but the card still has to be measured rather than
- *     guessed at a breakpoint.
- *  2. `GlassCard` paints at CARD.width and CSS-scales itself, so its *layout*
- *     box stays 358px wide no matter how small it looks. A transform does not
- *     feed back into layout, which meant the absolutely-positioned shoulder box
- *     anchored `right-4` to a 358px box and the card hung ~33px off the left of
- *     the stage, clipped. So the wrapper is given the scaled dimensions
- *     explicitly and the card is positioned inside it.
- */
-function StageFittingCard({
-  stageRef,
-  spec,
-  width,
-  maxHeight,
-}: {
-  stageRef: React.RefObject<HTMLDivElement | null>;
-  spec: unknown;
-  width: number;
-  /** Explicit vertical budget. Falls back to most of the stage height. */
-  maxHeight?: number;
-}) {
-  const innerRef = useRef<HTMLDivElement | null>(null);
-  const [fit, setFit] = useState({ scale: 1, w: 0, h: 0 });
-
-  const measure = useCallback(() => {
-    const stage = stageRef.current;
-    const card = innerRef.current?.firstElementChild as HTMLElement | null;
-    if (!stage || !card) return;
-    // GlassCard lays out at CARD.width, so offsetWidth/Height are the unscaled
-    // design metrics; the target width is a uniform scale of those.
-    const w = width;
-    const h = card.offsetHeight * (width / CARD.width);
-    const availW = stage.clientWidth * 0.9;
-    const availH = maxHeight ?? stage.clientHeight * 0.86;
-    if (w === 0 || h === 0 || availH <= 0) return;
-    // Keep tall cards inside their measured stage budget on narrow screens.
-    const scale = Math.max(0.1, Math.min(1, availW / w, availH / h));
-    setFit({ scale, w: w * scale, h: h * scale });
-  }, [stageRef, width, maxHeight]);
-
-  useEffect(() => {
-    measure();
-    const stage = stageRef.current;
-    const card = innerRef.current?.firstElementChild;
-    if (typeof ResizeObserver === 'undefined' || !stage) return;
-    const ro = new ResizeObserver(() => measure());
-    ro.observe(stage);
-    if (card) ro.observe(card);
-    return () => ro.disconnect();
-  }, [measure, stageRef, spec]);
-
-  return (
-    <div
-      data-stage-card=""
-      className="drop-shadow-[0_10px_30px_rgba(26,21,18,0.28)]"
-      style={{ position: 'relative', width: fit.w || undefined, height: fit.h || undefined }}
-    >
-      <div ref={innerRef} style={{ position: 'absolute', top: 0, left: 0 }}>
-        <div style={{ transform: `scale(${fit.scale})`, transformOrigin: 'top left' }}>
-          <GlassCard spec={spec as any} width={width} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The visual half of a split card: the card's photo, on its own.
- *
- * This deliberately does NOT reuse `ImageBlock`. That block belongs to the
- * in-card composition, where the image is one block among several and `cover` is
- * right. Here the photo is the whole card, and the stage has no spare vertical
- * room, so the image must not be cropped either - a `cover` on a portrait
- * Wikipedia thumbnail slices the subject's head off, which is exactly the
- * "image is cut" problem this split was introduced to solve.
- *
- * So the natural aspect ratio is preserved and the frame simply shrinks to fit:
- * no crop, no letterbox bars, no second white box nested inside the glass.
- */
-function MediaCard({
-  url,
-  alt,
-  width,
-  maxHeight,
-}: {
-  url: string;
-  alt: string;
-  width: number;
-  maxHeight: number;
-}) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
-
-  return (
-    <div
-      data-stage-media=""
-      className="overflow-hidden border border-border/70 bg-background/60 backdrop-blur-[20px] supports-[backdrop-filter]:bg-background/45"
-      // Same radius as CARD.radius, so the two halves read as one design.
-      style={{ width, maxHeight, borderRadius: CARD.radius }}
-    >
-      <img
-        src={url}
-        alt={alt}
-        // `max-width` + `max-height` with auto sizing keeps the intrinsic
-        // aspect: a tall portrait narrows instead of cropping, a wide landscape
-        // shortens, and nothing is ever letterboxed.
-        style={{
-          display: 'block',
-          width: 'auto',
-          height: 'auto',
-          maxWidth: '100%',
-          maxHeight,
-          margin: '0 auto',
-        }}
-        onError={() => setFailed(true)}
-      />
-    </div>
-  );
-}
-
-/**
- * Lays the two halves out against the real stage box.
- *
- * Side-by-side is the intended composition: the photo on the free shoulder, the
- * data on the chosen one, both top-aligned. It needs roughly two card widths of
- * stage, so below that the halves stack in a single centred column instead -
- * otherwise they would collide in the middle of the presenter's face.
- */
-function useStageLayout() {
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const [box, setBox] = useState({ width: 0, height: 0 });
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const read = () => setBox({ width: stage.clientWidth, height: stage.clientHeight });
-    read();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', read);
-      return () => window.removeEventListener('resize', read);
-    }
-    const ro = new ResizeObserver(read);
-    ro.observe(stage);
-    return () => ro.disconnect();
-  }, []);
-
-  return { stageRef, box };
-}
-
 export default function RehearsePage() {
   const { getAccessToken } = useAuth();
   const navigate = useNavigate();
   const [camera, setCamera] = useState<CameraState>({ phase: 'idle' });
   const [cards, setCards] = useState<ApiCard[]>([]);
   const [extensionPresent, setExtensionPresent] = useState<boolean | null>(null);
-  const [generatedCard, setGeneratedCard] = useState<{ spec: any; provider: string } | null>(null);
+  const [generatedCard, setGeneratedCard] = useState<{ spec: CardSpec; question?: string; vault?: VaultAnswer } | null>(null);
+  const identity = useVaultIdentity(isGuestVaultEnabled() || isAccountAuthEnabled());
+  const [vaults,setVaults] = useState<Vault[]>([]);
+  const [vaultId,setVaultId] = useState("");
+  const [sourceError,setSourceError] = useState("");
+  const activeRequest = useRef<AbortController | null>(null);
+  useEffect(()=>{
+    if (!identity.owner) return;
+    const request = new AbortController();
+    vaultRequest<Vault[]>(identity.token,"",{signal:request.signal}).then(setVaults)
+      .catch(()=>{if(!request.signal.aborted)setSourceError("Could not load vaults.")});
+    return ()=>request.abort();
+  },[identity.owner,identity.token]);
+  useEffect(()=>()=>activeRequest.current?.abort(),[]);
   const [anyCardShown, setAnyCardShown] = useState(false);
   const [textInput, setTextInput] = useState('');
   const [audioLevel, setAudioLevel] = useState(0);
@@ -200,13 +62,14 @@ export default function RehearsePage() {
   const [isExpandedStage, setIsExpandedStage] = useState(true);
 
   useEffect(() => {
+    setGeneratedCard(prev => prev ? {...prev,spec:{...prev.spec,roomPlacement:undefined}} : null);
     if (positionPreference === 'left') setEffectiveSide('left');
     else if (positionPreference === 'right') setEffectiveSide('right');
     else setEffectiveSide('right');
   }, [positionPreference]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const { stageRef, box: stageBox } = useStageLayout();
+
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const animFrameRef = useRef<number | null>(null);
@@ -246,23 +109,34 @@ export default function RehearsePage() {
   const generateFromTranscript = useCallback(
     async (transcript: string) => {
       h2t.startGenerating();
+      activeRequest.current?.abort();
+      const controller = new AbortController();
+      activeRequest.current = controller;
+      const {signal} = controller;
       try {
-        const api = getDashboardApiClient(getAccessToken);
-        const result = await api.generateCard(transcript, 'rehearsal');
-        setGeneratedCard({ spec: result.card, provider: result.provider });
+        if (vaultId) {
+          const answer = await askVault(identity.token,vaultId,transcript,{signal});
+          if (signal.aborted) return;
+          setGeneratedCard({spec:answer.card,question:transcript,vault:answer});
+        } else {
+          const result = isAccountAuthEnabled()
+            ? await getDashboardApiClient(getAccessToken).generateCard(transcript,"rehearsal",signal)
+            : await generateGuestCard(transcript,signal,[]);
+          if (signal.aborted) return;
+          const parsed = parseCardSpec(result.card);
+          if (!parsed.ok) throw new Error("Invalid rehearsal card");
+          setGeneratedCard({spec:parsed.value,question:transcript});
+          recordGeneratedCard({title:parsed.value.title,spec:parsed.value,provider:result.provider??"Stash Live"});
+        }
         setAnyCardShown(true);
-        recordGeneratedCard({
-          title: result.card.title ?? 'AI Card',
-          spec: result.card,
-          provider: result.provider,
-        });
         h2t.markShown();
       } catch (err: unknown) {
+        if (signal.aborted) return;
         const code = (err as { code?: string })?.code ?? 'internal';
         h2t.markFailed(code);
       }
     },
-    [getAccessToken, h2t],
+    [getAccessToken, h2t, vaultId, identity.token],
   );
 
   const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
@@ -386,7 +260,7 @@ export default function RehearsePage() {
   }, [camera.phase]);
 
   function simulateTrigger(card: ApiCard) {
-    setGeneratedCard({ spec: card.spec, provider: 'fixture' });
+    setGeneratedCard({ spec: card.spec });
     setAnyCardShown(true);
   }
 
@@ -405,11 +279,11 @@ export default function RehearsePage() {
   }
 
   return (
-    <OnboardingShell step={4} totalSteps={5} maxWidth={isExpandedStage ? 'max-w-5xl' : 'max-w-3xl'}>
+    <OnboardingShell step={4} totalSteps={5} maxWidth={isExpandedStage ? 'max-w-7xl' : 'max-w-5xl'}>
       <StepHeader
         className="mb-6"
         step="Private rehearsal"
-        title="Try a question"
+        title="Rehearsal studio"
         description="Turn on your camera, hold the key and ask a question. Your card appears beside you in the preview."
       />
 
@@ -426,6 +300,7 @@ export default function RehearsePage() {
         </span>
       </div>
 
+      <div className="rehearsal-grid">
       {/* Presentation Stage Widescreen Container (Expanded Meeting View) */}
       <div className="flex flex-col items-center gap-3 mb-6 w-full">
         {/* Placement & Mode toolbar */}
@@ -492,10 +367,10 @@ export default function RehearsePage() {
               at 390px the ratio alone yields a ~192px-tall stage, which cannot
               hold even one card legibly. */}
         <div
-          ref={stageRef}
+          data-practice-stage
           className="relative w-full transition-all duration-300 aspect-[4/3] sm:aspect-video sm:min-h-[28rem] rounded-2xl overflow-hidden shadow-2xl flex items-center justify-center border border-border bg-background-sunken"
         >
-          <video
+          <video data-camera="self"
             ref={(el) => {
               videoRef.current = el;
               if (el && streamRef.current && el.srcObject !== streamRef.current) {
@@ -550,109 +425,24 @@ export default function RehearsePage() {
             </div>
           )}
 
-          {/* Split over-the-shoulder placement: the photo on the free shoulder, the data
-              on the chosen one.
-
-              The stage is 16:9 and has no vertical room to spare - that is why
-              this is two cards rather than one card with an image block. An
-              earlier attempt merged them into a single GlassCard, but
-              `ImageBlock` uses `object-fit: cover`, which on a portrait
-              Wikipedia thumbnail slices the subject's head off. So the photo
-              keeps its own card and its own intrinsic aspect.
-
-              The photo half carries no title: the data card already states it,
-              and repeating it in a caption is what made the old companion panel
-              look like a duplicate. */}
-          {generatedCard && (() => {
-            const currentSide = positionPreference === 'auto' ? effectiveSide : positionPreference;
-            const oppositeSide = currentSide === 'left' ? 'right' : 'left';
-            // CARD.width is 358px, authored as "~28% of a 1280px frame". At the
-            // old 215px the card was CSS-scaled to 0.6, leaving a 10.2px title
-            // and 9px body - illegible over video.
-            const cardWidth = isExpandedStage ? 292 : 232;
-
-            const blocks: any[] = generatedCard.spec?.blocks ?? [];
-            const imageBlock = blocks.find((b: any) => b?.kind === 'image' && b?.url);
-            // The data card never repeats the photo.
-            const dataSpec = imageBlock
-              ? { ...generatedCard.spec, blocks: blocks.filter((b: any) => b?.kind !== 'image') }
-              : generatedCard.spec;
-
-            // Two cards side by side need two card widths plus the gutters.
-            const sideBySide = stageBox.width >= cardWidth * 2 + 96;
-            const gutter = 12;
-            const topInset = 20;
-            const maxH = Math.round(stageBox.height * 0.82);
-            const mediaW = sideBySide ? cardWidth : Math.min(cardWidth, Math.round(stageBox.width * 0.62));
-            // In a column the data card only gets whatever the photo did not.
-            const mediaMaxH = sideBySide ? maxH : Math.round(maxH * 0.5);
-            const dataMaxH = sideBySide
-              ? maxH
-              : stageBox.height - topInset - mediaMaxH - gutter - 16;
-
-            const media = imageBlock ? (
-              <MediaCard
-                url={imageBlock.url}
-                alt={imageBlock.alt || generatedCard.spec?.title || ''}
-                width={mediaW}
-                maxHeight={mediaMaxH}
-              />
-            ) : null;
-
-            const data = (
-              <div className="relative">
-                <StageFittingCard
-                  stageRef={stageRef}
-                  spec={dataSpec}
-                  width={cardWidth}
-                  maxHeight={dataMaxH}
-                />
-                <button
-                  onClick={() => setGeneratedCard(null)}
-                  className="absolute -top-2 -right-2 z-30 flex size-6 items-center justify-center rounded-full border border-border-strong bg-background/90 text-xs text-foreground opacity-80 shadow-md transition-opacity hover:opacity-100"
-                  title="Dismiss card"
-                  aria-label="Dismiss card"
-                >
-                  ✕
-                </button>
-              </div>
-            );
-
-            const shoulder = (side: 'left' | 'right') =>
-              side === 'left' ? 'left-4 md:left-6' : 'right-4 md:right-6';
-
-            if (sideBySide) {
-              return (
-                <>
-                  <div className={`absolute top-5 z-20 transition-all duration-300 ${shoulder(currentSide)}`}>
-                    {data}
-                  </div>
-                  {media && (
-                    <div className={`absolute top-5 z-20 transition-all duration-300 ${shoulder(oppositeSide)}`}>
-                      {media}
-                    </div>
-                  )}
-                </>
-              );
-            }
-
-            // Narrow stage: one centred column, photo above the data card.
-            return (
-              <div
-                className="absolute inset-x-0 z-20 flex flex-col items-center px-4"
-                style={{ top: topInset, gap: gutter }}
-              >
-                {media}
-                {data}
-              </div>
-            );
-          })()}
+          {generatedCard && <CardLayer
+            cards={[{
+              card:{...generatedCard.spec,position:effectiveSide},ownerId:"rehearsal",ownerName:"You",isSelf:true,
+              prompt:generatedCard.question,
+              renderContent:generatedCard.vault ? collapsed =>
+                <VaultAnswerView answer={generatedCard.vault!} question={generatedCard.question} compact collapsed={collapsed}/> : undefined
+            }]}
+            camera={streamRef.current} handsEnabled={camera.phase==="granted"}
+            onDismiss={()=>setGeneratedCard(null)}
+            onUpdate={patch=>setGeneratedCard(prev=>prev?{...prev,spec:{...prev.spec,...patch}}:null)}
+            seatId={null} drawingDock={null} publishSketch={()=>false}
+          />}
 
           {/* HUD State Indicator */}
           {h2t.state.phase === 'generating' && (
             <div className="absolute right-4 top-4 z-20 flex items-center gap-2 rounded-xl border border-border bg-black/70 px-3 py-2 text-xs text-white backdrop-blur">
               <Loader2 className="size-3 animate-spin text-warning" strokeWidth={2.4} aria-hidden />
-              <span>Synthesizing card…</span>
+              <span>Preparing your card…</span>
             </div>
           )}
 
@@ -663,6 +453,15 @@ export default function RehearsePage() {
         </div>
       </div>
 
+      <aside className="rehearsal-inputs">
+      <label className="practice-source">Answer source
+        <select value={vaultId} disabled={["listening","transcribing","generating"].includes(h2t.state.phase)}
+          onChange={e=>{setGeneratedCard(null);setTextInput("");setVaultId(e.target.value)}}>
+          <option value="">Public knowledge</option>
+          {vaults.map(v=><option key={v.id} value={v.id}>{v.name} · Private</option>)}
+        </select>
+      </label>
+      {sourceError && <p role="status">{sourceError}</p>}
       {/* Speech & Manual Interaction Controls */}
       <div className="flex flex-col items-center gap-4 mb-6">
         {/* Hold to talk button */}
@@ -704,7 +503,7 @@ export default function RehearsePage() {
             type="text"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
-            placeholder="Or type a topic: Fable 5, Ranbir Kapoor, ARR metrics…"
+            placeholder="Type your question, ARR metrics…"
             aria-label="Topic for your rehearsal card"
             className="min-w-0 flex-1 rounded-full px-4 py-2 text-sm bg-input-background border border-border-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-brand text-foreground"
           />
@@ -731,13 +530,11 @@ export default function RehearsePage() {
           Suggested Topics
         </p>
         <div className="flex flex-wrap gap-2 justify-center max-w-xl mx-auto">
-          {[
-            'Fable 5',
-            'Ranbir Kapoor',
-            'Our ARR and Gross Margin',
-            'Playground Games',
-            'YC W25 Pitch Metrics',
-          ].map((topic) => (
+          {(vaultId ? ["Summarize this report","Show Q3 revenue"] : [
+            'Visualize a hexagon',
+            'What is a solar eclipse?',
+            'How does a heat pump work?',
+          ]).map((topic) => (
             <button
               key={topic}
               className="text-xs px-3.5 py-1.5 rounded-full bg-accent hover:bg-accent text-foreground border border-border-strong transition-colors font-medium"
@@ -746,7 +543,7 @@ export default function RehearsePage() {
               &ldquo;{topic}&rdquo;
             </button>
           ))}
-          {cards.length > 0 &&
+          {!vaultId && cards.length > 0 &&
             cards.flatMap((c) => c.phrases.slice(0, 1)).slice(0, 2).map((phrase, i) => (
               <button
                 key={phrase}
@@ -759,6 +556,8 @@ export default function RehearsePage() {
         </div>
       </div>
 
+      </aside>
+      </div>
       {/* Next Step CTA */}
       <div className="flex justify-center pb-6">
         <Button size="lg" disabled={!anyCardShown} onClick={handleContinue} className="px-8">
