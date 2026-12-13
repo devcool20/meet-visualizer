@@ -21,3 +21,8 @@ export function resolveRequest(text:string, history:string[], planned?:string) {
     ? planned : referring && subject ? text+" (referring to: "+subject+")" : text;
   return {question, exact, matches};
 }
+
+export function overviewRequest(text:string) {
+  return /\b(?:new|latest|recent|emerging|what.s new|advances|trends|innovations)\b/i.test(text)
+    && /\b(?:tech|technology|technologies|developments|features|innovations|advances|trends)\b/i.test(text);
+}

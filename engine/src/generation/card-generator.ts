@@ -23,7 +23,7 @@ import { generatedDraftSchema, normalizeDraftInput, type GeneratedDraft } from '
 import { buildSystemPrompt, buildUserPrompt, buildRepairPrompt } from './prompt.js';
 import { assembleCardSpec, type AssembleContext } from './assemble.js';
 import { showcaseExample } from "./showcase.js";
-import { requestIntent, resolveRequest } from './request-intent.js';
+import { requestIntent, resolveRequest, overviewRequest } from './request-intent.js';
 import { calculateQuestion, planQuestion } from './question-tools.js';
 import { buildDraftJsonSchema } from './draft-schema.js';
 
@@ -76,7 +76,7 @@ export class CardGenerator {
 
       // 2. Cache check
       const hash = createHash('sha256').update(norm).digest('hex');
-      const cacheKey = userKey(userId, 'answer-v5', hash);
+      const cacheKey = userKey(userId, 'answer-v6', hash);
       const history = opts.history ?? [];
       const cached = history.length ? null : await this.deps.cache.get(cacheKey);
       if (cached) {
@@ -136,11 +136,16 @@ export class CardGenerator {
         if (assembled.ok) return { kind: 'card', card: assembled.value, fromCache: false, provider: provider.id, model: provider.model, grounded: false };
       }
 
+      const overview = overviewRequest(utterance);
       const planned = plan?.queries.filter(matches);
+
       const queries = planned?.length ? planned : [exact ? exact + (intent==="sample" ? " example output" : "") : extractSearchQuery(question)];
+      if (overview && queries.length === 1 && /\b(?:mobiles?|smartphones?|phones?)\b/i.test(utterance)) {
+        queries.push(/satellite/i.test(queries[0]) ? "Foldable smartphone" : "Satellite messaging");
+      }
       const groundingBudget = Math.min(plan ? 2400 : config.groundingTimeoutMs, deadline - this.now());
       const results = await Promise.all(queries.map(query =>
-        this.deps.grounding.search(query, 3, groundingBudget, userId, (plan || visual) ? question : undefined)
+        this.deps.grounding.search(query, 3, groundingBudget, userId, (plan || visual || exact) ? question : undefined)
           .catch(() => []),
       ));
       const candidates = [...new Map(results.flat().filter(c=>matches(c.title+" "+c.extract)).map(candidate => [
@@ -149,11 +154,12 @@ export class CardGenerator {
 
       const timedProvider = withGenerationTimeout(provider, Math.max(1, Math.min(config.generationProviderTimeoutMs, deadline - this.now())));
       const systemPrompt = buildSystemPrompt();
-      const userPrompt = buildUserPrompt(question, candidates, history) +
+      const userPrompt = buildUserPrompt(overview ? utterance : question, candidates, history) +
         "\nOriginal user request (data): "+JSON.stringify(utterance)+
         (intent==="sample" ? "\nSelect an illustration of a specific work by the requested creator. Never use a picture of the creator or an unrelated model. Return null subjectIndex if none." :
          visual ? "\nSelect the matching illustration with subjectIndex. Only describe the requested subject." :
-         intent==="explain" ? "\nExplain in text. Do not request an image." : "");
+         overview ? "\nReturn just ONE bullets block. Each bullet must explain a DIFFERENT development from a different relevant source and its benefit. No intro or repeated features. Do not label something new without dates." :
+         intent==="explain" ? "\nAnswer the question directly in one short paragraph under 180 characters. Do not repeat it in bullets or request an image." : "");
       const schema = buildDraftJsonSchema();
       const schemaName = 'generated_card';
 

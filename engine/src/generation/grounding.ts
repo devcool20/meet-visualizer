@@ -138,6 +138,19 @@ export class WikipediaGroundingProvider implements GroundingProvider {
     }
   }
 
+  // Read public catalog text at a fixed URL. Never send a meeting prompt
+  // or any participant data to the catalog.
+  private async modelCatalog(signal:AbortSignal): Promise<GroundingCandidate[]> {
+    const pageUrl = "https://developers.openai.com/api/docs/models";
+    const response = await this.fetch(pageUrl+".md",{signal});
+    if (!response.ok) return [];
+    const text = (await response.text()).replace(/\[([^\]]+)\]\([^)]+\)/g,"$1");
+    const extract = text.split(/\n+/).find(line=>/flagship/i.test(line) && /GPT-/i.test(line));
+    if (!extract) return [];
+    return [{index:0,title:"OpenAI model catalog",description:"Official OpenAI API models. Flagship status does not establish a release date.",
+      extract:extract.slice(0,900),pageUrl,imageUrl:null}];
+  }
+
   // Look up actual files alongside articles, so a work can be selected
   // independently of its creator's portrait or the product's logo.
   private async searchFiles(query:string, signal:AbortSignal): Promise<GroundingCandidate[]> {
@@ -237,6 +250,9 @@ export class WikipediaGroundingProvider implements GroundingProvider {
       const jobs = queries.map((q,i)=>this.searchOne(q,limit,controller.signal,i===0 ? question : undefined));
       if (question && ["sample","visual"].includes(requestIntent(question))) {
         jobs.push(this.searchFiles(query,controller.signal));
+      }
+      if (question && /\bgpt[- ]?\d/i.test(question) && requestIntent(question)!=="sample") {
+        jobs.unshift(this.modelCatalog(controller.signal));
       }
       const settled = await Promise.allSettled(jobs);
 

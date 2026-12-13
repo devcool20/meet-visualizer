@@ -30,7 +30,7 @@ export function RoomCard({
       .filter(t => !/^(source:|unverified|calculated in|clarification needed)/i.test(t)) : []);
   const figures = card.blocks.flatMap(b => b.kind === "metric_row" ? b.items.map(item=>item.value+" "+item.label)
     : b.kind === "bar_chart" || b.kind === "line_chart" ? b.series.map(p=>p.label+" "+p.value+(b.unit??"")) : []);
-  const needsEvidence = figures.length > 0 || /(?:\d|percent|released|launched|founded|according to|first ever|largest|fastest|latest|record high)/i.test(facts.join(" "));
+  const needsEvidence = figures.length > 0 || /(?:\d|percent|released|launched|founded|according to|flagship|first ever|largest|fastest|latest|record high)/i.test(facts.join(" "));
   const answer = [...new Set([...facts,...figures])];
   if (!answer.length && card.subtitle) answer.push(card.subtitle);
   return (
@@ -44,7 +44,9 @@ export function RoomCard({
         {onAir && attribution && needsEvidence && <p className="stage-fact-attribution">
           {image && /^https:\/\/developers\.openai\.com\/showcase\/[a-z-]+\/cover\.webp$/.test(image.url)
             ? <a href={image.url.replace("/cover.webp","")} target="_blank" rel="noopener noreferrer" onPointerDown={e=>e.stopPropagation()}>{attribution}</a>
-            : attribution}
+            : attribution === "Source: OpenAI model catalog"
+              ? <a href="https://developers.openai.com/api/docs/models" target="_blank" rel="noopener noreferrer" onPointerDown={e=>e.stopPropagation()}>{attribution}</a>
+              : attribution}
         </p>}
       </>}
     </article>
