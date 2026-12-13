@@ -1,0 +1,32 @@
+engine/src/generation/prompt.ts
+  s_a6cd64d1999b29::t_67be37830283ad 27-28,32
+src/app/meet/components/room-card.css
+  s_a6cd64d1999b29::t_67be37830283ad 203,233-253,256-260,262-265
+  s_a6cd64d1999b29::t_28fe06b7b97ff7 254-255,261
+src/app/meet/components/RoomCard.tsx
+  s_a6cd64d1999b29::t_e1deb8be482359 20
+  s_a6cd64d1999b29::t_28fe06b7b97ff7 9,15,18-19,71,93
+  s_a6cd64d1999b29::t_67be37830283ad 12-14,16-17,21-56,72,83-84,86,92,94,180,183,187,212
+src/app/meet/components/RoomCard.test.tsx
+  s_a6cd64d1999b29::t_28fe06b7b97ff7 21-33
+engine/src/generation/card-generator.ts
+  s_a6cd64d1999b29::t_67be37830283ad 79,190
+packages/meeting-spec/src/transcript.ts
+  s_a6cd64d1999b29::t_28fe06b7b97ff7 1-5,10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bcc6de9ffba082073fc8104ff862b119595509db",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
