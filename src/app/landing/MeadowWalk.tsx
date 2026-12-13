@@ -29,6 +29,8 @@ export function MeadowWalk() {
     const track = ref.current;
     const walker = track?.querySelector<HTMLElement>(".wanderer");
     if (!track || !walker || !active) return;
+    const trunk = walker.querySelector(".walk-trunk path");
+    const tip = walker.querySelector(".walk-trunk ellipse");
     const feet = walker.querySelectorAll<SVGGElement>(".meadow-foot");
     let width = track.clientWidth, height = track.clientHeight, size = walker.offsetWidth;
     const resize = new ResizeObserver(()=>{
@@ -38,11 +40,12 @@ export function MeadowWalk() {
     resize.observe(walker);
     let { t, direction, pause, stride } = progress.current;
     let last = performance.now(), frame = 0;
+    let previousYaw = NaN, previousBody = NaN;
     const offsets = [.5,.75,0,.25];
     const tick = (now: number) => {
       const dt = Math.min(.05,(now-last)/1000);
       last = now;
-      if (stop.current) {
+      if (stop.current && !pause) {
         pause = 2.8;
         stop.current = false;
       }
@@ -60,8 +63,23 @@ export function MeadowWalk() {
       const slope = Math.atan2((point(t+.001,1)-point(t-.001,1))*height/210,
         (point(t+.001,0)-point(t-.001,0))*width/1440);
       walker.style.transform = `translate3d(${x}px,${y}px,0) rotate(${slope}rad)`;
-      if (walker.style.getPropertyValue("--facing") !== String(direction)) {
-        walker.style.setProperty("--facing",String(direction));
+      // Turn the gaze first, then bring the shoulders and feet around.
+      // Each part keeps its own volume, even face-on at yaw zero.
+      const turn = pause ? Math.max(0, 1 - pause/1.35) : 0;
+      const yaw = direction*Math.cos(Math.PI*Math.min(1,turn*1.18));
+      const body = direction*Math.cos(Math.PI*turn);
+      if (yaw !== previousYaw || body !== previousBody) {
+        walker.style.setProperty("--yaw",String(yaw));
+        walker.style.setProperty("--side",String(Math.abs(yaw)));
+        walker.style.setProperty("--body",String(body));
+        // Let the tip drop through centre as the curl changes direction.
+        const x = 100 + 26*yaw;
+        const y = 110 - 11*yaw*yaw;
+        trunk?.setAttribute("d", `M100 77 C100 111 ${x} 117 ${x} ${y}`);
+        tip?.setAttribute("cx", String(x));
+        tip?.setAttribute("cy", String(y));
+        previousYaw = yaw;
+        previousBody = body;
       }
       if (walker.dataset.rest !== String(pause>0)) walker.dataset.rest = String(pause>0);
       // Feet move backwards during contact at the same speed as the ground.
@@ -70,7 +88,9 @@ export function MeadowWalk() {
         const phase = (stride+offsets[i])%1;
         const dx = phase<.5 ? 11.5-phase*46 : (phase-.75)*46;
         const lift = phase<.5 ? 0 : 9*Math.sin((phase-.5)*2*Math.PI);
-        foot.style.transform = pause ? "none" : `translate(${dx}px,${-lift}px)`;
+        const pivot = Math.sin(Math.PI*Math.max(0,Math.min(1,turn*1.6-i*.19)));
+        const shift = (i%2 ? 30 : -30) + (i<2 ? 10 : -10)*body - 9*body;
+        foot.style.transform = `translate(${shift+(pause ? 0 : direction*dx)}px,${pause ? -10*pivot : -lift}px)`;
       });
       walker.style.setProperty("--bob",pause ? "0px" : (Math.cos(stride*4*Math.PI)*1.8)+"px");
       frame = requestAnimationFrame(tick);
@@ -90,42 +110,59 @@ export function MeadowWalk() {
   return <div ref={ref} className="meadow-track" data-running={active}>
     <div className="wanderer">
       <button type="button" aria-label="Ask the elephant to stop and turn around" disabled={!active}
-        onClick={()=>{stop.current=true}}>
+        onClick={e=>{if(e.currentTarget.parentElement?.dataset.rest!=="true") stop.current=true}}>
         <svg viewBox="0 0 200 146" aria-hidden="true">
           <defs>
             <radialGradient id={id+"blue"} cx=".4" cy=".19" r=".87">
               <stop stopColor="#bbceff"/><stop offset=".65" stopColor="#96aafa"/><stop offset="1" stopColor="#677bda"/>
             </radialGradient>
+            <linearGradient id={id+"trunk"} gradientUnits="userSpaceOnUse" x1="100" y1="70" x2="100" y2="120">
+              <stop stopColor="#b1c6ff"/>
+              <stop offset="1" stopColor="#697bd6"/>
+            </linearGradient>
             <radialGradient id={id+"pink"} cx=".48" cy=".4" r=".7">
               <stop stopColor="#ffe4d8"/><stop offset=".8" stopColor="#f49bad"/>
             </radialGradient>
           </defs>
           <ellipse cx="93" cy="143" rx="70" ry="6" fill="#162f55" opacity=".19"/>
-          <g className="wander-tail">
-            <path d="M46 73Q19 70 16 102" stroke="#6476c5" strokeWidth="5" fill="none"/>
-            <path d="M16 96q9 7-8 15q-2-13 8-15" fill="#46559e"/>
+          <g className="tail-base">
+            <g className="wander-tail">
+              <path d="M0 0q-18 3 -20 30" stroke="#6476c5" strokeWidth="5" fill="none"/>
+              <path d="M-20 24q9 7-8 15q-2-13 8-15" fill="#46559e"/>
+            </g>
           </g>
-          <g transform="translate(68 142)"><Foot far/></g>
-          <g transform="translate(133 142)"><Foot far/></g>
-          <g transform="translate(46 142)"><Foot/></g>
-          <g transform="translate(111 142)"><Foot/></g>
+          <g transform="translate(100 142)"><Foot far/></g>
+          <g transform="translate(100 142)"><Foot far/></g>
+          <g transform="translate(100 142)"><Foot/></g>
+          <g transform="translate(100 142)"><Foot/></g>
           <g className="wander-back">
-            <path d="M26 100C18 36 99 33 134 63Q164 100 126 121Q85 139 42 116Q27 114 26 100" fill={blue}/>
-            <path d="M45 68q10-10 24-10" stroke="#e3edff" strokeWidth="4" strokeLinecap="round" fill="none"/>
+            <ellipse className="walk-torso" cx="100" cy="89" rx="64" ry="42" fill={blue}/>
             <g className="wander-head">
-              <path d="M147 29Q180 4 181 50Q179 66 160 74" fill="#657bda"/>
-              <path d="M91 63Q92 22 125 20L115 13Q128 7 136 17L145 9L143 21Q176 24 174 66Q181 109 128 103Q89 100 91 63" fill={blue}/>
-              <path d="M153 79C153 137 202 122 197 91Q196 79 185 86Q180 99 175 93Q171 88 174 65" fill={blue}/>
-              <ellipse cx="191" cy="88" rx="6" ry="3" fill="#5261ae"/>
-              <path d="M158 96l7-4m-2 10 7-4" stroke="#677bc9" strokeWidth="2" strokeLinecap="round"/>
-              <path d="M132 81q8 11 18 3" stroke="#373160" strokeWidth="3" fill="none" strokeLinecap="round"/>
-              <ellipse cx="131" cy="73" rx="9" ry="5" fill="#ffa5b7"/>
-              <path d="M143 47q6-6 13-1" fill="none" stroke="#3f4778" strokeWidth="3" strokeLinecap="round"/>
-              <g className="wander-eye"><ellipse cx="151" cy="61" rx="6" ry="9" fill="#181838"/><circle cx="153" cy="58" r="2.5" fill="white"/></g>
-              <g className="wander-ear">
-                <path d="M116 51C110 16 59 14 65 60Q72 111 109 88Q123 79 116 51" fill={blue}/>
-                <path d="M110 54C104 27 70 24 74 59C81 95 110 95 110 54" fill={"url(#"+id+"pink)"}/>
-                <path d="M69 46q3-15 16-17" stroke="#eaf1ff" strokeWidth="3" strokeLinecap="round" fill="none"/>
+              {[-1,1].map(side=><g key={side} className={side===1?"right-ear":"left-ear"}>
+                <g className="wander-ear">
+                  <ellipse rx="27" ry="35" fill={blue}/>
+                  <ellipse rx="19" ry="27" fill={"url(#"+id+"pink)"}/>
+                  <path d="M-18 -19q4-9 15-11" stroke="#eaf1ff" strokeWidth="3" strokeLinecap="round" fill="none"/>
+                </g>
+              </g>)}
+              <path d="M54 65Q54 22 95 18L86 12Q97 8 103 15Q105 8 115 9L111 18Q146 23 146 65C152 121 48 121 54 65" fill={blue}/>
+              <path d="M72 35q6-6 14-7" stroke="#e7edff" strokeWidth="4" strokeLinecap="round" fill="none"/>
+              {[-1,1].map(side=><g key={side} className={side===1?"right-feature":"left-feature"}>
+                <path d="M-6 -16q6-5 12 0" fill="none" stroke="#454777" strokeWidth="2.6" strokeLinecap="round"/>
+                <ellipse cx={side*8} cy="15" rx="8" ry="5" fill="#ffa3b7"/>
+                <g className="wander-eye">
+                  <ellipse rx="7" ry="10" fill="#17183d"/>
+                  <circle cx="-2" cy="-4" r="2.8" fill="white"/>
+                  <circle cx="3" cy="4" r="1.3" fill="#99baff"/>
+                </g>
+              </g>)}
+              <g className="walk-muzzle">
+                <path d="M79 83Q100 101 121 83" fill="none" stroke="#383357" strokeWidth="3" strokeLinecap="round"/>
+                <g className="walk-trunk">
+                  <path d="M100 77 C100 111 126 117 126 99" stroke={"url(#"+id+"trunk)"} strokeWidth="20" strokeLinecap="round" fill="none"/>
+                  <ellipse cx="126" cy="99" rx="5" ry="2.8" fill="#4759ad"/>
+                  <path d="M96 79q5-3 10 0m-9 8q5-3 10 0" stroke="#6278cf" strokeWidth="2" strokeLinecap="round" fill="none"/>
+                </g>
               </g>
             </g>
           </g>

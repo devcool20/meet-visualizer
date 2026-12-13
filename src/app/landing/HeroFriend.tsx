@@ -22,16 +22,18 @@ function Satchel({ front }: { front?: boolean }) {
 
 function Book() {
   return <>
-    <path d="M49 116Q84 108 108 122Q131 107 167 116V165Q133 158 108 170Q83 158 49 165Z" fill="#2a7266" stroke="#245754" strokeWidth="3"/>
-    <path d="M54 110Q86 105 108 120Q130 105 162 110V157Q135 152 108 165Q85 153 54 157Z" fill="#fff4ce"/>
-    <path d="M108 120V164Q82 151 54 157V110Q87 105 108 120" fill="#ffdfab"/>
-    <g stroke="#bb875e" strokeWidth="2" fill="none" opacity=".7">
-      {[0,8,16,24].map(y=><path key={y} transform={"translate(0 "+y+")"} d="M64 121Q81 120 98 128M118 128Q136 120 151 121"/>)}
-    </g>
-    <path className="turn-leaf" d="M108 120Q133 103 160 107V155Q136 149 108 164Z" fill="#fff7dc"/>
-    <path d="M135 155L145 154V174L140 169L135 175Z" fill="#da6556"/>
-    <ellipse cx="50" cy="144" rx="12" ry="14" fill="#97acf9"/>
-    <ellipse cx="166" cy="144" rx="12" ry="14" fill="#97acf9"/>
+    <path fill="#ffebbf" d="M53 111Q80 104 108 119Q134 104 163 111V143H53Z"/>
+    <path className="turn-leaf" fill="#fff8de" d="M108 122Q128 100 160 110L158 126H108Z"/>
+    <path fill="#237868" stroke="#184f51" strokeWidth="3" strokeLinejoin="round"
+      d="M49 115L104 123H112L167 115V160L112 170H104L49 160Z"/>
+    <path fill="#319486" d="M112 125L165 117V158L112 168Z"/>
+    <path fill="#164e4a" d="M103 123H113V170H103Z"/>
+    <path stroke="#fadb8a" strokeWidth="3" d="M104 132H112M104 160H112"/>
+    <path stroke="#fadb8a" fill="none" strokeWidth="1.6" d="M119 130L157 124V153L119 160Z"/>
+    <path fill="#ffe5a0" d="M138 130Q139 140 149 140Q139 142 138 153Q136 143 127 143Q136 140 138 130"/>
+    <path fill="#ef8061" d="M76 165L85 166V178L80 174L76 177Z"/>
+    <ellipse className="grip" cx="50" cy="144" rx="12" ry="14" fill="#97acf9"/>
+    <ellipse className="grip" cx="166" cy="144" rx="12" ry="14" fill="#97acf9"/>
   </>;
 }
 
@@ -53,8 +55,8 @@ function Phone() {
     <circle cx="97" cy="112" r="4" fill="#211936"/>
     <circle cx="103" cy="118" r="4" fill="#211936"/>
     <path d="M108 149Q90 137 102 134Q106 133 108 137Q113 130 118 136Q121 141 108 149" fill="#ffd4db"/>
-    <ellipse cx="82" cy="148" rx="10" ry="14" fill="#9cb6ff"/>
-    <ellipse className="phone-tap" cx="134" cy="146" rx="10" ry="14" fill="#9cb6ff"/>
+    <ellipse className="grip" cx="82" cy="148" rx="10" ry="14" fill="#9cb6ff"/>
+    <ellipse className="grip phone-tap" cx="134" cy="146" rx="10" ry="14" fill="#9cb6ff"/>
   </g>;
 }
 
@@ -71,7 +73,7 @@ function Trumpet() {
         <rect x={x-5} y="100" width="10" height="5" rx="2"/>
       </g>)}
     </g>
-    <ellipse cx="181" cy="134" rx="16" ry="12" fill="#9ab2ff"/>
+    <ellipse className="grip" cx="181" cy="134" rx="16" ry="12" fill="#9ab2ff"/>
     {[0,1,2].map(i=><path className="music-note" key={i} fill="var(--note)" d="M266 94v-20l15-4v7l-11 2v15a7 5 -20 1 1-4-4Z"/>)}
   </g>;
 }
