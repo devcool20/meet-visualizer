@@ -1,0 +1,45 @@
+packages/card-spec/src/types.ts
+  s_a6cd64d1999b29::t_6a1d949157a046 42
+engine/src/test/web-search.test.ts
+  s_a6cd64d1999b29::t_c055413d2de6c4 1-29
+src/app/meet/components/RoomCard.tsx
+  s_a6cd64d1999b29::t_6a1d949157a046 73-75,81,97-99,213,243
+  s_a6cd64d1999b29::t_c055413d2de6c4 72
+  s_a6cd64d1999b29::t_d80e00bc233b17 247,249
+engine/src/generation/card-generator.ts
+  s_a6cd64d1999b29::t_9c253da48f2679 8,64,80-83,85,152,156-162,176,200-201,314,316-323,328-329,339-340,342
+  s_a6cd64d1999b29::t_d80e00bc233b17 163-168,206,310-313
+  s_a6cd64d1999b29::t_c055413d2de6c4 204-205,315
+src/app/meet/components/CardLayer.tsx
+  s_a6cd64d1999b29::t_6a1d949157a046 135,137,196-198,221,226
+engine/src/routes/generate-card.ts
+  s_a6cd64d1999b29::t_d80e00bc233b17 64
+  s_a6cd64d1999b29::t_9c253da48f2679 44
+packages/card-spec/src/validate.ts
+  s_a6cd64d1999b29::t_6a1d949157a046 38
+src/app/meet/components/room-card.css
+  s_a6cd64d1999b29::t_6a1d949157a046 218-230,235
+engine/src/generation/assemble.ts
+  s_a6cd64d1999b29::t_9c253da48f2679 27,72
+engine/src/generation/web-search.ts
+  s_a6cd64d1999b29::t_c055413d2de6c4 47-56
+  s_a6cd64d1999b29::t_9c253da48f2679 1-46,57-58
+src/app/meet/room-flow.css
+  s_a6cd64d1999b29::t_6a1d949157a046 1045
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37d241b51a4d95204a7d8e8ba89b42fa195ffe6d",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
