@@ -1,260 +1,118 @@
-import { useSceneActive } from "./landing/useSceneActive";
-import { FieldBook } from "@/app/components/PaperScene";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import {
-  Activity,
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  BookOpen,
-  ChevronDown,
-  Menu,
-  Video,
-  X,
-} from "lucide-react";
+import { ArrowUp, ArrowUpRight, ChevronDown, Menu, Play, X } from "lucide-react";
+import { Video } from "./components/InkIcons";
+import { Elephant } from "./components/Elephant";
+import { ThemeToggle } from "./components/Appearance";
 import { useAuth } from "./auth/AuthContext";
 import { isAccountAuthEnabled } from "@/lib/env";
 import { isDemoSession } from "@/lib/auth";
 import { useMotionPrefs } from "./motion";
 import MeetingExample from "./landing/MeetingExample";
 import SketchBench from "./landing/SketchBench";
-
 import ListeningHero from "./landing/ListeningHero";
-import ClosingPrint from "./landing/ClosingPrint";
-
-import { GardenAnimal } from "./landing/GardenAnimals";
-import { BrandMark } from "./landing/SignalArt";
 import "./landing/signal.css";
-import "./landing/garden.css";
 import "./landing/experience.css";
 import "./landing/landing-film.css";
-import "./landing/inside.css";
-import "./landing/first-call.css";
+import "./landing/sky.css";
 
-const navigation = [
-  { label: "Sample report", href: "#features" },
-  { label: "Try voice", href: "#voice" },
-  { label: "Sketchpad", href: "#sketchpad" },
+const sections = [["Demo","demo"],["Vaults","features"],["Try voice","voice"],["Sketchpad","sketchpad"]];
+function Header({workspace}:{workspace:boolean}) {
+  const [open,setOpen] = useState(false);
+  const [current,setCurrent] = useState("");
+  useEffect(()=>{
+    const targets = sections.map(([,id])=>document.getElementById(id));
+    const update = () => {
+      const y = window.innerHeight * .38;
+      setCurrent(targets.find(el => el && el.getBoundingClientRect().top <= y && el.getBoundingClientRect().bottom > y)?.id ?? "");
+    };
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown",close);
+    window.addEventListener("scroll",update,{passive:true});
+    update();
+    return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("keydown",close)};
+  },[]);
+  return <header className="sky-nav" data-open={open}>
+    <a href="#main" className="sky-logo" onClick={()=>setOpen(false)}><Elephant/>Stash Live</a>
+    <nav id="site-links" onClick={()=>setOpen(false)}>
+      {sections.map(([label,id])=><a key={id} href={"#"+id} aria-current={current===id?"location":undefined}>{label}</a>)}
+      <Link to={workspace?"/dashboard":"/login"}>{workspace?"Dashboard":"Sign in"}</Link>
+    </nav>
+    <ThemeToggle/>
+    <Link className="ink-button" to="/meet">Open room <ArrowUpRight size={15}/></Link>
+    <button type="button" className="sky-menu" aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
+  </header>
+}
+
+function Sky() {
+  return <div className="sky-weather" aria-hidden="true">
+    {[0,1,2,3].map(i=><svg key={i} viewBox="0 0 268 100">
+      <path d="M19 92C-7 92 1 63 27 60Q26 38 57 41C66 -6 147 -11 164 39Q201 23 213 58Q253 54 263 78Q269 94 244 94Z"/>
+      <path opacity=".42" fill="currentColor" d="M3 81Q6 97 37 91L238 94Q274 94 258 70Q244 85 208 75Q195 89 156 77Q108 89 73 74Q54 88 3 81"/>
+    </svg>)}
+    <i/><i/><i/><i/><i/>
+  </div>
+}
+
+function Meadow() {
+  const {reduced,toggle} = useMotionPrefs();
+  return <footer className="meadow" id="meet">
+    <h2>Bring it into the room.</h2>
+    <Link className="ink-button" to="/meet"><Video size={19}/> Start a meeting</Link>
+    <div className="hills">
+      <svg viewBox="0 0 1440 210" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="var(--far)" d="M0 25Q190 5 491 97T1120 70T1440 29V210H0Z"/>
+        <path fill="var(--mid)" d="M0 84Q220 27 601 114T1264 91L1440 70V210H0Z"/>
+        <path fill="var(--grass)" d="M0 134C340 221 464 99 720 99S1100 213 1440 119V210H0Z"/>
+      </svg>
+      <Elephant interactive mood="bye"/>
+      {Array.from({length:17},(_,i)=><span key={i} aria-hidden="true" style={{left:(2+i*5.9)+"%",bottom:(4+(i*19)%24)+"%",fontSize:(10+(i*3)%12)+"px"}}>{i%3?"✿":"〃"}</span>)}
+    </div>
+    <div className="meadow-links">
+      <strong>© {new Date().getFullYear()} Stash Live</strong>
+      <Link to="/dashboard">Dashboard</Link><Link to="/rehearse">Rehearse</Link><Link to="/docs">Docs</Link><Link to="/help">Help</Link>
+      <button type="button" onClick={toggle} aria-pressed={!reduced}>{reduced?"Motion reduced":"Motion on"}</button>
+      <a href="#main" aria-label="Back to top"><ArrowUp size={18}/></a>
+    </div>
+    <div className="field-type" aria-hidden="true">Stash Live</div>
+  </footer>
+}
+
+const questions = [
+  ["How do I join a call?","Open the meeting room and paste your invite link or code. You can check your camera and microphone before joining."],
+  ["Who sees my answers?","General cards are shared in the room. Answers from your private vault are visible only to you."],
+  ["Which documents can I use?","Add PDF, DOCX, CSV or XLSX files up to 12 MB each in Vaults. Wait for the document to be ready before asking a question."],
+  ["Do I need to use gestures?","No. Drag a card with your mouse or touch, or focus the card and use the arrow keys. Use the buttons to change its size."],
+  ["Do I need an account?","You can join a room using an invite link and a display name. Guest vaults are tied to the browser where you created them."],
+  ["Which browser should I use?","For voice and camera features, use an up-to-date Chrome or Edge browser and allow microphone and camera access. You can also type a prompt."],
 ];
 
-function Brand() {
-  return (
-    <span className="sr-brand">
-      <BrandMark />
-      Stash Live
-    </span>
-  );
-}
-
-function Header({ workspace }: { workspace: boolean }) {
-  const [open, setOpen] = useState(false);
-  const header = useRef<HTMLElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const closeOutside = (e: PointerEvent) => {
-      if (e.target instanceof Node && !header.current?.contains(e.target)) setOpen(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        trigger.current?.focus();
-      }
-    };
-    const compact = matchMedia("(max-width: 900px)");
-    const closeOnResize = () => {
-      if (!compact.matches) setOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", escape);
-    compact.addEventListener("change", closeOnResize);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", escape);
-      compact.removeEventListener("change", closeOnResize);
-    };
-  }, [open]);
-  return (
-    <header className="sr-header" ref={header}>
-      <div className="sr-wrap sr-nav">
-        <a href="#main" aria-label="Stash Live home" onClick={() => setOpen(false)}>
-          <Brand />
-        </a>
-        <nav aria-label="Sections" className="sr-desktop-nav">
-          {navigation.map((n) => (
-            <a key={n.href} href={n.href}>
-              {n.label}
-            </a>
-          ))}
-        </nav>
-        <div className="sr-nav-actions">
-          <Link className="sr-account" to={workspace ? "/dashboard" : "/login"}>
-            {workspace ? "Dashboard" : "Log in"}
-          </Link>
-          <Link className="sr-nav-meet" to="/meet">
-            <Video />
-            Meeting room
-          </Link>
-          <button
-            className="sr-menu-toggle"
-            type="button"
-            aria-label={open ? "Close navigation" : "Open navigation"}
-            aria-expanded={open}
-            aria-controls="sr-mobile-nav"
-            ref={trigger}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X /> : <Menu />}
-          </button>
-        </div>
-      </div>
-      <nav id="sr-mobile-nav" hidden={!open} aria-label="Mobile navigation" className="sr-mobile-nav">
-        {navigation.map((n) => (
-          <a key={n.href} href={n.href} onClick={() => setOpen(false)}>
-            {n.label}
-            <ArrowDown />
-          </a>
-        ))}
-        <Link to={workspace ? "/dashboard" : "/login"}>
-          {workspace ? "Dashboard" : "Log in"}
-          <ArrowRight />
-        </Link>
-      </nav>
-    </header>
-  );
-}
-
-function Footer({ workspace }: { workspace: boolean }) {
-  const {ref, seen} = useSceneActive<HTMLDivElement>();
-  const { reduced, toggle } = useMotionPrefs();
-  return (
-    <footer className="sr-footer">
-      <div className="sr-wrap">
-        <div className="sr-footer-cta sr-footer-printed" id="meet">
-          <ClosingPrint />
-          <div className="sr-footer-start">
-            <p>Open the meeting lobby to start a call or join one with a code.</p>
-            <Link className="sr-primary sr-light" to="/meet">
-              Open meeting room <ArrowRight />
-            </Link>
-          </div>
-        </div>
-        <div ref={ref} data-seen={seen} className="sr-footer-perch" aria-hidden="true">
-          <GardenAnimal kind="tortoise" />
-        </div>
-        <div className="sr-footer-map">
-          <a href="#main" aria-label="Stash Live home">
-            <Brand />
-          </a>
-          <div>
-            <h3>Explore</h3>
-            {navigation.map((n) => (
-              <a href={n.href} key={n.href}>
-                {n.label}
-              </a>
-            ))}
-          </div>
-          <div>
-            <h3>Workspace</h3>
-            <Link to="/rehearse">Rehearsal</Link>
-            <Link to="/dashboard/cards">Card library</Link>
-            <Link to={workspace ? "/dashboard" : "/signup"}>
-              {workspace ? "Dashboard" : "Create account"}
-            </Link>
-          </div>
-          <div>
-            <h3>Resources</h3>
-            <Link to="/docs">Documentation</Link>
-            <Link to="/help">Help centre</Link>
-            <Link to="/setup/data">Connect a source</Link>
-          </div>
-        </div>
-        <div className="sr-footer-base">
-          <span>© {new Date().getFullYear()} Stash Live</span>
-          <button type="button" aria-pressed={!reduced} onClick={toggle}>
-            <Activity />
-            {reduced ? "Motion reduced" : "Motion on"}
-          </button>
-          <a href="#main">
-            Back to top <ArrowUp />
-          </a>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
 export default function App() {
-  useEffect(() => {
-    document.title = "Stash Live — Give the room an answer.";
-  }, []);
-  const { status, session } = useAuth();
-  const workspace = !isAccountAuthEnabled() || (status === "signed-in" && !isDemoSession(session));
-  return (
-    <div className="signal-home">
-      <a className="sr-skip" href="#main">
-        Skip to content
-      </a>
-      <Header workspace={workspace} />
-      <main id="main" tabIndex={-1}>
-        <MeetingExample />
-        <ListeningHero />
-        <SketchBench />
-
-        <section className="sr-guide" id="integrations">
-          <div className="sr-wrap sr-guide-inner">
-            <div>
-              <p className="sr-label">
-                <BookOpen /> Field guide
-              </p>
-              <h2>Before the call.</h2>
-              <FieldBook />
-            </div>
-            <div className="sr-questions">
-              <details>
-                <summary>
-                  How do I start or join a meeting?
-                  <ChevronDown />
-                </summary>
-                <p>
-                  Open the meeting lobby to create a new room or enter an invite code. You can check your
-                  camera and microphone before joining. <Link to="/meet">Open the lobby ↗</Link>
-                </p>
-              </details>
-              <details>
-                <summary>
-                  Can I practise with a card first?
-                  <ChevronDown />
-                </summary>
-                <p>
-                  Open rehearsal to try a topic and see the card before your call. You can also use a prepared
-                  card from your library. <Link to="/rehearse">Go to rehearsal ↗</Link>
-                </p>
-              </details>
-              <details>
-                <summary>
-                  Where do I connect my material?
-                  <ChevronDown />
-                </summary>
-                <p>
-                  When private vaults are enabled, upload your reports in Vaults and choose a vault in the room. Otherwise, explore the sample workbook. <Link to="/dashboard">Open Vaults ↗</Link>
-                </p>
-              </details>
-              <details>
-                <summary>
-                  Can others see my sketch?
-                  <ChevronDown />
-                </summary>
-                <p>
-                  This sketch stays in your tab. To draw with others, open the drawing tools in a meeting.
-                </p>
-              </details>
-            </div>
-          </div>
-        </section>
-      </main>
-      <Footer workspace={workspace} />
-    </div>
-  );
+  const {status,session}=useAuth();
+  const workspace=!isAccountAuthEnabled() || (status==="signed-in" && !isDemoSession(session));
+  return <div className="signal-home sky-home">
+    <a className="sr-skip" href="#main">Skip to content</a>
+    <Header workspace={workspace}/>
+    <main id="main" tabIndex={-1}>
+      <section className="sky-hero" id="about">
+        <Sky/>
+        <Elephant interactive className="hero-friend"/>
+        <h1>Stash Live</h1>
+        <p>Ask out loud. See the answer in your call.</p>
+        <div className="sky-actions">
+          <Link to="/meet" className="ink-button"><Video size={20}/> Open meeting room</Link>
+          <a href="#demo" className="snow-button"><Play size={15} fill="currentColor"/> Try the demo</a>
+        </div>
+      </section>
+      <MeetingExample/>
+      <ListeningHero/>
+      <SketchBench/>
+      <section className="sky-faq" id="integrations">
+        <h2>Before the call</h2>
+        {questions.map(([q,a])=><details name="questions" key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}
+        <Link to="/help">Visit the help centre <ArrowUpRight size={16}/></Link>
+      </section>
+    </main>
+    <Meadow/>
+  </div>
 }

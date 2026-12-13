@@ -225,23 +225,6 @@ export default function SketchBench() {
       <div data-drawing={stroke.length>0} className="sr-bench sketch-workbench" id="model-bench">
         <div className="sr-bench-head">
           <span className="sr-label">Sketch → solid</span>
-          <svg className="drafting-monkey" aria-hidden="true" viewBox="0 0 164 76" fill="none" stroke="#654f6b" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M54 66C40 57 43 34 22 37 1 40 7 65 21 60 34 56 23 44 19 52" strokeWidth="6" stroke="#9775a7"/>
-            <path d="M43 69q1-32 23-32t24 32" fill="#b69cc8"/>
-            <circle cx="42" cy="30" r="10" fill="#dbadba"/><circle cx="87" cy="30" r="10" fill="#dbadba"/>
-            <path d="M42 26C43 4 66 6 68 2l1 6c24 1 30 44-3 45-17 1-27-9-24-27Z" fill="#b89cc7"/>
-            <path d="M49 31q1-17 18-8 16-10 18 8 1 18-18 18-20 0-18-18Z" fill="#f7dfca"/>
-            <path d="M60 31v2m16-2v2" strokeWidth="3"/><path d="M65 39q4 5 9-1"/>
-            <path d="m47 57 74-1 18 16H37Z" fill="#fffbeb"/>
-            <path d="M56 67h56" strokeDasharray="3 4"/>
-            <path d="M43 55q-7 9 5 11t8-7l-7-1" fill="#d6adbd"/>
-            <g className="draft-hand">
-              <path d="M101 67l3-10 30-33 6 5-31 34Z" fill="#ebb678"/>
-              <path d="M101 67l2-6 4 3Z" fill="#654f6b"/>
-              <path d="M85 45q5 13 18 8l3 8q-20 9-27-8" fill="#b89cc7"/>
-              <ellipse cx="106" cy="56" rx="6" ry="5" fill="#e6beaf"/>
-            </g>
-          </svg>
         </div>
         <div className="sketch-panes">
           <div className="sketch-input-pane">

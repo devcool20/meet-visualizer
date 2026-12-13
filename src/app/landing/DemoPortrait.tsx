@@ -37,9 +37,9 @@ export function DemoPortrait({ person = 0 }: { person?: number }) {
         fill={person === 1 ? "#687c75" : "#656b83"}
       />
       <path d="m221 242-7 43q28 28 59-1l-10-43" fill={skin} />
-      <path d="M167 143C162 52 316 44 323 153l-10 109-28-11-100 10z" fill={hair} />
+      {person!==1 && <path d="M167 143C162 52 316 44 323 153l-10 109-28-11-100 10z" fill={hair} />}
       <ellipse cx="242" cy="164" rx="66" ry="91" fill={skin} />
-      <path d="M171 152c-4-64 20-92 72-92 52 0 83 38 77 91-37-10-66-42-71-59-16 37-44 52-78 60" fill={hair} />
+      {person===1 ? <g><path fill={hair} d="M179 161Q154 127 180 96C151 44 240 33 268 66Q322 46 316 128L310 165L292 107Q228 136 194 111Z"/><g fill="#abcfff33" stroke="#28232d" strokeWidth="4"><circle cx="213" cy="171" r="23"/><circle cx="273" cy="171" r="23"/><path d="M236 168q7-6 14 0" fill="none"/></g></g> : <path d="M171 152c-4-64 20-92 72-92 52 0 83 38 77 91-37-10-66-42-71-59-16 37-44 52-78 60" fill={hair} />}
       <path d="m203 156 19-2m42 0 19 2" fill="none" stroke="#624333" strokeWidth="3" strokeLinecap="round" />
       <g className="portrait-eyes">
         <ellipse cx="214" cy="168" rx="3" ry="4" fill="#382d2c" />

@@ -7,6 +7,7 @@ export function useSceneActive<T extends Element>() {
   const [foreground, setForeground] = useState(!document.hidden);
   const { reduced } = useMotionPrefs();
   useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) => {
       setVisible(entry.isIntersecting);
       if (entry.isIntersecting) setSeen(true);
