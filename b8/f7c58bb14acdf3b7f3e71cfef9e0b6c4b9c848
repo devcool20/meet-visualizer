@@ -1,0 +1,62 @@
+src/app/meet-addon/MeetAddonApp.tsx
+  s_a6cd64d1999b29::t_03638e6932227a 298,300,317,323,327,339,350,391,394,427,430,433,456-457,460,463,479,499,526-527,535,553,572,592,596
+src/app/dashboard/DashboardShell.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 1-2,121,125,131-134,163,165,167,216-230
+  s_a6cd64d1999b29::t_03638e6932227a 112,122
+src/app/docs/shared.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 2,405
+  s_a6cd64d1999b29::t_03638e6932227a 24-26,37-39,125,199,299,422,520
+src/app/meet/MeetRoomPage.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 1,190
+src/app/meet/room-paper.css
+  s_a6cd64d1999b29::t_03638e6932227a 2-3,5,7,9-10
+src/app/meet/components/MeetingControls.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 1,33-39,44,62,166,208-209
+src/app/auth/EmailAccount.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 2,88
+src/app/meet/live-stage.css
+  s_a6cd64d1999b29::t_03638e6932227a 170,190,330,356,396,412
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_03638e6932227a 2-6,18,23,30,33,45,51,56-57,61,64,73,77,91,107,109
+src/app/virtualcam/VirtualCamDashboard.tsx
+  s_a6cd64d1999b29::t_03638e6932227a 27
+src/app/meet/components/room-card.css
+  s_a6cd64d1999b29::t_03638e6932227a 6-8,147,195,209
+src/app/onboarding/RehearsePage.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 408,412,429,667,737-739,762-763
+src/app/meet/components/RoomBrand.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 2,6
+src/app/dashboard/VaultsPage.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 1,4,58-59,78,135-151,157,161,163,165,173,175
+src/app/DocsPage.tsx
+  s_a6cd64d1999b29::t_03638e6932227a 90,93,100,119,132,137,144,168,188,207,224,227-229,242,253,261,268,285,288-290,302,325,332,420,443-444,447,458,474,485,490,493-495,510,526,529,536
+src/app/meet/MeetingEndedPage.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 2-3,17,21
+src/app/HelpPage.tsx
+  s_a6cd64d1999b29::t_03638e6932227a 52,60,65,77,89,95-96,102,112,114,118,138-139,142
+src/app/dashboard/dashboard-shell.css
+  s_a6cd64d1999b29::t_4258de9c5a3668 1-18
+src/app/dashboard/SharedDashboard.tsx
+  s_a6cd64d1999b29::t_03638e6932227a 2
+  s_a6cd64d1999b29::t_8c74bc22a09012 33
+src/app/onboarding/OnboardingShell.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 1,49
+src/app/meet/MeetGatePage.tsx
+  s_a6cd64d1999b29::t_8c74bc22a09012 3-4,34,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8f7c58bb14acdf3b7f3e71cfef9e0b6c4b9c848",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
