@@ -127,7 +127,7 @@ export function PreJoin({
             </div>
             <div className="preflight-hands">
               <span className="preflight-hand-icon"><Hand /></span>
-              <span><b>Finger controls</b><small>Pinch to move a card. Pinch twice to resize it.</small></span>
+              <span><b>Finger controls</b><small>Pinch to move a card. Pinch with both hands to resize.</small></span>
             </div>
             <div className="preflight-checks">
               {!joining && <label className="preflight-admission">

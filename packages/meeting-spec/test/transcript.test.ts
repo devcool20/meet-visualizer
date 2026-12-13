@@ -14,3 +14,10 @@ it('uses an explicit quarter alternative only when the primary quarter is ambigu
   expect(chooseVoiceAlternative(['Show QT performance', 'Show Q three performance'])).toBe('Show Q3 performance');
   expect(chooseVoiceAlternative(['Show Q1 performance', 'Show Q3 performance'])).toBe('Show Q1 performance');
 });
+
+it('preserves spoken model decimals and never invents a minor version',()=>{
+  expect(normalizeVoiceTranscript('GPT six point three Astra')).toBe('GPT-6.3 Astra');
+  expect(chooseVoiceAlternative(['GPT six Astra','GPT 6.3 Astra'])).toBe('GPT-6.3 Astra');
+  expect(chooseVoiceAlternative(['GPT 6.2 Astra','GPT 6.3 Astra'])).toBe('GPT-6.2 Astra');
+  expect(normalizeVoiceTranscript('GPT six Astra')).toBe('GPT-6 Astra');
+});

@@ -196,6 +196,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       if (parsed.ok) remember(parsed.value, entry.topic);
     }
   }, [opts.roomCards, opts.roomCode, remember]);
+  const lastPlacement = useRef<CardSpec["roomPlacement"]>(undefined);
+  useEffect(()=>{ lastPlacement.current = undefined; }, [opts.roomCode]);
   const onAir = useRef<{ card: CardSpec; topic: string } | null>(null);
   const [phase, setPhase] = useState<CardPhase>('idle');
   const [captureReady, setCaptureReady] = useState(false);
@@ -343,22 +345,24 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           return null;
         }
 
-        onAir.current = { card: parsed.value, topic: options.topicLabel ?? text };
-        remember(parsed.value, options.topicLabel ?? text);
-        publishedVoiceCard.current = options.voice ? parsed.value.id : null;
-        setCard(parsed.value);
+        const placed = { ...parsed.value, roomPlacement: lastPlacement.current ?? parsed.value.roomPlacement,
+          position: parsed.value.position ?? settingsRef.current.position };
+        onAir.current = { card: placed, topic: options.topicLabel ?? text };
+        remember(placed, options.topicLabel ?? text);
+        publishedVoiceCard.current = options.voice ? placed.id : null;
+        setCard(placed);
         setPhase('live');
         setInterim('');
-        callbacksRef.current.onBroadcast(parsed.value, options.topicLabel ?? text);
+        callbacksRef.current.onBroadcast(placed, options.topicLabel ?? text);
         try {
           recordGeneratedCard(
-            { title: parsed.value.title, spec: parsed.value, provider: result.provider ?? 'engine' },
+            { title: placed.title, spec: placed, provider: result.provider ?? 'engine' },
             userIdRef.current,
           );
         } catch {
           /* the rehearsal log is a convenience, never a blocker */
         }
-        return parsed.value;
+        return placed;
       } catch (err) {
         if (captureRef.current !== capture) return null;
         clearTimers();
@@ -398,19 +402,21 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     }
     setError(null);
     publishedVoiceCard.current = null;
-    onAir.current = { card: parsed.value, topic: topic ?? parsed.value.title };
-    remember(parsed.value, topic);
+    const placed = { ...parsed.value, roomPlacement:lastPlacement.current ?? parsed.value.roomPlacement };
+    onAir.current = { card: placed, topic: topic ?? placed.title };
+    remember(placed, topic);
     stopCapture.current?.(false);
     captureRef.current++;
     inFlight.current?.abort();
     clearTimers();
-    setCard(parsed.value);
+    setCard(placed);
     setPhase('live');
-    setLastPrompt(topic ?? parsed.value.title);
-    callbacksRef.current.onBroadcast(parsed.value, topic ?? parsed.value.title);
+    setLastPrompt(topic ?? placed.title);
+    callbacksRef.current.onBroadcast(placed, topic ?? placed.title);
   }, [remember, clearTimers]);
 
   const updateOnAir = useCallback((patch: CardUpdate) => {
+    if ("roomPlacement" in patch) lastPlacement.current = patch.roomPlacement;
     const current = onAir.current;
     if (!current) return;
     const next = { ...current.card, ...patch, revision: current.card.revision + 1 };

@@ -8,12 +8,6 @@ import {
 } from "../lib/card-layout";
 import "./room-card.css";
 
-function shortFact(text: string, limit = 100) {
-  const sentence = text.trim().split(/(?<=[.!?])\s+/)[0];
-  if (sentence.length <= limit) return sentence;
-  return sentence.slice(0, limit - 2).replace(/\s+\S*$/, "") + "…";
-}
-
 export function RoomCard({
   card,
   collapsed = false,
@@ -28,85 +22,31 @@ export function RoomCard({
   const image = card.blocks.find((block) => block.kind === "image");
   const [failed, setFailed] = useState<string>();
   const imageVisible = image && failed !== image.url;
-  const metrics = card.blocks
-    .find((block) => block.kind === "metric_row")
-    ?.items.slice(0, 2);
-  const bullets = card.blocks.find((block) => block.kind === "bullets")?.items;
-  const chart = card.blocks.find(
-    (block) => block.kind === "bar_chart" || block.kind === "line_chart",
-  );
-  const paragraph = card.blocks.find((block) => block.kind === "text")
-    ?.paragraphs[0];
-  const answerFirst = onAir && !!paragraph && !!prompt && /\?|\b(?:what|which|where|who|when|how|why|best|recommend)\b/i.test(prompt);
-  const compactList = onAir && bullets?.length && bullets.every(item => item.length <= 22)
-    ? bullets.join(", ") : undefined;
-  const statuses = card.blocks
-    .find((block) => block.kind === "status_list")
-    ?.rows.filter((row) => !/^(source:|unverified)/i.test(row.text))
-    .map((row) => row.text);
-  const attribution = card.blocks
-    .flatMap((block) => block.kind === "status_list" ? block.rows : [])
-    .find((row) => /^(source:|calculated in)/i.test(row.text))?.text;
-  const facts = (
-    answerFirst
-      ? [paragraph, ...(bullets ?? [])]
-      : compactList ? [compactList] : bullets?.length
-      ? bullets
-      : [paragraph || card.subtitle, ...(statuses ?? [])]
-  ).filter(Boolean) as string[];
-  const picture = imageVisible && (
-    <img
-      className={onAir ? "stage-fact-image" : undefined}
-      src={image.url}
-      alt={image.alt ?? ""}
-      draggable={onAir ? false : undefined}
-      onError={() => setFailed(image.url)}
-    />
-  );
+  const question = prompt?.trim() || card.title;
+  const attribution = card.blocks.flatMap(b => b.kind === "status_list" ? b.rows : [])
+    .find(row => /^source:/i.test(row.text))?.text;
+  const facts = card.blocks.flatMap(b => b.kind === "text" ? b.paragraphs :
+    b.kind === "bullets" ? b.items : b.kind === "status_list" ? b.rows.map(row => row.text)
+      .filter(t => !/^(source:|unverified|calculated in|clarification needed)/i.test(t)) : []);
+  const figures = card.blocks.flatMap(b => b.kind === "metric_row" ? b.items.map(item=>item.value+" "+item.label)
+    : b.kind === "bar_chart" || b.kind === "line_chart" ? b.series.map(p=>p.label+" "+p.value+(b.unit??"")) : []);
+  const needsEvidence = figures.length > 0 || /(?:\d|percent|released|launched|founded|according to|first ever|largest|fastest|latest|record high)/i.test(facts.join(" "));
+  const answer = [...new Set([...facts,...figures])];
+  if (!answer.length && card.subtitle) answer.push(card.subtitle);
   return (
     <article className={onAir ? "stage-fact stage-fact-live" : "stage-fact"} data-collapsed={collapsed}>
-      {onAir && !collapsed && picture}
-      <h3 title={card.title}>{card.title}</h3>
-      {collapsed && (metrics?.[0] || facts[0]) && (
-        <p className="stage-fact-summary">
-          {metrics?.[0] ? metrics[0].value + " " + metrics[0].label : shortFact(facts[0])}
-        </p>
-      )}
-      {!collapsed && prompt && prompt.trim().toLowerCase() !== card.title.trim().toLowerCase() && (
-        <p className="stage-fact-prompt" title={prompt}>{prompt}</p>
-      )}
-      {!collapsed && (
-        <div className="stage-fact-body">
-          {!onAir && picture}
-          <div>
-            {!answerFirst && metrics?.length
-              ? metrics.map((item, i) => (
-                  <p key={i}>
-                    <strong>{item.value}</strong>
-                    <small>{item.label}</small>
-                  </p>
-                ))
-              : !answerFirst && chart?.series.length
-                ? [chart.series[0], ...chart.series.slice(-1)]
-                    .filter((point, i, list) => i === 0 || point !== list[0])
-                    .map((point, i) => (
-                      <p key={i}>
-                        <strong>
-                          {point.value}
-                          {chart.unit}
-                        </strong>
-                        <small>{point.label}</small>
-                      </p>
-                    ))
-                : facts
-                    .slice(0, 2)
-                    .map((fact, i) => <p key={i}>{shortFact(fact, answerFirst && i === 0 ? 150 : 100)}</p>)}
-          </div>
-        </div>
-      )}
-      {onAir && !collapsed && attribution && (
-        <p className="stage-fact-attribution" title={attribution}>{attribution}</p>
-      )}
+      <h3>{question}</h3>
+      {!collapsed && <>
+        {imageVisible && <img className="stage-fact-image" src={image.url} alt={image.alt || card.title}
+          referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(image.url)} />}
+        {image && !imageVisible && <p>Image unavailable.</p>}
+        {answer.map((line,i)=><p key={i}>{line}</p>)}
+        {onAir && attribution && needsEvidence && <p className="stage-fact-attribution">
+          {image && /^https:\/\/developers\.openai\.com\/showcase\/[a-z-]+\/cover\.webp$/.test(image.url)
+            ? <a href={image.url.replace("/cover.webp","")} target="_blank" rel="noopener noreferrer" onPointerDown={e=>e.stopPropagation()}>{attribution}</a>
+            : attribution}
+        </p>}
+      </>}
     </article>
   );
 }
@@ -181,11 +121,14 @@ export function MovableRoomCard({
       data-presentation={resolved.roomPresentation ?? "normal"}
       tabIndex={editable ? 0 : undefined}
       aria-label={
-        editable ? card.title + ". Arrow keys move, plus expands, minus minimizes, Delete removes." : undefined
+        editable ? (prompt || card.title) + ". Arrow keys move, plus expands, minus minimizes, Delete removes." : undefined
       }
-      style={{ width, left: placement.x * freeX, top: placement.y * freeY }}
+      style={{ width, maxHeight:area.height > 1 ? area.height : undefined, left: placement.x * freeX, top: placement.y * freeY }}
       onPointerDown={(e) => {
         if (!editable || e.button !== 0) return;
+        const target = (e.target as Element).closest<HTMLElement>(".stage-fact-live,.vault-answer-compact");
+        if (e.pointerType === "touch" && target && target.scrollHeight > target.clientHeight &&
+          !(e.target as Element).closest("h3")) return;
         e.preventDefault();
         e.currentTarget.focus({ preventScroll: true });
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -218,7 +161,7 @@ export function MovableRoomCard({
           ArrowDown: [0, 1],
         };
         if (!editable) return;
-        if (e.key === "Delete" && onDismiss) {
+        if ((e.key === "Delete" || e.key === "Escape") && onDismiss) {
           e.preventDefault();
           onDismiss();
           return;
@@ -238,7 +181,9 @@ export function MovableRoomCard({
         });
       }}
     >
+      <span className="card-glints" aria-hidden="true"><i/><i/></span>
       {editable && onUpdate && <div className="room-card-actions" onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
+        {onDismiss && <button type="button" aria-label="Dismiss card" onClick={onDismiss}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 4h12M6 4V2h4v2M4 5l1 9h6l1-9"/></svg></button>}
         <button type="button" aria-label={resolved.roomPresentation === "minimized" ? "Restore card" : "Minimize card"}
           onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "minimized" ? "normal" : "minimized", roomScale: 1 })}>{resolved.roomPresentation === "minimized" ? '+' : '-'}</button>
         <button type="button" aria-label={resolved.roomPresentation === "expanded" ? "Reset card size" : "Expand card"}

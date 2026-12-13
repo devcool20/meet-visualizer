@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Pencil } from "@/app/components/InkIcons";
 import { RotateCw, Trash2 } from "lucide-react";
@@ -43,10 +43,49 @@ type Gesture =
       origin: RoomPlacement;
       startedAt: number;
       handId?: string;
+      byPinch: boolean;
       moved: boolean;
       stationaryPresentation?: "expanded" | "minimized";
     }
   | { mode: "resize"; span: number; scale: number };
+// Each viewer may order the grid differently. Keep placement relative to
+// the owner's visible tile, intersected with the area clear of the docks.
+function CardSeat({owner, children}: {owner:string; children:ReactNode}) {
+  const seat = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = seat.current!;
+    const layer = el.parentElement!;
+    const canvas = layer.parentElement!;
+    const size = new ResizeObserver(measure);
+    function measure() {
+      const tile = Array.from(canvas.querySelectorAll<HTMLElement>(".native-grid [data-seat]"))
+        .find(node=>node.dataset.seat===owner);
+      if (!tile) {
+        el.removeAttribute("style");
+        return;
+      }
+      const r = tile.getBoundingClientRect();
+      const b = layer.getBoundingClientRect();
+      const gap = 8;
+      el.style.inset = [Math.max(0,r.top-b.top+gap), Math.max(0,b.right-r.right+gap),
+        Math.max(0,b.bottom-r.bottom+gap), Math.max(0,r.left-b.left+gap)].map(n=>n+"px").join(" ");
+    }
+    function observe() {
+      size.disconnect();
+      size.observe(layer);
+      canvas.querySelectorAll(".native-grid [data-seat]").forEach(tile=>size.observe(tile));
+      measure();
+    }
+    const changes = new MutationObserver(events=>{
+      if(events.some(e=>e.target===canvas || (e.target as Element).classList?.contains("native-grid"))) observe();
+    });
+    changes.observe(canvas,{childList:true,subtree:true});
+    observe();
+    return ()=>{size.disconnect();changes.disconnect()};
+  },[owner]);
+  return <div className="card-seat" ref={seat}>{children}</div>;
+}
+
 export function CardLayer({
   cards,
   camera,
@@ -164,6 +203,7 @@ export function CardLayer({
       if (!stage || !element) return;
       const bounds = stage.getBoundingClientRect();
       const rect = element.getBoundingClientRect();
+      const seat = element.parentElement!.getBoundingClientRect();
       const now = performance.now();
       const active = gesture.current;
       const trackingHand = active?.mode === "move"
@@ -176,16 +216,19 @@ export function CardLayer({
         return x >= rect.left - margin && x <= rect.right + margin &&
           y >= rect.top - margin && y <= rect.bottom + margin;
       };
-      // Once held, an uncertain pose keeps the grab. Only a recognized open
-      // palm (or a hand lost beyond the tracker grace window) ends it.
-      const moving = trackingHand?.fist === true ||
-        (active?.mode === "move" && !!trackingHand && !trackingHand.open);
+      // A single pinch tracks the fingertips. A fist tracks the palm.
+      // Two grips reserve the distance between hands for resizing.
+      const byPinch = active?.mode === "move" ? active.byPinch :
+        !!trackingHand?.pinching && !trackingHand.fist && !trackingHand.open;
+      const moving = span === undefined && !!trackingHand && (byPinch
+        ? trackingHand.pinching && !trackingHand.open
+        : trackingHand.fist || (active?.mode === "move" && !trackingHand.open));
       if (active?.mode === "move" && !trackingHand) {
         finish(false);
         return;
       }
       if (!moving && span === undefined) {
-        if (gesture.current) finish(!!trackingHand?.open, true, !!trackingHand?.open);
+        if (gesture.current) finish(byPinch || !!trackingHand?.open, true, !!trackingHand?.open);
         waitForRelease.current = false;
         const previous = resizePose.current;
         if (!hand || !inside(palm) || now < resizeQuietUntil.current) {
@@ -219,7 +262,7 @@ export function CardLayer({
       const priorPose = resizePose.current;
       resizePose.current = null;
       const mode = moving ? "move" : "resize";
-      if (mode === "move") point = palm;
+      if (mode === "move") point = byPinch && trackingHand ? trackingHand.grip : palm;
       if (gesture.current && gesture.current.mode !== mode) {
         const wasResizing = gesture.current.mode === "resize";
         finish();
@@ -229,8 +272,7 @@ export function CardLayer({
         }
       }
       if (!gesture.current) {
-        if (element.dataset.faceCovered === "true" ||
-          !(inside(point) || (moving && trackingHand && inside(trackingHand.grip)))) {
+        if (!(inside(point) || (moving && trackingHand && inside(trackingHand.grip)))) {
           return;
         }
         if (mode === "move") setHeld(true);
@@ -241,12 +283,13 @@ export function CardLayer({
                 span: Math.max(0.03, span!),
                 scale:
                   own?.card.roomScale ??
-                  rect.width / baseCardWidth(bounds.width, bounds.height),
+                  rect.width / baseCardWidth(seat.width, seat.height),
               }
             : {
                 mode,
                 start: point,
                 handId: trackingHand?.id,
+                byPinch,
                 startedAt: now,
                 moved: false,
                 stationaryPresentation: own?.card.roomPresentation === "minimized"
@@ -255,12 +298,12 @@ export function CardLayer({
                     ? "minimized" : undefined,
                 origin: {
                   x: bound(
-                    (rect.left - bounds.left) /
-                      Math.max(1, bounds.width - rect.width),
+                    (rect.left - seat.left) /
+                      Math.max(1, seat.width - rect.width),
                   ),
                   y: bound(
-                    (rect.top - bounds.top) /
-                      Math.max(1, bounds.height - rect.height),
+                    (rect.top - seat.top) /
+                      Math.max(1, seat.height - rect.height),
                   ),
                 },
               };
@@ -280,8 +323,8 @@ export function CardLayer({
         const dx = point.x - current.start.x;
         const dy = point.y - current.start.y;
         current.moved ||= Math.hypot(dx * bounds.width, dy * bounds.height) > 28;
-        const atEdge = (point.x < 0.02 && dx < -0.10) ||
-          (point.x > 0.98 && dx > 0.10);
+        const atEdge = (x < seat.left + 10 && dx * bounds.width < -seat.width * .14) ||
+          (x > seat.right - 10 && dx * bounds.width > seat.width * .14);
         const overDrop = !!drop && x >= drop.left && x <= drop.right &&
           y >= drop.top && y <= drop.bottom && Math.hypot(dx, dy) > 0.08;
         removeArmed.current = atEdge || overDrop;
@@ -291,12 +334,12 @@ export function CardLayer({
             x: bound(
               current.origin.x +
                 ((point.x - current.start.x) * bounds.width) /
-                  Math.max(1, bounds.width - rect.width),
+                  Math.max(1, seat.width - rect.width),
             ),
             y: bound(
               current.origin.y +
                 ((point.y - current.start.y) * bounds.height) /
-                  Math.max(1, bounds.height - rect.height),
+                  Math.max(1, seat.height - rect.height),
             ),
           },
         };
@@ -418,11 +461,7 @@ export function CardLayer({
         )}
         </div>
       </details>, drawingDock)}
-      {held && onDismiss && (
-        <button type="button" className="card-drop-target" data-armed={removing} onClick={() => { finish(); onDismiss(); }}>
-          <Trash2 size={16} /> {removing ? "Open your hand to remove" : "Drop here to remove"}
-        </button>
-      )}
+
       {drawing.mode === "drawing" && (
         <svg
           className="room-ink"
@@ -508,8 +547,13 @@ export function CardLayer({
         </button>
       )}
       {cards.map((entry) => (
+        <CardSeat key={entry.ownerId + ":" + entry.card.id} owner={entry.ownerId}>
+      {entry.isSelf && held && onDismiss && (
+        <button type="button" className="card-drop-target" data-armed={removing} onClick={() => { finish(); onDismiss(); }}>
+          <Trash2 size={16} /> {removing ? "Open your hand to remove" : "Drop here to remove"}
+        </button>
+      )}
         <MovableRoomCard
-          key={entry.ownerId + ":" + entry.card.id}
           card={entry.card}
           renderContent={entry.renderContent}
           editable={entry.isSelf}
@@ -519,6 +563,7 @@ export function CardLayer({
           override={entry.isSelf ? draft : null}
           onUpdate={onUpdate}
         />
+        </CardSeat>
       ))}
 
     </div>

@@ -72,7 +72,7 @@ export function useHandPlacement(
       if (!area?.width || !area.height) return;
       const stage = root.current?.parentElement;
       const self = stage?.querySelector<HTMLVideoElement>(
-        '.native-lead video[data-camera="self"], .native-grid[data-count="1"] video[data-camera="self"]',
+        '.native-lead video[data-camera="self"], .native-grid video[data-camera="self"]',
       );
       const project = self ? cameraProjection(self) : null;
       const now = performance.now();

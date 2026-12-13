@@ -78,7 +78,7 @@ export function assembleCardSpec(draft: GeneratedDraft, ctx: AssembleContext): V
     id: stableId(ctx.utterance),
     revision: stableRevision(draft.title, finalBlocks),
     title: draft.title,
-    subtitle: draft.subtitle,
+    subtitle: draft.subtitle ?? undefined,
     blocks: finalBlocks,
     theme: accentTheme as Partial<CardTheme>,
     ttlMs,

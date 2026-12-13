@@ -57,7 +57,7 @@ const PERSON: GroundingCandidate = {
   imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/fc/actor-portrait.jpg',
 };
 
-async function generateWith(draft: unknown) {
+async function generateWith(draft: unknown, question = 'aditya roy kapur in ashiqui 2', history:string[]=[]) {
   const store = new MemoryStore();
   const encryptor = new AesGcmEncryptor(Buffer.alloc(32, 1).toString('base64'));
   const keyResolver = new AiKeyResolver(store, encryptor);
@@ -81,7 +81,7 @@ async function generateWith(draft: unknown) {
     cache: new TestCache(),
   });
 
-  return generator.generate('demo-user', 'aditya roy kapur in ashiqui 2', {
+  return generator.generate('demo-user', question, { history,
     autoDismissMs: 12_000,
   });
 }
@@ -102,6 +102,27 @@ describe('CardGenerator — subject supplies the image', () => {
     imageWanted: true,
     blocks: [{ kind: 'text', paragraphs: ['He appears in the film.'] }],
   };
+
+  it('keeps decimal model versions for follow-up work samples', async () => {
+    const result = await generateWith(base,"Show me some work from that model",["Is GPT-6.3 Astra the latest? | GPT-6 Astra"]);
+    expect(result.kind).toBe('card');
+    if (result.kind!=="card") return;
+    expect(result.card.blocks).toContainEqual(expect.objectContaining({kind:"image",url:expect.stringContaining("showcase/abyss/cover.webp")}));
+    expect(JSON.stringify(result.card)).toContain("GPT-6.3 Astra");
+  });
+
+  it('does not answer an info request with a picture or a sample request with a release date', async () => {
+    const draft = {...base,subjectIndex:1,sourceIndex:0};
+    const info = await generateWith(draft, "Tell me about the film");
+    expect(info.kind==="card" && info.card.blocks.some(b=>b.kind==="image")).toBe(false);
+    const missing = await generateWith(draft,"Show me work from that model",["GPT-7.9"]);
+    expect(missing.kind==="card" && JSON.stringify(missing.card)).toContain("couldn't verify");
+  });
+
+  it('honours a request for an image even when the draft opted out',async()=>{
+    const result = await generateWith({...base,imageWanted:false,sourceIndex:0,subjectIndex:1},"Show me Aditya Roy Kapur");
+    expect(result.kind==="card" && result.card.blocks.some(b=>b.kind==="image")).toBe(true);
+  });
 
   it('uses subjectIndex for the image when it differs from sourceIndex', async () => {
     const result = await generateWith({ ...base, sourceIndex: 0, subjectIndex: 1 });

@@ -46,7 +46,7 @@ export function MeetingStage() {
     </div>;
   }
   if(ctx.layout==="grid"){
-    return <div className="native-grid" data-count={ordered.length}>{ordered.map(p=><div key={p.id}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/><button type="button" aria-label={"Focus on "+p.name} onClick={()=>{setFocused(p.id);ctx.setLayout("speaker");}}>Focus ↗</button></div>)}<MeetingDebugOverlay/></div>;
+    return <div className="native-grid" data-count={ordered.length}>{ordered.map(p=><div key={p.id} data-seat={p.id}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/><button type="button" aria-label={"Focus on "+p.name} onClick={()=>{setFocused(p.id);ctx.setLayout("speaker");}}>Focus ↗</button></div>)}<MeetingDebugOverlay/></div>;
   }
 
 return (

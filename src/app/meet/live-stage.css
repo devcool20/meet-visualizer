@@ -19,6 +19,7 @@
   object-position: center;
 }
 .meeting-room video[data-camera="self"],
+.meeting-room video[data-camera="peer"],
 .preflight-preview video {
   transform: scaleX(-1);
 }
@@ -431,3 +432,8 @@
   html:not([data-motion="reduced"]) .live-stage-room :is(.room-voice-popover,.live-room-options[open] > div,.room-draw-menu) { animation:open-tool 185ms ease-out; }
   @keyframes open-tool { from { opacity:0; transform:translateY(4px); } }
 }
+
+.live-stage-room .native-grid > [data-seat] > button {top:auto;bottom:12px;right:10px}
+.live-stage-room .native-grid > [data-seat]:last-of-type > button {bottom:var(--bottom-dock)}
+.card-seat {position:absolute;inset:0;pointer-events:none}
+.card-seat .card-drop-target {max-width:96%;white-space:normal}

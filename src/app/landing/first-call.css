@@ -152,3 +152,13 @@
   html[data-motion=full] .sample-feed .portrait-eyes {animation:portrait-blink 4s linear 1}
   html[data-motion=full] .sample-feed .portrait-mouth {animation:portrait-speak 1.6s ease-out 1}
 }
+
+/* Use one fixed-header allowance. The document also has global scroll padding. */
+html:has(.signal-home) {scroll-padding-top:84px}
+.signal-home :is(#demo,#features,#voice,#sketchpad,#model-bench,#meet,#integrations,#sample-worktable) {scroll-margin-top:0}
+.signal-home #voice {scroll-margin-top:-42px}
+.signal-home #sketchpad {scroll-margin-top:-30px}
+@media(max-width:900px){
+  html:has(.signal-home) {scroll-padding-top:76px}
+  .signal-home #voice,.signal-home #sketchpad {scroll-margin-top:0}
+}

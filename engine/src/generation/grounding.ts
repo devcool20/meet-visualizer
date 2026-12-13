@@ -4,6 +4,7 @@
  * WikipediaGroundingProvider retrieves candidates from the Wikimedia REST API.
  * MockGroundingProvider provides deterministic results for tests and STASH_LOCAL.
  */
+import { requestIntent } from './request-intent.js';
 import { isAllowedImageHost } from '../images/proxy-url.js';
 
 export interface GroundingCandidate {
@@ -137,6 +138,29 @@ export class WikipediaGroundingProvider implements GroundingProvider {
     }
   }
 
+  // Look up actual files alongside articles, so a work can be selected
+  // independently of its creator's portrait or the product's logo.
+  private async searchFiles(query:string, signal:AbortSignal): Promise<GroundingCandidate[]> {
+    const params = new URLSearchParams({action:'query', format:'json', formatversion:'2',
+      generator:'search', gsrnamespace:'6', gsrsearch:query, gsrlimit:'4',
+      prop:'imageinfo', iiprop:'url|mime|extmetadata', iiurlwidth:'640',
+      iiextmetadatafilter:'ImageDescription|Artist'});
+    const res = await this.fetch('https://commons.wikimedia.org/w/api.php?'+params,{
+      signal, headers:{'User-Agent':'StashLive/1.0 (https://stashlive.vercel.app)'}
+    });
+    if (!res.ok) return [];
+    type Info = {mime:string; thumburl?:string; descriptionurl:string; extmetadata?:Record<string,{value:string}>};
+    const data = await res.json() as {query?:{pages?:Array<{title:string;imageinfo?:Info[]}>}};
+    return (data.query?.pages ?? []).flatMap((page,index)=>{
+      const info=page.imageinfo?.[0];
+      if (!info?.thumburl || !isAllowedImageHost(info.thumburl) || !/^image\/(jpeg|png|webp)$/.test(info.mime)) return [];
+      const meta=info.extmetadata;
+      const extract=[meta?.ImageDescription?.value,meta?.Artist?.value].join(' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,480);
+      return [{index,title:page.title.replace(/^File:|\.\w+$/gi,''),description:'Wikimedia Commons file',
+        extract, pageUrl:info.descriptionurl,imageUrl:info.thumburl}];
+    });
+  }
+
   /** One Wikipedia search + summary fan-out for a single query. */
   private async searchOne(
     query: string,
@@ -210,9 +234,11 @@ export class WikipediaGroundingProvider implements GroundingProvider {
 
       // Run in parallel under the same overall budget - the sub-queries must not
       // serially eat the grounding timeout.
-      const settled = await Promise.allSettled(
-        queries.map((q, i) => this.searchOne(q, limit, controller.signal, i === 0 ? question : undefined)),
-      );
+      const jobs = queries.map((q,i)=>this.searchOne(q,limit,controller.signal,i===0 ? question : undefined));
+      if (question && ["sample","visual"].includes(requestIntent(question))) {
+        jobs.push(this.searchFiles(query,controller.signal));
+      }
+      const settled = await Promise.allSettled(jobs);
 
       // Merge in query order, de-duplicated by page, so the primary query's hits
       // keep priority and the subject's article follows the context's.

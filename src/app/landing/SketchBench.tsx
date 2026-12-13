@@ -207,7 +207,7 @@ export default function SketchBench() {
           One outline, viewed in three dimensions. Keep the sketch beside the solid as you give it depth and
           turn it around.
         </p>
-        <a className="sr-text-link" href="#model-bench" onClick={() => pad.current?.focus()}>
+        <a className="sr-text-link" href="#model-bench" onClick={() => pad.current?.focus({preventScroll:true})}>
           Draw an outline <ArrowDown />
         </a>
         <svg aria-hidden="true" className="depth-study" viewBox="0 0 270 112" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

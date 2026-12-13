@@ -194,3 +194,38 @@
 .stage-fact-position:hover .room-card-actions,.stage-fact-position:focus-within .room-card-actions { opacity:1; }
 .room-card-actions button { width:22px; height:22px; border-radius:7px; border:1px solid #ded0e8; background:#fffdf8; color:#73549d; font-size:14px; cursor:pointer; }
 @media (pointer:coarse) { .room-card-actions { opacity:1; } }
+
+/* Keep a reachable handle even when the presenter moves behind a card. */
+.card-seat .room-card-position.stage-fact-position {overflow:visible; display:flex;flex-direction:column}
+.card-seat .stage-fact-position[data-editable=true] {pointer-events:auto}
+.card-seat .stage-fact-position[data-face-covered=true] {opacity:.8}
+.card-seat .stage-fact-position:hover,.card-seat .stage-fact-position:focus-within {opacity:1}
+.card-seat .stage-fact-live,.card-seat .vault-answer-compact {
+  min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior:contain;
+  pointer-events:auto;touch-action:pan-y;overflow-wrap:anywhere
+}
+.card-seat .stage-fact-live {display:block;padding:15px 16px}
+.card-seat .stage-fact-live h3,.card-seat .vault-answer-card > h3 {
+  display:block;overflow:visible;font-size:13px;line-height:1.35;color:#634789;font-weight:650;
+  -webkit-line-clamp:unset;letter-spacing:-.015em;overflow-wrap:anywhere
+}
+.card-seat .stage-fact-live > * + * {margin-top:9px}
+.card-seat .stage-fact-live p,.card-seat .vault-answer-note {display:block;-webkit-line-clamp:unset;white-space:normal;overflow:visible;font-size:13px;line-height:1.45}
+.card-seat .stage-fact-live .stage-fact-attribution {font-size:10px}
+.card-seat .room-card-actions {top:-12px;right:8px}
+.card-seat .room-card-actions button {display:grid;place-items:center;width:26px;height:26px}
+.card-glints {position:absolute;inset:0;pointer-events:none;z-index:1}
+.card-glints i {position:absolute;width:14px;height:14px;top:-4px;left:-3px;background:#c4a4ed;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 36%)}
+.card-glints i+i {top:auto;left:auto;right:-4px;bottom:0;width:12px;height:12px}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-motion=reduced]) .card-glints i {animation:glint 3.2s ease-in-out infinite}
+  html:not([data-motion=reduced]) .card-glints i+i {animation-delay:-1.4s}
+}
+@keyframes glint {0%,65%,100%{opacity:.72;transform:scale(.78)}80%{opacity:1;transform:rotate(45deg) scale(1.14)}}
+
+.card-seat .stage-fact-attribution a {text-decoration:underline;text-underline-offset:2px}
+.card-seat .room-card-actions {pointer-events:none}
+.card-seat .stage-fact-position:is(:focus-within,:hover) .room-card-actions {pointer-events:auto}
+@media(pointer:coarse){.card-seat .room-card-actions{pointer-events:auto}}
+
+.card-seat .stage-fact-live h3,.card-seat .vault-answer-card > h3 {touch-action:none}

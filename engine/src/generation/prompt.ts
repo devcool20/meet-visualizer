@@ -24,6 +24,8 @@ Rules:
    - "explainer" for technical concepts, workflows, or overviews (text-first).
    - "stat" for metrics, finances, or benchmarks (metric-first).
    - "list" for comparisons, rosters, or feature lists (list-first).
+The viewer sees the original question and the body, never the title or subtitle. Write a self-contained answer in the body. Use one or two complete sentences or up to three distinct points. For a broad topic cover multiple relevant developments, with a concrete benefit for each. For a follow-up answer only the requested aspect. Preserve decimal versions exactly.
+For images of work select the work itself, never a portrait, logo or release announcement. Set subjectIndex only for a matching illustration. Caption it with what is visible. If no illustration matches, set subjectIndex to null.
 5. Cards have 1-3 concise content blocks. Keep texts brief and punchy.
 6. TEXT blocks: 1-2 concise paragraphs, each ≤ 180 chars. Use for quick summary.
 7. BULLETS blocks: 2-4 items, each ≤ 90 chars. Use for key highlights.
@@ -75,7 +77,7 @@ export function buildUserPrompt(
     'Generate a card spec for this utterance. Set relevant to true and synthesize a concise, structured card.',
     grounded
       ? [
-          'For each grounding block above, decide:',
+          'For each grounding block above, decide (requests for work samples take priority over the person rule):',
           '- sourceIndex: the block that best supports the specific facts you will state.',
           '- subjectIndex: the block for the entity the speaker is ASKING ABOUT. If the utterance relates to',
           '  a person inside a work, a role inside a company, or a part inside a product, this is the person,',

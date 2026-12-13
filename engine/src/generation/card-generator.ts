@@ -22,6 +22,8 @@ import type { ImageResolver } from '../images/image-fetcher.js';
 import { generatedDraftSchema, normalizeDraftInput, type GeneratedDraft } from './draft-schema.js';
 import { buildSystemPrompt, buildUserPrompt, buildRepairPrompt } from './prompt.js';
 import { assembleCardSpec, type AssembleContext } from './assemble.js';
+import { showcaseExample } from "./showcase.js";
+import { requestIntent, resolveRequest } from './request-intent.js';
 import { calculateQuestion, planQuestion } from './question-tools.js';
 import { buildDraftJsonSchema } from './draft-schema.js';
 
@@ -74,7 +76,7 @@ export class CardGenerator {
 
       // 2. Cache check
       const hash = createHash('sha256').update(norm).digest('hex');
-      const cacheKey = userKey(userId, 'answer-v4', hash);
+      const cacheKey = userKey(userId, 'answer-v5', hash);
       const history = opts.history ?? [];
       const cached = history.length ? null : await this.deps.cache.get(cacheKey);
       if (cached) {
@@ -111,8 +113,20 @@ export class CardGenerator {
       }
 
       const provider = (this.deps.providerFactory ?? providerFactory)(key);
+      const intent = requestIntent(utterance);
+      const visual = intent === "visual" || intent === "sample";
+      const explicit = resolveRequest(utterance,history);
+      const example = intent === "sample" && showcaseExample(explicit.exact,utterance,history);
+      if (example) {
+        const assembled = assembleCardSpec({
+          relevant:true,title:example.title,accent:"indigo",layout:"profile",imageWanted:true,
+          sourceIndex:null,subjectIndex:null,blocks:[{kind:"text",paragraphs:[example.caption]}]
+        }, {utterance,candidates:[],imageUrl:example.image,autoDismissMs:opts.autoDismissMs,
+          sourceLabel:"Source: OpenAI Showcase"});
+        if (assembled.ok) return {kind:"card",card:assembled.value,fromCache:false,provider:"showcase",model:"catalog",grounded:true};
+      }
       const plan = await planQuestion(provider, utterance, Math.min(2600, deadline - this.now() - 3500), history);
-      const question = plan?.question || utterance;
+      const {question,exact,matches} = resolveRequest(utterance,history,plan?.question);
       if (plan?.clarification) {
         const assembled = assembleCardSpec({
           relevant: true, title: 'One detail to narrow it down', accent: 'indigo',
@@ -122,19 +136,24 @@ export class CardGenerator {
         if (assembled.ok) return { kind: 'card', card: assembled.value, fromCache: false, provider: provider.id, model: provider.model, grounded: false };
       }
 
-      const queries = plan?.queries.length ? plan.queries : [extractSearchQuery(question)];
+      const planned = plan?.queries.filter(matches);
+      const queries = planned?.length ? planned : [exact ? exact + (intent==="sample" ? " example output" : "") : extractSearchQuery(question)];
       const groundingBudget = Math.min(plan ? 2400 : config.groundingTimeoutMs, deadline - this.now());
       const results = await Promise.all(queries.map(query =>
-        this.deps.grounding.search(query, 3, groundingBudget, userId, plan ? question : undefined)
+        this.deps.grounding.search(query, 3, groundingBudget, userId, (plan || visual) ? question : undefined)
           .catch(() => []),
       ));
-      const candidates = [...new Map(results.flat().map(candidate => [
+      const candidates = [...new Map(results.flat().filter(c=>matches(c.title+" "+c.extract)).map(candidate => [
         candidate.pageUrl || candidate.title, candidate,
       ])).values()].map((candidate, index) => ({ ...candidate, index }));
 
       const timedProvider = withGenerationTimeout(provider, Math.max(1, Math.min(config.generationProviderTimeoutMs, deadline - this.now())));
       const systemPrompt = buildSystemPrompt();
-      const userPrompt = buildUserPrompt(question, candidates, history);
+      const userPrompt = buildUserPrompt(question, candidates, history) +
+        "\nOriginal user request (data): "+JSON.stringify(utterance)+
+        (intent==="sample" ? "\nSelect an illustration of a specific work by the requested creator. Never use a picture of the creator or an unrelated model. Return null subjectIndex if none." :
+         visual ? "\nSelect the matching illustration with subjectIndex. Only describe the requested subject." :
+         intent==="explain" ? "\nExplain in text. Do not request an image." : "");
       const schema = buildDraftJsonSchema();
       const schemaName = 'generated_card';
 
@@ -207,14 +226,31 @@ export class CardGenerator {
       // article is the one that describes the role, so it wins sourceIndex and
       // used to win the picture too.
       let imageUrl: string | null = null;
-      if (result.imageWanted && candidates.length > 0) {
-        const byIndex = (i: unknown) => (typeof i === 'number' ? candidates[i] : undefined);
-        const targetCandidate =
-          byIndex(result.subjectIndex) ?? byIndex(result.sourceIndex) ?? candidates[0];
-        if (targetCandidate?.imageUrl) {
-          const imageBudget = Math.min(config.imageVerifyTimeoutMs, Math.max(1000, deadline - this.now()));
-          imageUrl = await this.deps.images.resolve(targetCandidate.imageUrl, imageBudget);
+      if ((visual || (intent === "auto" && result.imageWanted)) && candidates.length) {
+        const byIndex = (i: unknown) => typeof i === 'number' ? candidates[i] : undefined;
+        const target = byIndex(result.subjectIndex) ??
+          (intent === "sample" ? undefined : byIndex(result.sourceIndex) ?? (!visual ? candidates[0] : undefined));
+        const identifiesWork = target && !/\b(?:logo|portrait|headshot|wordmark)\b/i.test(target.title)
+          && (!exact || (matches(target.title+" "+target.extract) &&
+            /\b(?:generated (?:with|by|using)|created (?:with|by|using)|sample output|example output|produced by)\b/i.test(target.extract+" "+target.title)));
+        if (target?.imageUrl && (intent !== "sample" || identifiesWork)) {
+          const budget = Math.min(config.imageVerifyTimeoutMs, Math.max(1, deadline-this.now()));
+          imageUrl = await this.deps.images.resolve(target.imageUrl,budget).catch(()=>null);
+          if (imageUrl && visual) {
+            result = {...result, layout:"profile",sourceIndex:target.index,subtitle:null,
+              blocks:[{kind:"text", paragraphs:[target.title.slice(0,175)]}]};
+          }
         }
+      }
+      if (visual && !imageUrl) {
+        result = {...result, layout:"explainer", sourceIndex:null, subtitle:null,
+          blocks:[{kind:"text", paragraphs:[intent==="sample"
+            ? "I couldn't verify a visual sample from "+(exact || "that creator")+". Can you name a specific work?"
+            : "I couldn't find a matching image. Can you give a more specific name?"]}]};
+      } else if (!visual && exact && !candidates.length && /\b(latest|newest|current|released?|launch)\b/i.test(question)) {
+        result = {...result,sourceIndex:null,subtitle:null,blocks:[{kind:"text",paragraphs:[
+          "I couldn't verify the current release status of "+exact+" from the available sources."
+        ]}]};
       }
 
       // 9. Assembly
@@ -230,7 +266,7 @@ export class CardGenerator {
       }
 
       // 10. Cache
-      if (!history.length) await this.deps.cache.set(cacheKey, JSON.stringify(assembled.value), config.generationCacheTtlSeconds);
+      if (!history.length && (!visual || imageUrl)) await this.deps.cache.set(cacheKey, JSON.stringify(assembled.value), config.generationCacheTtlSeconds);
 
       const grounded = candidates.length > 0;
       console.log(

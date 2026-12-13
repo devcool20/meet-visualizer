@@ -12,14 +12,14 @@ class ChartBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-export function VaultAnswerView({ answer, compact = false, collapsed = false }: { answer: VaultAnswer; compact?: boolean; collapsed?: boolean }) {
+export function VaultAnswerView({ answer, question, compact = false, collapsed = false }: { answer: VaultAnswer; question?: string; compact?: boolean; collapsed?: boolean }) {
   const chart = answer.card.blocks.find(block => block.kind === 'bar_chart' || block.kind === 'line_chart');
   const visualization = answer.visualization ?? (chart && chart.series.length >= 2
     ? chooseVaultChart(chart.series, answer.card.title, chart.unit, 'auto', chart.kind === 'line_chart' ? 'line' : 'bar', false) : undefined);
   const metrics = answer.card.blocks.flatMap(block => block.kind === 'metric_row' ? block.items : []);
   return <section className={"vault-answer" + (compact ? " vault-answer-compact" : "")} data-collapsed={collapsed} aria-label="Private vault answer">
     <article className="vault-answer-card">
-      <h3>{answer.card.title}</h3>
+      <h3>{question || answer.card.title}</h3>
       {answer.card.blocks.map((block, index) => !collapsed && block.kind === 'image' ? <img className="vault-answer-image" src={block.url} alt={block.alt ?? answer.card.title} key={index} /> : null)}
       {!collapsed && !!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
         <dt>{item.label}</dt><dd>{item.value}</dd>

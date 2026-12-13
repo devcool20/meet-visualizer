@@ -6,7 +6,7 @@ export type CardUpdate = Partial<
 export const bound = (n: number) => Math.max(0, Math.min(1, n));
 export const boundScale = (n: number) => Math.max(0.82, Math.min(1.2, n));
 export const baseCardWidth = (width: number, height = Infinity) =>
-  Math.max(1, Math.min(200, Math.max(142, width * 0.185), Math.max(142, height * 0.42), width - 8));
+  Math.max(1, Math.min(200, Math.max(142, Math.min(190,width * .32), width * 0.185), Math.max(142, height * 0.42), width - 8));
 export function resizeFromSpan(
   initial: number,
   current: number,
