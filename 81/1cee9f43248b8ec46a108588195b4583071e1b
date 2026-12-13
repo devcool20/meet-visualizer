@@ -1,0 +1,34 @@
+public/signal/elephant.svg
+  s_a6cd64d1999b29::t_88b61c10c84653 1-7
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_e593a9bfaf272e 146-150
+  s_a6cd64d1999b29::t_88b61c10c84653 143-145
+src/app/components/Elephant.tsx
+  s_a6cd64d1999b29::t_88b61c10c84653 50-51
+src/app/components/CardPreview.tsx
+  s_a6cd64d1999b29::t_e593a9bfaf272e 66-68
+index.html
+  s_a6cd64d1999b29::t_88b61c10c84653 6
+src/app/dashboard/CardEditorPage.tsx
+  s_a6cd64d1999b29::t_88b61c10c84653 1,48,207,218-220
+  s_a6cd64d1999b29::t_773420397edc48 206,225-227,230
+src/app/landing/sky.css
+  s_a6cd64d1999b29::t_e593a9bfaf272e 6-7,68,95-96,159-164
+  s_a6cd64d1999b29::t_88b61c10c84653 4-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "811cee9f43248b8ec46a108588195b4583071e1b",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
