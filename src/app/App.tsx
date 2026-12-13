@@ -1,8 +1,10 @@
+import { InkHeading } from "./landing/InkHeading";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowUp, ArrowUpRight, ChevronDown, Menu, Play, X } from "lucide-react";
 import { Video } from "./components/InkIcons";
-import { Elephant } from "./components/Elephant";
+import { HeroFriend } from "./landing/HeroFriend";
+import { MeadowWalk, grassPath } from "./landing/MeadowWalk";
 import { ThemeToggle } from "./components/Appearance";
 import { useAuth } from "./auth/AuthContext";
 import { isAccountAuthEnabled } from "@/lib/env";
@@ -15,6 +17,7 @@ import "./landing/signal.css";
 import "./landing/experience.css";
 import "./landing/landing-film.css";
 import "./landing/sky.css";
+import "./landing/friends.css";
 
 const sections = [["Demo","demo"],["Vaults","features"],["Try voice","voice"],["Sketchpad","sketchpad"]];
 function Header({workspace}:{workspace:boolean}) {
@@ -57,15 +60,15 @@ function Sky() {
 function Meadow() {
   const {reduced,toggle} = useMotionPrefs();
   return <footer className="meadow" id="meet">
-    <h2>Bring it into the room.</h2>
+    <InkHeading>Bring it into the room.</InkHeading>
     <Link className="ink-button" to="/meet"><Video size={19}/> Start a meeting</Link>
     <div className="hills">
       <svg viewBox="0 0 1440 210" preserveAspectRatio="none" aria-hidden="true">
         <path fill="var(--far)" d="M0 25Q190 5 491 97T1120 70T1440 29V210H0Z"/>
         <path fill="var(--mid)" d="M0 84Q220 27 601 114T1264 91L1440 70V210H0Z"/>
-        <path fill="var(--grass)" d="M0 134C340 221 464 99 720 99S1100 213 1440 119V210H0Z"/>
+        <path fill="var(--grass)" d={grassPath}/>
       </svg>
-      <Elephant interactive mood="bye"/>
+      <MeadowWalk/>
       {Array.from({length:17},(_,i)=><span key={i} aria-hidden="true" style={{left:(2+i*5.9)+"%",bottom:(4+(i*19)%24)+"%",fontSize:(10+(i*3)%12)+"px"}}>{i%3?"✿":"〃"}</span>)}
     </div>
     <div className="meadow-links">
@@ -96,8 +99,8 @@ export default function App() {
     <main id="main" tabIndex={-1}>
       <section className="sky-hero" id="about">
         <Sky/>
-        <Elephant interactive className="hero-friend"/>
-        <h1>Orumi</h1>
+        <HeroFriend/>
+        <InkHeading as="h1">Orumi</InkHeading>
         <p>Ask out loud. See the answer in your call.</p>
         <div className="sky-actions">
           <Link to="/meet" className="ink-button"><Video size={20}/> Open meeting room</Link>
@@ -108,7 +111,7 @@ export default function App() {
       <ListeningHero/>
       <SketchBench/>
       <section className="sky-faq" id="integrations">
-        <h2>Before the call</h2>
+        <InkHeading>Before the call</InkHeading>
         {questions.map(([q,a])=><details name="questions" key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}
         <Link to="/help">Visit the help centre <ArrowUpRight size={16}/></Link>
       </section>

@@ -29,7 +29,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-weather i:nth-of-type(3){top:55%;left:19%;scale:.7}
 .sky-weather i:nth-of-type(4){top:24%;left:65%;scale:.56}
 .sky-weather i:nth-of-type(5){top:35%;left:28%;scale:.6}
-.hero-friend{width:clamp(122px,11.7vw,170px);margin:0 auto max(-22px,-1.5vw);z-index:1;animation:perch .8s cubic-bezier(.23,1,.32,1)}
+.hero-friend{width:clamp(122px,11.7vw,170px);margin:0 auto;z-index:1;position:relative}
 @keyframes perch{0%{translate:0 -22%;rotate:-8deg}50%{translate:0 2%;scale:1.07 .94}75%{translate:0 -4%}}
 .sky-home .sky-hero h1{font:810 clamp(64px,11.3vw,152px)/.95 var(--signal-font);letter-spacing:-.056em;padding-right:.06em;color:#101114}
 .dark .sky-home .sky-hero h1{color:white}
@@ -111,8 +111,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-home .meadow h2{margin-bottom:27px}
 .hills{position:relative;height:clamp(158px,16vw,268px);margin-top:42px}
 .hills>svg{width:100%;height:100%}
-.hills .ell{position:absolute;left:50%;width:clamp(102px,10vw,172px);bottom:44%;translate:-50%}
-.hills>span:not(.ell){position:absolute;color:#fffac2}
+.hills>span{position:absolute;color:#fffac2}
 .hills>span:nth-child(3n){color:#ffe1ef}
 .meadow-links,.field-type{background:var(--grass)}
 .meadow-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px 28px;padding:35px 6%;font-size:14px}
@@ -131,7 +130,6 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
   .sky-home .sky-hero h1{font-size:16vw}
   .sky-weather svg:first-child{left:-5%}
   .sky-weather svg:nth-child(2){width:20%;right:-2%}
-  .hero-friend{margin-bottom:-8px}
   .meadow-links strong{width:100%}
 }
 @media(max-width:650px){

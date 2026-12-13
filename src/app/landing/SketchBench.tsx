@@ -1,3 +1,4 @@
+import { InkHeading } from "./InkHeading";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowDown, RotateCw, Undo2 } from "lucide-react";
 import { blockOutline, ellipseOutline, prepareOutline, type SketchPoint } from "./sketch-outline";
@@ -195,11 +196,11 @@ export default function SketchBench() {
     <section ref={ref} data-seen={seen} className="sr-wrap sr-sketch-section" id="sketchpad">
       <div className="sr-sketch-copy">
 
-        <h2>
+        <InkHeading>
           Draw the idea.
           <br />
           See its shape.
-        </h2>
+        </InkHeading>
         <p>
           One outline, viewed in three dimensions. Keep the sketch beside the solid as you give it depth and
           turn it around.

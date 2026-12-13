@@ -1,3 +1,4 @@
+import { InkHeading } from "./InkHeading";
 import "../dashboard/vaults.css";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -87,7 +88,7 @@ export default function MeetingExample() {
         dragged ? "Place your next answer where you want it." : "Sample meeting · Drag a card or try another question."}</p>
     </section>
     <section id="features" className="sky-story">
-      <div><h2>Your reports,<br/>within reach.</h2>
+      <div><InkHeading>Your reports,<br/>within reach.</InkHeading>
         <p>Add a document to a vault before your call. Choose that vault when you ask a question. Only you see the answer.</p>
         <Link to="/dashboard">Open your vaults <ArrowUpRight size={16}/></Link>
       </div>
@@ -101,7 +102,7 @@ export default function MeetingExample() {
       </div>
     </section>
     <section className="sky-story move-story">
-      <div><h2>Make room for the conversation.</h2>
+      <div><InkHeading>Make room for the conversation.</InkHeading>
         <p>Close one hand over a card, move it, then open your hand to let go. Use two hands to resize. A mouse or touchscreen works too.</p>
         <a href="#demo" onClick={()=>show(0)}>Try moving a card <ArrowUpRight size={16}/></a>
       </div>

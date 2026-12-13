@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { useSceneActive } from "../landing/useSceneActive";
 import "./elephant.css";
 
-export function Elephant({ mood = "idle", interactive = false, className = "" }: {
+export function Elephant({ mood = "idle", interactive = false, className = "", children, onPress, label }: {
   mood?: string; interactive?: boolean; className?: string;
+  children?: ReactNode; onPress?: () => void; label?: string;
 }) {
   const id = useId().replace(/:/g, "");
   const { ref, active } = useSceneActive<HTMLSpanElement>();
@@ -86,8 +87,9 @@ export function Elephant({ mood = "idle", interactive = false, className = "" }:
         <path d="M188 108l11 -9m-7 19 15 -2m-18 12 10 6"/>
       </g>}
     </g>
+    {children}
   </svg>;
   return <span className={"ell "+className} ref={ref} data-active={active} data-mood={mood} data-wave={wave}>
-    {interactive ? <button type="button" onClick={()=>setWave(true)} aria-label="Wave to the Orumi elephant">{art}</button> : art}
+    {interactive ? <button type="button" onClick={onPress ?? (()=>setWave(true))} aria-label={label ?? "Wave to the Orumi elephant"}>{art}</button> : art}
   </span>;
 }

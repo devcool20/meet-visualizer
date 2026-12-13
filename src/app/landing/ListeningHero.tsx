@@ -1,3 +1,4 @@
+import { InkHeading } from "./InkHeading";
 import { useEffect, useRef, useState } from "react";
 import { Mic, Send, Square, X } from "lucide-react";
 import type {
@@ -236,7 +237,7 @@ export default function ListeningHero() {
       <div className="hero-flight-field">
         <section id="voice" className="sr-wrap sr-hero">
           <div className="sr-hero-copy">
-            <h2>Ask anything.</h2>
+            <InkHeading>Ask anything.</InkHeading>
             <p className="sr-lede">Try a question of your own. Speak or type it here to generate a card, just as you would in a meeting.</p>
             <p className="demo-note">This public demo can search the web. Leave private details out.</p>
           </div>
