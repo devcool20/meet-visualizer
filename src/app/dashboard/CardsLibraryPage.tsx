@@ -1,3 +1,4 @@
+import { LayoutGrid, List, Search } from "lucide-react";
 import { Link } from "react-router";
 /**
  * Cards library.
@@ -75,10 +76,17 @@ export default function CardsLibraryPage() {
     setRecentAiCards(listGeneratedCards());
   }
 
+  const [query,setQuery] = useState("");
+  const [list,setList] = useState(false);
+  const [filter,setFilter] = useState("all");
+  const match = (text: string) => text.toLowerCase().includes(query.trim().toLowerCase());
+  const visible = cards?.filter(card => match([card.title,...card.phrases].join(" ")) &&
+    (filter === "all" || (filter === "enabled" && card.enabled) || filter === card.status));
+  const recent = recentAiCards.filter(card => filter === "all" && match(card.title));
   const hasDrafts = cards?.some((c) => c.status === "draft") ?? false;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-7 card-library" data-list={list}>
       <PageHeader
         eyebrow="Library"
         title="Cards"
@@ -94,24 +102,34 @@ export default function CardsLibraryPage() {
         }
       />
 
+      <div className="library-controls">
+        <label><Search size={17}/><input type="search" aria-label="Search cards" placeholder="Search cards and phrases" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+        <select aria-label="Filter cards" value={filter} onChange={e=>setFilter(e.target.value)}>
+          <option value="all">All cards</option><option value="enabled">Enabled</option><option value="draft">Drafts</option>
+        </select>
+        <button aria-label="Grid view" aria-pressed={!list} onClick={()=>setList(false)}><LayoutGrid size={17}/></button>
+        <button aria-label="List view" aria-pressed={list} onClick={()=>setList(true)}><List size={17}/></button>
+      </div>
+      {cards?.length && !visible?.length && !recent.length ? <p role="status">No matching cards. Try another phrase or filter.</p> : null}
       {error && <StatusMessage tone="danger">{error} <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>Try again</button></StatusMessage>}
       {action.error && <StatusMessage tone="danger">{action.error}</StatusMessage>}
 
       {/* Recent AI generations — a transient shelf above the permanent library. */}
-      {recentAiCards.length > 0 && (
+      {recent.length > 0 && (
         <section aria-labelledby="recent-ai-heading" className="space-y-4">
           <h2 id="recent-ai-heading" className="eyebrow">
             Generated this session
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            {recentAiCards.map((aiCard) => (
+            {recent.map((aiCard) => (
               <Surface
                 key={aiCard.id}
                 tone="brand"
                className="relative flex flex-col gap-4 overflow-hidden p-5"
               >
                 <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-brand" />
-                <div className="flex justify-center py-1">
+                {list && <strong>{aiCard.title}</strong>}
+                <div className="library-preview flex justify-center py-1">
                   <CardPreview spec={aiCard.spec as never} maxWidth={230} />
                 </div>
                 <div className="flex gap-2">
@@ -147,7 +165,7 @@ export default function CardsLibraryPage() {
 
         {cards !== null && cards.length > 0 && (
           <div className="grid gap-5 sm:grid-cols-2">
-            {cards.map((card) => (
+            {visible?.map((card) => (
               <Surface key={card.id} className="flex flex-col gap-4 p-5" data-testid="card-tile">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +182,8 @@ export default function CardsLibraryPage() {
                   />
                 </div>
 
-                <div className="flex justify-center py-1">
+                {list && <strong>{card.title}</strong>}
+                <div className="library-preview flex justify-center py-1">
                   <CardPreview spec={card.spec} maxWidth={252} />
                 </div>
 

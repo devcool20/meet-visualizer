@@ -25,9 +25,9 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-weather i:nth-of-type(3){top:55%;left:19%;scale:.7}
 .sky-weather i:nth-of-type(4){top:24%;left:65%;scale:.56}
 .sky-weather i:nth-of-type(5){top:35%;left:28%;scale:.6}
-.hero-friend{width:clamp(122px,11.7vw,183px);margin:0 auto -1.5vw;z-index:1;animation:perch .8s cubic-bezier(.23,1,.32,1)}
+.hero-friend{width:clamp(122px,11.7vw,170px);margin:0 auto max(-22px,-1.5vw);z-index:1;animation:perch .8s cubic-bezier(.23,1,.32,1)}
 @keyframes perch{0%{translate:0 -22%;rotate:-8deg}50%{translate:0 2%;scale:1.07 .94}75%{translate:0 -4%}}
-.sky-home .sky-hero h1{font:810 clamp(64px,11.3vw,152px)/.95 var(--signal-font);letter-spacing:-.068em;padding-right:.06em;color:#101114}
+.sky-home .sky-hero h1{font:810 clamp(64px,11.3vw,152px)/.95 var(--signal-font);letter-spacing:-.056em;padding-right:.06em;color:#101114}
 .dark .sky-home .sky-hero h1{color:white}
 .sky-home .sky-hero p{font-size:clamp(18px,1.8vw,25px);font-weight:540;line-height:1.32;letter-spacing:-.045em;margin:22px auto 0;text-wrap:balance}
 .sky-actions{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:27px}

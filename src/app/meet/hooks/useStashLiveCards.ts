@@ -150,7 +150,7 @@ export function describeFailure(code: string): string {
   }
 }
 
-async function generateGuestCard(text: string, signal: AbortSignal, history: string[]): Promise<{card: unknown; provider?: string}> {
+export async function generateGuestCard(text: string, signal: AbortSignal, history: string[]): Promise<{card: unknown; provider?: string}> {
   const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
     method: "POST",
     headers: {"Content-Type":"application/json"},

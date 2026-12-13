@@ -75,6 +75,7 @@ function VaultWorkspace({ token }: { token: AccessToken }) {
         </nav>
       </aside>
       {vault ? <VaultPanel key={vault.id} vault={vault} token={token} />
+        : loading ? <section className="vault-section vault-empty" aria-busy="true"><Elephant /></section>
         : <section className="vault-section vault-empty"><Elephant interactive/><h2>Start with one vault</h2><p>Give it a name, then add the source files you want to ask about.</p></section>}
     </div>
   </section>;

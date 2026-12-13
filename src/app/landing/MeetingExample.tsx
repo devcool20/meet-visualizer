@@ -1,3 +1,4 @@
+import "../dashboard/vaults.css";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowUpRight, FileText, Hand, LockKeyhole, RotateCcw } from "lucide-react";
