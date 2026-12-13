@@ -105,13 +105,13 @@ export function MeetingTile(props: MeetingTileProps) {
           muted
           aria-label={`${name}'s camera`}
           data-camera={props.sharing ? undefined : props.isSelf ? "self" : "peer"}
-          className={cn("absolute inset-0 size-full bg-foreground", props.sharing ? "object-contain" : "object-cover")}
+          className={cn("absolute inset-0 size-full bg-black", props.sharing ? "object-contain" : "object-cover")}
         />
       ) : (
         <div
           className="absolute inset-0 flex items-center justify-center"
           style={{
-            background: `linear-gradient(150deg, hsl(${hue} 26% 88%), hsl(${(hue + 40) % 360} 22% 79%))`,
+            background: `linear-gradient(150deg, hsl(${hue} 26% var(--tile-start,88%)), hsl(${(hue + 40) % 360} 22% var(--tile-end,79%)))`,
           }}
         >
           <span

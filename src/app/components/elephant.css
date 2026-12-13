@@ -1,7 +1,7 @@
 .ell{display:block;width:112px;position:relative;isolation:isolate}
 .ell button,.ell .ell-art{display:block;width:100%;height:auto;overflow:visible;background:none;border:0;padding:0}
 .ell button{cursor:pointer}
-.ell-art g:not([transform]){transform-box:fill-box;transform-origin:center}
+.ell-art :where(g:not([transform])){transform-box:fill-box;transform-origin:center}
 .ell-art .ell-ear{transform-origin:right center;transition:transform .35s}
 .ell-art .ell-trunk{transform-origin:50% 10%;transform:rotate(var(--lean,0deg));transition:transform .24s}
 .ell-art .ell-wave{transform-origin:80% 15%}
@@ -21,3 +21,11 @@
 @keyframes ell-wave{28%,65%{transform:rotate(99deg)}45%,82%{transform:rotate(69deg)}}
 @keyframes ell-blink{0%,41%,45%,95%,99%,100%{transform:scaleY(1)}43%,97%{transform:scaleY(.08)}}
 @keyframes ell-think{to{transform:rotate(-22deg)}}
+
+.ell[data-active=true][data-mood=listening] .ell-listener{animation:ear-cup 1.7s ease-in-out infinite alternate}
+@keyframes ear-cup{from{transform:rotate(10deg) scale(1.23)}to{transform:rotate(20deg) scale(1.44)}}
+.ell[data-active=true][data-mood=answer] .ell-wave{animation:click-paw .68s ease-in-out}
+.ell-snap{opacity:0}
+.ell[data-active=true] .ell-snap{animation:click-rays .38s .28s ease-out}
+@keyframes click-paw{38%{transform:rotate(95deg)}52%,68%{transform:rotate(55deg)}}
+@keyframes click-rays{0%{opacity:0;transform:scale(.3)}24%{opacity:1}100%{opacity:0;transform:scale(1.5)}}

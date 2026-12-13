@@ -1,3 +1,4 @@
+import { ThemeToggle } from "../../components/Appearance";
 import { Camera, CameraOff, Hand, Mic, MicOff } from "@/app/components/InkIcons";
 import { ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
 import { useMeetingContext } from "../MeetingProvider";
@@ -22,7 +23,7 @@ export function PreJoin({
   return (
     <div className="preflight-flow">
       <header className="flow-header">
-        <RoomBrand />
+        <RoomBrand /><ThemeToggle/>
         <button onClick={onCancel} type="button">
           <ArrowLeft />
           Back to meetings

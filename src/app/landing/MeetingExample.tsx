@@ -49,7 +49,7 @@ export default function MeetingExample() {
     return ()=>window.clearTimeout(timer);
   },[active,step,playing]);
   const card:CardSpec = {v:1,id:"sample",revision:selected,title:example.metric,
-    roomPlacement:{x:0,y:.3},blocks:[{kind:"text",paragraphs:["An overnight flight that arrives the next morning."]}]};
+    roomScale:.85,roomPlacement:{x:0,y:.3},blocks:[{kind:"text",paragraphs:["An overnight flight that arrives the next morning."]}]};
   return <>
     <section className="sky-demo" id="demo" ref={ref} aria-label="Interactive meeting preview">
       <div className="try-hint">Drag the card
@@ -87,7 +87,7 @@ export default function MeetingExample() {
         dragged ? "Place your next answer where you want it." : "Sample meeting · Drag a card or try another question."}</p>
     </section>
     <section id="features" className="sky-story">
-      <div><span className="story-icon"><LockKeyhole/></span><h2>Your reports,<br/>within reach.</h2>
+      <div><h2>Your reports,<br/>within reach.</h2>
         <p>Add a document to a vault before your call. Choose that vault when you ask a question. Only you see the answer.</p>
         <Link to="/dashboard">Open your vaults <ArrowUpRight size={16}/></Link>
       </div>
@@ -101,7 +101,7 @@ export default function MeetingExample() {
       </div>
     </section>
     <section className="sky-story move-story">
-      <div><span className="story-icon"><Hand/></span><h2>Make room for the conversation.</h2>
+      <div><h2>Make room for the conversation.</h2>
         <p>Close one hand over a card, move it, then open your hand to let go. Use two hands to resize. A mouse or touchscreen works too.</p>
         <a href="#demo" onClick={()=>show(0)}>Try moving a card <ArrowUpRight size={16}/></a>
       </div>

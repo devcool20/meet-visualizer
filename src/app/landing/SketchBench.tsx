@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { PencilRuler } from "@/app/components/InkIcons";
 import { ArrowDown, RotateCw, Undo2 } from "lucide-react";
 import { blockOutline, ellipseOutline, prepareOutline, type SketchPoint } from "./sketch-outline";
 
@@ -195,9 +194,7 @@ export default function SketchBench() {
   return (
     <section ref={ref} data-seen={seen} className="sr-wrap sr-sketch-section" id="sketchpad">
       <div className="sr-sketch-copy">
-        <p className="sr-label">
-          <PencilRuler /> Sketchpad
-        </p>
+
         <h2>
           Draw the idea.
           <br />

@@ -240,7 +240,7 @@ export function MovableRoomCard({
         });
       }}
     >
-      <span className="card-glints" aria-hidden="true"><i/><i/><i/><i/></span>
+      <span className="card-glints" aria-hidden="true"><i/><i/></span>
       {editable && onUpdate && <div className="room-card-actions" onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
         {onDismiss && <button type="button" aria-label="Dismiss card" onClick={onDismiss}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 4h12M6 4V2h4v2M4 5l1 9h6l1-9"/></svg></button>}
         <button type="button" aria-label={resolved.roomPresentation === "minimized" ? "Restore card" : "Minimize card"}

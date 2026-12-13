@@ -181,13 +181,13 @@ function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
     <time className="call-clock" aria-label="Elapsed time">{formatElapsed(ctx.elapsedMs)}</time>
     </div>
     <div className="call-tools" ref={tools}>
+    <ThemeToggle/>
     <button type="button" className="live-invite" onClick={onOpenInvite} aria-label="Invite people"><UserPlus size={19}/><span>Invite</span></button>
     <MeetingVaultSelector />
     <details name="call-popover" className="live-room-options">
       <summary aria-label="Room options" title="Room options"><Settings2 size={17}/></summary>
       <div>
         <p>Meeting room <time aria-label="Meeting duration">{formatElapsed(ctx.elapsedMs)}</time></p>
-        <div className="room-appearance">Theme <ThemeToggle/></div>
         <p>Room code <span>{ctx.code}</span></p>
         <p className="live-room-identity"><span>{ctx.displayName} (you)</span>{ctx.isHost && <span>Host</span>}</p>
         <div className="live-layout-switch" role="group" aria-label="Meeting layout">

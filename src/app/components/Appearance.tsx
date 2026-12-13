@@ -1,3 +1,5 @@
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Moon, Sun, Monitor } from "lucide-react";
 
@@ -43,14 +45,32 @@ export function ThemeToggle() {
     };
   },[]);
   const Icon = theme === "system" ? Monitor : theme === "dark" ? Moon : Sun;
-  return <label className="theme-toggle" title={"Theme: " + theme}>
-    <Icon size={17}/>
-    <select aria-label="Theme" value={theme} onChange={event=>{
-      const next = event.target.value as Theme;
-      try { localStorage.setItem(key,next); window.dispatchEvent(new Event("appearance")); }
-      catch { document.documentElement.classList.toggle("dark",next==="dark"); setTheme(next); }
-    }}>
-      <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-    </select>
-  </label>;
+  function change(next: Theme) {
+    try {
+      localStorage.setItem(key,next);
+      window.dispatchEvent(new Event("appearance"));
+    } catch {
+      setTheme(next);
+      document.documentElement.classList.toggle("dark", next==="dark" ||
+        (next==="system" && matchMedia("(prefers-color-scheme: dark)").matches));
+    }
+  }
+  return <Menu.Root modal={false}>
+    <Menu.Trigger className="theme-toggle" aria-label={"Theme: "+theme} title="Appearance">
+      <Icon size={17}/>
+    </Menu.Trigger>
+    <Menu.Portal>
+      <Menu.Content align="end" sideOffset={10} collisionPadding={12} className="theme-menu">
+        <Menu.RadioGroup value={theme} onValueChange={next=>change(next as Theme)} aria-label="Appearance">
+          {(["system","light","dark"] as const).map(mode=>{
+            const Symbol = {system: Monitor, light: Sun, dark: Moon}[mode];
+            return <Menu.RadioItem key={mode} value={mode} className="theme-choice">
+              <Symbol size={16}/>{mode[0].toUpperCase()+mode.slice(1)}
+              <Menu.ItemIndicator><Check size={16}/></Menu.ItemIndicator>
+            </Menu.RadioItem>;
+          })}
+        </Menu.RadioGroup>
+      </Menu.Content>
+    </Menu.Portal>
+  </Menu.Root>;
 }

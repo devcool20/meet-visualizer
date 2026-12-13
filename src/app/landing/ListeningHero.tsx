@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, Mic, Send, Square, X } from "lucide-react";
+import { Mic, Send, Square, X } from "lucide-react";
 import type {
   SpeechRecognitionCtor,
   SpeechRecognitionLike,
@@ -236,14 +236,14 @@ export default function ListeningHero() {
       <div className="hero-flight-field">
         <section id="voice" className="sr-wrap sr-hero">
           <div className="sr-hero-copy">
-            <p className="sr-label"><AudioLines/> Voice demo</p>
             <h2>Ask anything.</h2>
             <p className="sr-lede">Try a question of your own. Speak or type it here to generate a card, just as you would in a meeting.</p>
             <p className="demo-note">This public demo can search the web. Leave private details out.</p>
           </div>
           <figure className="sr-plate listening-plate">
-            <div className="try-voice">
-              {card ? <RoomCard card={card} prompt={prompt} onAir/> : <Elephant interactive mood={phase==="error"?"failed":phase}/>}
+            <div className="try-voice" data-answer={!!card}>
+              <Elephant interactive mood={phase==="error"?"failed":phase}/>
+              {card && <div className="voice-answer"><RoomCard card={card} prompt={prompt} onAir/></div>}
             </div>
             <div className="listening-controls">
               <button

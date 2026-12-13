@@ -1,3 +1,4 @@
+import { ThemeToggle } from "../../components/Appearance";
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { MeetFrame, MeetScrim } from './MeetFrame';
@@ -9,7 +10,7 @@ export function MeetingNotice({ eyebrow, title, icon, children }: {
 }) {
   return <MeetFrame className="meeting-notice-flow">
     <MeetScrim />
-    <header className="flow-header"><RoomBrand /><Link to="/meet">Back to meetings ↗</Link></header>
+    <header className="flow-header"><RoomBrand /><ThemeToggle/><Link to="/meet">Back to meetings ↗</Link></header>
     <main className="meeting-notice">
       <div className="meeting-notice-icon">{icon}</div>
       <span className="flow-eyebrow">{eyebrow}</span>

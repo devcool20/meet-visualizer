@@ -59,7 +59,7 @@ export function Elephant({ mood = "idle", interactive = false, className = "" }:
       </g>)}
       <g className="ell-head">
         {[false,true].map(right=><g key={String(right)} transform={right?"translate(216 0) scale(-1 1)":undefined}>
-          <g className="ell-ear">
+          <g className={right?"ell-ear":"ell-ear ell-listener"}>
             <path fill={paint("skin")} d="M71 48C42 4 -2 21 6 72C11 116 51 130 72 92Z"/>
             <path fill={paint("pink")} d="M62 58C43 23 11 30 17 69C23 105 45 111 62 88Z"/>
             <path d="M14 48Q18 31 33 31" fill="none" stroke="#dee7ff" strokeWidth="3" strokeLinecap="round"/>
@@ -82,6 +82,9 @@ export function Elephant({ mood = "idle", interactive = false, className = "" }:
           <ellipse cx="146" cy="115" rx="6" ry="3" transform="rotate(17 146 115)" fill="#4851ab"/>
         </g>
       </g>
+      {mood==="answer" && <g className="ell-snap" stroke="var(--signal-violet)" strokeWidth="4" strokeLinecap="round">
+        <path d="M188 108l11 -9m-7 19 15 -2m-18 12 10 6"/>
+      </g>}
     </g>
   </svg>;
   return <span className={"ell "+className} ref={ref} data-active={active} data-mood={mood} data-wave={wave}>

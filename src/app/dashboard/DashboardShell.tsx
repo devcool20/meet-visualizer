@@ -1,4 +1,3 @@
-import { Elephant } from "../components/Elephant";
 import { ThemeToggle } from "../components/Appearance";
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -122,7 +121,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <aside className="dashboard-sidebar sticky top-0 z-40 hidden lg:flex">
         <div className="mb-8 flex items-center justify-between gap-2 px-1">
           <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
-            <span className="dashboard-wordmark"><Elephant/>Stash Live</span>
+            <span className="dashboard-wordmark">Stash Live</span>
           </Link>
           {isMockMode() && <Pill tone="brand">Demo</Pill>}
         </div>
@@ -162,7 +161,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       {/* ── Mobile top bar ── */}
       <div className="workspace-mobile sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-lg lg:hidden">
         <Link to="/" aria-label="Stash Live home" className="transition-opacity hover:opacity-70">
-          <span className="dashboard-wordmark"><Elephant/>Stash Live</span>
+          <span className="dashboard-wordmark">Stash Live</span>
         </Link>
         <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button">Open room</Link></div>
         <button

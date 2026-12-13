@@ -33,7 +33,7 @@ function Header({workspace}:{workspace:boolean}) {
     return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("keydown",close)};
   },[]);
   return <header className="sky-nav" data-open={open}>
-    <a href="#main" className="sky-logo" onClick={()=>setOpen(false)}><Elephant/>Stash Live</a>
+    <a href="#main" className="sky-logo" onClick={()=>setOpen(false)}>Stash Live</a>
     <nav id="site-links" onClick={()=>setOpen(false)}>
       {sections.map(([label,id])=><a key={id} href={"#"+id} aria-current={current===id?"location":undefined}>{label}</a>)}
       <Link to={workspace?"/dashboard":"/login"}>{workspace?"Dashboard":"Sign in"}</Link>
