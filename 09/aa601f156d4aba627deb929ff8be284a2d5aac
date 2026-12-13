@@ -1,0 +1,25 @@
+src/app/landing/HeroFriend.tsx
+  s_a6cd64d1999b29::t_7e070a1c6ea41e 25-36,58-59,76
+src/app/landing/friends.css
+  s_a6cd64d1999b29::t_dacba473b292f8 100,109,112,116,128-150
+src/app/landing/MeadowWalk.tsx
+  s_a6cd64d1999b29::t_5a14acdbd231ef 32-33,75-80,163
+  s_a6cd64d1999b29::t_7e070a1c6ea41e 43,48,66-74,81-82,91-93,113,128-132,134-137,139,141-161,164-165
+  s_a6cd64d1999b29::t_b86c88384064c3 119-122,162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "09aa601f156d4aba627deb929ff8be284a2d5aac",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
