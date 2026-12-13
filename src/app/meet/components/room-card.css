@@ -224,8 +224,9 @@
 @keyframes glint {0%,65%,100%{opacity:.72;transform:scale(.78)}80%{opacity:1;transform:rotate(45deg) scale(1.14)}}
 
 .card-seat .stage-fact-attribution a {text-decoration:underline;text-underline-offset:2px}
-.card-seat .room-card-actions {pointer-events:none}
-.card-seat .stage-fact-position:is(:focus-within,:hover) .room-card-actions {pointer-events:auto}
-@media(pointer:coarse){.card-seat .room-card-actions{pointer-events:auto}}
-
+@media(max-width:650px),(pointer:coarse) {
+  .card-seat .room-card-actions {opacity:1;top:-14px;right:6px;gap:4px}
+  .card-seat .room-card-actions button {width:30px;height:30px}
+  .card-seat [data-editable=true] :is(.stage-fact-live,.vault-answer-card) {padding-top:21px}
+}
 .card-seat .stage-fact-live h3,.card-seat .vault-answer-card > h3 {touch-action:none}

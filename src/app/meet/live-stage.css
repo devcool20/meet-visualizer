@@ -437,3 +437,7 @@
 .live-stage-room .native-grid > [data-seat]:last-of-type > button {bottom:var(--bottom-dock)}
 .card-seat {position:absolute;inset:0;pointer-events:none}
 .card-seat .card-drop-target {max-width:96%;white-space:normal}
+
+@media(max-width:650px),(pointer:coarse) {
+  .live-stage-room .room-card-layer {top:78px}
+}
