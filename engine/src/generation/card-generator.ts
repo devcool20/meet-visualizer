@@ -6,6 +6,7 @@
  * Never throws — all failures map to GenerateOutcome.
  */
 import { publicFact, liveFact, searchPublicWeb, unsupportedCount } from './web-search.js';
+import { shapeCard } from './shapes.js';
 import { createHash } from 'crypto';
 import { parseCardSpec } from '@stash/card-spec';
 import type { CardSpec } from '@stash/card-spec';
@@ -74,6 +75,10 @@ export class CardGenerator {
       if (tokens.length === 0 || trivialGreetings.has(norm) || norm.length < 2) {
         return { kind: 'failed', code: 'empty', message: 'Utterance too short (minimum topic query required)' };
       }
+
+      // Resolve geometry before any stale image-search cache or model call.
+      const shape = shapeCard(utterance, opts.autoDismissMs);
+      if (shape) return { kind: 'card', card: shape, fromCache: false, provider: 'geometry', model: 'svg', grounded: true };
 
       // 2. Cache check
       const hash = createHash('sha256').update(norm).digest('hex');

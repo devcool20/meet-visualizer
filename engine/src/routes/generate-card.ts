@@ -7,6 +7,7 @@
  * as a {t:'show', origin:'generated'} frame over the user's existing WS
  * session (if they have one connected).
  */
+import { shapeSvg } from '../generation/shapes.js';
 import { Router } from 'express';
 import type { AuthProvider } from '../auth/supabase.js';
 import { requireAuth, type AuthedRequest } from '../auth/middleware.js';
@@ -24,6 +25,12 @@ export function createGenerateCardRouter(
   generator: CardGenerator,
 ): Router {
   const router = Router();
+  router.get('/api/shapes/:key.svg', (req, res) => {
+    const svg = shapeSvg(req.params.key);
+    if (!svg) { res.sendStatus(404); return; }
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin')
+      .set('Cache-Control', 'public, max-age=86400').type('image/svg+xml').send(svg);
+  });
   // A bounded public demonstration uses server credentials, never a visitor's
   // private library or stored provider key. Limits are shared per process.
   const visitors = new Map<string, { start: number; count: number }>();
