@@ -1,5 +1,5 @@
 import { InkHeading } from "./landing/InkHeading";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowUp, ArrowUpRight, ChevronDown, Menu, Play, X } from "lucide-react";
 import { Video } from "./components/InkIcons";
@@ -17,6 +17,7 @@ import "./landing/signal.css";
 import "./landing/experience.css";
 import "./landing/landing-film.css";
 import "./landing/sky.css";
+import "./landing/entrances.css";
 import "./landing/friends.css";
 
 const sections = [["Demo","demo"],["Vaults","features"],["Try voice","voice"],["Sketchpad","sketchpad"]];
@@ -77,7 +78,7 @@ function Meadow() {
       <button type="button" onClick={toggle} aria-pressed={!reduced}>{reduced?"Motion reduced":"Motion on"}</button>
       <a href="#main" aria-label="Back to top"><ArrowUp size={18}/></a>
     </div>
-    <div className="field-type" aria-hidden="true">Orumi</div>
+    <div className="field-type" aria-hidden="true"><span>Orumi</span></div>
   </footer>
 }
 
@@ -90,7 +91,33 @@ const questions = [
   ["Which browser should I use?","For voice and camera features, use an up-to-date Chrome or Edge browser and allow microphone and camera access. You can also type a prompt."],
 ];
 
+function useEntrances() {
+  useLayoutEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.setAttribute("data-arrive", "in");
+        observer.unobserve(entry.target);
+      }
+    }, {rootMargin:"0px 0px -5% 0px"});
+    const items = document.querySelectorAll<HTMLElement>(
+      ".sky-home :is(.sky-demo,.sky-story>div,.sr-hero>*,.sr-sketch-section>*,.sky-faq>*,.meadow>*)"
+    );
+    items.forEach(item => {
+      if (item instanceof HTMLDetailsElement) item.style.setProperty("--row-delay", Array.from(item.parentElement!.querySelectorAll("details")).indexOf(item)*42+"ms");
+      item.dataset.arrive = "waiting";
+      observer.observe(item);
+    });
+    return () => {
+      observer.disconnect();
+      items.forEach(item => delete item.dataset.arrive);
+    };
+  }, []);
+}
+
 export default function App() {
+  useEntrances();
   const {status,session}=useAuth();
   const workspace=!isAccountAuthEnabled() || (status==="signed-in" && !isDemoSession(session));
   return <div className="signal-home sky-home">
@@ -101,7 +128,7 @@ export default function App() {
         <Sky/>
         <HeroFriend/>
         <InkHeading as="h1">Orumi</InkHeading>
-        <p>Ask out loud. See the answer in your call.</p>
+        <p><span>Ask out loud.</span> <span>See the answer in your call.</span></p>
         <div className="sky-actions">
           <Link to="/meet" className="ink-button"><Video size={20}/> Open meeting room</Link>
           <a href="#demo" className="snow-button"><Play size={15} fill="currentColor"/> Try the demo</a>

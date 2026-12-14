@@ -264,3 +264,43 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .room-elephant svg{transition:filter .18s ease}
 #root .room-elephant[data-private=true] svg{filter:hue-rotate(42deg) saturate(1.4)}
 #root .room-elephant[aria-busy=true]{cursor:progress;opacity:.75}
+
+/* Same pill construction for primary actions and the two meeting docks. */
+#root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle) {
+  border-radius:999px;
+  box-shadow:inset 0 1px 1px #ffffff38,inset 0 -2px 2px #00000012,0 2px 3px #0001,0 6px 15px #121d3210;
+  transition:scale .24s cubic-bezier(.18,.9,.24,1.4),box-shadow .18s,filter .18s,background-color .18s;
+}
+#root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle):active:not(:disabled) {
+  scale:.94;filter:brightness(.91);transition-duration:65ms;box-shadow:inset 0 2px 4px #0003;
+}
+@keyframes orumi-panel {from{opacity:0;translate:0 14px;scale:.982}}
+@keyframes deal-card {
+  0%{opacity:0;translate:0 14px;scale:.86;rotate:-2deg}
+  66%{opacity:1;translate:0 -2px;scale:1.018;rotate:.35deg}
+  100%{opacity:1;translate:0;scale:1;rotate:0deg}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=reduced]) #root {
+    & :is(.dashboard-sidebar,.workspace-mobile,.dashboard-shell main h1:not(.vault-hero h1),.room-device-dialog,.flow-header,.vault-hero,.vault-section,.preflight-camera,.preflight-setup,.entry-door,.entry-intro,.practice-setup,.rehearsal-inputs,.call-tools,.call-identity,.room-controls-compact,.room-more-panel,.room-voice-popover,.room-side-panel){
+      animation:orumi-panel .36s cubic-bezier(.2,.85,.2,1) backwards;
+    }
+    & :is(.preflight-setup,.vault-files,.entry-door){animation-delay:85ms}
+    & :is(.card-seat .room-card-position,.vault-answer:not(.vault-answer-compact)>article){
+      animation:deal-card .39s cubic-bezier(.2,.74,.27,1) backwards;
+      transform-origin:50% 80%;
+    }
+    & :is(.room-card-position:has(.chart-insight),.vault-answer:not(.vault-answer-compact)>.chart-insight){animation-delay:125ms}
+    & .room-card-position .stage-fact-live{animation:none}
+  }
+}
+
+#root .live-stage-room .room-controls-compact>.voice-card-toggle[aria-pressed=true] {
+  color:#fff;background:#295b51;
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=reduced]) .voice-card-toggle[aria-pressed=true] svg{
+    animation:voice-beat .65s ease-in-out infinite alternate;
+  }
+}
+@keyframes voice-beat {to{scale:1 1.24}}

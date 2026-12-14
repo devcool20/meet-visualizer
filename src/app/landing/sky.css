@@ -40,7 +40,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .dark .demo-frame{box-shadow:0 12px 46px #0004,0 0 0 6px #fff1}
 .try-hint{position:absolute;right:94%;top:-57px;display:flex;white-space:nowrap;font:600 25px Caveat,cursive;transform:rotate(-8deg);color:var(--signal-violet)}
 .try-hint svg{margin-top:19px;transform:rotate(30deg)}
-.demo-bar,.demo-bottom,.demo-bar span,.demo-dock,.demo-dock span,.demo-bottom div,.demo-bottom button{display:flex;align-items:center;gap:8px}
+.demo-bar,.demo-bottom,.demo-bar span,.demo-dock,.demo-dock>button,.demo-bottom div,.demo-bottom button{display:flex;align-items:center;gap:8px}
 .demo-bar,.demo-bottom{justify-content:space-between;padding:14px 13px;font-size:13px;font-weight:550}
 .demo-bar span+span{color:var(--muted-foreground)}
 .demo-bar b{width:8px;height:8px;border-radius:50%;background:#39b97a;box-shadow:0 0 0 3px #39b97a20}
@@ -56,7 +56,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .demo-stage .stage-fact figure{width:100%;display:block;margin-top:4px}
 .demo-stage .stage-fact figure svg{width:100%;max-height:102px}
 .demo-dock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);border:1px solid var(--border);background:var(--card);padding:7px 8px 7px 19px;gap:18px;box-shadow:var(--float-shadow);border-radius:30px;font-size:13px}
-.demo-dock span{background:var(--foreground);color:var(--background);border-radius:30px;padding:7px 14px}
+.demo-dock>button{background:var(--foreground);color:var(--background);border-radius:30px;padding:7px 14px}
 .demo-bottom button{border-radius:25px;min-height:36px;padding:7px 13px;letter-spacing:-.02em;transition:background .2s}
 .demo-bottom button:hover{background:var(--border)}
 .demo-bottom button[aria-pressed=true]{background:var(--secondary);color:var(--signal-violet)}
@@ -194,4 +194,4 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
   transition:scale .14s ease-out;
 }
 
-.sky-home .field-type{font-size:27vw;letter-spacing:-.075em}
+.sky-home .field-type{font-size:27vw;letter-spacing:-.045em}
