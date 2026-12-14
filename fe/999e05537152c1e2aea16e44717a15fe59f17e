@@ -1,0 +1,60 @@
+src/app/meet/MeetGatePage.tsx
+  s_a6cd64d1999b29::t_91359b7a3aabef 1,26
+src/lib/auth.ts
+  s_a6cd64d1999b29::t_91359b7a3aabef 49-50
+src/app/auth/AuthContext.tsx
+  s_a6cd64d1999b29::t_91359b7a3aabef 12,35-38,44,49,52,61,64,66
+src/app/dashboard/DashboardShell.tsx
+  s_a6cd64d1999b29::t_ef40d73f5d8340 1,76
+src/app/dashboard/VaultsPage.tsx
+  s_a6cd64d1999b29::t_91359b7a3aabef 9,22,25-26,28,36,38,42,51,103,108-110,113-115,124-126
+  s_a6cd64d1999b29::t_ef40d73f5d8340 104,111-112,116-120
+src/lib/demo-session.ts
+  s_a6cd64d1999b29::t_91359b7a3aabef 1-21
+src/app/dashboard/VaultMiniChart.tsx
+  s_a6cd64d1999b29::t_aeb502d0a295c8 47-56,58-61,63-64,66-69
+  s_a6cd64d1999b29::t_c3580fd0f7d293 26,62,70,74
+  s_a6cd64d1999b29::t_ef40d73f5d8340 57,65
+src/app/dashboard/ChartInsight.tsx
+  s_a6cd64d1999b29::t_aeb502d0a295c8 32-38
+index.html
+  s_a6cd64d1999b29::t_5769b39b43b950 7,10,13
+src/app/components/spring-rail.css
+  s_a6cd64d1999b29::t_ef40d73f5d8340 2-25
+  s_a6cd64d1999b29::t_86b3e27456d4df 1
+src/app/meet/hooks/useMeetingVault.ts
+  s_a6cd64d1999b29::t_91359b7a3aabef 4,13-14,20
+  s_a6cd64d1999b29::t_aeb502d0a295c8 116
+src/app/components/SpringRail.tsx
+  s_a6cd64d1999b29::t_86b3e27456d4df 42-43,49-52
+  s_a6cd64d1999b29::t_ef40d73f5d8340 1-41,44-48,53-76
+src/app/landing/MeetingExample.tsx
+  s_a6cd64d1999b29::t_ef40d73f5d8340 1,141
+src/lib/vaults.ts
+  s_a6cd64d1999b29::t_91359b7a3aabef 51-64
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_aeb502d0a295c8 168-174
+engine/src/vaults/figure.ts
+  s_a6cd64d1999b29::t_86b3e27456d4df 44,50
+src/main.tsx
+  s_a6cd64d1999b29::t_91359b7a3aabef 5,8,14-23,105
+src/app/App.tsx
+  s_a6cd64d1999b29::t_91359b7a3aabef 12
+  s_a6cd64d1999b29::t_ef40d73f5d8340 1,42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fe999e05537152c1e2aea16e44717a15fe59f17e",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
