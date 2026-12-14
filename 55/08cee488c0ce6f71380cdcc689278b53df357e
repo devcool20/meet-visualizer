@@ -1,0 +1,43 @@
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_a0cd94cee26ce9 285
+  s_a6cd64d1999b29::t_4fe73f278f740d 267-284,286-296
+  s_a6cd64d1999b29::t_f4f84d43dc98b1 297-306
+scripts/check-quarterly-motion.mjs
+  s_a6cd64d1999b29::t_4b32685f0d0b64 1-40
+src/app/landing/entrances.css
+  s_a6cd64d1999b29::t_8a0138ed27275a 61
+  s_a6cd64d1999b29::t_53a7235eb798d3 78-86,90-97
+  s_a6cd64d1999b29::t_425fa89af3ac3b 87-89
+  s_a6cd64d1999b29::t_82d854de63e6a1 68
+  s_a6cd64d1999b29::t_a0cd94cee26ce9 14,62
+  s_a6cd64d1999b29::t_10ae33c6b6e119 1-13,15-60,63-67,69-77
+src/app/App.tsx
+  s_a6cd64d1999b29::t_a58617aca6421b 108
+  s_a6cd64d1999b29::t_d3a217e59448e4 2,20,81,94-107,109-118,120,131
+src/app/landing/sky.css
+  s_a6cd64d1999b29::t_d3a217e59448e4 43,59,197
+src/app/landing/MeetingExample.tsx
+  s_a6cd64d1999b29::t_96c7fbb0e11f77 3-4,6,28,31,33-37,44-46,49-51,53,55-64,66-78,80,82-85,88-91,93-94,109,111-113,124,131-137,142-143,146-147
+  s_a6cd64d1999b29::t_425fa89af3ac3b 48,114,127
+  s_a6cd64d1999b29::t_a0cd94cee26ce9 27,54,65,92,99,106
+  s_a6cd64d1999b29::t_d3a217e59448e4 160,166
+  s_a6cd64d1999b29::t_82d854de63e6a1 47,105,110
+src/app/landing/salt.svg
+  s_a6cd64d1999b29::t_8a0138ed27275a 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5508cee488c0ce6f71380cdcc689278b53df357e",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
