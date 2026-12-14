@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { fork } from 'node:child_process';
 import { Router, raw, type Request, type RequestHandler } from 'express';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import { LRUCache } from 'lru-cache';
 import { RateLimiter } from '../util/rate-limiter.js';
 import { expandQuery, vaultGenerator } from './hosted.js';
@@ -12,7 +11,7 @@ import { answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
 import { profitRequest, profitSummary, financialChart, normalizeVaultQuestion, resolveVaultFollowup, clarifyFinancialQuestion } from './followups.js';
 import { VaultSearch, fuseResults } from './search.js';
-import { routerEmbedding } from './openrouter.js';
+import { embed, marker } from './gemini.js';
 import { indexVisualPages } from './visual.js';
 
 const bucket = 'stash-vault-files';
@@ -20,22 +19,9 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const documentFields = 'id,name,status,error,created_at';
 type Selection = { owner: string; vault: string; history: string[]; revision: number };
 type Job = { id: string; name: string; lease: string; object_key: string };
-type EmbedText = (text: string, timeout: number) => Promise<number[] | null>;
+type EmbedText = (text: string, timeout: number, query?: boolean) => Promise<number[] | null>;
 class HttpError extends Error { constructor(readonly status: number, message: string) { super(message); } }
 
-async function embed(client: BedrockRuntimeClient, text: string, timeout: number) {
-  if (process.env.OPENROUTER_API_KEY) return routerEmbedding(text, timeout);
-  const result = await client.send(new InvokeModelCommand({
-    modelId: process.env.STASH_VAULT_EMBED_MODEL || 'amazon.titan-embed-text-v2:0',
-    contentType: 'application/json',
-    body: JSON.stringify({ inputText: text, dimensions: 512, normalize: true }),
-  }), { abortSignal: AbortSignal.timeout(timeout) });
-  const { embedding } = JSON.parse(new TextDecoder().decode(result.body));
-  if (!Array.isArray(embedding) || embedding.length !== 512 || embedding.some(value => typeof value !== 'number' || !Number.isFinite(value))) {
-    throw new Error('Invalid embedding response');
-  }
-  return embedding as number[];
-}
 
 function fileFormat(name: string) {
   const extension = name.split('.').at(-1)?.toLowerCase();
@@ -92,7 +78,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     // ranks individual rows by their exact labels, periods and values.
     const groups = new Map<string, Evidence[]>();
     entries.forEach((entry, index) => {
-      const key = entry.cells ? JSON.stringify([entry.location.split(' · ').slice(0, -1), entry.cells.map(cell => cell.heading)]) : String(index);
+      const key = entry.cells ? JSON.stringify([entry.location.split(' Â· ').slice(0, -1), entry.cells.map(cell => cell.heading)]) : String(index);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)?.push(entry);
     });
@@ -112,7 +98,6 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
         await Promise.all(jobs.slice(start, start + 4).map(indexGroup));
       }
     }
-    const marker = process.env.OPENROUTER_API_KEY ? ' · embedding:' + (process.env.STASH_OPENROUTER_EMBED_MODEL || 'qwen/qwen3-embedding-8b') : '';
     const indexed = entries.map(entry => ({ ...entry, location: entry.location + (vectorIndices.has(entry) ? marker : ''), vector_index: vectorIndices.get(entry) }));
     if (Buffer.byteLength(JSON.stringify(indexed)) + Buffer.byteLength(JSON.stringify(vectors)) > 8 * 1024 * 1024) {
       throw new DocumentError('The extracted index exceeds 8 MB. Split this file into smaller documents.');
@@ -146,22 +131,16 @@ export function createVaultService(isHost: (seat: string) => boolean) {
   const db = createClient(config.supabaseUrl, config.supabaseServiceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const embeddings = new BedrockRuntimeClient({
-    region: process.env.AWS_REGION || 'us-east-1', maxAttempts: 2,
-    ...(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
-      ? { authSchemePreference: ['aws.auth#sigv4'] } : {}),
-  });
   const search = new VaultSearch(db);
   const queryVectors = new LRUCache<string, number[]>({ max: 128, ttl: 5 * 60_000 });
   let retryEmbeddingsAt = 0;
-  const embedText: EmbedText = async (text, timeout) => {
+  const embedText: EmbedText = async (text, timeout, query) => {
     if (Date.now() < retryEmbeddingsAt) return null;
-    try { return await embed(embeddings, text, timeout); }
+    try { return await embed(text, timeout, query); }
     catch (error) {
-      const name = error instanceof Error ? error.name : '';
-      console.warn('[vaults] Embeddings unavailable:', name || 'UnknownError', '(check provider access, credits and credentials)');
-      const billingBlocked = error instanceof Error && error.message.includes('HTTP 402');
-      retryEmbeddingsAt = Date.now() + (billingBlocked || name === 'ValidationException' || name === 'AccessDeniedException' ? 120_000 : 10_000);
+      const status = error instanceof Error && /^Gemini HTTP \d{3}$/.test(error.message) ? error.message : 'request failed';
+      console.warn('[vaults] Gemini embeddings unavailable:', status);
+      retryEmbeddingsAt = Date.now() + (/40[13]|429/.test(status) ? 60_000 : 10_000);
       return null;
     }
   };
@@ -228,7 +207,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     const overview = financialChart(resolvedQuestion, keyword, chartPreference.data) || performanceOverview(resolvedQuestion, keyword, chartPreference.data);
     if (overview) return { ...overview, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };
     const vectorKey = owner + ':' + query;
-    const vector = queryVectors.get(vectorKey) ?? await embedText(query, 3500).then(value => {
+    const vector = queryVectors.get(vectorKey) ?? await embedText(query, 3500, true).then(value => {
       if (value) queryVectors.set(vectorKey, value);
       return value;
     });
@@ -238,7 +217,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
         owner_key: owner, vault_key: vault, question: query, query_vector: JSON.stringify(vector), take_count: 32,
       });
       if (result.error) console.warn('[vaults] Semantic retrieval unavailable; using BM25');
-      else semantic = ((result.data ?? []) as Source[]).filter(row => !process.env.OPENROUTER_API_KEY || row.location.endsWith(' · embedding:' + (process.env.STASH_OPENROUTER_EMBED_MODEL || 'qwen/qwen3-embedding-8b')));
+      else semantic = ((result.data ?? []) as Source[]).filter(row => row.location.endsWith(marker));
     }
     if (!semantic.length && process.env.AWS_BEARER_TOKEN_BEDROCK) {
       const synonyms = await expandQuery(query, generator);

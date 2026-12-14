@@ -1,20 +1,13 @@
 import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
 import type { GenerationProvider, StructuredRequest } from '../generation/provider.js';
-import { OpenRouterVaultProvider, routerRequest } from './openrouter.js';
+import { routerRequest } from './openrouter.js';
 
 export function vaultGenerator(): GenerationProvider {
-  const router = new OpenRouterVaultProvider();
-  if (!process.env.AWS_BEARER_TOKEN_BEDROCK && process.env.OPENROUTER_API_KEY) return router;
   const aws = new BedrockGenerationProvider(process.env.STASH_VAULT_CHAT_MODEL || '');
   return {
     id: aws.id, model: aws.model,
     async generateStructured(req: StructuredRequest) {
-      try {
-        return await aws.generateStructured({...req, user: req.user + '\n/no_think'});
-      } catch (error) {
-        if (!process.env.OPENROUTER_API_KEY) throw error;
-        return router.generateStructured(req);
-      }
+      return aws.generateStructured({...req, user: req.user + '\n/no_think'});
     },
   };
 }
