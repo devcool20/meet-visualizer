@@ -1,3 +1,5 @@
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import { RefreshCw, Trash2 } from 'lucide-react';
 import { Elephant } from "../components/Elephant";
 import { useEffect, useState, useRef, type FormEvent } from 'react';
 import { Archive, FileText } from "@/app/components/InkIcons";
@@ -164,15 +166,18 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
       {docs.map(doc => <li key={doc.id}>{/\.(csv|xlsx)$/i.test(doc.name)?<FileSpreadsheet size={20}/>:<FileText size={20}/>}<div><strong>{doc.name}</strong>
         <p><span className="vault-status" data-status={doc.status === 'ready' && doc.error ? 'partial' : doc.status}>
           {doc.status === 'ready' && doc.error ? 'Partially indexed' : doc.status}</span>{doc.error && ' ' + doc.error}</p>
-      </div><details className="vault-document-actions" name="doc-options"><summary aria-label={"Actions for " + doc.name}><Ellipsis size={18}/></summary><div>
-        {(doc.status === 'failed' || doc.status === 'ready') && <button type="button" disabled={busy} onClick={() => { setAnswer(undefined); void action(() =>
-          vaultRequest(token, documentPath + '/' + doc.id + '/retry', { method: 'POST' })); }}>{doc.status === 'failed' ? 'Retry' : 'Reindex'}</button>}
-        <button type="button" disabled={busy} onClick={() => {
+      </div><Menu.Root>
+        <Menu.Trigger className="document-trigger" aria-label={"Actions for " + doc.name}><Ellipsis size={18}/></Menu.Trigger>
+        <Menu.Portal><Menu.Content className="choice-list document-menu" side="left" align="center" collisionPadding={12} sideOffset={6}>
+        {(doc.status === 'failed' || doc.status === 'ready') && <Menu.Item className="choice-row" disabled={busy} onSelect={() => { setAnswer(undefined); void action(() =>
+          vaultRequest(token, documentPath + '/' + doc.id + '/retry', { method: 'POST' })); }}><RefreshCw size={16}/>{doc.status === 'failed' ? 'Retry' : 'Reindex'}</Menu.Item>}
+        <Menu.Item className="choice-row" disabled={busy} onSelect={() => {
           if (!window.confirm('Delete ' + doc.name + '? This removes the original file and its search index.')) return;
           setAnswer(undefined);
           void action(() => vaultRequest(token, documentPath + '/' + doc.id, { method: 'DELETE' }));
-        }}>Delete</button>
-      </div></details></li>)}
+        }}><Trash2 size={16}/>Delete</Menu.Item>
+        </Menu.Content></Menu.Portal>
+      </Menu.Root></li>)}
     </ul>
     {!docs.length && <p className="vault-empty-note">Drop documents here or use Upload documents.</p>}
     <form className="vault-preview" onSubmit={preview}>

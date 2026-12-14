@@ -85,7 +85,7 @@ export function MeetingControls({
           icon={<><Sparkles size={17} /><span>{stash.supported
             ? stash.phase === 'idle' ? ctx.vault.selected ? 'Ask vault' : 'Ask' : stashLabel(stash.phase)
             : 'Type'}</span></>}
-          className="voice-card-toggle"
+          className={stash.phase === 'generating' ? 'voice-card-toggle is-building' : 'voice-card-toggle'}
         />
         <div className="drawing-dock" ref={drawingDockRef} />
         <MoreMenu mascot={mascot} toggleMascot={toggleMascot} onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />

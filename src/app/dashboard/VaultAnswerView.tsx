@@ -20,7 +20,13 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
   return <section className={"vault-answer" + (compact ? " vault-answer-compact" : "")} data-paired={!!visualization && !compact} data-collapsed={collapsed} aria-label="Private vault answer">
     <article className="vault-answer-card">
       <h3>{question || answer.card.title}</h3>
-      {!visualization && answer.card.blocks.map((block, index) => !collapsed && block.kind === 'image' ? <img className="vault-answer-image" src={block.url} alt={block.alt ?? answer.card.title} key={index} /> : null)}
+      {!visualization && answer.card.blocks.map((block, index) => !collapsed && block.kind === 'image' ? (
+        <a key={index} className="vault-original" href={block.url} target="_blank" rel="noopener noreferrer"
+          onPointerDown={event => event.stopPropagation()}>
+          <img className="vault-answer-image" src={block.url} alt={block.alt ?? answer.card.title} draggable={false} />
+          <span>Open original {answer.sources[0]?.location.split(' · ')[0]} ↗</span>
+        </a>
+      ) : null)}
       {!collapsed && !!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
         <dt>{item.label}</dt><dd>{item.value}</dd>
       </div>)}</dl>}

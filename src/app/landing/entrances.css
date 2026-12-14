@@ -23,7 +23,7 @@
 .demo-friend .ell{display:block;width:100%}
 .demo-friend[data-private=true] svg{filter:hue-rotate(42deg) saturate(1.4)}
 .demo-dock>button{font-weight:600;white-space:nowrap;cursor:pointer}
-.demo-dock>button[aria-pressed=true]{background:#295b51;color:white}
+.demo-dock>button:is([aria-pressed=true],:disabled){background:#6541c6;color:white;opacity:1}
 .demo-dock>button:disabled svg{animation:think .65s ease-in-out alternate infinite}
 .mira-speech{position:absolute;left:26%;top:66%;translate:-50%;background:var(--card);border-radius:16px;padding:9px 14px;box-shadow:var(--float-shadow);font-size:14px;font-weight:550;line-height:1.32;width:max-content;max-width:46%;text-align:center;z-index:1}
 .mira-speech::before{content:"";position:absolute;bottom:99%;left:48%;border:7px solid transparent;border-bottom-color:var(--card)}

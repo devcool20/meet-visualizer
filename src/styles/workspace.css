@@ -46,7 +46,7 @@ html:root,html:root.dark {
 }
 #root .snow-button {color:var(--foreground);background:var(--glass-bg-strong);box-shadow:inset 0 1px #fff5,var(--control-shadow)}
 @media(hover:hover){#root :is(.ink-button,.snow-button):hover{filter:brightness(.96)}}
-#root :is(.ink-button,.snow-button,button:not(:disabled)):active{scale:.97}
+#root :is(.ink-button,.snow-button,button:not(:disabled)):active{scale:none;filter:brightness(.92)}
 html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 
 /* Shared application surfaces */
@@ -58,7 +58,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .vault-hero p {font-size:16px;line-height:1.5}
 #root .vault-section h2{font-size:20px;letter-spacing:-.04em;font-weight:640}
 #root .vault-section p{font-size:14px;line-height:1.55;margin-top:7px}
-#root :is(.vault-primary,.vault-upload,.flow-primary){background:var(--primary);color:var(--primary-foreground);border:0;border-radius:32px;box-shadow:var(--control-shadow);font-size:14px;font-weight:570;transition:background .16s,scale .16s}
+#root :is(.vault-primary,.vault-upload,.flow-primary){background:var(--primary);color:var(--primary-foreground);border:0;border-radius:32px;box-shadow:var(--control-shadow);font-size:14px;font-weight:570;transition:background .16s,filter .16s}
 #root :is(.vault-primary,.vault-upload,.flow-primary):hover{background:var(--primary-hover)}
 #root .flow-secondary{border-radius:32px;color:var(--foreground);background:var(--secondary);border:1px solid var(--border)}
 #root :is(.vault-workspace,.vault-auth,.entry-door,.preflight-setup,.vault-picker) :is(input:not([type=checkbox],[type=file]),select){
@@ -70,12 +70,15 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .vault-files[data-dropping=true]{outline:2px dashed var(--ring);outline-offset:-5px}
 .vault-files progress{accent-color:var(--accent-brand);margin-top:14px;width:100%;height:5px}
 #root .vault-document-list li{padding-block:17px;gap:14px;align-items:center;border-color:var(--border);font-size:14px}
-#root .vault-document-actions{display:block;position:relative}
-.vault-document-actions summary{cursor:pointer;display:grid;place-items:center;border-radius:50%;width:34px;height:34px;background:var(--secondary)}
-.vault-document-actions>div{position:absolute;z-index:4;top:100%;right:0;box-shadow:var(--float-shadow);padding:6px;background:var(--card);border:1px solid var(--border);border-radius:16px;display:grid;min-width:126px}
-#root .vault-document-actions button{text-decoration:none;padding:9px 14px;border-radius:10px;text-align:left;color:var(--foreground)}
-#root .vault-document-actions button:last-child{color:#dc4456}
-#root .vault-document-actions button:hover{background:var(--secondary)}
+#root .document-trigger{
+  display:grid;place-items:center;width:38px;height:38px;border-radius:50%;cursor:pointer;
+  background:var(--secondary);color:var(--foreground);transition:background .18s,filter .15s
+}
+#root .document-trigger:is(:hover,[data-state=open]){background:var(--border)}
+.choice-list.document-menu{min-width:158px;max-height:var(--radix-dropdown-menu-content-available-height);overflow:auto}
+.document-menu .choice-row{justify-content:flex-start;gap:12px}
+.document-menu [data-disabled]{opacity:.5;pointer-events:none}
+
 #root .vault-empty-note{border-radius:14px;padding:32px 10px;text-align:center;border:1px dashed var(--border-strong);background:var(--background)}
 #root .vault-auth{background:linear-gradient(#83bfff77,var(--background));place-content:center;grid-template-columns:minmax(0,460px);padding:60px 18px}
 #root .vault-auth-form{padding:clamp(18px,5vw,38px);margin:0;max-width:none}
@@ -107,7 +110,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .live-stage-room :is(.call-identity,.call-tools,.room-controls.room-controls-compact){border-radius:36px}
 #root .live-stage-room :is(.call-identity,.call-tools) :is(button,summary,time){color:var(--foreground)}
 #root .live-stage-room .live-on-air{background:var(--secondary);color:var(--signal-violet);font-weight:600}
-#root .live-stage-room .room-controls-compact :is(button,.room-draw-ui>summary):not(.room-draw-menu *, .room-prompt-form *){border-radius:35px;transition:scale .18s,background .18s}
+#root .live-stage-room .room-controls-compact :is(button,.room-draw-ui>summary):not(.room-draw-menu *, .room-prompt-form *){border-radius:35px;transition:filter .18s,background .18s}
 #root .live-stage-room .room-controls-compact>.voice-card-toggle{background:var(--primary);color:var(--primary-foreground);border:0}
 #root .live-stage-room .room-controls-compact>.voice-card-toggle[aria-pressed=true]{background:var(--accent-brand);color:var(--card)}
 #root .live-stage-room .room-controls-compact>.end-call{background:#cb354c;border-color:transparent;color:white}
@@ -227,16 +230,16 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 #root .room-more-scroll :is(input,button.choice){background:var(--background);color:var(--foreground);border-color:var(--border)}
 #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button){
-  border-radius:999px;box-shadow:var(--control-shadow);transition:scale .16s ease,background .16s ease,filter .16s ease
+  border-radius:999px;box-shadow:var(--control-shadow);transition:background .16s ease,filter .16s ease
 }
 #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button):is(:hover,:active){
   transform:none;translate:none;box-shadow:var(--control-shadow)
 }
 @media(prefers-reduced-motion:no-preference){
-  #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,button.choice):active:not(:disabled){scale:.975}
+  #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,button.choice):active:not(:disabled){scale:none}
 }
 @media(min-width:821px){
-  #root .native-room .preflight-flow .flow-header{min-height:clamp(50px,8vh,74px)}
+  #root .native-room .flow-header{min-height:clamp(68px,10vh,80px)}
   #root .native-room .preflight-layout{padding:12px 0;width:min(1060px,92%);gap:4vw}
   #root .native-room .preflight-heading h1{font-size:clamp(29px,5vh,42px);margin-bottom:16px}
   #root .native-room .preflight-preview>div{max-height:45dvh}
@@ -269,10 +272,10 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle) {
   border-radius:999px;
   box-shadow:inset 0 1px 1px #ffffff38,inset 0 -2px 2px #00000012,0 2px 3px #0001,0 6px 15px #121d3210;
-  transition:scale .24s cubic-bezier(.18,.9,.24,1.4),box-shadow .18s,filter .18s,background-color .18s;
+  transition:box-shadow .18s,filter .18s,background-color .18s;
 }
 #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle):active:not(:disabled) {
-  scale:.94;filter:brightness(.91);transition-duration:65ms;box-shadow:inset 0 2px 4px #0003;
+  filter:brightness(.91);transition-duration:65ms;box-shadow:inset 0 2px 4px #0003;
 }
 @keyframes orumi-panel {from{opacity:0;translate:0 14px;scale:.982}}
 @keyframes deal-card {
@@ -295,8 +298,8 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   }
 }
 
-#root .live-stage-room .room-controls-compact>.voice-card-toggle[aria-pressed=true] {
-  color:#fff;background:#295b51;
+#root .live-stage-room .room-controls-compact>.voice-card-toggle:is([aria-pressed=true],.is-building) {
+  color:white;background:#6541c6;opacity:1;
 }
 @media(prefers-reduced-motion:no-preference){
   html:not([data-motion=reduced]) .voice-card-toggle[aria-pressed=true] svg{
@@ -304,3 +307,16 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   }
 }
 @keyframes voice-beat {to{scale:1 1.24}}
+
+#root .native-room .flow-header>:last-child{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:40px;min-width:178px;padding:0 17px;border:1px solid var(--border);border-radius:999px;
+  background:var(--card);color:var(--foreground);box-shadow:var(--control-shadow);
+  transition:background-color .18s,box-shadow .18s,filter .15s;
+}
+#root .native-room .flow-header>:last-child:hover{background:var(--secondary)}
+#root .native-room .flow-header>:last-child:active{box-shadow:inset 0 2px 4px #0002;filter:brightness(.92)}
+@media(max-width:600px){
+  #root .native-room .flow-header{gap:6px;width:94%}
+  #root .native-room .flow-header>:last-child{min-width:149px;padding:0 11px;font-size:12px}
+}

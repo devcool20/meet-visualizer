@@ -41,9 +41,6 @@ const DashboardShell = lazy(() =>
 const SharedDashboard = lazy(() => import("./app/dashboard/SharedDashboard"));
 const VaultsPage = lazy(() => import("./app/dashboard/VaultsPage"));
 const EmailAccount = lazy(() => import("./app/auth/EmailAccount"));
-const CardsLibraryPage = lazy(() => import("./app/dashboard/CardsLibraryPage"));
-const CardEditorPage = lazy(() => import("./app/dashboard/CardEditorPage"));
-const ReviewDraftsPage = lazy(() => import("./app/dashboard/ReviewDraftsPage"));
 const IntegrationsPage = lazy(() => import("./app/dashboard/IntegrationsPage"));
 const SettingsPage = lazy(() => import("./app/dashboard/SettingsPage"));
 const ActivityPage = lazy(() => import("./app/dashboard/ActivityPage"));
@@ -181,9 +178,8 @@ createRoot(document.getElementById("root")!).render(
           />
 
           <Route path="/dashboard" element={<DashboardLayout>{accountsEnabled || isGuestVaultEnabled() ? <VaultsPage /> : <SharedDashboard />}</DashboardLayout>} />
-          <Route path="/dashboard/cards" element={<DashboardLayout><CardsLibraryPage /></DashboardLayout>} />
-          <Route path="/dashboard/cards/:id" element={<DashboardLayout><CardEditorPage /></DashboardLayout>} />
-          <Route path="/dashboard/review" element={<DashboardLayout><ReviewDraftsPage /></DashboardLayout>} />
+          <Route path="/dashboard/cards/*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard/review" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/integrations" element={accountsEnabled ? <DashboardLayout><IntegrationsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/settings" element={accountsEnabled ? <DashboardLayout><SettingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/activity" element={accountsEnabled ? <DashboardLayout><ActivityPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />

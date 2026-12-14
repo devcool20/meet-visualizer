@@ -1,3 +1,4 @@
+import { ArrowLeft as BackArrow } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { Elephant } from "../components/Elephant";
 import { ThemeToggle } from "../components/Appearance";
@@ -15,7 +16,7 @@ export default function MeetingEndedPage() {
     <MeetFrame className="meeting-ended">
       <header className="flow-header">
         <RoomBrand /><ThemeToggle/>
-        <Link to="/">Back to the site ↗</Link>
+        <Link to="/"><BackArrow /> Back to the site</Link>
       </header>
       <main className="after-meeting">
         <Elephant interactive mood="bye"/>

@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { Elephant } from "../components/Elephant";
 import { ThemeToggle } from "../components/Appearance";
 import { Video } from "../components/InkIcons";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 import { normalizeCode, CODE_PLACEHOLDER, createCodeGenerator } from "@stash/meeting-spec";
 import { MeetFrame } from "./components/MeetFrame";
 import { RoomBrand } from "./components/RoomBrand";
@@ -33,7 +33,7 @@ export default function MeetGatePage() {
       <header className="flow-header">
         <RoomBrand /><ThemeToggle/>
         <Link to="/">
-          Back to the site <ArrowUpRight />
+          <ArrowLeft /> Back to the site
         </Link>
       </header>
       <main className="entry-layout">

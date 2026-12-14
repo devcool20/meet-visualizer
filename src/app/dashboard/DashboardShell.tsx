@@ -2,7 +2,7 @@ import { ThemeToggle } from "../components/Appearance";
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { Archive, Layers, Mic } from "@/app/components/InkIcons";
+import { Archive, Mic } from "@/app/components/InkIcons";
 import { Plug, Activity, Settings, User, LogOut, Menu, X } from "lucide-react";
 import { hasChromeRuntime, probeExtensionPresence } from "@/lib/extension";
 import { isAccountAuthEnabled, isMockMode } from "@/lib/env";
@@ -15,7 +15,6 @@ import { cn } from "@/app/components/ui/utils";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Vaults", icon: Archive },
-  { to: "/dashboard/cards", label: "Cards", icon: Layers },
   { to: "/dashboard/integrations", label: "Integrations", icon: Plug },
   { to: "/rehearse", label: "Rehearse", icon: Mic },
   { to: "/dashboard/activity", label: "Activity", icon: Activity },
@@ -74,7 +73,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5">
-      {NAV_ITEMS.filter(item => accountsEnabled || ["/dashboard", "/dashboard/cards", "/rehearse"].includes(item.to)).map(({ to, label, icon: Icon }) => (
+      {NAV_ITEMS.filter(item => accountsEnabled || ["/dashboard", "/rehearse"].includes(item.to)).map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}

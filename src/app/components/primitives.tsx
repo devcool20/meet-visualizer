@@ -350,7 +350,7 @@ export function Action({
   const classes = cn(
     "group inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap select-none",
     "transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]",
-    "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
+    "hover:brightness-95 active:brightness-90",
     "disabled:pointer-events-none disabled:opacity-45",
     ACTION_VARIANT[variant],
     ACTION_SIZE[size],

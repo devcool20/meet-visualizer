@@ -45,11 +45,9 @@
 .vault-document-list li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:9px; border-bottom:1px solid var(--border-strong); padding:10px 0; font-size:13px; }
 .vault-document-list strong { overflow-wrap:anywhere; }
 .vault-status { text-transform:capitalize; font-size:12px; }
-.vault-status[data-status=ready] { color:var(--success); }
+.vault-status[data-status=ready] { color:var(--signal-violet); font-weight:600; }
 .vault-status[data-status=partial] { color:var(--foreground);font-weight:650; }
 .vault-status[data-status=failed],[role=alert] { color:#913953; }
-.vault-document-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.vault-document-actions button { color:var(--signal-violet); text-decoration:underline; text-underline-offset:3px; }
 .vault-empty { display:grid; gap:12px; place-content:center; min-height:250px; text-align:center; justify-items:center; }
 .vault-empty-note { padding:14px 0; }
 .vault-preview { display:flex; align-items:end; gap:12px; margin:20px 0 10px; flex-wrap:wrap; }
@@ -92,7 +90,7 @@
 .vault-chart-tooltip { display:grid; gap:2px; background:var(--card); border:1px solid var(--border-strong); border-radius:8px; padding:6px 8px; font-size:12px; box-shadow:0 4px 15px #392a4b20; }
 @container (min-width:440px) { .vault-chart-radial { grid-template-columns:160px minmax(0,1fr); } }
 
-.vault-answer-image { display:block; width:100%; max-height:360px; object-fit:contain; border-radius:10px; margin-bottom:14px; background:#f4eef6; }
+.vault-answer-image { display:block; width:100%; max-height:360px; object-fit:contain; border-radius:10px; margin-bottom:14px; background:var(--secondary); }
 
 .vault-answer-compact .vault-answer-card { overflow:hidden; padding:12px; border-radius:16px; box-shadow:0 8px 28px #21182b29; }
 .vault-answer-compact .vault-answer-card > h3 { font-size:15px; margin-bottom:9px; line-height:1.2; }
@@ -139,4 +137,16 @@
 .card-seat .chart-insight .chart-context {font-size:11px}
 @container (max-width:170px) {
   .card-seat .stage-fact-live.chart-insight p {font-size:12px;line-height:1.35}
+}
+
+.vault-original {display:grid;justify-items:center;gap:5px;margin-block:10px;font-size:12px;font-weight:600;color:var(--foreground)}
+.vault-original .vault-answer-image{margin:0}
+.vault-original:hover span{text-decoration:underline}
+
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=reduced]) .vault-status:is([data-status=indexing],[data-status=queued])::before{
+    content:"";display:inline-block;width:8px;height:8px;margin-right:6px;
+    background:var(--signal-violet);border-radius:50%;animation:vault-working 1s ease-in-out infinite alternate
+  }
+  @keyframes vault-working{from{opacity:.3}to{opacity:1}}
 }

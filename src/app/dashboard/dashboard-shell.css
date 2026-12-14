@@ -16,3 +16,16 @@
 @media(max-width:1290px){.dashboard-sidebar .dashboard-nav a{padding:9px 11px}.dashboard-sidebar .dashboard-nav svg{display:none}.dashboard-sidebar{padding-inline:2vw}}
 @media(max-width:520px){.workspace-mobile{gap:7px;padding:12px}.workspace-mobile .dashboard-wordmark{font-size:16px}.workspace-mobile .ell{width:26px}#root .workspace-mobile .ink-button{font-size:12px;padding:0 12px;min-height:35px}}
 @media(max-width:365px){.workspace-mobile .ell{display:none}}
+
+.dashboard-shell :is(.dashboard-sidebar,.workspace-mobile){
+  top:14px;margin:14px auto 0;width:min(1140px,94%);
+  border:1px solid var(--border);border-radius:999px;
+  padding:7px 9px 7px 22px;box-shadow:var(--control-shadow);
+}
+.dashboard-shell #dashboard-drawer{
+  top:76px;width:94%;margin:8px auto 0;border:1px solid var(--border);
+  border-radius:20px;box-shadow:var(--float-shadow);
+}
+@media(max-width:420px){
+  .dashboard-shell .workspace-mobile{padding:6px 6px 6px 14px;gap:4px}
+}
