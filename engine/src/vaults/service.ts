@@ -10,7 +10,7 @@ import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
 import { config } from '../config.js';
 import { answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
-import { financialChart, normalizeVaultQuestion, resolveVaultFollowup, clarifyFinancialQuestion } from './followups.js';
+import { profitRequest, profitSummary, financialChart, normalizeVaultQuestion, resolveVaultFollowup, clarifyFinancialQuestion } from './followups.js';
 import { VaultSearch, fuseResults } from './search.js';
 import { OpenRouterVaultProvider, routerEmbedding } from './openrouter.js';
 import { indexVisualPages } from './visual.js';
@@ -213,6 +213,11 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     const chartPreference = vaultChartPreferenceSchema.safeParse(preference ?? 'auto');
     if (!chartPreference.success) throw new HttpError(400, 'Choose a supported chart format.');
     const start = performance.now();
+    const profit = profitRequest(query);
+    if (profit) {
+      const summary = profitSummary(profit, await search.keyword(owner, vault, query, true), chartPreference.data);
+      if (summary) return { ...summary, retrievalMs: Math.round(performance.now()-start), answerMs: Math.round(performance.now()-start) };
+    }
     const keyword = await search.keyword(owner, vault, query);
     const clarification = clarifyFinancialQuestion(resolvedQuestion, keyword);
     if (clarification) return { ...clarification, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };

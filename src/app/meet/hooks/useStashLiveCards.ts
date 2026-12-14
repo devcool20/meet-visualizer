@@ -1,3 +1,4 @@
+import { correctedQuestion } from '../lib/correction';
 /** Capture a spoken or typed prompt and relay its validated card to the room. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeVoiceTranscript, chooseVoiceAlternative } from '@stash/meeting-spec';
@@ -284,12 +285,14 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       setVoiceDraft(null);
       const scope = privateScope.current;
       const previous = onAir.current;
+      const history = Array.from(memory.current.values()).reverse();
+      const corrected = opts.privateAsk ? null : correctedQuestion(text, previous ? [previous.topic, ...history] : history);
       const answersClarification = previous?.card.blocks.some(block =>
         block.kind === 'status_list' && block.rows.some(row => row.text === 'Clarification needed'),
       ) && text.length <= 65 && !/\?|^(?:what|where|which|how|who|why|when|show|compare)\b/i.test(text);
-      const requestText = answersClarification && previous
+      const requestText = corrected ?? (answersClarification && previous
         ? `Question: ${previous.topic.slice(0, 125)}\nClarification: ${text}`
-        : text;
+        : text);
 
       // A newer request supersedes an older one. Without this, two speakers
       // produce two cards and the slower one wins.
@@ -333,10 +336,10 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         const api = getApiClient(opts.getAccessToken);
         const token = await opts.getAccessToken();
         if (captureRef.current !== capture || scope !== privateScope.current) return null;
-        const history = Array.from(memory.current.values()).reverse();
+        const context = corrected ? [] : history;
         const result = token
-          ? await api.generateCard(requestText, 'meeting', request.signal, history)
-          : await generateGuestCard(requestText, request.signal, history);
+          ? await api.generateCard(requestText, 'meeting', request.signal, context)
+          : await generateGuestCard(requestText, request.signal, context);
         if (captureRef.current !== capture || scope !== privateScope.current) return null; // superseded
 
         clearTimers();
@@ -351,13 +354,13 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
         const placed = { ...parsed.value, roomPlacement: lastPlacement.current ?? parsed.value.roomPlacement,
           position: parsed.value.position ?? settingsRef.current.position };
-        onAir.current = { card: placed, topic: options.topicLabel ?? text };
-        remember(placed, options.topicLabel ?? text);
+        onAir.current = { card: placed, topic: options.topicLabel ?? corrected ?? text };
+        remember(placed, options.topicLabel ?? corrected ?? text);
         publishedVoiceCard.current = options.voice ? placed.id : null;
         setCard(placed);
         setPhase('live');
         setInterim('');
-        callbacksRef.current.onBroadcast(placed, options.topicLabel ?? text);
+        callbacksRef.current.onBroadcast(placed, options.topicLabel ?? corrected ?? text);
         try {
           recordGeneratedCard(
             { title: placed.title, spec: placed, provider: result.provider ?? 'engine' },

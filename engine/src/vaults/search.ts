@@ -107,7 +107,7 @@ export class VaultSearch {
     return { terms, financial };
   }
 
-  async keyword(owner: string, vault: string, question: string): Promise<Source[]> {
+  async keyword(owner: string, vault: string, question: string, fullTable = false): Promise<Source[]> {
     // Always revalidate against ready documents; deleted/reindexed data never
     // survives in a warm cache, and ownership is checked even with service_role.
     const docs = await this.db.from('vault_documents').select('id,name,updated_at,knowledge_vaults!inner(owner_id)')
@@ -117,7 +117,7 @@ export class VaultSearch {
     const revision = JSON.stringify(docs.data.map(doc => [doc.id, doc.updated_at]));
     const key = owner + ':' + vault;
     const cached = this.cache.get(key);
-    if (cached?.revision === revision) return cached.index.search(question, 48);
+    if (cached?.revision === revision) return fullTable ? cached.index.sources : cached.index.search(question, 48);
     const loadingKey = key + ':' + revision;
     let pending = this.loading.get(loadingKey);
     if (!pending) {
@@ -139,7 +139,7 @@ export class VaultSearch {
       })();
       this.loading.set(loadingKey, pending);
     }
-    try { return (await pending).search(question, 48); }
+    try { const index = await pending; return fullTable ? index.sources : index.search(question, 48); }
     finally { this.loading.delete(loadingKey); }
   }
 }

@@ -60,7 +60,7 @@
 .vault-answer-metrics > div { min-width:0; }
 .vault-answer-metrics dt { font-size:11px; color:var(--muted-foreground); line-height:1.4; margin-bottom:4px; overflow-wrap:anywhere; }
 .vault-answer-metrics dd { margin:0; font-size:22px; font-weight:740; font-variant-numeric:tabular-nums; line-height:1.15; overflow-wrap:anywhere; }
-.vault-answer-note { font-size:13px; line-height:1.5; color:#695773; margin:12px 0 0; }
+.vault-answer-note { font-size:13px; line-height:1.5; color:var(--muted-foreground); margin:12px 0 0; }
 .vault-chart-loading { min-height:230px; display:grid; place-items:center; color:var(--muted-foreground); font-size:13px; }
 .vault-picker summary { position:relative; }
 .vault-picker summary i { position:absolute; top:4px; right:5px; height:7px; width:7px; border-radius:50%; background:#63458c; }
