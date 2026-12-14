@@ -20,7 +20,8 @@ export function displayCardSize(
   height: number,
 ) {
   const presentation = card.roomPresentation ?? "normal";
-  const base = baseCardWidth(width, height);
+  const comparison = card.blocks.filter(block => block.kind === 'bar_chart').length === 2;
+  const base = comparison ? Math.min(282, Math.max(142, (width - 24) / 2)) : baseCardWidth(width, height);
   const scale = presentation === "expanded" ? 1.19
     : presentation === "minimized" ? 0.86 : boundScale(card.roomScale ?? 1);
   return {

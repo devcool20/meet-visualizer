@@ -1,3 +1,4 @@
+import { figurePanels } from './figure.js';
 import { searchTerms } from './search.js';
 import { randomUUID } from 'node:crypto';
 import { chooseVaultChart, parseCardSpec, vaultChartTypes, type CardBlock, type VaultChart, type VaultChartPreference, type VaultChartType } from '@stash/card-spec';
@@ -105,8 +106,8 @@ export function performanceOverview(question: string, evidence: Source[], prefer
 // A named illustration is itself evidence. Resolve it before asking a text
 // model to reason about values that are only visible in the page image.
 export function namedFigure(question: string, rows: Source[]) {
-  if (!/\b(show|display|find|see|pull up|bring up|view)\b/i.test(question)) return;
-  const terms = new Set(searchTerms(question).filter(t => !/^(display|find|see|pull|up|bring|view|chart|graph|picture|image)$/.test(t)));
+  if (!/\b(show|display|find|see|pull up|bring up|view|plot|graph|chart|visualize)\b/i.test(question)) return;
+  const terms = new Set(searchTerms(question).filter(t => !/^(display|find|see|pull|up|bring|view|plot|visualize|chart|graph|picture|image)$/.test(t)));
   const number = /\b(?:figure|fig\.?)\s*(\d+[a-z]?)\b/i.exec(question)?.[1]?.toLowerCase();
   if (terms.size < 4 && !number) return;
   const matches = rows.flatMap(row => {
@@ -129,6 +130,17 @@ export async function answerFromVault(provider: GenerationProvider, question: st
   const figure = namedFigure(question, evidence);
   if (figure) {
     const { row, caption } = figure;
+    const [visualization, companion] = figurePanels(row.content);
+    if (visualization && !/\b(?:original|screenshot|full page)\b/i.test(question)) {
+      const baseline = row.content.match(/\b(?:versus|vs\.?|relative to|compared (?:with|to))\s+(?:the )?([^.,\n]{1,50}baseline)\b/i)?.[1];
+      const source = [row.name, row.location.split(' · ')[0], caption.split(':')[0]].join(' · ');
+      const blocks: CardBlock[] = [visualization, companion].filter(Boolean).map(chart => ({
+        kind: 'bar_chart', unit: chart.unit, series: chart.series,
+      }));
+      blocks.push({ kind: 'text', paragraphs: [baseline ? 'Change vs. ' + baseline + '. ' + source : source] });
+      return { card: makeCard(caption.split(': ')[1]?.length <= 60 ? caption.split(': ')[1] : [visualization.measure, companion?.measure].filter(Boolean).join(' & '), blocks),
+        visualization, companion, sources: [{ name: row.name, location: row.location, excerpt: caption }] };
+    }
     return { card: makeCard('Document figure', [{ kind: 'text', paragraphs: [caption] }]),
       sources: [{ name: row.name, location: row.location, excerpt: caption }] };
   }

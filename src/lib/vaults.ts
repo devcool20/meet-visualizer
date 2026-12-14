@@ -11,6 +11,7 @@ export interface VaultDocument {
 export interface VaultAnswer {
   card: CardSpec;
   visualization?: VaultChart;
+  companion?: VaultChart;
   sources: { name: string; location: string; excerpt: string }[];
   retrievalMs: number;
   answerMs: number;
@@ -42,5 +43,8 @@ export async function askVault(token: AccessToken, vaultId: string, question: st
   const parsed = parseCardSpec(result.card);
   if (!parsed.ok) throw new Error('The private answer could not be displayed.');
   const visual = vaultChartSchema.safeParse(result.visualization);
-  return { ...result, card: parsed.value, visualization: visual.success ? visual.data : undefined };
+  const companion = vaultChartSchema.safeParse(result.companion);
+  const aligned = companion.success && visual.success && companion.data.series.length === visual.data.series.length &&
+    companion.data.series.every((p,i) => p.label === visual.data.series[i].label);
+  return { ...result, companion: aligned && companion.success ? companion.data : undefined, card: parsed.value, visualization: visual.success ? visual.data : undefined };
 }

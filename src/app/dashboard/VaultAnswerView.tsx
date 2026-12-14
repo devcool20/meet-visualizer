@@ -1,3 +1,4 @@
+import { FigurePlots } from './FigurePlots';
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { chartFor } from './chartSummary';
 import { ChartInsight } from './ChartInsight';
@@ -30,8 +31,9 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
       {!collapsed && !!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
         <dt>{item.label}</dt><dd>{item.value}</dd>
       </div>)}</dl>}
-      {!collapsed && visualization && compact && <VaultMiniChart chart={visualization} />}
-      {!collapsed && visualization && !compact && <><div className="vault-chart-narrow"><VaultMiniChart chart={visualization} /></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
+      {!collapsed && visualization && answer.companion && <FigurePlots first={visualization} second={answer.companion} />}
+      {!collapsed && visualization && !answer.companion && compact && <VaultMiniChart chart={visualization} />}
+      {!collapsed && visualization && !answer.companion && !compact && <><div className="vault-chart-narrow"><VaultMiniChart chart={visualization} /></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
         {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
       </dl>}><Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
         <VaultChartCard key={answer.card.id} chart={visualization} compact={compact} />
@@ -42,6 +44,6 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
       {!collapsed && !visualization && chart && <dl className="vault-answer-metrics">{chart.series.map(point =>
         <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {chart.unit}</dd></div>)}</dl>}
     </article>
-    {visualization && !compact && !collapsed && <ChartInsight chart={visualization} card={answer.card} />}
+    {visualization && !compact && !collapsed && <ChartInsight companion={answer.companion} chart={visualization} card={answer.card} />}
   </section>;
 }

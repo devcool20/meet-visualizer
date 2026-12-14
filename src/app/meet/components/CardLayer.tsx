@@ -34,6 +34,7 @@ const BoardStroke = memo(function BoardStroke({ stroke }: { stroke: RoomPlacemen
 export interface StageCard {
   card: CardSpec;
   visualization?: VaultChart;
+  companion?: VaultChart;
   ownerId: string;
   ownerName: string;
   prompt?: string;
@@ -580,7 +581,7 @@ export function CardLayer({
               paired editable={entry.isSelf} grabbed={secondaryActive && held}
               override={entry.isSelf ? { ...ownInsight?.patch, ...(secondaryActive ? draft : {}) } : null}
               onUpdate={updateInsight} onDismiss={entry.isSelf ? dismissInsight : undefined}
-              renderContent={collapsed => <ChartInsight chart={chart} card={entry.card} compact collapsed={collapsed} />}
+              renderContent={collapsed => <ChartInsight chart={chart} companion={entry.companion} card={entry.card} compact collapsed={collapsed} />}
             />}
           </CardSeat>
         );

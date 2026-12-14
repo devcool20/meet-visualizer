@@ -112,7 +112,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
       return ask();
     });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
-      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text, answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
+      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text, answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: result.companion ? { x: .03, y: .08 } : lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
   } : undefined, [requested, selected, changing, token, seat, identity]);
 

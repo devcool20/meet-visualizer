@@ -59,3 +59,20 @@ it('keeps figures and the surrounding interface available if the chart fails to 
   expect(container.textContent).toContain((162000).toLocaleString());
   expect(container.textContent).toContain('Forecasted Financials');
 });
+
+it('keeps both signed plots on the first card and explains their contrast on the second', async () => {
+  const response = answer();
+  const series = [{label:'Health',value:28},{label:'Computing',value:-51}];
+  response.card.blocks = [{kind:'bar_chart',series,unit:'%'}];
+  response.visualization = {type:'horizontal',measure:'Usage',series,unit:'%',composition:false,chronological:false};
+  response.companion = {...response.visualization,measure:'Expertise',series:[{label:'Health',value:39.5},{label:'Computing',value:31.6}]};
+  const el = document.createElement('div');
+  const root = createRoot(el); roots.push(root);
+  await act(async () => { root.render(<VaultAnswerView answer={response} />); });
+  const cards = el.querySelectorAll('article');
+  expect(cards[0].querySelectorAll('figure')).toHaveLength(2);
+  expect(cards[0].textContent).toContain('−51.0%');
+  expect(cards[1].textContent).toContain('Computing');
+  expect(cards[1].textContent).toContain('31.6% above');
+  expect(el.querySelector('img')).toBeNull();
+});
