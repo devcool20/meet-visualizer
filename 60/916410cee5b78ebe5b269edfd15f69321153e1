@@ -1,0 +1,46 @@
+src/app/dashboard/DashboardShell.tsx
+  s_a6cd64d1999b29::t_182343dc40a066 5,76
+src/app/meet/components/MeetingNotice.tsx
+  s_a6cd64d1999b29::t_4c122575a0a46b 1,14
+src/app/meet/MeetGatePage.tsx
+  s_a6cd64d1999b29::t_182343dc40a066 6,36
+src/app/meet/MeetingEndedPage.tsx
+  s_a6cd64d1999b29::t_4c122575a0a46b 1,19
+src/main.tsx
+  s_a6cd64d1999b29::t_182343dc40a066 181-182
+src/app/components/primitives.tsx
+  s_a6cd64d1999b29::t_d149569d826f8d 353
+src/app/meet/components/MeetingControls.tsx
+  s_a6cd64d1999b29::t_182343dc40a066 88
+src/app/dashboard/VaultAnswerView.tsx
+  s_a6cd64d1999b29::t_182343dc40a066 23-29
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_182343dc40a066 93,141-144
+  s_a6cd64d1999b29::t_4c122575a0a46b 48,145-152
+src/app/dashboard/dashboard-shell.css
+  s_a6cd64d1999b29::t_d149569d826f8d 19-31
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_d149569d826f8d 49,61,73-81,113,233,239,242,275,278,301-302,310-312,314-318,320,322
+  s_a6cd64d1999b29::t_e91c686d45cb4b 313,319,321
+src/app/dashboard/VaultsPage.tsx
+  s_a6cd64d1999b29::t_4c122575a0a46b 171
+  s_a6cd64d1999b29::t_182343dc40a066 1-2,169-170,172-174,178-180
+src/app/landing/entrances.css
+  s_a6cd64d1999b29::t_182343dc40a066 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "60916410cee5b78ebe5b269edfd15f69321153e1",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
