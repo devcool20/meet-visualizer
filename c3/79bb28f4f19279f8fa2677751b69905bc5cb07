@@ -1,0 +1,32 @@
+engine/src/vaults/hosted.ts
+  s_a6cd64d1999b29::t_fe719690c3e1c6 1-61
+src/app/dashboard/VaultsPage.tsx
+  s_a6cd64d1999b29::t_fe719690c3e1c6 165-166
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_d3d43b0aab4b23 1,116,163-164,255
+  s_a6cd64d1999b29::t_fe719690c3e1c6 9,15,83,87,125,168,243-246,248-254,256-257
+engine/src/vaults/visual.ts
+  s_a6cd64d1999b29::t_fe719690c3e1c6 4,16,28-29,33
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_fe719690c3e1c6 48-49
+engine/src/vaults/hosted.test.ts
+  s_a6cd64d1999b29::t_d3d43b0aab4b23 1-28
+engine/src/vaults/extract.ts
+  s_a6cd64d1999b29::t_fe719690c3e1c6 136,186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c379bb28f4f19279f8fa2677751b69905bc5cb07",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
