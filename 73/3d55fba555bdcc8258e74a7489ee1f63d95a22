@@ -1,0 +1,40 @@
+src/app/meet/hooks/useStashLiveCards.voice-review.test.tsx
+  s_a6cd64d1999b29::t_09775f20c289e1 31-32,39-47
+src/app/meet/components/CardLayer.tsx
+  s_a6cd64d1999b29::t_ffb8339cf3f7c9 203,238-240
+src/app/meet/hooks/useMeetingVault.ts
+  s_a6cd64d1999b29::t_ffb8339cf3f7c9 4,20-24,98-113
+src/app/meet/hooks/useHandPlacement.ts
+  s_a6cd64d1999b29::t_ffb8339cf3f7c9 43-54,156,160,194-195,202,206,217,242
+src/app/meet/components/MeetingControls.tsx
+  s_a6cd64d1999b29::t_f84056f559aa8d 53-57,66,81
+  s_a6cd64d1999b29::t_09775f20c289e1 3,34-52,70-73
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_09775f20c289e1 114,261-266
+src/app/meet/hooks/useStashLiveCards.ts
+  s_a6cd64d1999b29::t_ffb8339cf3f7c9 320
+  s_a6cd64d1999b29::t_09775f20c289e1 232-233,279-281,456-459,744,773,778-780,783-792
+src/lib/vaults.ts
+  s_a6cd64d1999b29::t_ffb8339cf3f7c9 20-23,33
+src/app/meet/hooks/useMeetingVault.test.tsx
+  s_a6cd64d1999b29::t_f84056f559aa8d 4,7-9,36-42
+src/app/meet/components/MeetingVault.tsx
+  s_a6cd64d1999b29::t_f84056f559aa8d 17
+  s_a6cd64d1999b29::t_09775f20c289e1 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "733d55fba555bdcc8258e74a7489ee1f63d95a22",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
