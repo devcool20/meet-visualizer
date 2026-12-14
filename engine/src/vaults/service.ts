@@ -11,7 +11,7 @@ import { answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
 import { profitRequest, profitSummary, financialChart, normalizeVaultQuestion, resolveVaultFollowup, clarifyFinancialQuestion } from './followups.js';
 import { VaultSearch, fuseResults } from './search.js';
-import { embed, marker } from './gemini.js';
+import { embed, embedDocuments, marker } from './gemini.js';
 import { indexVisualPages } from './visual.js';
 
 const bucket = 'stash-vault-files';
@@ -52,7 +52,7 @@ function extractInWorker(format: Format, bytes: ArrayBuffer): Promise<Evidence[]
   });
 }
 
-async function indexNext(db: SupabaseClient, embedText: EmbedText) {
+async function indexNext(db: SupabaseClient) {
   const { data, error } = await db.rpc('claim_vault_document');
   if (error) throw error;
   const job = (data as Job[] | undefined)?.[0];
@@ -86,16 +86,18 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     if (jobs.length > 280) throw new DocumentError('There are too many passages or distinct tables. Split this file into smaller documents.');
     const vectorIndices = new Map<Evidence, number>();
     const vectors: number[][] = [];
-    async function indexGroup(group: Evidence[]) {
-      const vector = await embedText(group.slice(0, 3).map(entry => entry.content).join('\n').slice(0, 6500), 20_000);
-      if (!vector) return;
-      const index = vectors.push(vector) - 1;
-      for (const entry of group) vectorIndices.set(entry, index);
-    }
-    await indexGroup(jobs[0]);
-    if (vectors.length) {
-      for (let start = 1; start < jobs.length; start += 4) {
-        await Promise.all(jobs.slice(start, start + 4).map(indexGroup));
+    for (let start = 0; start < jobs.length; start += 20) {
+      const batch = jobs.slice(start, start + 20);
+      try {
+        const results = await embedDocuments(batch.map(group =>
+          group.slice(0, 3).map(entry => entry.content).join('\n').slice(0, 6500)));
+        results.forEach((vector, offset) => {
+          const index = vectors.push(vector) - 1;
+          for (const entry of batch[offset]) vectorIndices.set(entry, index);
+        });
+      } catch (error) {
+        console.warn('[vaults] Embedding batch unavailable', error instanceof Error ? error.message : 'unknown');
+        break;
       }
     }
     const indexed = entries.map(entry => ({ ...entry, location: entry.location + (vectorIndices.has(entry) ? marker : ''), vector_index: vectorIndices.get(entry) }));
@@ -107,7 +109,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
       entries: indexed, vectors,
     });
     if (completed.error) throw completed.error;
-    if (vectors.length < jobs.length) warnings.push('Vector index incomplete. Keyword search remains available.');
+    if (vectors.length < jobs.length) warnings.push('Semantic search covers ' + vectors.length + ' of ' + jobs.length + ' groups. Keyword search is available. Reindex to retry.');
     if (completed.data && warnings.length) {
       await db.from('vault_documents').update({ error: warnings.join(' ') })
         .eq('id', job.id).eq('status', 'ready');
@@ -224,7 +226,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       if (synonyms) semantic = await search.keyword(owner, vault, query + ' ' + synonyms);
     }
     const retrievalMs = Math.round(performance.now() - start);
-    const evidence = fuseResults(keyword, semantic);
+    const evidence = fuseResults(keyword, semantic).map(row => ({ ...row, location: row.location.replace(marker, '') }));
     const result = await answerFromVault(generator, question as string, evidence, history, chartPreference.data)
       .catch(() => {
         const match = evidence.find(row=>row.content.trim() && !row.cells?.some(c=>c.heading==='__vault_image'));
@@ -234,12 +236,12 @@ export function createVaultService(isHost: (seat: string) => boolean) {
           blocks:[{kind:'text' as const, paragraphs:['Answer unavailable. Matching passage: '+excerpt]}] as CardBlock[]},
           sources:[{name:match.name,location:match.location,excerpt}]};
       });
-    for (const source of [...keyword, ...semantic]) {
+    for (const source of evidence) {
       if (!result.sources.some(cited => cited.name === source.name && cited.location === source.location)) continue;
       const image = source.cells?.find(cell => cell.heading === '__vault_image');
       if (!image || !image.text.startsWith(owner + '/' + vault + '/') || ('visualization' in result && result.visualization)) continue;
       const signed = await db.storage.from(bucket).createSignedUrl(image.text, 900);
-      if (signed.error) throw signed.error;
+      if (signed.error) continue;
       result.card.blocks.unshift({ kind: 'image', url: signed.data.signedUrl, alt: source.content.slice(0, 150) });
       break;
     }
@@ -364,7 +366,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       const timer = setInterval(() => {
         if (running) return;
         running = true;
-        void indexNext(db, embedText).catch(() => console.error('[vaults] indexing service unavailable')).finally(() => { running = false; });
+        void indexNext(db).catch(() => console.error('[vaults] indexing service unavailable')).finally(() => { running = false; });
       }, 2500);
       timer.unref();
       return () => clearInterval(timer);
