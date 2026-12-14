@@ -1,4 +1,4 @@
-import { vaultChartPreferenceSchema } from '@stash/card-spec';
+import { vaultChartPreferenceSchema, type CardBlock } from '@stash/card-spec';
 import { randomUUID } from 'node:crypto';
 import { fork } from 'node:child_process';
 import { Router, raw, type Request, type RequestHandler } from 'express';
@@ -6,13 +6,13 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import { LRUCache } from 'lru-cache';
 import { RateLimiter } from '../util/rate-limiter.js';
-import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
+import { expandQuery, vaultGenerator } from './hosted.js';
 import { config } from '../config.js';
 import { answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
 import { profitRequest, profitSummary, financialChart, normalizeVaultQuestion, resolveVaultFollowup, clarifyFinancialQuestion } from './followups.js';
 import { VaultSearch, fuseResults } from './search.js';
-import { OpenRouterVaultProvider, routerEmbedding } from './openrouter.js';
+import { routerEmbedding } from './openrouter.js';
 import { indexVisualPages } from './visual.js';
 
 const bucket = 'stash-vault-files';
@@ -80,11 +80,11 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     const bytes = await downloaded.data.arrayBuffer();
     const entries = await extractInWorker(format, bytes);
     const warnings: string[] = [];
-    if (format === 'pdf' && process.env.OPENROUTER_API_KEY) {
+    if (format === 'pdf' && (process.env.OPENROUTER_API_KEY || process.env.AWS_BEARER_TOKEN_BEDROCK)) {
       try { entries.push(...await indexVisualPages(bytes, job.object_key, db)); }
       catch (error) {
         console.warn('[vaults] Visual indexing failed:', error instanceof Error ? error.name + ': ' + error.message.slice(0, 180) : 'unknown');
-        if (!entries.length) throw new DocumentError('Visual indexing was interrupted. Retry this file; check OpenRouter credits if it repeats.');
+        if (!entries.length) throw new DocumentError('Visual indexing was interrupted. Retry after checking the vision provider.');
         warnings.push('Text and tables are searchable. Reindex to retry image recognition.');
       }
     }
@@ -113,7 +113,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
       }
     }
     const marker = process.env.OPENROUTER_API_KEY ? ' · embedding:' + (process.env.STASH_OPENROUTER_EMBED_MODEL || 'qwen/qwen3-embedding-8b') : '';
-    const indexed = entries.map(entry => ({ ...entry, location: entry.location + marker, vector_index: vectorIndices.get(entry) }));
+    const indexed = entries.map(entry => ({ ...entry, location: entry.location + (vectorIndices.has(entry) ? marker : ''), vector_index: vectorIndices.get(entry) }));
     if (Buffer.byteLength(JSON.stringify(indexed)) + Buffer.byteLength(JSON.stringify(vectors)) > 8 * 1024 * 1024) {
       throw new DocumentError('The extracted index exceeds 8 MB. Split this file into smaller documents.');
     }
@@ -122,7 +122,7 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
       entries: indexed, vectors,
     });
     if (completed.error) throw completed.error;
-    if (vectors.length < jobs.length) warnings.push('BM25 search is ready. Semantic search needs provider access or credits on the server.');
+    if (vectors.length < jobs.length) warnings.push('Vector index incomplete. Keyword search remains available.');
     if (completed.data && warnings.length) {
       await db.from('vault_documents').update({ error: warnings.join(' ') })
         .eq('id', job.id).eq('status', 'ready');
@@ -160,11 +160,12 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     catch (error) {
       const name = error instanceof Error ? error.name : '';
       console.warn('[vaults] Embeddings unavailable:', name || 'UnknownError', '(check provider access, credits and credentials)');
-      retryEmbeddingsAt = Date.now() + (name === 'ValidationException' || name === 'AccessDeniedException' ? 120_000 : 10_000);
+      const billingBlocked = error instanceof Error && error.message.includes('HTTP 402');
+      retryEmbeddingsAt = Date.now() + (billingBlocked || name === 'ValidationException' || name === 'AccessDeniedException' ? 120_000 : 10_000);
       return null;
     }
   };
-  const generator = process.env.OPENROUTER_API_KEY ? new OpenRouterVaultProvider() : new BedrockGenerationProvider(process.env.STASH_VAULT_CHAT_MODEL || '');
+  const generator = vaultGenerator();
   const selectionBySeat = new Map<string, Selection>();
   const ownerBySeat = new Map<string, string>();
   const questions = new RateLimiter(15, 60_000);
@@ -239,8 +240,21 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       if (result.error) console.warn('[vaults] Semantic retrieval unavailable; using BM25');
       else semantic = ((result.data ?? []) as Source[]).filter(row => !process.env.OPENROUTER_API_KEY || row.location.endsWith(' · embedding:' + (process.env.STASH_OPENROUTER_EMBED_MODEL || 'qwen/qwen3-embedding-8b')));
     }
+    if (!semantic.length && process.env.AWS_BEARER_TOKEN_BEDROCK) {
+      const synonyms = await expandQuery(query, generator);
+      if (synonyms) semantic = await search.keyword(owner, vault, query + ' ' + synonyms);
+    }
     const retrievalMs = Math.round(performance.now() - start);
-    const result = await answerFromVault(generator, question as string, fuseResults(keyword, semantic), history, chartPreference.data);
+    const evidence = fuseResults(keyword, semantic);
+    const result = await answerFromVault(generator, question as string, evidence, history, chartPreference.data)
+      .catch(() => {
+        const match = evidence.find(row=>row.content.trim() && !row.cells?.some(c=>c.heading==='__vault_image'));
+        if (!match) throw new HttpError(503, 'The answer provider is unavailable. Please retry.');
+        const excerpt = match.content.trim().slice(0, 210);
+        return {card:{v:1 as const,id:randomUUID(),revision:1,title:'Matching passage',
+          blocks:[{kind:'text' as const, paragraphs:['Answer unavailable. Matching passage: '+excerpt]}] as CardBlock[]},
+          sources:[{name:match.name,location:match.location,excerpt}]};
+      });
     for (const source of [...keyword, ...semantic]) {
       if (!result.sources.some(cited => cited.name === source.name && cited.location === source.location)) continue;
       const image = source.cells?.find(cell => cell.heading === '__vault_image');

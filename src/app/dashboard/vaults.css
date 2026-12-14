@@ -45,7 +45,8 @@
 .vault-document-list li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:9px; border-bottom:1px solid var(--border-strong); padding:10px 0; font-size:13px; }
 .vault-document-list strong { overflow-wrap:anywhere; }
 .vault-status { text-transform:capitalize; font-size:12px; }
-.vault-status[data-status=ready] { color:#3b6243; }
+.vault-status[data-status=ready] { color:var(--success); }
+.vault-status[data-status=partial] { color:var(--foreground);font-weight:650; }
 .vault-status[data-status=failed],[role=alert] { color:#913953; }
 .vault-document-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .vault-document-actions button { color:var(--signal-violet); text-decoration:underline; text-underline-offset:3px; }
