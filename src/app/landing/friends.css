@@ -142,9 +142,9 @@ html[data-motion=reduced] .hero-friend *{animation:none!important;transition:non
     scaleX(calc(1 - .44 * var(--s) * var(--yaw)));
 }
 .left-feature,.right-feature{
-  transform:translate(calc(100px + 23px * var(--s) + 24px * var(--yaw) - 6px * var(--side) * var(--s)),60px);
-  opacity:clamp(0,calc(3 - 3.4 * var(--s) * var(--yaw)),1)
+  transform:translate(calc(100px + 23px * var(--s) + 14px * var(--yaw) - 5px * var(--side) * var(--s)),60px)
+    scaleX(calc(1 - .15 * var(--side) - .15 * var(--s) * var(--yaw)));
 }
-.walk-muzzle{transform:translateX(calc(24px * var(--yaw)))}
+.walk-muzzle{transform:translateX(calc(14px * var(--yaw)))}
 .walk-trunk{transform-origin:100px 75px;transform:rotate(calc(-17deg * var(--yaw)))}
 .wander-thought{translate:calc((var(--yaw) - 1) * 60px) 0}
