@@ -1,3 +1,4 @@
+import { SpringRail } from '@/app/components/SpringRail';
 import { InkHeading } from "./InkHeading";
 import "../dashboard/vaults.css";
 import { Elephant } from "../components/Elephant";
@@ -137,7 +138,7 @@ export default function MeetingExample() {
           </div>
         </div>
         <div className="demo-bottom">
-          <div role="group" aria-label="Example questions">{examples.map(({metric},i)=>
+          <div role="group" aria-label="Example questions"><SpringRail/>{examples.map(({metric},i)=>
             <button key={metric} type="button" aria-pressed={selected===i} onClick={()=>show(i)}>{metric}</button>)}</div>
           <button type="button" onClick={()=>{if(playing) pause(true);else if(paused) pause(false);else show(0,0)}}>
             {playing?<Pause size={14}/>:<RotateCcw size={14}/>}{playing?"Pause":paused?"Resume":active?"Replay":"Reset"}</button>

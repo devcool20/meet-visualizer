@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { VaultChartPreference } from '@stash/card-spec';
 import type { CardUpdate } from '../lib/card-layout';
-import { askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer } from '@/lib/vaults';
+import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer } from '@/lib/vaults';
 
 export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken) {
   const [requested, setRequested] = useState<string | null>(null);
@@ -10,13 +10,14 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const listing = directory?.owner === owner ? directory : undefined;
   useEffect(() => {
     setRequested(null);
-    setDirectory(undefined);
+    const items = owner && recentVaults(owner);
+    setDirectory(owner && items ? {owner,items} : undefined);
   }, [owner]);
   useEffect(() => {
     if (!owner) return;
     const controller = new AbortController();
     void vaultRequest<Vault[]>(token, "", {signal:controller.signal}).then(items => {
-      if (!controller.signal.aborted) setDirectory({owner,items});
+      if (!controller.signal.aborted) { rememberVaults(owner, items); setDirectory({owner,items}); }
     }).catch(err => {
       if (!controller.signal.aborted) setDirectory(previous => ({
         owner, items: previous?.owner === owner ? previous.items : [],
@@ -112,7 +113,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
       return ask();
     });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
-      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text, answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: result.companion ? { x: .03, y: .08 } : lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
+      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: result.companion ? { x: .03, y: .08 } : lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
   } : undefined, [requested, selected, changing, token, seat, identity]);
 

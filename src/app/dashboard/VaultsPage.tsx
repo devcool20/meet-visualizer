@@ -6,7 +6,7 @@ import { Archive, FileText } from "@/app/components/InkIcons";
 import { ArrowRight, Plus, Upload, FileSpreadsheet, Ellipsis } from "lucide-react";
 import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
 import { isGuestVaultEnabled } from '@/lib/env';
-import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultDocument } from '@/lib/vaults';
+import { rememberVaults, recentVaults, askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultDocument } from '@/lib/vaults';
 import type { VaultChartPreference } from '@stash/card-spec';
 import { VaultChartSelect } from './VaultChartSelect';
 import { VaultAnswerView } from './VaultAnswerView';
@@ -19,13 +19,13 @@ export default function VaultsPage() {
     <button className="vault-primary" type="button" onClick={retry}>Try again</button>
   </section>;
   if (!owner) return <p role="status">Opening your vault workspace…</p>;
-  return <VaultWorkspace key={owner} token={token} />;
+  return <VaultWorkspace key={owner} owner={owner} token={token} />;
 }
 
-function VaultWorkspace({ token }: { token: AccessToken }) {
-  const [vaults, setVaults] = useState<Vault[]>([]);
+function VaultWorkspace({ token, owner }: { token: AccessToken; owner:string }) {
+  const [vaults, setVaults] = useState<Vault[]>(() => recentVaults(owner) ?? []);
   const [loading, setLoading] = useState(true);
-  const [selected, select] = useState<string>();
+  const [selected, select] = useState(vaults[0]?.id);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
@@ -33,12 +33,13 @@ function VaultWorkspace({ token }: { token: AccessToken }) {
   useEffect(() => {
     const request = new AbortController();
     void vaultRequest<Vault[]>(token, '', { signal: request.signal }).then(rows => {
+      rememberVaults(owner, rows);
       setVaults(rows);
-      select(current => current ?? rows[0]?.id);
+      select(current => rows.some(row => row.id === current) ? current : rows[0]?.id);
     }).catch(err => { if (!request.signal.aborted) setError(err.message); })
       .finally(() => { if (!request.signal.aborted) setLoading(false); });
     return () => request.abort();
-  }, [token]);
+  }, [token,owner]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -47,6 +48,7 @@ function VaultWorkspace({ token }: { token: AccessToken }) {
     setError('');
     try {
       const vault = await vaultRequest<Vault>(token, '', { method: 'POST', body: JSON.stringify({ name: name.trim() }) });
+      rememberVaults(owner, [vault,...vaults]);
       setVaults(rows => [vault, ...rows]);
       select(vault.id);
       setName('');
@@ -98,16 +100,30 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
   useEffect(() => {
     const request = new AbortController();
     let pending = false;
+    let timer: number;
+    let retries = 0;
     async function refresh() {
       if (pending || document.hidden) return;
       pending = true;
-      try { setDocs(await vaultRequest<VaultDocument[]>(token, documentPath, { signal: request.signal })); }
-      catch (err) { if (!request.signal.aborted) setError((err as Error).message); }
+      try {
+        const rows = await vaultRequest<VaultDocument[]>(token, documentPath, { signal: request.signal });
+        if (request.signal.aborted) return;
+        if (retries) setError("");
+        retries = 0;
+        setDocs(rows);
+        if (rows.some(row => ['queued','indexing','deleting'].includes(row.status))) timer = window.setTimeout(refresh,2200);
+      }
+      catch (err) {
+        if (request.signal.aborted) return;
+        setError((err as Error).message);
+        if (++retries <= 3) timer = window.setTimeout(refresh, 2500 * retries);
+      }
       finally { pending = false; }
     }
     void refresh();
-    const timer = setInterval(refresh, 2200);
-    return () => { clearInterval(timer); request.abort(); };
+    const resume = () => { if (!document.hidden) { clearTimeout(timer); void refresh(); } };
+    document.addEventListener('visibilitychange',resume);
+    return () => { document.removeEventListener('visibilitychange',resume); clearTimeout(timer); request.abort(); };
   }, [documentPath, revision, token]);
 
   async function action(task: () => Promise<unknown>) {

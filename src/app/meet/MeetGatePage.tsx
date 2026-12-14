@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Elephant } from "../components/Elephant";
 import { ThemeToggle } from "../components/Appearance";
@@ -23,6 +23,7 @@ function inviteCode(input: string) {
 }
 export default function MeetGatePage() {
   const navigate = useNavigate();
+  useEffect(() => { void import('./MeetRoomPage'); }, []);
   const [code, setCode] = useState("");
   const normalized = inviteCode(code);
   function create() {

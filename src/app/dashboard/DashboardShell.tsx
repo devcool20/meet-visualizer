@@ -1,3 +1,4 @@
+import { SpringRail } from '@/app/components/SpringRail';
 import { ThemeToggle } from "../components/Appearance";
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -72,7 +73,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     extensionPresent === null ? "neutral" : extensionPresent ? "success" : "neutral";
 
   const nav = (
-    <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5">
+    <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5"><SpringRail/>
       {NAV_ITEMS.filter(item => accountsEnabled || ["/dashboard", "/rehearse"].includes(item.to)).map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}

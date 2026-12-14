@@ -1,0 +1,25 @@
+:where(#site-links,.dashboard-nav,.demo-bottom [role=group]) {
+  position: relative;
+  isolation: isolate;
+}
+.spring-rail {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--border);
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 125ms ease-out;
+}
+#root :is(#site-links,.dashboard-nav,.demo-bottom [role=group]) > :is(a,button) {
+  background: transparent;
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=reduced]) :is(.share-key,.figure-row) {
+    animation: orumi-row 320ms cubic-bezier(.2,.8,.2,1) backwards;
+  }
+}
+@keyframes orumi-row {
+  from { opacity: 0; transform: translateY(5px); }
+}

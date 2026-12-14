@@ -9,7 +9,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { getAuthClient, type AuthSession } from '@/lib/auth';
+import type { AuthSession } from '@/lib/auth';
 
 import { isAccountAuthEnabled } from '@/lib/env';
 
@@ -31,21 +31,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isAccountAuthEnabled()) return;
-    const client = getAuthClient();
     let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    void import('@/lib/auth').then(({getAuthClient}) => {
+    if (cancelled) return;
+    const client = getAuthClient();
     client.getSession().then((s) => {
       if (cancelled) return;
       setSession(s);
       setStatus(s ? 'signed-in' : 'signed-out');
     });
-    const unsubscribe = client.onChange((s) => {
+    unsubscribe = client.onChange((s) => {
       if (cancelled) return;
       setSession(s);
       setStatus(s ? 'signed-in' : 'signed-out');
     });
+    }).catch(() => { if (!cancelled) setStatus('signed-out'); });
     return () => {
       cancelled = true;
-      unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
@@ -54,12 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       session,
       signInWithGoogle: async () => {
-        if (isAccountAuthEnabled()) await getAuthClient().signInWithGoogle();
+        if (isAccountAuthEnabled()) await (await import("@/lib/auth")).getAuthClient().signInWithGoogle();
       },
       signOut: async () => {
-        if (isAccountAuthEnabled()) await getAuthClient().signOut();
+        if (isAccountAuthEnabled()) await (await import("@/lib/auth")).getAuthClient().signOut();
       },
-      getAccessToken: async () => isAccountAuthEnabled() ? (await getAuthClient().getSession())?.accessToken ?? null : null,
+      getAccessToken: async () => isAccountAuthEnabled() ? (await (await import("@/lib/auth")).getAuthClient().getSession())?.accessToken ?? null : null,
     }),
     [status, session],
   );

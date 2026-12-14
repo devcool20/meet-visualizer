@@ -29,6 +29,13 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
       </>}
     </article>;
   }
+  if (notes.length === 2 && /Figure \d+/i.test(notes[1])) {
+    const lead = chart.series.reduce((a,b) => a.value >= b.value ? a : b);
+    return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">
+      <h3>{chart.composition ? 'Largest share' : 'Leading field'}</h3>
+      {!collapsed && <><strong>{lead.label}</strong><p>{notes[0]}</p><div className="chart-context">{notes[1]}</div></>}
+    </article>;
+  }
   const qualification = card && /forecast|budget|target|projected/i.test(card.title) && !notes.some(n => /forecast|budget|target|projected/i.test(n))
     ? card.title : '';
   return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">

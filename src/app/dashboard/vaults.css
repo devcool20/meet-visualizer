@@ -165,3 +165,10 @@
   .figure-row{gap:2px}
   .figure-plots figure{gap:4px}
 }
+
+.share-plot > div:first-of-type{width:min(75%,145px);aspect-ratio:1;border-radius:50%;margin:12px auto 16px}
+.share-plot [data-donut=true]{mask:radial-gradient(transparent 38%,black 39%)}
+.share-key{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:6px;margin-block:6px;font-size:12px;font-variant-numeric:tabular-nums}
+.share-key i{width:8px;height:8px;border-radius:50%}
+.vault-mini-chart .figure-row{margin:5px 0}
+.chart-insight .chart-context,.card-seat .stage-fact-live.chart-insight p{display:block;overflow-wrap:anywhere;white-space:normal;text-overflow:clip;-webkit-line-clamp:unset}

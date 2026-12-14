@@ -41,13 +41,13 @@ export function distributionPanel(content: string, question: string, preference:
   const title = section.match(/(?:titled|called)\s+["“]([^"”]+)["”]/i)?.[1];
   const list = section.split(/(?:showing|values|breakdown|shares|categories)\s*:\s*/i)[1]?.split(/%\s*\.(?:\s|$)/)[0];
   if (!title || !list || /unreadable|approximate|estimate/i.test(list)) return;
-  const series = list.replace(/%$/,'').split(/%\s*[,;]\s*/).map(item => {
+  const series = list.trim().replace(/%[.]?$/,'').split(/%\s*[,;]\s*/).map(item => {
     const match = item.trim().match(/^(.+?)[:\s]+(\d+(?:\.\d+)?)$/);
     const label = match?.[1].replace(/^and /i,'').replace('Political Science, Sociology & Anthropology','Politics, Soc. & Anthro.').replace('Agricultural and Biological Sciences','Agriculture & Biology');
     return {label, value:Number(match?.[2])};
   });
   const total = series.reduce((sum,p)=>sum+p.value,0);
-  if (new Set(series.map(p=>p.label)).size !== series.length || total > 100.5 || (!bars && total < 99.5)) return;
+  if (!Number.isFinite(total) || total <= 0 || new Set(series.map(p=>p.label)).size !== series.length || total > 100.5 || (!bars && total < 99.5)) return;
   const chart = vaultChartSchema.safeParse({type:bars?'horizontal':/donut|doughnut/i.test(question+preference)?'donut':'pie',
     measure:title, series, unit:'%', composition:!bars, chronological:false});
   return chart.success ? chart.data : undefined;

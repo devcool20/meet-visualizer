@@ -48,3 +48,17 @@ export async function askVault(token: AccessToken, vaultId: string, question: st
     companion.data.series.every((p,i) => p.label === visual.data.series[i].label);
   return { ...result, companion: aligned && companion.success ? companion.data : undefined, card: parsed.value, visualization: visual.success ? visual.data : undefined };
 }
+
+// Only directory metadata, scoped to the current owner and browser tab.
+// Always revalidate before relying on the server's private selection.
+export function recentVaults(owner: string) {
+  try {
+    const snapshot = JSON.parse(sessionStorage.getItem('orumi.directory') || 'null');
+    if (snapshot?.owner === owner && Date.now()-snapshot.at < 300000 && Array.isArray(snapshot.items))
+      return snapshot.items as Vault[];
+  } catch { /* Storage can be disabled. */ }
+}
+export function rememberVaults(owner: string, items: Vault[]) {
+  try { sessionStorage.setItem('orumi.directory', JSON.stringify({owner,items,at:Date.now()})); }
+  catch { /* The directory still works in memory. */ }
+}

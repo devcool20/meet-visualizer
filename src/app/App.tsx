@@ -1,3 +1,4 @@
+import { SpringRail } from '@/app/components/SpringRail';
 import { InkHeading } from "./landing/InkHeading";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "react-router";
@@ -8,7 +9,7 @@ import { MeadowWalk, grassPath } from "./landing/MeadowWalk";
 import { ThemeToggle } from "./components/Appearance";
 import { useAuth } from "./auth/AuthContext";
 import { isAccountAuthEnabled } from "@/lib/env";
-import { isDemoSession } from "@/lib/auth";
+import { isDemoSession } from "@/lib/demo-session";
 import { useMotionPrefs } from "./motion";
 import MeetingExample from "./landing/MeetingExample";
 import SketchBench from "./landing/SketchBench";
@@ -38,7 +39,7 @@ function Header({workspace}:{workspace:boolean}) {
   },[]);
   return <header className="sky-nav" data-open={open}>
     <a href="#main" className="sky-logo" onClick={()=>setOpen(false)}>Orumi</a>
-    <nav id="site-links" onClick={()=>setOpen(false)}>
+    <nav id="site-links" onClick={()=>setOpen(false)}><SpringRail/>
       {sections.map(([label,id])=><a key={id} href={"#"+id} aria-current={current===id?"location":undefined}>{label}</a>)}
       <Link to={workspace?"/dashboard":"/login"}>{workspace?"Dashboard":"Sign in"}</Link>
     </nav>

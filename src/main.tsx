@@ -2,15 +2,25 @@ import { Appearance } from "./app/components/Appearance";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Routes, Route } from "react-router";
-import App from "./app/App";
+const App = lazy(() => import("./app/App"));
 import { AuthProvider, ProtectedRoute } from "./app/auth/AuthContext";
 import { MotionProvider } from "./app/motion";
-import { isAccountAuthEnabled, isGuestVaultEnabled } from "./lib/env";
+import { apiBaseUrl, isAccountAuthEnabled, isGuestVaultEnabled } from "./lib/env";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/caveat/latin-600.css";
 import "./styles/index.css";
 import "./styles/workspace.css";
 
+// Start the requested route while React and the appearance provider initialize.
+if (location.pathname === '/') void import('./app/App');
+if (location.pathname.startsWith('/meet/')) void import('./app/meet/MeetRoomPage');
+if (location.pathname === '/dashboard') void import('./app/dashboard/VaultsPage');
+
+// One early, non-blocking request. No polling to keep idle instances alive.
+const engine = apiBaseUrl();
+if (engine && ['/', '/meet'].includes(location.pathname)) {
+  void fetch(engine + '/health', {signal:AbortSignal.timeout(45000)}).catch(() => {});
+}
 const accountsEnabled = isAccountAuthEnabled();
 
 const DocsPage = lazy(() => import("./app/DocsPage"));
@@ -92,7 +102,7 @@ createRoot(document.getElementById("root")!).render(
     <AuthProvider>
       <MotionProvider>
         <Routes>
-          <Route path="/" element={<App />} />
+          <Route path="/" element={<Page><App /></Page>} />
           <Route path="/docs" element={<Page><DocsPage /></Page>} />
           <Route path="/help" element={<Page><HelpPage /></Page>} />
           <Route path="/signup" element={accountsEnabled ? <Page><EmailAccount mode="signup" /></Page> : <Navigate to="/dashboard" replace />} />
