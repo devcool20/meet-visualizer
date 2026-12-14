@@ -7,7 +7,7 @@ import { LRUCache } from 'lru-cache';
 import { RateLimiter } from '../util/rate-limiter.js';
 import { expandQuery, vaultGenerator } from './hosted.js';
 import { config } from '../config.js';
-import { answerFromVault, performanceOverview, type Source } from './answer.js';
+import { namedFigure, answerFromVault, performanceOverview, type Source } from './answer.js';
 import { DocumentError, FILE_LIMIT, formats, type Evidence, type Format } from './extract.js';
 import { profitRequest, profitSummary, financialChart, normalizeVaultQuestion, resolveVaultFollowup, clarifyFinancialQuestion } from './followups.js';
 import { VaultSearch, fuseResults } from './search.js';
@@ -208,8 +208,10 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     if (clarification) return { ...clarification, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };
     const overview = financialChart(resolvedQuestion, keyword, chartPreference.data) || performanceOverview(resolvedQuestion, keyword, chartPreference.data);
     if (overview) return { ...overview, retrievalMs: Math.round(performance.now() - start), answerMs: Math.round(performance.now() - start) };
+    // An unambiguous page caption can answer directly without a second remote search.
+    const exact = namedFigure(question as string, keyword);
     const vectorKey = owner + ':' + query;
-    const vector = queryVectors.get(vectorKey) ?? await embedText(query, 3500, true).then(value => {
+    const vector = exact ? null : queryVectors.get(vectorKey) ?? await embedText(query, 3500, true).then(value => {
       if (value) queryVectors.set(vectorKey, value);
       return value;
     });
@@ -221,7 +223,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       if (result.error) console.warn('[vaults] Semantic retrieval unavailable; using BM25');
       else semantic = ((result.data ?? []) as Source[]).filter(row => row.location.endsWith(marker));
     }
-    if (!semantic.length && process.env.AWS_BEARER_TOKEN_BEDROCK) {
+    if (!exact && !semantic.length && process.env.AWS_BEARER_TOKEN_BEDROCK) {
       const synonyms = await expandQuery(query, generator);
       if (synonyms) semantic = await search.keyword(owner, vault, query + ' ' + synonyms);
     }

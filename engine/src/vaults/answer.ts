@@ -1,4 +1,4 @@
-import { figurePanels } from './figure.js';
+import { distributionPanel, figurePanels } from './figure.js';
 import { searchTerms } from './search.js';
 import { randomUUID } from 'node:crypto';
 import { chooseVaultChart, parseCardSpec, vaultChartTypes, type CardBlock, type VaultChart, type VaultChartPreference, type VaultChartType } from '@stash/card-spec';
@@ -106,8 +106,8 @@ export function performanceOverview(question: string, evidence: Source[], prefer
 // A named illustration is itself evidence. Resolve it before asking a text
 // model to reason about values that are only visible in the page image.
 export function namedFigure(question: string, rows: Source[]) {
-  if (!/\b(show|display|find|see|pull up|bring up|view|plot|graph|chart|visualize)\b/i.test(question)) return;
-  const terms = new Set(searchTerms(question).filter(t => !/^(display|find|see|pull|up|bring|view|plot|visualize|chart|graph|picture|image)$/.test(t)));
+  if (!/\b(show|display|find|see|pull up|bring up|view|draw|plot|graph|chart|visualize)\b/i.test(question)) return;
+  const terms = new Set(searchTerms(question).filter(t => !/^(display|find|see|pull|up|bring|view|draw|pie|donut|doughnut|horizontal|bar|plot|visualize|chart|graph|picture|image)$/.test(t)));
   const number = /\b(?:figure|fig\.?)\s*(\d+[a-z]?)\b/i.exec(question)?.[1]?.toLowerCase();
   if (terms.size < 4 && !number) return;
   const matches = rows.flatMap(row => {
@@ -118,11 +118,12 @@ export function namedFigure(question: string, rows: Source[]) {
       const caption = 'Figure ' + id + ': ' + raw.split(/\. | Notes:/)[0].trim().replace(/\.$/, '');
       const words = new Set(searchTerms(caption));
       const hits = [...terms].filter(t => words.has(t)).length;
-      if (hits >= terms.size * .8 || (number && terms.size <= 2)) return [{ row, caption }];
+      if (hits >= terms.size * .8 || (number && terms.size <= 2)) return [{ row, caption, hits }];
     }
     return [];
   });
-  if (matches.length === 1) return matches[0];
+  matches.sort((a,b) => b.hits - a.hits);
+  if (matches.length && matches[0].hits !== matches[1]?.hits) return matches[0];
 }
 
 export async function answerFromVault(provider: GenerationProvider, question: string, evidence: Source[], history: string[], chartPreference: VaultChartPreference = 'auto') {
@@ -130,15 +131,31 @@ export async function answerFromVault(provider: GenerationProvider, question: st
   const figure = namedFigure(question, evidence);
   if (figure) {
     const { row, caption } = figure;
-    const [visualization, companion] = figurePanels(row.content);
+    const distribution = distributionPanel(row.content, question, chartPreference);
+    if (!distribution && /\b(?:pie|donut|doughnut)\b/i.test(question)) {
+      return { card: makeCard('Pie chart unavailable', [{kind:'text',paragraphs:[
+        'I found the figure, but could not verify a complete set of shares. A pie chart would be misleading.'
+      ]}]), sources: [] };
+    }
+    const [visualization, companion] = distribution ? [distribution] : figurePanels(row.content);
     if (visualization && !/\b(?:original|screenshot|full page)\b/i.test(question)) {
       const baseline = row.content.match(/\b(?:versus|vs\.?|relative to|compared (?:with|to))\s+(?:the )?([^.,\n]{1,50}baseline)\b/i)?.[1];
       const source = [row.name, row.location.split(' · ')[0], caption.split(':')[0]].join(' · ');
       const blocks: CardBlock[] = [visualization, companion].filter(Boolean).map(chart => ({
         kind: 'bar_chart', unit: chart.unit, series: chart.series,
       }));
-      blocks.push({ kind: 'text', paragraphs: [baseline ? 'Change vs. ' + baseline + '. ' + source : source] });
-      return { card: makeCard(caption.split(': ')[1]?.length <= 60 ? caption.split(': ')[1] : [visualization.measure, companion?.measure].filter(Boolean).join(' & '), blocks),
+      if (distribution) {
+        const subject = (caption.split(': ')[1] || distribution.measure).replace(/\s*\(.*$/, '').replace(/^.*?\b(?:in|of|for)\s+/i, '');
+        const sorted = [...distribution.series].sort((a,b) => b.value-a.value);
+        const [top,next] = sorted;
+        const share = Number((top.value + next.value).toFixed(2));
+        const scope = /\bAPI\b/.test(caption) ? ' including API traffic' : '';
+        const detail = distribution.composition
+          ? top.label + ' accounts for ' + (top.value > 50 ? 'more than half' : 'the largest share') + ' of the ' + subject + scope + '. Together with ' + next.label + ', it represents ' + share + '% of the total.'
+          : top.label + ' leads the listed fields in ' + subject + '. Its share is ' + Number((top.value-next.value).toFixed(2)) + ' percentage points above ' + next.label + '.';
+        blocks.push({kind:'text', paragraphs:[detail,source]});
+      } else blocks.push({ kind: 'text', paragraphs: [baseline ? 'Change vs. ' + baseline + '. ' + source : source] });
+      return { card: makeCard(distribution ? distribution.measure : caption.split(': ')[1]?.length <= 60 ? caption.split(': ')[1] : [visualization.measure, companion?.measure].filter(Boolean).join(' & '), blocks),
         visualization, companion, sources: [{ name: row.name, location: row.location, excerpt: caption }] };
     }
     return { card: makeCard('Document figure', [{ kind: 'text', paragraphs: [caption] }]),
