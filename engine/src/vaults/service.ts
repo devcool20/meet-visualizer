@@ -79,11 +79,13 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
     if (downloaded.error) throw downloaded.error;
     const bytes = await downloaded.data.arrayBuffer();
     const entries = await extractInWorker(format, bytes);
+    const warnings: string[] = [];
     if (format === 'pdf' && process.env.OPENROUTER_API_KEY) {
       try { entries.push(...await indexVisualPages(bytes, job.object_key, db)); }
       catch (error) {
         console.warn('[vaults] Visual indexing failed:', error instanceof Error ? error.name + ': ' + error.message.slice(0, 180) : 'unknown');
-        throw new DocumentError('Visual indexing was interrupted. Retry this file; check OpenRouter credits if it repeats.');
+        if (!entries.length) throw new DocumentError('Visual indexing was interrupted. Retry this file; check OpenRouter credits if it repeats.');
+        warnings.push('Text and tables are searchable. Reindex to retry image recognition.');
       }
     }
     // Embed each prose chunk and each table's shape. Full-text search still
@@ -120,8 +122,9 @@ async function indexNext(db: SupabaseClient, embedText: EmbedText) {
       entries: indexed, vectors,
     });
     if (completed.error) throw completed.error;
-    if (completed.data && vectors.length < jobs.length) {
-      await db.from('vault_documents').update({ error: 'BM25 search is ready. Semantic search needs provider access or credits on the server.' })
+    if (vectors.length < jobs.length) warnings.push('BM25 search is ready. Semantic search needs provider access or credits on the server.');
+    if (completed.data && warnings.length) {
+      await db.from('vault_documents').update({ error: warnings.join(' ') })
         .eq('id', job.id).eq('status', 'ready');
     }
   } catch (error) {
