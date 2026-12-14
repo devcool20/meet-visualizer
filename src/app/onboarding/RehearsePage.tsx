@@ -1,3 +1,4 @@
+import { Choice } from "@/app/components/Choice";
 import { Mic as PracticeMic } from "@/app/components/InkIcons";
 /**
  * `/rehearse` — step 4 of 5 (plan §5.6).
@@ -329,21 +330,21 @@ export default function RehearsePage() {
             {videoDevices.length > 0 && (
               <div className="flex items-center gap-1.5">
                 <span className="font-medium text-foreground">Camera</span>
-                <select
+                <Choice
                   value={selectedDeviceId}
-                  onChange={(e) => {
-                    const devId = e.target.value;
+                  onValueChange={next => {
+                    const devId = next;
                     setSelectedDeviceId(devId);
                     void requestCameraAndMic(devId);
                   }}
-                  className="px-2 py-1 rounded-lg bg-accent border border-border-strong text-foreground text-xs font-sans max-w-[170px] truncate outline-none hover:bg-accent transition-colors"
+                  aria-label="Camera" className="max-w-[170px]"
                 >
                   {videoDevices.map((d, i) => (
                     <option key={d.deviceId || i} value={d.deviceId}>
                       {d.label || `Camera ${i + 1}`}
                     </option>
                   ))}
-                </select>
+                </Choice>
               </div>
             )}
           </div>
@@ -455,11 +456,11 @@ export default function RehearsePage() {
 
       <aside className="rehearsal-inputs">
       <label className="practice-source">Answer source
-        <select value={vaultId} disabled={["listening","transcribing","generating"].includes(h2t.state.phase)}
-          onChange={e=>{setGeneratedCard(null);setTextInput("");setVaultId(e.target.value)}}>
+        <Choice value={vaultId} disabled={["listening","transcribing","generating"].includes(h2t.state.phase)}
+          onValueChange={next =>{setGeneratedCard(null);setTextInput("");setVaultId(next)}}>
           <option value="">Public knowledge</option>
           {vaults.map(v=><option key={v.id} value={v.id}>{v.name} · Private</option>)}
-        </select>
+        </Choice>
       </label>
       {sourceError && <p role="status">{sourceError}</p>}
       {/* Speech & Manual Interaction Controls */}

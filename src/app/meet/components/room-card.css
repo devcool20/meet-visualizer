@@ -80,7 +80,7 @@
   pointer-events: none;
 }
 .stage-fact-position:focus-visible {
-  outline: 3px solid #bea1e3;
+  outline: 3px solid var(--ring);
   outline-offset: 3px;
 }
 @media (max-height: 500px) {

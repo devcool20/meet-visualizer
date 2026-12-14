@@ -1,3 +1,4 @@
+import { Choice } from "@/app/components/Choice";
 import { Elephant } from "../../components/Elephant";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -51,7 +52,7 @@ export function MeetingControls({
         <ControlButton
           label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + ' (Shift)' : 'Type a prompt'}
           pressed={stash.phase === 'listening'} active={stash.phase === 'listening'}
-          disabled={stash.phase === 'generating'}
+          disabled={ctx.vault.changing || stash.phase === 'generating'}
           onClick={stash.supported ? stash.toggleListening : () => setTyping(true)}
           icon={<><Sparkles size={17} /><span>{stash.supported
             ? stash.phase === 'idle' ? ctx.vault.selected ? 'Ask vault' : 'Ask' : stashLabel(stash.phase)
@@ -169,7 +170,7 @@ function MoreMenu({ onOpenInvite, onType, mascot, toggleMascot }: { mascot: bool
   useEffect(() => {
     if (!open) return;
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape' && !event.defaultPrevented) setOpen(false);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -201,88 +202,90 @@ function MoreMenu({ onOpenInvite, onType, mascot, toggleMascot }: { mascot: bool
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
                   transition={{ duration: 0.16, ease: EASE }}
-                  className="room-more-panel fixed z-40 max-h-[60dvh] overflow-y-auto rounded-panel border border-border bg-card/95 shadow-lifted backdrop-blur-xl"
+                  className="room-more-panel fixed z-40 rounded-panel border border-border bg-card/95 shadow-lifted backdrop-blur-xl"
                 >
-                  <MenuRow icon={<PencilLine size={16} />} label="Type a prompt"
-                    onClick={() => { setOpen(false); onType(); }} />
-                  <MenuRow icon={<Elephant/>} label={mascot?"Hide elephant":"Show elephant"}
-                    onClick={() => { toggleMascot(); setOpen(false); }} />
-                  <MenuRow icon={<MonitorUp size={16} />} label={ctx.share.sharing ? 'Stop sharing' : 'Share screen'}
-                    onClick={() => { setOpen(false); void ctx.toggleShare(); }} />
-                  {ctx.captionsSupported && <MenuRow icon={<Captions size={16} />}
-                    label={ctx.captionsOn ? 'Turn captions off' : 'Turn captions on'}
-                    onClick={() => { setOpen(false); ctx.setCaptionsOn(!ctx.captionsOn); }} />}
-                  <MenuRow icon={<Sparkles size={16} />} label="Cards in this meeting"
-                    onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'cards' ? 'none' : 'cards'); }} />
-                  <MenuRow icon={<Users size={16} />} label="People" detail={String(ctx.roster.length)}
-                    onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'people' ? 'none' : 'people'); }} />
-                  <MenuRow icon={<MessageSquare size={16} />} label="Chat"
-                    detail={ctx.unread ? ctx.unread + ' unread' : undefined}
-                    onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'chat' ? 'none' : 'chat'); ctx.clearUnread(); }} />
-                  <MenuRow icon={<Users size={16} />} label="Invite people"
-                    onClick={() => { setOpen(false); onOpenInvite(); }} />
-                  <details className="room-menu-reactions">
-                    <summary>Reactions</summary>
-                    <div>
-                      {MEETING_REACTIONS.map(emoji => (
-                        <button type="button" key={emoji} aria-label={'React with ' + emoji}
-                          onClick={() => { ctx.sendReaction(emoji); setOpen(false); }}>{emoji}</button>
-                      ))}
+                  <div className="room-more-scroll">
+                    <MenuRow icon={<PencilLine size={16} />} label="Type a prompt"
+                      onClick={() => { setOpen(false); onType(); }} />
+                    <MenuRow icon={<Elephant/>} label={mascot?"Hide elephant":"Show elephant"}
+                      onClick={() => { toggleMascot(); setOpen(false); }} />
+                    <MenuRow icon={<MonitorUp size={16} />} label={ctx.share.sharing ? 'Stop sharing' : 'Share screen'}
+                      onClick={() => { setOpen(false); void ctx.toggleShare(); }} />
+                    {ctx.captionsSupported && <MenuRow icon={<Captions size={16} />}
+                      label={ctx.captionsOn ? 'Turn captions off' : 'Turn captions on'}
+                      onClick={() => { setOpen(false); ctx.setCaptionsOn(!ctx.captionsOn); }} />}
+                    <MenuRow icon={<Sparkles size={16} />} label="Cards in this meeting"
+                      onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'cards' ? 'none' : 'cards'); }} />
+                    <MenuRow icon={<Users size={16} />} label="People" detail={String(ctx.roster.length)}
+                      onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'people' ? 'none' : 'people'); }} />
+                    <MenuRow icon={<MessageSquare size={16} />} label="Chat"
+                      detail={ctx.unread ? ctx.unread + ' unread' : undefined}
+                      onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'chat' ? 'none' : 'chat'); ctx.clearUnread(); }} />
+                    <MenuRow icon={<Users size={16} />} label="Invite people"
+                      onClick={() => { setOpen(false); onOpenInvite(); }} />
+                    <details className="room-menu-reactions">
+                      <summary>Reactions</summary>
+                      <div>
+                        {MEETING_REACTIONS.map(emoji => (
+                          <button type="button" key={emoji} aria-label={'React with ' + emoji}
+                            onClick={() => { ctx.sendReaction(emoji); setOpen(false); }}>{emoji}</button>
+                        ))}
+                      </div>
+                    </details>
+                    <label className="room-language-setting">
+                      Voice language
+                      <Choice value={ctx.stash.language} onValueChange={next => ctx.stash.setLanguage(next)}>
+                        <option value="en-IN">English (India)</option>
+                        <option value="hi-IN">Hindi</option>
+                        <option value="en-US">English (US)</option>
+                        <option value="en-GB">English (UK)</option>
+                      </Choice>
+                    </label>
+                    <label className="room-language-setting">
+                      Names to recognize
+                      <input className="rounded-lg border border-border px-2 py-1" type="text"
+                        placeholder="Comma-separated names" maxLength={400} value={ctx.stash.speechNames}
+                        onChange={event => ctx.stash.setSpeechNames(event.target.value)} />
+                    </label>
+                    <div className="border-t border-border">
+                      <span className="flex items-center gap-2 px-4 pt-3 text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">
+                        <FlipHorizontal className="size-3.5" />
+                        Card position
+                      </span>
+                      <div className="flex gap-1 p-2">
+                        {POSITION_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => ctx.setCardPosition(opt.value)}
+                            aria-pressed={position === opt.value}
+                            className={cn(
+                              'flex-1 rounded-lg px-2 py-1.5 text-[0.75rem] transition-colors',
+                              position === opt.value
+                                ? 'bg-brand/15 text-brand'
+                                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                            )}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </details>
-                  <label className="room-language-setting">
-                    Voice language
-                    <select value={ctx.stash.language} onChange={event => ctx.stash.setLanguage(event.target.value)}>
-                      <option value="en-IN">English (India)</option>
-                      <option value="hi-IN">Hindi</option>
-                      <option value="en-US">English (US)</option>
-                      <option value="en-GB">English (UK)</option>
-                    </select>
-                  </label>
-                  <label className="room-language-setting">
-                    Names to recognize
-                    <input className="rounded-lg border border-border px-2 py-1" type="text"
-                      placeholder="Comma-separated names" maxLength={400} value={ctx.stash.speechNames}
-                      onChange={event => ctx.stash.setSpeechNames(event.target.value)} />
-                  </label>
-                  <div className="border-t border-border">
-                    <span className="flex items-center gap-2 px-4 pt-3 text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">
-                      <FlipHorizontal className="size-3.5" />
-                      Card position
-                    </span>
-                    <div className="flex gap-1 p-2">
-                      {POSITION_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => ctx.setCardPosition(opt.value)}
-                          aria-pressed={position === opt.value}
-                          className={cn(
-                            'flex-1 rounded-lg px-2 py-1.5 text-[0.75rem] transition-colors',
-                            position === opt.value
-                              ? 'bg-brand/15 text-brand'
-                              : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                          )}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
+                    <div className="border-t border-border">
+                      <MenuRow
+                        icon={<Mic className="size-4" />}
+                        label={ctx.media.micOn ? 'Mute microphone' : 'Unmute microphone'}
+                        detail={micDetail(ctx.micLevel.level)}
+                        onClick={() => ctx.setMicOn(!ctx.media.micOn)}
+                      />
                     </div>
-                  </div>
-                  <div className="border-t border-border">
-                    <MenuRow
-                      icon={<Mic className="size-4" />}
-                      label={ctx.media.micOn ? 'Mute microphone' : 'Unmute microphone'}
-                      detail={micDetail(ctx.micLevel.level)}
-                      onClick={() => ctx.setMicOn(!ctx.media.micOn)}
-                    />
                   </div>
                 </motion.div>
               </>
             ) : null}
           </AnimatePresence>
         </div>,
-        document.body,
+        document.getElementById("root") ?? document.body,
       )}
     </div>
   );

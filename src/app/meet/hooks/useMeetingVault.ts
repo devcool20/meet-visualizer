@@ -5,6 +5,30 @@ import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer 
 
 export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken) {
   const [requested, setRequested] = useState<string | null>(null);
+  const [directory,setDirectory] = useState<{owner:string; items:Vault[]; error?:string}>();
+  const [reload,setReload] = useState(0);
+  const listing = directory?.owner === owner ? directory : undefined;
+  useEffect(() => {
+    setRequested(null);
+    setDirectory(undefined);
+  }, [owner]);
+  useEffect(() => {
+    if (!owner) return;
+    const controller = new AbortController();
+    void vaultRequest<Vault[]>(token, "", {signal:controller.signal}).then(items => {
+      if (!controller.signal.aborted) setDirectory({owner,items});
+    }).catch(() => {
+      if (!controller.signal.aborted) setDirectory({owner,items:[],error:"Vaults unavailable."});
+    });
+    return () => controller.abort();
+  }, [owner,token,reload]);
+  useEffect(() => {
+    if (!owner) return;
+    const refresh = () => setReload(n => n+1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [owner]);
+  const [target,setTarget] = useState<string | null>(null);
   const identity = seat && owner ? seat + ':' + owner : null;
   const [state, setState] = useState<{ identity: string; vault: Vault | null; question?: string; answer?: VaultAnswer }>();
   const [chartPreference, setChartPreference] = useState<VaultChartPreference>('auto');
@@ -36,6 +60,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
 
   async function select(vaultId: string | null) {
     if (!seat || !identity || changing) return;
+    setTarget(vaultId);
     if (vaultId) setRequested(vaultId);
     const revision = ++generation.current;
     setPending(identity);
@@ -65,7 +90,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const lastPlacement = useRef<CardUpdate["roomPlacement"]>(undefined);
   useEffect(()=>{lastPlacement.current=undefined;},[identity]);
   const privateAsk = useMemo(() => requested || selected || changing ? async (text: string, signal: AbortSignal) => {
-    if (!seat || !identity || !selected || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
+    if (!seat || !identity || !selected || selected.id !== requested || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
     const revision = generation.current;
     const result = await askVault(token, selected.id, text, { seat, signal, chartPreference: chartPreferenceRef.current });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
@@ -74,6 +99,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   } : undefined, [requested, selected, changing, token, seat, identity]);
 
   return {
+    listing, refresh: () => setReload(n=>n+1), target,
     token, owner, requested, setRequested, chartPreference, setChartPreference,
     speechTerms: selected && vocabulary?.scope === identity + '/' + selected.id ? vocabulary.terms : [],
     enabled: !!identity, selected, changing, error, answer, question:answer ? state?.question : undefined, select, privateAsk,

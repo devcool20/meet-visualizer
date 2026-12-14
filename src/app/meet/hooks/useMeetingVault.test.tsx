@@ -16,7 +16,11 @@ it("waits for a host seat and keeps private questions private after a failed rec
     return null;
   }
   const request = vi.mocked(vaultRequest);
+  request.mockResolvedValueOnce([{id:"report", name:"Report"}]);
   await act(async () => root.render(<Harness seat={null}/>));
+  expect(request).toHaveBeenCalledWith(token, "", expect.anything());
+  expect(vault.listing?.items[0].name).toBe("Report");
+  request.mockClear();
   expect(vault.privateAsk).toBeUndefined();
   await act(async () => vault.setRequested("report"));
   expect(request).not.toHaveBeenCalled();

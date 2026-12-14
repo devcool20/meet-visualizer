@@ -19,7 +19,7 @@
 .native-room .preflight-device-buttons > button[aria-pressed=false] { background:#f8e5e6; color:#8a344c; }
 .native-room .after-meeting > .paper-scene { display:block; margin:0 auto; width:min(405px,84vw); }
 .native-room .after-meeting h1 { font-size:clamp(36px,5vw,68px); }
-.native-room :is(button,a,summary):focus-visible { outline:3px solid #a384c1; outline-offset:3px; }
+.native-room :is(button,a,summary):focus-visible { outline:3px solid var(--ring); outline-offset:3px; }
 @media(max-width:680px){
   .native-room .flow-header { min-height:64px; gap:8px; }
   .native-room .flow-header .room-brand { font-size:19px; gap:5px; }

@@ -1,3 +1,4 @@
+import { Choice } from "@/app/components/Choice";
 import { LayoutGrid, List, Search } from "lucide-react";
 import { Link } from "react-router";
 /**
@@ -104,9 +105,9 @@ export default function CardsLibraryPage() {
 
       <div className="library-controls">
         <label><Search size={17}/><input type="search" aria-label="Search cards" placeholder="Search cards and phrases" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-        <select aria-label="Filter cards" value={filter} onChange={e=>setFilter(e.target.value)}>
+        <Choice aria-label="Filter cards" value={filter} onValueChange={next =>setFilter(next)}>
           <option value="all">All cards</option><option value="enabled">Enabled</option><option value="draft">Drafts</option>
-        </select>
+        </Choice>
         <button aria-label="Grid view" aria-pressed={!list} onClick={()=>setList(false)}><LayoutGrid size={17}/></button>
         <button aria-label="List view" aria-pressed={list} onClick={()=>setList(true)}><List size={17}/></button>
       </div>

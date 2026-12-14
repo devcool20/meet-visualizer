@@ -1,3 +1,4 @@
+import { Choice } from "@/app/components/Choice";
 import { vaultChartTypes, type VaultChartPreference } from '@stash/card-spec';
 
 export const chartFormatNames: Record<VaultChartPreference, string> = {
@@ -6,8 +7,8 @@ export const chartFormatNames: Record<VaultChartPreference, string> = {
 };
 export function VaultChartSelect({ value, onChange }: { value: VaultChartPreference; onChange: (value: VaultChartPreference) => void }) {
   return <label className="vault-chart-preference">Chart format
-    <select aria-label="Chart format" value={value} onChange={event => onChange(event.target.value as VaultChartPreference)}>
+    <Choice aria-label="Chart format" value={value} onValueChange={next => onChange(next as VaultChartPreference)}>
       {(['auto', ...vaultChartTypes] as const).map(type => <option key={type} value={type}>{chartFormatNames[type]}</option>)}
-    </select>
+    </Choice>
   </label>;
 }

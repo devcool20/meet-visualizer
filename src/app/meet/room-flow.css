@@ -90,7 +90,7 @@
 .flow-primary {
   color: #fffafc;
   background: var(--signal-violet);
-  border: 1px solid var(--signal-violet);
+  border: 1px solid var(--ring);
 }
 .flow-primary:hover:not(:disabled) {
   background: var(--signal-violet-hover);

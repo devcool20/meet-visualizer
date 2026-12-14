@@ -165,8 +165,8 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid #d9cbe6;
-  color: #392956;
+  border: 1px solid var(--border);
+  color: var(--foreground);
   background: var(--card);
   cursor: pointer;
   list-style: none;
@@ -178,7 +178,7 @@
 .room-draw-ui > summary::before,
 .live-room-options > summary::before { content: none; }
 .room-draw-ui[open] > summary,
-.live-room-options[open] > summary { background: #eee2f6; }
+.live-room-options[open] > summary { background: var(--secondary); }
 .room-draw-menu,
 .live-room-options > div {
   position: absolute;
@@ -188,9 +188,9 @@
   padding: 8px;
   border-radius: 16px;
   background: var(--card);
-  color: #392956;
+  color: var(--foreground);
   box-shadow: 0 4px 20px #1c13283b;
-  border: 1px solid #d9cbe6;
+  border: 1px solid var(--border);
 }
 .room-draw-menu { display: grid; gap: 4px; }
 .room-draw-menu button,
@@ -207,9 +207,9 @@
 }
 .room-draw-menu button:hover,
 .room-draw-menu summary:hover,
-.live-room-device-row:hover { background: #f2eaf8; }
-.room-draw-menu button[aria-pressed="true"] { color: #653798; background: #eee2f6; }
-.room-draw-menu > span { padding: 6px 9px; font-size: 12px; color: #655575; }
+.live-room-device-row:hover { background: var(--secondary); }
+.room-draw-menu button[aria-pressed="true"] { color: var(--foreground); background: var(--secondary); }
+.room-draw-menu > span { padding: 6px 9px; font-size: 12px; color: var(--foreground); }
 .card-drop-target {
   position: absolute;
   z-index: 10;
@@ -254,7 +254,7 @@
   pointer-events: none;
 }
 .room-pencil-tip[data-inking="true"] { width: 13px; height: 13px; background: #db315a; }
-.room-draw-menu .room-pen-status { color: #583480; font-weight: 650; }
+.room-draw-menu .room-pen-status { color: var(--foreground); font-weight: 650; }
 .room-card-layer[data-drawing="true"] .room-finger-traces { display: none; }
 .room-sketch-model {
   position: absolute;
@@ -328,8 +328,8 @@
   border-radius: 15px;
   padding: 12px 15px;
   background: var(--card);
-  color: #392956;
-  border: 1px solid #d9cbe6;
+  color: var(--foreground);
+  border: 1px solid var(--border);
   box-shadow: 0 4px 20px #1c13283b;
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -340,7 +340,7 @@
   min-width: 0;
   border-radius: 7px;
   padding: 6px 8px;
-  border: 1px solid #d9cbe6;
+  border: 1px solid var(--border);
 }
 .room-prompt-form > div { display: flex; justify-content: flex-end; gap: 8px; }
 .room-prompt-form button { padding: 5px 8px; border-radius: 6px; }
@@ -353,7 +353,7 @@
   font-size: 13px;
 }
 .meeting-room .room-more-panel {
-  border-radius:18px; background:var(--card); border:1px solid #d4c6db; color:var(--foreground); --accent-brand:#684488; --accent:#efe6f4;
+  border-radius:18px; background:var(--card); border:1px solid var(--border); color:var(--foreground);
   bottom: 72px;
   left: 50%;
   translate: -50% 0;
@@ -363,15 +363,15 @@
 .room-menu-reactions summary { cursor: pointer; }
 .room-menu-reactions > div { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
 .room-menu-reactions button { padding: 5px; border-radius: 7px; }
-.room-menu-reactions button:hover { background: #eee2f6; }
+.room-menu-reactions button:hover { background: var(--secondary); }
 @media (max-width: 650px) {
   .native-room.live-stage-room { --bottom-dock: 75px; }
 }
 
 .live-on-air {
   border-radius: 18px;
-  background: #eee2f6;
-  color: #563678;
+  background: var(--secondary);
+  color: var(--foreground);
   padding: 3px 8px;
   font-size: 11px;
   white-space: nowrap;
@@ -393,18 +393,18 @@
   gap:8px; pointer-events:none; overflow:visible;
 }
 .call-identity,.call-tools,.native-room.live-stage-room > .room-controls.room-controls-compact {
-  background:var(--card); border:1px solid #d4c6db; box-shadow:0 3px 0 #36214420,0 6px 22px #2c183626;
+  background:var(--card); border:1px solid var(--border); box-shadow:0 3px 0 #36214420,0 6px 22px #2c183626;
   display:flex; align-items:center; border-radius:17px; gap:4px; padding:5px; pointer-events:auto;
 }
 .call-identity { min-height:48px; padding-inline:13px; gap:11px; }
 .live-room-header .call-identity .room-brand { font-size:18px; gap:6px; }
 .call-identity .room-brand svg { width:23px; height:24px; }
-.call-clock { font-size:12px; font-variant-numeric:tabular-nums; color:#655574; border-left:1px solid #d9cbe4; padding-left:10px; }
+.call-clock { font-size:12px; font-variant-numeric:tabular-nums; color:#655574; border-left:1px solid var(--border); padding-left:10px; }
 .call-tools .live-invite,.call-tools .live-room-options > summary {
   display:flex; align-items:center; justify-content:center; gap:7px; width:auto; min-width:38px; height:38px; padding:0 10px;
-  color:#442e56; background:transparent; border:0; border-radius:11px; font-size:13px; font-weight:600;
+  color:var(--foreground); background:transparent; border:0; border-radius:11px; font-size:13px; font-weight:600;
 }
-.call-tools :is(.live-invite:hover,summary:hover,details[open] > summary) { background:#eee5f4; }
+.call-tools :is(.live-invite:hover,summary:hover,details[open] > summary) { background:var(--secondary); }
 .call-tools .live-room-options > div { top:calc(100% + 13px); width:min(278px,calc(100vw - 28px)); padding:14px; max-height:calc(100dvh - 158px); overflow:auto; }
 .call-tools .vault-picker > div { right:-47px; }
 .live-stage-room .room-controls-compact :is(button,.room-draw-ui > summary):not(.room-draw-menu *, .room-prompt-form *) { border-radius:12px; }

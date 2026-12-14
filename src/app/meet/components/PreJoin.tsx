@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { vaultRequest, type Vault } from "@/lib/vaults";
+import { Choice } from "@/app/components/Choice";
 import "./prejoin.css";
 import { ThemeToggle } from "../../components/Appearance";
 import { Camera, CameraOff, Mic, MicOff } from "@/app/components/InkIcons";
@@ -66,10 +65,10 @@ export function PreJoin({
             <div className="preflight-device-selects">
               <label>
                 Camera
-                <select
+                <Choice
                   aria-label="Camera"
                   value={media.activeCameraId ?? ""}
-                  onChange={(e) => media.selectCamera(e.target.value)}
+                  onValueChange={next => media.selectCamera(next)}
                   disabled={!media.cameras.length || joiningNow}
                 >
                   {!media.cameras.length && <option value="">No camera detected</option>}
@@ -78,14 +77,14 @@ export function PreJoin({
                       {d.label}
                     </option>
                   ))}
-                </select>
+                </Choice>
               </label>
               <label>
                 Microphone
-                <select
+                <Choice
                   aria-label="Microphone"
                   value={media.activeMicId ?? ""}
-                  onChange={(e) => media.selectMic(e.target.value)}
+                  onValueChange={next => media.selectMic(next)}
                   disabled={!media.mics.length || joiningNow}
                 >
                   {!media.mics.length && <option value="">No microphone detected</option>}
@@ -94,7 +93,7 @@ export function PreJoin({
                       {d.label}
                     </option>
                   ))}
-                </select>
+                </Choice>
               </label>
             </div>
           {media.message && (
@@ -167,28 +166,16 @@ export function PreJoin({
 
 function VaultChoice({disabled}: {disabled:boolean}) {
   const { vault } = useMeetingContext();
-  const { owner, token, requested, setRequested } = vault;
-  const [items, setItems] = useState<Vault[]>([]);
-  const [status,setStatus] = useState("Loading vaults...");
-  useEffect(()=>{
-    setItems([]);
-    setRequested(null);
-    if (!owner) return;
-    const controller = new AbortController();
-    vaultRequest<Vault[]>(token, "", {signal:controller.signal}).then(rows=>{
-      if (controller.signal.aborted) return;
-      setItems(rows);
-      setStatus(rows.length ? "" : "No vaults in this workspace.");
-    }).catch(()=>{if(!controller.signal.aborted)setStatus("Vaults unavailable. You can retry in the meeting.")});
-    return ()=>controller.abort();
-  },[owner,token,setRequested]);
+  const { owner, listing, requested, setRequested } = vault;
+  const items = listing?.items ?? [];
+  const status = !listing ? "Loading vaults..." : listing.error || (items.length ? "" : "No vaults in this workspace.");
   return <div className="preflight-vault">
     <label htmlFor="meeting-vault">Meeting vault</label>
-    <select id="meeting-vault" disabled={disabled || !items.length} value={requested ?? ""}
-      onChange={e=>setRequested(e.target.value || null)}>
+    <Choice id="meeting-vault" disabled={disabled || !items.length} value={requested ?? ""}
+      onValueChange={next =>setRequested(next || null)}>
       <option value="">No vault</option>
       {items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-    </select>
+    </Choice>
     <small role="status">{!owner ? "Vaults require a connected workspace." : status || (requested
       ? "Only you can see answers from this vault."
       : "Public answers are shared with everyone in the room.")}</small>

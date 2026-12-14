@@ -155,7 +155,7 @@
 }
 .sr-nav-meet {
   gap: 9px;
-  border: 1px solid var(--signal-violet);
+  border: 1px solid var(--ring);
   color: var(--signal-violet);
   padding: 10px 16px;
   border-radius: 40px;

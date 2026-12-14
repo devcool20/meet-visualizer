@@ -26,7 +26,7 @@
 .dark .hero-friend {--note:#f7d6ff}
 .hero-friend .ell{width:100%}
 .sky-home .sky-hero h1.ink-light{margin:calc(-.385em - 5px) 0 0;line-height:1.08}
-.hero-friend button:focus-visible,.wanderer button:focus-visible{outline:2px solid var(--signal-violet);outline-offset:4px;border-radius:50%}
+.hero-friend button:focus-visible,.wanderer button:focus-visible{outline:2px solid var(--ring);outline-offset:4px;border-radius:50%}
 .hero-friend .hello-bubble{transform-origin:12% 94%}
 .hero-friend .take-prop{transform-box:view-box;transform-origin:108px 141px}
 .hero-friend[data-act=music] .take-prop{transform-origin:177px 119px;--reach:-195px;--drop:48px}

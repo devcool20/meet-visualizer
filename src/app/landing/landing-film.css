@@ -225,7 +225,7 @@
 }
 .worktable-shared strong { font-size: clamp(18px, 2.2vw, 35px); }
 .worktable-shared > span { font-size: 9px; color: #62536d; }
-.worktable-stage[data-dragging="true"] { outline: 2px dashed #8663a0; outline-offset: 4px; }
+.worktable-stage[data-dragging="true"] { outline: 2px dashed var(--ring); outline-offset: 4px; }
 .worktable-stage-base {
   display: flex;
   align-items: center;

@@ -240,7 +240,7 @@
   object-fit: contain;
 }
 .creature-choices button[aria-pressed="true"] {
-  border-color: var(--signal-violet);
+  border-color: var(--ring);
 }
 .creature-choices button:hover {
   background: #ece5f1;

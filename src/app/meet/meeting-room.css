@@ -18,7 +18,7 @@
 }
 .native-room button:focus-visible,
 .room-preview button:focus-visible {
-  outline: 3px solid #a78bc0;
+  outline: 3px solid var(--ring);
   outline-offset: 3px;
 }
 .native-stage {
@@ -267,7 +267,7 @@
   border-radius: 50%;
   background: #a68bc359;
   border: 2px solid #fef7ff;
-  outline: 2px solid #7b509c;
+  outline: 2px solid var(--ring);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
