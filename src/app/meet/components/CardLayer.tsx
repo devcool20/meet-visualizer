@@ -5,7 +5,10 @@ import { RotateCw, Trash2 } from "lucide-react";
 import type { MeetingSketch } from "@stash/meeting-spec";
 import { frontRotation } from "../lib/figure-rotation";
 import { defaultSketchPlacement, useRoomDrawing } from "../hooks/useRoomDrawing";
-import type { CardSpec } from "@stash/card-spec";
+import { chartFor } from "../../dashboard/chartSummary";
+import { ChartInsight } from "../../dashboard/ChartInsight";
+import { VaultMiniChart } from "../../dashboard/VaultMiniChart";
+import type { CardSpec, VaultChart } from "@stash/card-spec";
 import { useFaceClearance } from "../hooks/useFaceClearance";
 import { MovableRoomCard } from "./RoomCard";
 import {
@@ -30,6 +33,7 @@ const BoardStroke = memo(function BoardStroke({ stroke }: { stroke: RoomPlacemen
 
 export interface StageCard {
   card: CardSpec;
+  visualization?: VaultChart;
   ownerId: string;
   ownerName: string;
   prompt?: string;
@@ -125,6 +129,23 @@ export function CardLayer({
     rawScale = useRef(1),
     lastSend = useRef(0);
   const own = cards.find((card) => card.isSelf);
+  // The companion belongs to this viewer. Never publish a second card or
+  // insert generated analysis into meeting history.
+  const [insight, setInsight] = useState<{ id: string; patch: CardUpdate; hidden?: boolean }>();
+  const targetingInsight = useRef(false);
+  const ownInsight = insight?.id === own?.card.id ? insight : undefined;
+  function updateInsight(patch: CardUpdate) {
+    if (!own) return;
+    const id = own.card.id;
+    setInsight(prev => ({ id, patch: { ...(prev?.id === id ? prev.patch : {}), ...patch } }));
+  }
+  function dismissInsight() {
+    if (own) setInsight({ id: own.card.id, patch: {}, hidden: true });
+  }
+  function updateTarget(patch: CardUpdate) {
+    if (targetingInsight.current) updateInsight(patch);
+    else onUpdate(patch);
+  }
   const previousCard = useRef(own?.card.id),
     waitForRelease = useRef(false);
   const usable =
@@ -133,7 +154,10 @@ export function CardLayer({
       ?.getVideoTracks()
       .some((track) => track.enabled && track.readyState === "live");
   function finish(allowDismiss = false, commit = true) {
-    if (allowDismiss && removeArmed.current) onDismiss?.();
+    if (allowDismiss && removeArmed.current) {
+      if (targetingInsight.current) dismissInsight();
+      else onDismiss?.();
+    }
     else if (commit && gesture.current && draftRef.current) {
       const presentation =
         gesture.current.mode === "resize"
@@ -143,7 +167,7 @@ export function CardLayer({
               ? "expanded"
               : "normal"
           : draftRef.current.roomPresentation;
-      onUpdate({
+      updateTarget({
         ...draftRef.current,
         ...(presentation ? { roomPresentation: presentation } : {}),
       });
@@ -169,6 +193,7 @@ export function CardLayer({
       finishRef.current(false, false);
       waitForRelease.current = false;
       previousCard.current = own?.card.id;
+      setInsight(undefined);
     } else if (!usable) finishRef.current();
   }, [usable, own?.card.id]);
   useFaceClearance(root, cards.length > 0);
@@ -181,14 +206,24 @@ export function CardLayer({
         if (gesture.current) finish();
         return;
       }
-      const stage = root.current,
-        element = stage?.querySelector<HTMLElement>(
-          '[data-editable="true"][data-card-id="' +
-            CSS.escape(own?.card.id ?? "") +
-            '"]',
-        );
-      if (!stage || !element) return;
+      const stage = root.current;
+      if (!stage || !own) return;
       const bounds = stage.getBoundingClientRect();
+      const primary = stage.querySelector<HTMLElement>('[data-editable="true"][data-card-id="' + CSS.escape(own.card.id) + '"]');
+      const secondary = stage.querySelector<HTMLElement>('[data-editable="true"][data-card-id="' + CSS.escape(own.card.id + "-insight") + '"]');
+      if (!primary) return;
+      if (!gesture.current) {
+        const target = span !== undefined ? point : hand?.fist ? hand.palm : hand?.grip ?? point;
+        const x = bounds.left + target.x * bounds.width;
+        const y = bounds.top + target.y * bounds.height;
+        const distance = (el: HTMLElement) => {
+          const r = el.getBoundingClientRect();
+          return Math.hypot(Math.max(0, r.left - x, x - r.right), Math.max(0, r.top - y, y - r.bottom));
+        };
+        targetingInsight.current = !!secondary && distance(secondary) < distance(primary);
+      }
+      const element = targetingInsight.current ? secondary : primary;
+      if (!element) { finish(false, false); return; }
       const rect = element.getBoundingClientRect();
       const seat = element.parentElement!.getBoundingClientRect();
       const now = performance.now();
@@ -247,7 +282,7 @@ export function CardLayer({
                 mode,
                 span: Math.max(0.03, span!),
                 scale:
-                  own?.card.roomScale ??
+                  (targetingInsight.current ? ownInsight?.patch.roomScale : own.card.roomScale) ??
                   rect.width / baseCardWidth(seat.width, seat.height),
               }
             : {
@@ -305,7 +340,7 @@ export function CardLayer({
       draftRef.current = { ...draftRef.current, ...next };
       setDraft(draftRef.current);
       if (now - lastSend.current > 90) {
-        onUpdate(draftRef.current);
+        updateTarget(draftRef.current);
         lastSend.current = now;
       }
     },
@@ -504,25 +539,52 @@ export function CardLayer({
           <Trash2 size={17} /> {drawing.trashReady ? "Release to delete drawing" : "Drop drawing here"}
         </button>
       )}
-      {cards.map((entry) => (
-        <CardSeat key={entry.ownerId + ":" + entry.card.id} owner={entry.ownerId}>
-      {entry.isSelf && held && onDismiss && (
-        <button type="button" className="card-drop-target" data-armed={removing} onClick={() => { finish(); onDismiss(); }}>
-          <Trash2 size={16} /> {removing ? "Open your hand to remove" : "Drop here to remove"}
-        </button>
-      )}
-        <MovableRoomCard
-          card={entry.card}
-          renderContent={entry.renderContent}
-          editable={entry.isSelf}
-          grabbed={entry.isSelf && held}
-          onDismiss={entry.isSelf ? onDismiss : undefined}
-          prompt={entry.prompt}
-          override={entry.isSelf ? draft : null}
-          onUpdate={onUpdate}
-        />
-        </CardSeat>
-      ))}
+      {cards.map((entry) => {
+        const chart = chartFor(entry.card, entry.visualization);
+        const paired = !!chart && !(entry.isSelf && ownInsight?.hidden);
+        const left = entry.card.roomPlacement ? entry.card.roomPlacement.x < .5 : entry.card.position === "left";
+        const figures = entry.card.blocks.flatMap(b => b.kind === "metric_row" ? b.items : []);
+        const secondaryActive = entry.isSelf && targetingInsight.current;
+        return (
+          <CardSeat key={entry.ownerId + ":" + entry.card.id} owner={entry.ownerId}>
+            {entry.isSelf && held && onDismiss && (
+              <button type="button" className="card-drop-target" data-armed={removing} onClick={() => {
+                finish();
+                if (secondaryActive) dismissInsight();
+                else onDismiss();
+              }}>
+                <Trash2 size={16} /> {removing ? "Open your hand to remove" : "Drop here to remove"}
+              </button>
+            )}
+            <MovableRoomCard
+              card={entry.card}
+              paired={paired}
+              renderContent={entry.renderContent ?? (chart ? collapsed =>
+                <article className="stage-fact stage-fact-live" data-collapsed={collapsed}>
+                  <h3>{entry.prompt || entry.card.title}</h3>
+                  {!collapsed && <>
+                    {figures.map(item => <p key={item.label}>{item.label} <b>{item.value}</b></p>)}
+                    <VaultMiniChart chart={chart} />
+                  </>}
+                </article> : undefined)}
+              editable={entry.isSelf}
+              grabbed={entry.isSelf && held && !secondaryActive}
+              onDismiss={entry.isSelf ? onDismiss : undefined}
+              prompt={entry.prompt}
+              override={entry.isSelf && !secondaryActive ? draft : null}
+              onUpdate={onUpdate}
+            />
+            {chart && paired && <MovableRoomCard
+              card={{ ...entry.card, id: entry.card.id + "-insight", title: chart.measure + " insight",
+                roomPresentation: "normal", roomScale: 1, roomPlacement: { x: left ? 1 : 0, y: .08 } }}
+              paired editable={entry.isSelf} grabbed={secondaryActive && held}
+              override={entry.isSelf ? { ...ownInsight?.patch, ...(secondaryActive ? draft : {}) } : null}
+              onUpdate={updateInsight} onDismiss={entry.isSelf ? dismissInsight : undefined}
+              renderContent={collapsed => <ChartInsight chart={chart} card={entry.card} compact collapsed={collapsed} />}
+            />}
+          </CardSeat>
+        );
+      })}
 
     </div>
   );

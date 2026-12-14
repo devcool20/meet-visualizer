@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowUpRight, FileText, Hand, LockKeyhole, RotateCcw } from "lucide-react";
 import { Mic, Video, Sparkles } from "../components/InkIcons";
+import { ChartInsight } from "../dashboard/ChartInsight";
 import { VaultMiniChart } from "../dashboard/VaultMiniChart";
 import { chooseVaultChart, type CardSpec } from "@stash/card-spec";
 import { MovableRoomCard } from "../meet/components/RoomCard";
@@ -30,20 +31,27 @@ export default function MeetingExample() {
   const [step, setStep] = useState(-1);
   const [selected, select] = useState(0);
   const [update,setUpdate] = useState<CardUpdate>({});
+  const [insight, setInsight] = useState<CardUpdate>({});
   const [dragged,setDragged] = useState(false);
   const example = examples[selected];
   const row = report[selected];
   const listening = step===0 || step===4;
   const playing = step>=0 && step<beats.length;
   function show(index:number) {
-    setStep(-1); select(index); setUpdate({});
+    setStep(-1); select(index); setUpdate({}); setInsight({}); setDragged(false);
   }
   useEffect(()=>{
     if(!playing || !active) return;
     const timer = window.setTimeout(()=>{
-      if(step===2) setUpdate({roomPlacement:{x:1,y:.3}});
+      if(step===2) {
+        setUpdate({roomPlacement:{x:1,y:.3}});
+        setInsight({roomPlacement:{x:0,y:.08}});
+      }
       if(step===3) select(1);
-      if(step===5) setUpdate(prev=>({...prev,roomPresentation:"minimized"}));
+      if(step===5) {
+        setUpdate(prev=>({...prev,roomPresentation:"minimized"}));
+        setInsight(prev=>({...prev,roomPresentation:"minimized"}));
+      }
       if(step===6) show(0);
       else setStep(step+1);
     },beats[step]);
@@ -53,7 +61,7 @@ export default function MeetingExample() {
     roomScale:.85,roomPlacement:{x:0,y:.3},blocks:[{kind:"text",paragraphs:["An overnight flight that arrives the next morning."]}]};
   return <>
     <section className="sky-demo" id="demo" ref={ref} aria-label="Interactive meeting preview">
-      <div className="try-hint">Drag the card
+      <div className="try-hint">{row ? "Drag either card" : "Drag the card"}
         <svg width="61" height="44" viewBox="0 0 61 44" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M4 4Q3 30 51 33m-11-9 13 9-13 7"/>
         </svg>
@@ -64,7 +72,7 @@ export default function MeetingExample() {
           <div className="scene-tile"><DemoPortrait/><span>Mira · You</span></div>
           <div className="scene-tile"><DemoPortrait person={1}/><span>Jamie</span></div>
           <div className="card-seat" data-play={playing} onPointerDown={()=>setStep(-1)}>
-            {!listening && <MovableRoomCard card={card} prompt={example.question} editable override={update}
+            {!listening && <MovableRoomCard card={card} prompt={example.question} editable paired={!!row} override={update}
               onUpdate={patch=>{setStep(-1);setUpdate(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
               renderContent={selected===3 ? undefined : collapsed=>
                 <article className="stage-fact stage-fact-live" data-collapsed={collapsed}>
@@ -75,6 +83,12 @@ export default function MeetingExample() {
                   </> : <svg viewBox="0 0 200 100" fill="#e8dbfa" stroke="#69449d" strokeWidth="3" aria-label="Circle and rectangle"><circle cx="46" cy="50" r="38"/><rect x="100" y="20" width="92" height="60"/></svg>)}
                 </article>}/>
             }
+            {!listening && row && <MovableRoomCard
+              card={{...card,id:"sample-insight",title:row.metric+" insight",roomPlacement:{x:1,y:.08}}}
+              editable paired override={insight}
+              onUpdate={patch=>{setStep(-1);setInsight(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
+              renderContent={collapsed=><ChartInsight chart={row.chart} compact collapsed={collapsed}/>}
+            />}
           </div>
           <div className="demo-dock" aria-hidden="true"><Mic size={17}/><Video size={18}/><span><Sparkles size={16}/>{listening?"Listening…":"Ask"}</span></div>
         </div>
@@ -84,7 +98,7 @@ export default function MeetingExample() {
           <button type="button" onClick={()=>{show(0);if(active && !playing)setStep(0)}}><RotateCcw size={14}/>{playing?"Stop":active?"Replay":"Reset"}</button>
         </div>
       </div>
-      <p className="demo-caption" aria-live="polite">{playing ? (listening?"Listening to “"+example.question+"”":step===6?"Minimized for later.":step===3?"Move your card across the call.":example.question) :
+      <p className="demo-caption" aria-live="polite">{playing ? (listening?"Listening to “"+example.question+"”":step===6?"Minimized for later.":step===3?"Move either card across the call.":example.question) :
         dragged ? "Place your next answer where you want it." : "Sample meeting · Drag a card or try another question."}</p>
     </section>
     <section id="features" className="sky-story">

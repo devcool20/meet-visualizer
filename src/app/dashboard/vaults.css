@@ -123,3 +123,20 @@
 .vault-answer-card { container-type:inline-size; }
 .vault-chart-narrow { display:none; }
 @container (max-width:360px) { .vault-chart-narrow { display:block; } .vault-chart-wide { display:none; } }
+
+.vault-answer[data-paired=true] {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));
+  gap:14px;
+  align-items:start;
+}
+.chart-insight {overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.chart-insight > strong {display:block;font-size:clamp(20px,6cqw,29px);font-weight:730;letter-spacing:-.045em;line-height:1.12;text-wrap:balance}
+.chart-insight > p {margin:10px 0 0;font-size:15px;line-height:1.45}
+.chart-insight .chart-context {margin-top:12px;padding-top:9px;border-top:1px solid var(--border);font-size:12px;line-height:1.4;color:var(--muted-foreground)}
+.card-seat .stage-fact-live.chart-insight {min-height:0;overflow-y:auto;scrollbar-width:thin}
+.card-seat .stage-fact-live.chart-insight strong {font-size:clamp(16px,11cqw,23px);letter-spacing:-.04em;text-wrap:balance}
+.card-seat .chart-insight .chart-context {font-size:11px}
+@container (max-width:170px) {
+  .card-seat .stage-fact-live.chart-insight p {font-size:12px;line-height:1.35}
+}

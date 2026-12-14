@@ -110,6 +110,7 @@ export function RoomCard({
 export function MovableRoomCard({
   card,
   editable,
+  paired,
   grabbed,
   onDismiss,
   prompt,
@@ -119,6 +120,7 @@ export function MovableRoomCard({
 }: {
   card: CardSpec;
   editable: boolean;
+  paired?: boolean;
   grabbed?: boolean;
   onDismiss?: () => void;
   prompt?: string;
@@ -135,7 +137,9 @@ export function MovableRoomCard({
       x: resolved.position === "left" ? 0 : 1,
       y: 0.24,
     };
-  const { width } = displayCardSize(resolved, area.width, area.height);
+  const size = displayCardSize(resolved, area.width, area.height);
+  const width = paired && resolved.roomPresentation !== "expanded"
+    ? Math.min(size.width, Math.max(1, (area.width - 14) / 2)) : size.width;
   const freeX = Math.max(0, area.width - width),
     freeY = Math.max(0, area.height - area.cardHeight);
   const drag = useRef<{

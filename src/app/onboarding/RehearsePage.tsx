@@ -429,7 +429,7 @@ export default function RehearsePage() {
           {generatedCard && <CardLayer
             cards={[{
               card:{...generatedCard.spec,position:effectiveSide},ownerId:"rehearsal",ownerName:"You",isSelf:true,
-              prompt:generatedCard.question,
+              prompt:generatedCard.question, visualization:generatedCard.vault?.visualization,
               renderContent:generatedCard.vault ? collapsed =>
                 <VaultAnswerView answer={generatedCard.vault!} question={generatedCard.question} compact collapsed={collapsed}/> : undefined
             }]}

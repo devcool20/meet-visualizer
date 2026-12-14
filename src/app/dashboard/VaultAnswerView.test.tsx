@@ -26,7 +26,12 @@ it('shows figures, graph and qualification without source disclosures or extra c
   const container = document.createElement('div'); document.body.append(container);
   const root = createRoot(container); roots.push(root);
   await act(async () => { root.render(<VaultAnswerView answer={answer()} />); });
-  expect(container.textContent).toContain('$114,238');
+  const cards = container.querySelectorAll('article');
+  expect(cards).toHaveLength(2);
+  expect(cards[0].textContent).toContain('$114,238');
+  expect(cards[0].textContent).not.toContain('Forecasted Financials');
+  expect(cards[1].textContent).toContain('0.1% increase');
+  expect(cards[1].textContent).toContain('Forecasted Financials');
   expect(container.querySelector('figure[aria-label="Answer graph"]')?.textContent).toBe('Q3 performance');
   expect(container.textContent).toContain('Forecasted Financials');
   expect(container.textContent).not.toContain('Internal.pdf');
