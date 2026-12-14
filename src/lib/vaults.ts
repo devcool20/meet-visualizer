@@ -17,6 +17,10 @@ export interface VaultAnswer {
 }
 export type AccessToken = () => Promise<string | null>;
 
+export class VaultRequestError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
 export async function vaultRequest<T>(token: AccessToken, path = '', init: RequestInit = {}): Promise<T> {
   const access = await token();
   if (!access) throw new Error('Log in to use private vaults.');
@@ -26,7 +30,7 @@ export async function vaultRequest<T>(token: AccessToken, path = '', init: Reque
   const response = await fetch(apiBaseUrl() + '/api/vaults' + path, { ...init, headers, cache: 'no-store' });
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(payload?.message || 'Vaults are temporarily unavailable.');
+  if (!response.ok) throw new VaultRequestError(response.status, payload?.message || 'Vault request failed (' + response.status + '). Please retry.');
   return payload;
 }
 

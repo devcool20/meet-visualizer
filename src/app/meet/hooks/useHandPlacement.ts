@@ -40,6 +40,18 @@ export function useHandPlacement(
   useEffect(() => {
     if (!enabled || !stream?.getVideoTracks().length) return;
     let video: HTMLVideoElement | null = null;
+    // A focused peer or screen share can unmount the local tile entirely.
+    let fallback: HTMLVideoElement | undefined;
+    function cameraFeed() {
+      if (!fallback) {
+        fallback = document.createElement("video");
+        fallback.muted = true;
+        fallback.playsInline = true;
+        fallback.srcObject = stream;
+        void fallback.play().catch(() => {});
+      }
+      return fallback;
+    }
     const worker = new Worker(
       new URL("../lib/hand.worker.ts", import.meta.url),
       { type: "module" },
@@ -141,11 +153,11 @@ export function useHandPlacement(
             signals.middleContact < (previous?.snap ? 0.49 : 0.28) &&
             signals.indexContact > 0.47,
           fist: !!fist,
-          open: modelOpen || signals.open,
+          open: !fist && (modelOpen || (signals.open && signals.indexContact > .5)),
           penExtension: (corrected?.length === 21 ? indexExtension(corrected) : null) ??
             indexExtension(raw.map(p => ({ x: p.x * aspect, y: p.y, z: (p.z ?? 0) * aspect }))) ?? 0,
           pose: modelOpen || signals.spread ? "spread" : signals.gathered && !fist ? "gathered" : null,
-          pinching: signals.indexContact < (previous?.pinching ? 0.47 : 0.34),
+          pinching: signals.indexContact < (previous?.pinching ? 0.53 : 0.39),
         });
       }
       if (!next.size) {
@@ -179,18 +191,19 @@ export function useHandPlacement(
         { x: bound(point.x), y: bound(point.y) },
         !!first,
         second ? Math.hypot(first.x - second.x, first.y - second.y) : undefined,
-        visible.find((hand) => hand.snap) ??
-          visible.find((hand) => hand.pinching || hand.fist) ??
+        visible.find((hand) => hand.pinching || hand.fist) ??
+          visible.find((hand) => hand.snap) ??
           visible[0],
         visible,
       );
     };
     const timer = window.setInterval(async () => {
       if (!ready || busy || document.hidden) return;
-      const source =
+      const tile =
         root.current?.parentElement?.querySelector<HTMLVideoElement>(
           'video[data-camera="self"]',
         ) ?? null;
+      const source = tile && !tile.paused && tile.readyState >= 2 ? tile : cameraFeed();
       if (source !== video) {
         video = source;
         priorTime = -1;
@@ -201,7 +214,7 @@ export function useHandPlacement(
       priorTime = source.currentTime;
       busy = true;
       try {
-        const width = Math.min(source.videoWidth, root.current?.dataset.drawing === "true" ? 640 : 416);
+        const width = Math.min(source.videoWidth, 640);
         const frame = await createImageBitmap(source, {
           resizeWidth: width,
           resizeHeight: Math.max(
@@ -226,6 +239,7 @@ export function useHandPlacement(
       release();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", release);
+      if (fallback) { fallback.pause(); fallback.srcObject = null; }
       worker.terminate();
     };
   }, [enabled, stream, root]);

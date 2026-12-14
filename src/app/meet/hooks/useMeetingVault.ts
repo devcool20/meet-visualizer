@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { VaultChartPreference } from '@stash/card-spec';
 import type { CardUpdate } from '../lib/card-layout';
-import { askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer } from '@/lib/vaults';
+import { askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer } from '@/lib/vaults';
 
 export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken) {
   const [requested, setRequested] = useState<string | null>(null);
@@ -17,8 +17,11 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     const controller = new AbortController();
     void vaultRequest<Vault[]>(token, "", {signal:controller.signal}).then(items => {
       if (!controller.signal.aborted) setDirectory({owner,items});
-    }).catch(() => {
-      if (!controller.signal.aborted) setDirectory({owner,items:[],error:"Vaults unavailable."});
+    }).catch(err => {
+      if (!controller.signal.aborted) setDirectory(previous => ({
+        owner, items: previous?.owner === owner ? previous.items : [],
+        error: err instanceof Error ? err.message : "Could not load vaults."
+      }));
     });
     return () => controller.abort();
   }, [owner,token,reload]);
@@ -92,7 +95,22 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const privateAsk = useMemo(() => requested || selected || changing ? async (text: string, signal: AbortSignal) => {
     if (!seat || !identity || !selected || selected.id !== requested || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
     const revision = generation.current;
-    const result = await askVault(token, selected.id, text, { seat, signal, chartPreference: chartPreferenceRef.current });
+    const ask = () => askVault(token, selected.id, text, { seat, signal, chartPreference: chartPreferenceRef.current });
+    const result = await ask().catch(async err => {
+      const current = () => !signal.aborted && generation.current === revision && activeIdentity.current === identity;
+      if (!current() || !(err instanceof VaultRequestError)) throw err;
+      if (err.status === 409 && err.message.startsWith("Select your vault again")) {
+        // The server lost the seat binding. Reauthorize this exact vault once.
+        const restored = await vaultRequest<Vault>(token, "/meeting/selection", {
+          method:"PUT", signal, headers:{"x-stash-vault-seat":seat}, body:JSON.stringify({vaultId:selected.id}),
+        });
+        if (restored?.id !== selected.id) throw err;
+      } else if ([502,503,504].includes(err.status)) {
+        await new Promise(resolve => setTimeout(resolve, 550));
+      } else throw err;
+      if (!current()) throw err;
+      return ask();
+    });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
       setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text, answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }

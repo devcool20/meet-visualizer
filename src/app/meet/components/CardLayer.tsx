@@ -200,7 +200,7 @@ export function CardLayer({
         ? detected?.find(candidate => candidate.id === active.handId)
         : hand;
       const palm = trackingHand?.palm ?? point;
-      const inside = (p: RoomPlacement, margin = 26) => {
+      const inside = (p: RoomPlacement, margin = Math.min(58, Math.max(32, rect.width * .22))) => {
         const x = bounds.left + p.x * bounds.width;
         const y = bounds.top + p.y * bounds.height;
         return x >= rect.left - margin && x <= rect.right + margin &&
@@ -235,7 +235,9 @@ export function CardLayer({
         }
       }
       if (!gesture.current) {
-        if (!(inside(point) || (moving && trackingHand && inside(trackingHand.grip)))) {
+        // Both grips can be outside a small card while straddling it.
+        const grasped = moving && trackingHand && (inside(trackingHand.grip) || inside(trackingHand.index));
+        if (!inside(point) && !grasped) {
           return;
         }
         if (mode === "move") setHeld(true);

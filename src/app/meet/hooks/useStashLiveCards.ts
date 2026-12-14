@@ -229,6 +229,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     try { localStorage.setItem('stash:voice-names', value); } catch { /* session only */ }
   }, []);
   const publishedVoiceCard = useRef<string | null>(null);
+  const reviewVoice = useRef(false);
+  const recentVoice = useRef<{ text:string; at:number } | null>(null);
   const lastShift = useRef(-Infinity);
   const [library, setLibrary] = useState<ApiCard[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
@@ -274,7 +276,9 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         return null;
       }
 
-      if (options.voice && opts.privateAsk) {
+      recentVoice.current = options.voice ? { text, at:performance.now() } : null;
+      if (options.voice && reviewVoice.current) {
+        reviewVoice.current = false;
         setVoiceDraft(text); setPhase('idle'); setInterim(''); return null;
       }
       setVoiceDraft(null);
@@ -313,7 +317,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         request.abort();
         setPhase('failed');
         setError({ code: 'timeout', message: 'That took too long to put together. Try again.' });
-      }, GENERATE_TIMEOUT_MS);
+      }, opts.privateAsk ? 42000 : GENERATE_TIMEOUT_MS);
 
       try {
         if (opts.privateAsk) {
@@ -449,6 +453,10 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
   const startListening = useCallback(function startListening(browserOnly = false) {
     if (stopCapture.current) return;
+    if (!browserOnly) {
+      reviewVoice.current = false;
+      recentVoice.current = null;
+    }
     setVoiceDraft(null);
     const token = opts.speechToken;
     if (!browserOnly && token && canStreamSpeech()) {
@@ -733,7 +741,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       setLastPrompt(null);
     };
   }, [opts.privateScope, clearTimers]);
-  useEffect(() => { setVoiceDraft(null); }, [opts.privateScope]);
+  useEffect(() => { reviewVoice.current = false; recentVoice.current = null; setVoiceDraft(null); }, [opts.privateScope]);
 
   const toggleListening = useCallback(() => {
     if (phase === 'listening') stopListening(true);
@@ -762,15 +770,26 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   useEffect(() => {
     if (!opts.active) return;
     let shift: string | null = null;
+    let review = false;
     function down(event: KeyboardEvent) {
       if (event.repeat) return;
       const editing = event.target instanceof HTMLElement &&
         event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"]');
-      shift = event.key === 'Shift' && !shift && !editing && !event.altKey && !event.ctrlKey && !event.metaKey
-        ? event.code : null;
+      if (event.key === "Control" && shift) { review = true; return; }
+      shift = event.key === "Shift" && !editing && !event.altKey && !event.metaKey ? event.code : null;
+      review = event.ctrlKey;
     }
     function up(event: KeyboardEvent) {
-      if (shift === event.code) {
+      if (event.key === "Control") return;
+      if (shift === event.code && review) {
+        lastShift.current = -Infinity;
+        if (stopCapture.current) {
+          reviewVoice.current = true;
+          stopCapture.current(true);
+        } else if (recentVoice.current && performance.now() - recentVoice.current.at < 15000) {
+          setVoiceDraft(recentVoice.current.text);
+        }
+      } else if (shift === event.code) {
         const now = performance.now();
         if (now - lastShift.current <= DOUBLE_SHIFT_MS) {
           lastShift.current = -Infinity;

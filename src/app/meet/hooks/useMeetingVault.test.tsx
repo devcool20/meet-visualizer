@@ -1,10 +1,12 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { vaultRequest } from "@/lib/vaults";
+import { vaultRequest, VaultRequestError, askVault } from "@/lib/vaults";
 import { useMeetingVault } from "./useMeetingVault";
 
-vi.mock("@/lib/vaults", () => ({ vaultRequest: vi.fn() }));
+vi.mock("@/lib/vaults", async importOriginal => ({
+  ...await importOriginal<typeof import("@/lib/vaults")>(), vaultRequest: vi.fn(), askVault: vi.fn()
+}));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 it("waits for a host seat and keeps private questions private after a failed reconnect", async () => {
@@ -31,6 +33,13 @@ it("waits for a host seat and keeps private questions private after a failed rec
   expect(request).toHaveBeenCalledWith(token, "/meeting/selection", expect.objectContaining({
     headers: {"x-stash-vault-seat":"host"}, body: JSON.stringify({vaultId:"report"})
   }));
+  const ask = vi.mocked(askVault);
+  ask.mockRejectedValueOnce(new VaultRequestError(409, "Select your vault again before asking a private question."))
+    .mockRejectedValueOnce(new Error("Still offline"));
+  request.mockResolvedValueOnce({id:"report",name:"Report"});
+  await expect(vault.privateAsk!("private",new AbortController().signal)).rejects.toThrow("Still offline");
+  expect(ask).toHaveBeenCalledTimes(2);
+  expect(ask.mock.calls.every(call => call[1] === "report" && call[3]?.seat === "host")).toBe(true);
   request.mockRejectedValueOnce(new Error("Unavailable"));
   await act(async () => root.render(<Harness seat="new-seat"/>));
   expect(vault.error).toBe("Unavailable");

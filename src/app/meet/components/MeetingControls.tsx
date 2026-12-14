@@ -1,6 +1,6 @@
 import { Choice } from "@/app/components/Choice";
 import { Elephant } from "../../components/Elephant";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -31,6 +31,30 @@ export function MeetingControls({
 }) {
   const ctx = useMeetingContext();
   const { media, stash } = ctx;
+  const { vault } = ctx;
+  const lastVault = useRef<string>();
+  useEffect(() => {
+    if (vault.selected) lastVault.current = vault.selected.id;
+  }, [vault.selected]);
+  const privateMode = !!(vault.selected || vault.requested);
+  const sourceLabel = privateMode ? "Vault · Switch to internet" : "Internet · Switch to vault";
+  function switchSource() {
+    if (vault.changing) return;
+    const items = vault.listing?.items ?? [];
+    const next = items.find(item => item.id === lastVault.current) ?? (items.length === 1 ? items[0] : undefined);
+    const picker = document.querySelector<HTMLDetailsElement>(".call-tools .vault-picker");
+    if (!privateMode && !next) {
+      if (picker) picker.open = true;
+      return;
+    }
+    if (picker) picker.open = false;
+    void vault.select(privateMode ? null : next!.id);
+  }
+  useEffect(() => {
+    if (!vault.error) return;
+    const picker = document.querySelector<HTMLDetailsElement>(".call-tools .vault-picker");
+    if (picker) picker.open = true;
+  }, [vault.error]);
   const [mascot,setMascot] = useState(()=>{
     try { return localStorage.getItem("stash.hideElephant") !== "1"; } catch { return true; }
   });
@@ -39,10 +63,14 @@ export function MeetingControls({
     setMascot(!mascot);
   };
   const [typing, setTyping] = useState(false);
+  useEffect(() => { setTyping(false); }, [vault.scope]);
   return (
     <TooltipProvider delayDuration={300}>
       <div className="room-controls room-controls-compact">
-        {mascot && <Elephant className="room-elephant" mood={stash.phase}/>}
+        {mascot && <span className="room-elephant" data-private={privateMode} aria-busy={vault.changing}
+          title={vault.enabled ? sourceLabel : "Internet · Only the host can use a vault"}>
+          <Elephant interactive={vault.enabled} mood={stash.phase} label={sourceLabel} onPress={switchSource}/>
+        </span>}
         <ControlButton label={media.micOn ? 'Mute' : 'Unmute'} pressed={!media.micOn}
           onClick={() => ctx.setMicOn(!media.micOn)} danger={!media.micOn}
           icon={media.micOn ? <Mic size={19} /> : <MicOff size={19} />} />
@@ -50,7 +78,7 @@ export function MeetingControls({
           onClick={() => ctx.setCamOn(!media.camOn)} danger={!media.camOn}
           icon={media.camOn ? <Video size={19} /> : <VideoOff size={19} />} />
         <ControlButton
-          label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + ' (Shift)' : 'Type a prompt'}
+          label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + ' (Shift · Ctrl+Shift to review)' : 'Type a prompt'}
           pressed={stash.phase === 'listening'} active={stash.phase === 'listening'}
           disabled={ctx.vault.changing || stash.phase === 'generating'}
           onClick={stash.supported ? stash.toggleListening : () => setTyping(true)}

@@ -14,12 +14,12 @@ export function MeetingVaultSelector() {
     <div><label>Answer source<Choice value={current ?? ""} disabled={!vault.listing || vault.changing}
       onValueChange={next => { void vault.select(next || null); }}>
       <option value="">Public answers</option>
-      {vault.requested && !vaults.some(v=>v.id===vault.requested) && <option value={vault.requested}>{vault.selected?.name ?? "Selected vault"}</option>}
+      {current && !vaults.some(v=>v.id===current) && <option value={current}>{vault.selected?.name ?? "Selected vault"}</option>}
       {vaults.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </Choice></label>
     {vault.error && vault.requested && <button type="button" onClick={()=>void vault.select(vault.requested)}>Retry vault</button>}
     {current && <VaultChartSelect value={vault.chartPreference} onChange={vault.setChartPreference} />}
-    <p role="status">{vault.changing ? "Switching source…" : "Vault answers are visible only to you."}</p>
+    <p role="status">{vault.changing ? "Switching source…" : !vault.listing ? "Loading vaults…" : !vaults.length && !error ? "Add a vault in your dashboard first." : "Vault answers are visible only to you."}</p>
     {(error || vault.error) && <p role="alert">{error || vault.error}</p>}
     </div>
   </details>;
