@@ -1,0 +1,35 @@
+engine/src/vaults/search.ts
+  s_a6cd64d1999b29::t_a9a424108d5d04 110,120,142
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_a9a424108d5d04 13,216-220
+src/app/meet/lib/correction.test.ts
+  s_a6cd64d1999b29::t_4cfc5ce6018101 1-14
+engine/src/vaults/followups.test.ts
+  s_a6cd64d1999b29::t_4cfc5ce6018101 3,41-57
+engine/src/vaults/followups.ts
+  s_a6cd64d1999b29::t_a9a424108d5d04 12-13,21,92-136,145-155,159-160
+  s_a6cd64d1999b29::t_312823e9cc5aaf 2,137-144,156-158
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_4cfc5ce6018101 63
+src/app/meet/lib/correction.ts
+  s_a6cd64d1999b29::t_4cfc5ce6018101 3-4,7
+  s_a6cd64d1999b29::t_312823e9cc5aaf 1-2,5-6,8-20
+src/app/meet/hooks/useStashLiveCards.ts
+  s_a6cd64d1999b29::t_312823e9cc5aaf 1,288-289,293,295,339,341-342,357-358,363
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8fe2505ed6e376c2fdea173d3780d958ef4d6e3a",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
