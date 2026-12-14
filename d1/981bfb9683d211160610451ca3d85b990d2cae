@@ -1,0 +1,77 @@
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_30d99a52b4aa53 36
+src/app/meet/components/MeetingVault.tsx
+  s_a6cd64d1999b29::t_bea81337cd5e4b 22
+  s_a6cd64d1999b29::t_04dbd66e770740 1,15,19
+  s_a6cd64d1999b29::t_1d549e6733ffeb 8-10,14,17,21
+  s_a6cd64d1999b29::t_4d41233eadf26c 12
+src/app/meet/hooks/useMeetingVault.ts
+  s_a6cd64d1999b29::t_61dc9cfd913972 25-30
+  s_a6cd64d1999b29::t_1d549e6733ffeb 8-24,31,63,102
+  s_a6cd64d1999b29::t_30d99a52b4aa53 93
+src/app/landing/friends.css
+  s_a6cd64d1999b29::t_d1e49677948a3f 29
+src/app/meet/components/MeetingControls.tsx
+  s_a6cd64d1999b29::t_04dbd66e770740 1
+  s_a6cd64d1999b29::t_1d549e6733ffeb 207
+  s_a6cd64d1999b29::t_61dc9cfd913972 205,208-272,274-280,288
+  s_a6cd64d1999b29::t_30d99a52b4aa53 55,173
+src/app/meet/hooks/useMeetingVault.test.tsx
+  s_a6cd64d1999b29::t_d1e49677948a3f 19,21-23
+src/app/meet/components/room-card.css
+  s_a6cd64d1999b29::t_30d99a52b4aa53 83
+src/app/dashboard/CardsLibraryPage.tsx
+  s_a6cd64d1999b29::t_04dbd66e770740 1,108,110
+src/app/components/Choice.tsx
+  s_a6cd64d1999b29::t_1d549e6733ffeb 1,16,24,27
+  s_a6cd64d1999b29::t_04dbd66e770740 2-15,17-23,25-26,28-38
+src/app/meet/components/RoomDevices.tsx
+  s_a6cd64d1999b29::t_04dbd66e770740 1,22,27,30,32,41,45,47,56
+src/app/meet/room-flow.css
+  s_a6cd64d1999b29::t_d1e49677948a3f 93
+src/app/landing/sky.css
+  s_a6cd64d1999b29::t_4d41233eadf26c 160
+src/app/meet/components/PreJoin.tsx
+  s_a6cd64d1999b29::t_1d549e6733ffeb 169-171
+  s_a6cd64d1999b29::t_04dbd66e770740 1,68,71,80,84,87,96,174-175,178
+src/app/meet/meeting-room.css
+  s_a6cd64d1999b29::t_30d99a52b4aa53 21,270
+src/app/meet/live-stage.css
+  s_a6cd64d1999b29::t_30d99a52b4aa53 168-169,181,191,193,210-212,257,331-332,343,366,373-374,402,405
+  s_a6cd64d1999b29::t_4d41233eadf26c 396,407
+  s_a6cd64d1999b29::t_d1e49677948a3f 356
+src/app/onboarding/RehearsePage.tsx
+  s_a6cd64d1999b29::t_04dbd66e770740 1,333,335-336,340,347,459-460,463
+src/app/meet/room-paper.css
+  s_a6cd64d1999b29::t_30d99a52b4aa53 22
+src/app/landing/signal.css
+  s_a6cd64d1999b29::t_d1e49677948a3f 158
+src/app/dashboard/VaultChartSelect.tsx
+  s_a6cd64d1999b29::t_04dbd66e770740 1,10,12
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_61dc9cfd913972 219,252-260
+  s_a6cd64d1999b29::t_d1e49677948a3f 239-250
+  s_a6cd64d1999b29::t_00fc386d3ff82e 105,159
+  s_a6cd64d1999b29::t_4d41233eadf26c 23,26,48,67,70,104,158,176-207,217-218,220-238,251
+  s_a6cd64d1999b29::t_30d99a52b4aa53 208-216
+src/app/landing/garden.css
+  s_a6cd64d1999b29::t_d1e49677948a3f 243
+src/app/landing/landing-film.css
+  s_a6cd64d1999b29::t_30d99a52b4aa53 228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d1981bfb9683d211160610451ca3d85b990d2cae",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
