@@ -6,6 +6,7 @@ import { ArrowUp, ArrowUpRight, ChevronDown, Menu, Play, X } from "lucide-react"
 import { Video } from "./components/InkIcons";
 import { HeroFriend } from "./landing/HeroFriend";
 import { MeadowWalk, grassPath } from "./landing/MeadowWalk";
+import { useSceneActive } from "./landing/useSceneActive";
 import { ThemeToggle } from "./components/Appearance";
 import { useAuth } from "./auth/AuthContext";
 import { isAccountAuthEnabled } from "@/lib/env";
@@ -62,6 +63,7 @@ function Sky() {
 
 function Meadow() {
   const {reduced,toggle} = useMotionPrefs();
+  const fizz = useSceneActive<HTMLDivElement>();
   return <footer className="meadow" id="meet">
     <InkHeading>Bring it into the room.</InkHeading>
     <Link className="ink-button" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"footer"})}><Video size={19}/> Start a meeting</Link>
@@ -80,7 +82,7 @@ function Meadow() {
       <button type="button" onClick={toggle} aria-pressed={!reduced}>{reduced?"Motion reduced":"Motion on"}</button>
       <a href="#main" aria-label="Back to top"><ArrowUp size={18}/></a>
     </div>
-    <div className="field-type" aria-hidden="true"><span>Orumi</span></div>
+    <div ref={fizz.ref} className="field-type" data-fizz={fizz.active?"on":"paused"} aria-hidden="true"><span>Orumi</span></div>
   </footer>
 }
 

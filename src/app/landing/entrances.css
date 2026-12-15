@@ -7,11 +7,39 @@
 .sky-hero p span{display:inline-block}
 .sky-home .field-type{letter-spacing:-.043em;height:auto;line-height:1;padding-bottom:.04em;font-size:26vw}
 .field-type span{position:relative;display:inline-block;padding-inline:.05em}
-@supports (background-clip:text) {
+@keyframes soda-rise-dense {
+  from { background-position: 0 0; }
+  to { background-position: 0 -150px; }
+}
+@keyframes soda-rise-specks {
+  from { background-position: 0 0; }
+  to { background-position: 0 -180px; }
+}
+@supports (background-clip:text) or (-webkit-background-clip:text) {
+  .field-type span::before,
   .field-type span::after {
     content:"Orumi";position:absolute;inset:0;color:transparent;
-    background:url("./salt.svg") repeat;background-clip:text;
-    mask-image:linear-gradient(transparent 25%,#000 94%);opacity:.94;
+    -webkit-background-clip:text;background-clip:text;pointer-events:none;
+  }
+  .field-type span::after {
+    background:url("./salt.svg") 0 0 / 150px 150px repeat;
+    -webkit-mask-image:linear-gradient(transparent 18%,rgba(0,0,0,.34) 56%,rgba(0,0,0,.95) 95%);
+    mask-image:linear-gradient(transparent 18%,rgba(0,0,0,.34) 56%,rgba(0,0,0,.95) 95%);
+    opacity:.94;
+  }
+  .field-type span::before {
+    background:url("./fizz.svg") 0 0 / 180px 180px repeat;
+    -webkit-mask-image:linear-gradient(transparent 4%,rgba(0,0,0,.28) 46%,rgba(0,0,0,.92) 96%);
+    mask-image:linear-gradient(transparent 4%,rgba(0,0,0,.28) 46%,rgba(0,0,0,.92) 96%);
+    opacity:.88;
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-motion=reduced]) .field-type[data-fizz=on] span::after {
+    animation:soda-rise-dense 6.8s linear infinite;
+  }
+  html:not([data-motion=reduced]) .field-type[data-fizz=on] span::before {
+    animation:soda-rise-specks 5.6s linear infinite;
   }
 }
 .demo-frame .demo-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
