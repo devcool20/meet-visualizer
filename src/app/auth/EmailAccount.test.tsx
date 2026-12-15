@@ -58,21 +58,25 @@ describe('EmailAccount split Orumi login & signup UI', () => {
     });
   }
 
-  it('places the Orumi elephant on the left and the Clerk SignIn card on the right', () => {
+  it('places the Orumi elephant on the left and the Clerk SignIn card on the right without a wrapper box or eyebrow', () => {
     renderAuth('login');
 
-    const main = container!.querySelector('main.orumi-auth-layout');
+    const main = container!.querySelector('main.entry-layout');
     expect(main).not.toBeNull();
     const children = Array.from(main!.children);
     expect(children).toHaveLength(2);
-    expect(children[0].className).toContain('orumi-auth-intro');
+    expect(children[0].className).toContain('entry-intro');
+    expect(children[0].querySelector('.flow-eyebrow')).toBeNull();
+    expect(children[0].querySelector('.orumi-auth-stage')).toBeNull();
+    expect(children[0].querySelector('h1')?.textContent).toBe('Welcome back to Orumi.');
     expect(children[0].querySelector('.ell-art')).not.toBeNull();
-    expect(children[1].className).toContain('orumi-auth-door');
+    expect(children[1].className).toContain('entry-door');
     expect(children[1].querySelector('[data-testid="clerk-signin"]')?.textContent).toBe('Clerk SignIn');
   });
 
-  it('renders Clerk SignUp on /signup with matching split layout', () => {
+  it('renders distinct signup headline and Clerk SignUp on /signup', () => {
     renderAuth('signup');
+    expect(container!.querySelector('.entry-intro h1')?.textContent).toBe('Start with Orumi.');
     expect(container!.querySelector('[data-testid="clerk-signup"]')?.textContent).toBe('Clerk SignUp');
   });
 });

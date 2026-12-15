@@ -137,12 +137,11 @@ function AccountForm({ mode }: { mode: Mode }) {
           <ArrowLeft /> Back to the site
         </Link>
       </header>
-      <main className="entry-layout orumi-auth-layout">
-        <section className="entry-intro orumi-auth-intro">
-          <span className="flow-eyebrow"><span />{mode === 'signup' ? 'Host account' : 'Orumi account'}</span>
+      <main className="entry-layout">
+        <section className="entry-intro">
           <h1>
             {mode === 'signup'
-              ? <>Bring your <em>vaults.</em></>
+              ? <>Start with <em>Orumi.</em></>
               : <>Welcome back to <em>Orumi.</em></>}
           </h1>
           <p>
@@ -150,9 +149,7 @@ function AccountForm({ mode }: { mode: Mode }) {
               ? 'Create an account to host meetings and connect your private vaults.'
               : 'Sign in to host meetings and surface answers from your private vaults.'}
           </p>
-          <div className="orumi-auth-stage">
-            <Elephant interactive mood={mode === 'signup' ? 'live' : 'idle'} />
-          </div>
+          <Elephant interactive mood={mode === 'signup' ? 'live' : 'idle'} />
         </section>
 
         <section className="entry-door orumi-auth-door" aria-label={labels[mode]}>
@@ -174,8 +171,9 @@ function AccountForm({ mode }: { mode: Mode }) {
               </ClerkLoading>
               <ClerkFailed>
                 <div className="orumi-auth-failed">
-                  <p className="flow-error" role="alert">
-                    Clerk could not load on this host. Production keys (<code>pk_live_</code>) require a custom domain with DNS configured; use a Clerk development key (<code>pk_test_</code>) for <code>*.vercel.app</code> deployments or connect your custom domain.
+                  <h2>{mode === 'signup' ? 'Create an account' : 'Sign in'}</h2>
+                  <p>
+                    Clerk could not load on this host. Switch to Clerk test keys (<code>pk_test_</code> / <code>sk_test_</code>) for <code>*.vercel.app</code> or attach a custom domain for production keys.
                   </p>
                   <Link className="flow-secondary" to="/meet">
                     Join or preview a room <ArrowRight />

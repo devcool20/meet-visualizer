@@ -321,42 +321,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   #root .native-room .flow-header>:last-child{min-width:149px;padding:0 11px;font-size:12px}
 }
 
-/* Orumi split login/signup surface: left elephant stage + right branded card */
-#root .native-room.orumi-auth-page {
-  background:
-    radial-gradient(62% 55% at 16% 18%, color-mix(in srgb, var(--accent-brand) 16%, transparent), transparent 72%),
-    linear-gradient(160deg, #91c7ff4d, transparent 54%),
-    var(--background);
-}
-#root .orumi-auth-layout {
-  width: min(1120px, calc(100% - 72px));
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: clamp(32px, 6vw, 96px);
-  padding: 36px 0;
-}
-#root .orumi-auth-intro em {
-  font-style: italic;
-  color: var(--signal-violet);
-}
-#root .orumi-auth-stage {
-  margin-top: 28px;
-  display: inline-grid;
-  place-items: center;
-  padding: 28px 40px;
-  border-radius: 23px;
-  border: 1px solid color-mix(in srgb, var(--accent-brand) 22%, var(--border));
-  background:
-    radial-gradient(color-mix(in srgb, var(--accent-brand) 24%, transparent) 1px, transparent 1px) 0 0 / 14px 14px,
-    color-mix(in srgb, var(--accent-brand) 10%, var(--card));
-  box-shadow: var(--control-shadow);
-}
-#root .orumi-auth-stage .ell {
-  width: clamp(136px, 14vw, 184px);
-  margin-top: 0;
-}
-#root .orumi-auth-door {
-  padding: clamp(22px, 3.2vw, 32px);
-}
+/* Orumi split login/signup surface matching /meet entry layout and card */
 #root .orumi-clerk-host {
   width: 100%;
 }
@@ -368,7 +333,18 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 #root .orumi-auth-failed {
   display: grid;
-  gap: 16px;
+  gap: 14px;
+}
+#root .orumi-auth-failed h2 {
+  font-size: 31px;
+  line-height: 1.12;
+  margin: 0;
+}
+#root .orumi-auth-failed p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+  margin: 0;
 }
 #root .orumi-auth-door .orumi-cl-root,
 #root .orumi-auth-door .orumi-cl-cardbox {
@@ -451,19 +427,4 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   color: var(--signal-violet);
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-@media(max-width: 860px) {
-  #root .orumi-auth-layout {
-    width: min(560px, calc(100% - 32px));
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 24px 0;
-  }
-  #root .orumi-auth-stage {
-    padding: 18px 26px;
-  }
-  #root .orumi-auth-stage .ell {
-    display: block;
-    width: 112px;
-  }
 }
