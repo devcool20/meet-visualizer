@@ -6,6 +6,7 @@
  * toggling "reduce motion" at the OS level takes effect immediately.
  */
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { MotionConfig } from "motion/react";
 
 /** The house curve — expressive ease-out used for every reveal and layout move. */
 export const EASE = [0.16, 1, 0.3, 1] as const;
@@ -94,7 +95,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
         toggle: () => setOverride(!reduced),
       }}
     >
-      {children}
+      <MotionConfig reducedMotion={reduced ? "always" : "never"}>{children}</MotionConfig>
     </MotionPrefsContext.Provider>
   );
 }

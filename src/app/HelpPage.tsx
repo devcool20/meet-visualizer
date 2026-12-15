@@ -63,18 +63,20 @@ export default function HelpPage() {
         </p>
         <Card>
           <ol className="space-y-2 text-sm list-decimal list-inside" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
-            <li>Sign in with Google or email.</li>
-            <li>Upload PDF, DOCX, CSV, or XLSX files into a Vault in your dashboard.</li>
-            <li>Open the meeting room and test your camera and microphone.</li>
-            <li>Ask a question during a call or try a prompt in rehearsal.</li>
+            <li>Sign in with Google.</li>
+            <li>Seed three sample cards (step 1 of 5).</li>
+            <li>Install the Chrome extension — Web Store or load-unpacked (step 2 of 5).</li>
+            <li>Configure an AI API key or connect Notion (step 3 of 5).</li>
+            <li>Hold Alt+Shift+Space and say a sentence to rehearse (step 4 of 5).</li>
+            <li>Join a real Google Meet — keep your normal webcam selected (step 5 of 5).</li>
           </ol>
         </Card>
       </DocSectionBlock>
 
       <DocSectionBlock index={3} id="rehearsal" eyebrow="Rehearsal" title="Why rehearse first" reducedMotion={reducedMotion}>
         <p className="text-sm mb-3" style={{ color: "var(--muted-foreground)", lineHeight: 1.8 }}>
-          Rehearsal runs the exact same matching and rendering pipeline a live meeting
-          uses — just in a private preview before anyone else joins. If a card fires correctly here, it
+          Rehearsal runs the exact same extension, matching, and rendering pipeline a real meeting
+          uses — just on this page instead of meet.google.com. If a card fires correctly here, it
           will fire the same way in a client call.
         </p>
         <Callout>

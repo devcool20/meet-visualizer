@@ -16,7 +16,7 @@ import { SAMPLE_CARDS } from '@stash/card-core';
 import type { CardSpec, UserSettings } from '@stash/card-spec';
 import { DEFAULT_USER_SETTINGS } from '@stash/card-spec';
 import { isAccountAuthEnabled, isMockMode, apiBaseUrl } from './env';
-import { getAnalyticsDistinctId } from './analytics-runtime';
+import { getAnalyticsDistinctId } from './analytics';
 import type { AiProvider, AiProviderState } from './ai-provider';
 
 export interface ApiUser {

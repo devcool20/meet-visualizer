@@ -12,7 +12,7 @@ import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient, type ApiUser } from "@/lib/api";
 import { ensureMeLoaded, getCachedMe } from "@/lib/dashboard-cache";
-import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/surface-primitives";
+import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/primitives";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
 import { PageHeader } from "./PageHeader";
 

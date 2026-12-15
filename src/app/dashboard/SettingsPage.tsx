@@ -21,7 +21,7 @@ import {
   sensitivityToStopIndex,
   stopIndexToSensitivity,
 } from "@/lib/sensitivity";
-import { SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/surface-primitives";
+import { SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/primitives";
 import { cn } from "@/app/components/ui/utils";
 import { AiProviderPanel } from "./AiProviderPanel";
 import { TriggerModePanel } from "./TriggerModePanel";

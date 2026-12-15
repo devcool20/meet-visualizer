@@ -1,5 +1,5 @@
 import { parseCardSpec, vaultChartSchema, type CardSpec, type VaultChart, type VaultChartPreference } from '@stash/card-spec';
-import { getAnalyticsDistinctId } from './analytics-runtime';
+import { getAnalyticsDistinctId } from './analytics';
 import { apiBaseUrl } from './env';
 
 export interface Vault { id: string; name: string }

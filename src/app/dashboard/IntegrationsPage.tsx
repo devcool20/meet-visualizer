@@ -20,7 +20,7 @@ import {
   setCachedNotionConnection,
 } from "@/lib/dashboard-cache";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
-import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/surface-primitives";
+import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/primitives";
 import { cn } from "@/app/components/ui/utils";
 import { PageHeader } from "./PageHeader";
 

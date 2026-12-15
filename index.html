@@ -47,28 +47,11 @@
       #root {
         height: 100%;
       }
-      .boot-shell {
-        min-height: 100dvh;
-        display: grid;
-        place-items: center;
-        font: 600 13px/1 system-ui, -apple-system, sans-serif;
-        color: #73549d;
-      }
-      html.dark .boot-shell { color: #b79de0; }
-      .boot-shell > span { display: flex; align-items: center; gap: 9px; letter-spacing: -0.02em; }
-      .boot-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: currentColor;
-        animation: boot-pulse 1.4s ease-in-out infinite;
-      }
-      @keyframes boot-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.15); } }
     </style>
   </head>
 
   <body>
-    <div id="root"><div class="boot-shell" aria-hidden="true"><span><i class="boot-dot"></i>Orumi</span></div></div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

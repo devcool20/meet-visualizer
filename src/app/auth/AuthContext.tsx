@@ -90,20 +90,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   if (status === 'loading') {
-    return (
-      <div className="route-loading" role="status" aria-label="Loading">
-        <span className="route-loading-label">
-          <span className="relative flex size-1.5">
-            <span
-              className="absolute inset-0 rounded-full bg-[#73549d]"
-              style={{ animation: 'pulse-ring 1.8s cubic-bezier(0.16,1,0.3,1) infinite' }}
-            />
-            <span className="relative size-1.5 rounded-full bg-[#73549d]" />
-          </span>
-          Loading
-        </span>
-      </div>
-    );
+    return null;
   }
   if (status === 'signed-out') {
     const target = location.pathname + location.search;

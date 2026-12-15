@@ -11,7 +11,7 @@ import { ThemeToggle } from "./components/Appearance";
 import { useAuth } from "./auth/AuthContext";
 import { isAccountAuthEnabled } from "@/lib/env";
 import { isDemoSession } from "@/lib/demo-session";
-import { trackEvent } from "@/lib/analytics-runtime";
+import { trackEvent } from "@/lib/analytics";
 import { useMotionPrefs } from "./motion";
 import MeetingExample from "./landing/MeetingExample";
 import SketchBench from "./landing/SketchBench";

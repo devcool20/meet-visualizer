@@ -11,7 +11,7 @@ import { getApiClient } from "@/lib/api";
 import { isDemoSession } from "@/lib/auth";
 import { clearDashboardCaches, ensureOwnerBootstrapped, isOwnerBootstrapped } from "@/lib/dashboard-cache";
 import { clearVaultSessionCaches } from "@/lib/vaults";
-import { Pill, StatusMessage } from "@/app/components/surface-primitives";
+import { Pill, StatusMessage } from "@/app/components/primitives";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
 import { cn } from "@/app/components/ui/utils";
 
@@ -20,23 +20,6 @@ const NAV_ITEMS = [
   { to: "/dashboard/integrations", label: "Integrations", icon: Plug },
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ] as const;
-
-let prefetchedTabs = false;
-function prefetchDashboardTab(path?: string) {
-  if (path === "/dashboard") void import("./VaultsPage");
-  else if (path === "/dashboard/integrations") void import("./IntegrationsPage");
-  else if (path === "/dashboard/settings") void import("./SettingsPage");
-  else if (path === "/dashboard/account") void import("./AccountPage");
-}
-
-function prefetchAllDashboardTabs() {
-  if (prefetchedTabs) return;
-  prefetchedTabs = true;
-  void import("./VaultsPage");
-  void import("./IntegrationsPage");
-  void import("./SettingsPage");
-  void import("./AccountPage");
-}
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const location = useLocation();
@@ -52,19 +35,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     if (isOwnerBootstrapped(session.user.id)) return;
     void ensureOwnerBootstrapped(session.user.id, getApiClient(getAccessToken)).catch(() => {});
   }, [accountsEnabled, status, session, getAccessToken]);
-
-  useEffect(() => {
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof win.requestIdleCallback === "function") {
-      const id = win.requestIdleCallback(() => prefetchAllDashboardTabs(), { timeout: 900 });
-      return () => win.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(prefetchAllDashboardTabs, 120);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => setMenuOpen(false), [location.pathname]);
@@ -106,8 +76,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           key={to}
           to={to}
           end={to === '/dashboard'}
-          onMouseEnter={() => prefetchDashboardTab(to)}
-          onFocus={() => prefetchDashboardTab(to)}
           className={({ isActive }) =>
             cn(
               "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200",
@@ -162,8 +130,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           {accountsEnabled && <div className="workspace-account">
             <NavLink
               to="/dashboard/account"
-              onMouseEnter={() => prefetchDashboardTab("/dashboard/account")}
-              onFocus={() => prefetchDashboardTab("/dashboard/account")}
               className={({ isActive }) =>
                 cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200",
