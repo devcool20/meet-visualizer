@@ -68,6 +68,8 @@ describe('MeetGatePage host vs guest flow with Clerk enabled', () => {
       b.textContent?.includes('Sign in to start a meeting'),
     );
     expect(hostBtn).toBeTruthy();
+    expect(container!.querySelector('header.flow-header a[href="/dashboard"]')).toBeNull();
+    expect(container!.querySelector('header.flow-header button.theme-toggle')).not.toBeNull();
 
     act(() => {
       hostBtn!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -91,6 +93,7 @@ describe('MeetGatePage host vs guest flow with Clerk enabled', () => {
       b.textContent?.includes('New meeting'),
     );
     expect(hostBtn).toBeTruthy();
+    expect(container!.querySelector('header.flow-header a[href="/dashboard"]')?.textContent).toContain('Dashboard');
 
     act(() => {
       hostBtn!.dispatchEvent(new MouseEvent('click', { bubbles: true }));

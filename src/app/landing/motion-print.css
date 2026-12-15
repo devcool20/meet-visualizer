@@ -19,7 +19,7 @@
 .specimen-caption strong { display:block; font-size:clamp(16px,3.3cqw,21px); line-height:1.25; letter-spacing:-.045em; }
 .specimen-caption span { display:block; font-size:clamp(10px,2.1cqw,12px); color:#68586b; margin-top:3px; }
 .horn-song { stroke-width:1.4; }
-.listening-hero .listening-input:focus-within > div { box-shadow:0 0 0 3px #8762a32b; }
+.listening-hero .listening-input:focus-within > div { box-shadow:none; }
 @container (max-width:385px) {
   .sound-source { width:100%; display:flex; align-items:center; }
   .spoken-example { flex:1; flex-direction:column; text-align:center; }

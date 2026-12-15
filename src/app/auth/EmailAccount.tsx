@@ -149,12 +149,10 @@ function AccountForm({ mode }: { mode: Mode }) {
     <MeetFrame className="meeting-entry orumi-auth-page">
       <header className="flow-header">
         <RoomBrand /><ThemeToggle />
-        <Link to="/dashboard">
-          Dashboard <ArrowRight />
-        </Link>
       </header>
       <main className="entry-layout">
         <section className="entry-intro">
+          <Elephant interactive mood={mode === 'signup' ? 'live' : 'idle'} />
           <h1>
             {mode === 'signup'
               ? <>Start with <em>Orumi.</em></>
@@ -165,7 +163,6 @@ function AccountForm({ mode }: { mode: Mode }) {
               ? 'Create an account to host meetings and connect your private vaults.'
               : 'Sign in to host meetings and surface answers from your private vaults.'}
           </p>
-          <Elephant interactive mood={mode === 'signup' ? 'live' : 'idle'} />
         </section>
 
         <section className="entry-door orumi-auth-door" aria-label={labels[mode]}>

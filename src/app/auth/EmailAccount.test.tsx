@@ -69,7 +69,7 @@ describe('EmailAccount split Orumi login & signup UI', () => {
     });
   }
 
-  it('places the Orumi elephant on the left and Clerk SignIn on the right without footer or loading text', () => {
+  it('places the Orumi elephant above headline on the left and Clerk SignIn on the right with only ThemeToggle in header right', () => {
     renderAuth('login');
 
     const main = container!.querySelector('main.entry-layout');
@@ -79,13 +79,17 @@ describe('EmailAccount split Orumi login & signup UI', () => {
     expect(children[0].className).toContain('entry-intro');
     expect(children[0].querySelector('.flow-eyebrow')).toBeNull();
     expect(children[0].querySelector('.orumi-auth-stage')).toBeNull();
+    const introTags = Array.from(children[0].children).map((el) => el.tagName.toLowerCase());
+    expect(introTags[0]).toBe('span');
+    expect(introTags[1]).toBe('h1');
     expect(children[0].querySelector('h1')?.textContent).toBe('Welcome back to Orumi.');
     expect(children[0].querySelector('.ell-art')).not.toBeNull();
     expect(children[1].className).toContain('entry-door');
     expect(children[1].querySelector('[data-testid="clerk-signin"]')?.textContent).toBe('Clerk SignIn');
     expect(container!.querySelector('footer.flow-bottom')).toBeNull();
     expect(container!.textContent).not.toContain('Loading');
-    expect(container!.querySelector('header.flow-header a[href="/dashboard"]')?.textContent).toContain('Dashboard');
+    expect(container!.querySelector('header.flow-header a[href="/dashboard"]')).toBeNull();
+    expect(container!.querySelector('header.flow-header button.theme-toggle')).not.toBeNull();
   });
 
   it('navigates to landing / when clicking the top-left Orumi brand link', () => {

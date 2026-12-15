@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { Elephant } from "../components/Elephant";
 import { ThemeToggle } from "../components/Appearance";
 import { Video } from "../components/InkIcons";
-import { ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { normalizeCode, CODE_PLACEHOLDER, createCodeGenerator } from "@stash/meeting-spec";
 import { useAuth } from "@/app/auth/AuthContext";
 import { isDemoSession } from "@/lib/auth";
@@ -44,9 +44,11 @@ export default function MeetGatePage() {
     <MeetFrame className="meeting-entry">
       <header className="flow-header">
         <RoomBrand /><ThemeToggle/>
-        <Link to="/">
-          <ArrowLeft /> Back to the site
-        </Link>
+        {status === "signed-in" && !!session && !isDemoSession(session) && (
+          <Link to="/dashboard">
+            Dashboard <ArrowRight />
+          </Link>
+        )}
       </header>
       <main className="entry-layout">
         <section className="entry-intro">

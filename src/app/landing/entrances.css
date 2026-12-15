@@ -19,16 +19,26 @@
   .field-type span::before,
   .field-type span::after {
     content:"Orumi";position:absolute;inset:0;color:transparent;
-    -webkit-background-clip:text;background-clip:text;pointer-events:none;
+    pointer-events:none;
   }
   .field-type span::after {
-    background:url("./salt.svg") 0 0 / 150px 150px repeat;
+    background-image:url("./salt.svg");
+    background-position:0 0;
+    background-size:150px 150px;
+    background-repeat:repeat;
+    -webkit-background-clip:text;
+    background-clip:text;
     -webkit-mask-image:linear-gradient(transparent 18%,rgba(0,0,0,.34) 56%,rgba(0,0,0,.95) 95%);
     mask-image:linear-gradient(transparent 18%,rgba(0,0,0,.34) 56%,rgba(0,0,0,.95) 95%);
     opacity:.94;
   }
   .field-type span::before {
-    background:url("./fizz.svg") 0 0 / 180px 180px repeat;
+    background-image:url("./fizz.svg");
+    background-position:0 0;
+    background-size:180px 180px;
+    background-repeat:repeat;
+    -webkit-background-clip:text;
+    background-clip:text;
     -webkit-mask-image:linear-gradient(transparent 4%,rgba(0,0,0,.28) 46%,rgba(0,0,0,.92) 96%);
     mask-image:linear-gradient(transparent 4%,rgba(0,0,0,.28) 46%,rgba(0,0,0,.92) 96%);
     opacity:.88;

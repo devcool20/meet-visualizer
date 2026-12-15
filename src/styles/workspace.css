@@ -32,11 +32,13 @@ html:root,html:root.dark {
 #root .theme-toggle {display:grid;place-items:center;width:36px;height:36px;position:relative;flex:none;border-radius:50%;background:var(--border);color:var(--foreground);cursor:pointer;margin:0}
 #root .theme-toggle{padding:0;border:0;transition:background .18s}
 #root .theme-toggle:is(:hover,[data-state=open]){background:var(--secondary);color:var(--signal-violet)}
-.theme-menu{z-index:10000;width:168px;padding:5px;background:var(--card);color:var(--foreground);border:1px solid var(--border-strong);border-radius:19px;box-shadow:var(--float-shadow);font:550 14px var(--signal-font)}
-.theme-choice{display:flex;gap:10px;align-items:center;padding:11px;border-radius:14px;cursor:pointer;outline:none}
+.theme-menu{z-index:10000;width:168px;padding:6px;background:var(--card);color:var(--foreground);border:0;border-radius:18px;box-shadow:var(--float-shadow);font:550 14px var(--signal-font)}
+.theme-menu > div{display:grid;gap:4px}
+.theme-choice{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;cursor:pointer;outline:none;transition:background-color .15s}
 .theme-choice span{margin-left:auto}
-.theme-choice[data-state=checked]{color:var(--signal-violet);background:color-mix(in srgb,var(--signal-violet) 10%,transparent)}
-.theme-choice[data-highlighted]{box-shadow:inset 0 0 0 1px var(--border-strong);background:var(--secondary)}
+.theme-choice[data-state=checked]{color:var(--signal-violet);background:color-mix(in srgb,var(--signal-violet) 12%,transparent)}
+.theme-choice[data-highlighted]{box-shadow:none;background:var(--secondary)}
+.theme-choice:focus-visible{outline:none}
 #root :is(.ink-button,.snow-button) {
   font:600 15px/1.2 var(--signal-font);letter-spacing:-.025em;display:inline-flex;align-items:center;justify-content:center;gap:9px;
   border-radius:50px;min-height:52px;padding:0 24px;text-decoration:none;white-space:nowrap;
@@ -198,7 +200,8 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 .choice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:10px;border-radius:9px;outline:none;overflow-wrap:anywhere}
 .choice-row[data-highlighted]{background:var(--secondary)}
-#root :is(button,a,summary,input,textarea):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+#root :is(button,a,summary,input,textarea):not(.listening-input input,.orumi-auth-door input,.theme-choice):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+#root .listening-input input:focus-visible{outline:none;box-shadow:none}
 #root :is(.native-room,.meeting-room,.paper-workspace){--accent:var(--secondary);--ring:var(--muted-foreground)}
 #root .native-room .flow-header>:last-child{color:var(--foreground);font-weight:620}
 #root .native-room .entry-or span{background:var(--border)}
@@ -308,42 +311,43 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 @keyframes voice-beat {to{scale:1 1.24}}
 
-#root .native-room .flow-header>:last-child{
+#root .native-room .flow-header>a:last-child{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:40px;min-width:178px;padding:0 17px;border:1px solid var(--border);border-radius:999px;
   background:var(--card);color:var(--foreground);box-shadow:var(--control-shadow);
   transition:background-color .18s,box-shadow .18s,filter .15s;
 }
-#root .native-room .flow-header>:last-child:hover{background:var(--secondary)}
-#root .native-room .flow-header>:last-child:active{box-shadow:inset 0 2px 4px #0002;filter:brightness(.92)}
+#root .native-room .flow-header>a:last-child:hover{background:var(--secondary)}
+#root .native-room .flow-header>a:last-child:active{box-shadow:inset 0 2px 4px #0002;filter:brightness(.92)}
 @media(max-width:600px){
   #root .native-room .flow-header{gap:6px;width:94%}
-  #root .native-room .flow-header>:last-child{min-width:149px;padding:0 11px;font-size:12px}
+  #root .native-room .flow-header>a:last-child{min-width:149px;padding:0 11px;font-size:12px}
 }
 
-/* Orumi split login/signup surface matching /meet entry layout and card */
+/* Orumi split login/signup surface matching /meet entry layout and spacing */
 #root .native-room.orumi-auth-page {
-  overflow: hidden !important;
+  overflow-y: auto !important;
 }
 #root .native-room.orumi-auth-page .entry-layout {
-  width: min(1080px, calc(100% - 72px));
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 380px);
+  width: min(1150px, calc(100% - 96px));
+  grid-template-columns: 1.15fr 0.85fr;
   align-items: center;
-  gap: clamp(32px, 5vw, 88px);
-  padding: 8px 0 20px;
+  gap: clamp(50px, 8vw, 130px);
+  padding: 28px 0 40px;
   margin: auto;
 }
 #root .native-room.orumi-auth-page .entry-intro h1 {
-  margin: 0 0 12px;
+  margin: 0 0 18px;
 }
 #root .native-room.orumi-auth-page .entry-intro .ell {
-  width: clamp(114px, 11.5vw, 168px);
-  margin-top: 20px;
+  width: clamp(118px, 12vw, 168px);
+  margin: 0 0 24px;
 }
 #root .orumi-auth-door {
   width: 100%;
-  max-width: 380px;
-  padding: 18px 22px;
+  max-width: 400px;
+  justify-self: end;
+  padding: 28px 30px;
   border-radius: 22px;
 }
 #root .orumi-clerk-host {
@@ -381,13 +385,25 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   box-shadow: none;
   border: 0;
   padding: 0;
-  gap: 12px;
+  gap: 20px;
+}
+#root .orumi-auth-door .cl-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#root .orumi-auth-door .cl-dividerRow {
+  margin-block: 4px;
 }
 #root .orumi-auth-door .cl-form {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 14px;
+}
+#root .orumi-auth-door .cl-formField {
+  display: grid;
+  gap: 6px;
 }
 #root .orumi-auth-door .cl-form > * {
   width: 100%;
@@ -395,21 +411,24 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   box-sizing: border-box;
 }
 #root .orumi-auth-door .cl-header {
-  gap: 3px;
+  gap: 6px;
+  margin-bottom: 2px;
 }
 #root .orumi-auth-door .cl-headerTitle {
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 660;
   letter-spacing: -0.04em;
   color: var(--foreground);
 }
 #root .orumi-auth-door .cl-headerSubtitle {
   color: var(--muted-foreground);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 #root .orumi-auth-door .cl-formButtonPrimary {
   border-radius: 999px;
-  min-height: 38px;
+  min-height: 44px;
+  margin-top: 6px;
+  margin-bottom: 4px;
   font-size: 13px;
   font-weight: 620;
   background: #64459b;
@@ -423,7 +442,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 #root .orumi-auth-door .cl-socialButtonsBlockButton {
   border-radius: 999px;
-  min-height: 38px;
+  min-height: 42px;
   font-size: 13px;
   font-weight: 560;
   background: var(--secondary);
@@ -436,8 +455,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   filter: brightness(.96);
 }
 #root .orumi-auth-door .cl-badge {
-  position: static;
-  margin-left: 6px;
+  display: none;
 }
 #root .orumi-auth-door .cl-formFieldLabel {
   font-size: 12px;
@@ -451,8 +469,8 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   box-shadow: none;
 }
 #root .orumi-auth-door .cl-formFieldInput:not(.cl-formFieldInputGroup .cl-formFieldInput) {
-  min-height: 36px;
-  padding: 7px 11px;
+  min-height: 40px;
+  padding: 8px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--background);
@@ -461,8 +479,8 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   outline: none;
 }
 #root .orumi-auth-door .cl-formFieldInputGroup .cl-formFieldInput {
-  min-height: 36px;
-  padding: 7px 11px;
+  min-height: 40px;
+  padding: 8px 12px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -472,14 +490,15 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 #root .orumi-auth-door :is(.cl-formFieldInput:not(.cl-formFieldInputGroup .cl-formFieldInput):focus,.cl-formFieldInputGroup:focus-within) {
   outline: none;
-  border-color: var(--ring);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--foreground) 12%, transparent);
+  border-color: var(--foreground);
+  box-shadow: none;
 }
 #root .orumi-auth-door .cl-footer {
   background: transparent;
   border-top: 1px solid var(--border);
-  padding-top: 8px;
-  margin-top: 2px;
+  padding-top: 14px;
+  margin-top: 4px;
+  gap: 10px;
 }
 #root .orumi-auth-door .cl-footerActionLink {
   color: var(--signal-violet);
@@ -520,46 +539,15 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-@media(max-height: 700px) and (min-width: 821px) {
-  #root .native-room.orumi-auth-page {
-    overflow-y: auto !important;
-  }
-  #root .native-room.orumi-auth-page .flow-header {
-    min-height: 54px;
-  }
-  #root .native-room.orumi-auth-page .entry-layout {
-    padding: 4px 0 14px;
-    gap: clamp(24px, 4vw, 64px);
-  }
-  #root .native-room.orumi-auth-page .entry-intro h1 {
-    font-size: clamp(32px, 4vw, 54px);
-    margin: 0 0 8px;
-  }
-  #root .native-room.orumi-auth-page .entry-intro p {
-    font-size: 14px;
-  }
-  #root .native-room.orumi-auth-page .entry-intro .ell {
-    width: clamp(92px, 9.5vw, 132px);
-    margin-top: 12px;
-  }
-  #root .orumi-auth-door {
-    padding: 14px 20px;
-  }
-  #root .orumi-auth-door .cl-card {
-    gap: 9px;
-  }
-  #root .orumi-auth-door .cl-form {
-    gap: 8px;
-  }
-}
 @media(max-width: 820px) {
-  #root .native-room.orumi-auth-page {
-    overflow-y: auto !important;
-  }
   #root .native-room.orumi-auth-page .entry-layout {
     width: min(440px, calc(100% - 32px));
     grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 16px 0 24px;
+    gap: 24px;
+    padding: 16px 0 28px;
+  }
+  #root .orumi-auth-door {
+    justify-self: stretch;
+    max-width: none;
   }
 }
