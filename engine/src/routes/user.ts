@@ -17,7 +17,15 @@ export function createUserRouter(store: Store, authProvider: AuthProvider): Rout
   router.use(requireAuth(authProvider));
 
   router.get('/api/me', async (req: AuthedRequest, res: Response) => {
-    const user = await store.getUser(req.user!.id);
+    let user = await store.getUser(req.user!.id);
+    if (!user && req.user) {
+      user = await store.createUser({
+        id: req.user.id,
+        email: req.user.email || `${req.user.id}@clerk.local`,
+        name: req.user.name,
+        settings: DEFAULT_USER_SETTINGS,
+      });
+    }
     res.json({ user });
   });
 
@@ -29,7 +37,7 @@ export function createUserRouter(store: Store, authProvider: AuthProvider): Rout
     }
     const user = await store.createUser({
       id: req.user!.id,
-      email: req.user!.email,
+      email: req.user!.email || `${req.user!.id}@clerk.local`,
       name: req.user!.name,
       settings: DEFAULT_USER_SETTINGS,
     });
@@ -39,10 +47,14 @@ export function createUserRouter(store: Store, authProvider: AuthProvider): Rout
 
   router.patch('/api/me/settings', async (req: AuthedRequest, res: Response) => {
     const settings = req.body as Partial<UserSettings>;
-    const existing = await store.getUser(req.user!.id);
+    let existing = await store.getUser(req.user!.id);
     if (!existing) {
-      res.status(404).json({ error: 'user_not_found' });
-      return;
+      existing = await store.createUser({
+        id: req.user!.id,
+        email: req.user!.email || `${req.user!.id}@clerk.local`,
+        name: req.user!.name,
+        settings: DEFAULT_USER_SETTINGS,
+      });
     }
     const merged: UserSettings = { ...existing.settings, ...settings };
     const parsed = userSettingsSchema.safeParse(merged);

@@ -1,3 +1,4 @@
+import { readChartImage, wantsChart } from './chart-data.js';
 import { vaultChartPreferenceSchema, type CardBlock } from '@stash/card-spec';
 import { randomUUID } from 'node:crypto';
 import { fork } from 'node:child_process';
@@ -13,6 +14,8 @@ import { profitRequest, profitSummary, financialChart, normalizeVaultQuestion, r
 import { VaultSearch, fuseResults } from './search.js';
 import { embed, embedDocuments, marker } from './gemini.js';
 import { indexVisualPages } from './visual.js';
+import type { AuthProvider } from '../auth/supabase.js';
+import { captureServerEvent } from '../analytics/posthog.js';
 
 const bucket = 'stash-vault-files';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -123,7 +126,7 @@ async function indexNext(db: SupabaseClient) {
   } finally { clearInterval(heartbeat); }
 }
 
-export function createVaultService(isHost: (seat: string) => boolean) {
+export function createVaultService(isHost: (seat: string) => boolean, authProvider?: AuthProvider) {
   const router = Router();
   const disabled = process.env.STASH_VAULTS_ENABLED !== '1' || !config.supabaseUrl || !config.supabaseServiceRoleKey;
   if (disabled) {
@@ -158,7 +161,14 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       void (async () => {
         const header = req.get('authorization');
         if (!header?.startsWith('Bearer ')) throw new HttpError(401, 'Sign in to use private vaults.');
-        const { data, error } = await db.auth.getUser(header.slice(7));
+        const token = header.slice(7);
+        if (authProvider && (config.clerkSecretKey || config.clerkJwtKey)) {
+          const verified = await authProvider.verifyAccessToken(token);
+          if (!verified) throw new HttpError(401, 'Sign in to use private vaults.');
+          await handler(req, verified.id, res);
+          return;
+        }
+        const { data, error } = await db.auth.getUser(token);
         const user = data.user;
         if (error || !user || (!user.is_anonymous && !user.email_confirmed_at)) {
           throw new HttpError(401, 'Open a guest workspace or use a verified account to access vaults.');
@@ -229,7 +239,12 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     }
     const retrievalMs = Math.round(performance.now() - start);
     const evidence = fuseResults(keyword, semantic).map(row => ({ ...row, location: row.location.replace(marker, '') }));
-    const result = await answerFromVault(generator, question as string, evidence, history, chartPreference.data)
+    const result = await answerFromVault(generator, question as string, evidence, history, chartPreference.data, async row => {
+      const key = row.cells?.find(cell=>cell.heading==='__vault_image')?.text;
+      if (!key?.startsWith(owner+'/'+vault+'/') || key.includes('..')) return;
+      const image = await db.storage.from(bucket).download(key);
+      if (image.data) return readChartImage(await image.data.arrayBuffer(), question as string, chartPreference.data);
+    })
       .catch(() => {
         const match = evidence.find(row=>row.content.trim() && !row.cells?.some(c=>c.heading==='__vault_image'));
         if (!match) throw new HttpError(503, 'The answer provider is unavailable. Please retry.');
@@ -241,7 +256,7 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     for (const source of evidence) {
       if (!result.sources.some(cited => cited.name === source.name && cited.location === source.location)) continue;
       const image = source.cells?.find(cell => cell.heading === '__vault_image');
-      if (!image || !image.text.startsWith(owner + '/' + vault + '/') || ('visualization' in result && result.visualization)) continue;
+      if (wantsChart(question as string) || !image || !image.text.startsWith(owner + '/' + vault + '/') || ('visualization' in result && result.visualization)) continue;
       const signed = await db.storage.from(bucket).createSignedUrl(image.text, 900);
       if (signed.error) continue;
       result.card.blocks.unshift({ kind: 'image', url: signed.data.signedUrl, alt: source.content.slice(0, 150) });
@@ -285,12 +300,33 @@ export function createVaultService(isHost: (seat: string) => boolean) {
     }
     const turn = String(req.body.question).slice(0, 260) + (result.sources.length ? ' | ' + result.card.title + ('visualization' in result && result.visualization ? ' | ' + result.visualization.measure + ' | ' + result.visualization.series.map(point => point.label).join(', ') : '') : '');
     selection.history = [turn, ...selection.history].slice(0, 4);
+    captureServerEvent({
+      distinctId: owner,
+      event: 'card_generated',
+      properties: {
+        mode: 'vault_room',
+        has_chart: Boolean('visualization' in result && result.visualization),
+        source_used: 'vault',
+        latency_ms: result.answerMs,
+      },
+    });
     res.json(result);
   }));
   router.post('/:id/answer', wrap(async (req, owner, res) => {
     const vault = await ownVault(owner, req.params.id);
     const history = Array.isArray(req.body?.history) ? req.body.history.filter((turn: unknown): turn is string => typeof turn === 'string').slice(0, 2).map((turn: string) => turn.slice(0, 700)) : [];
-    res.json(await answer(owner, vault.id, req.body?.question, history, req.body?.chartPreference));
+    const result = await answer(owner, vault.id, req.body?.question, history, req.body?.chartPreference);
+    captureServerEvent({
+      distinctId: owner,
+      event: 'card_generated',
+      properties: {
+        mode: 'vault_preview',
+        has_chart: Boolean('visualization' in result && result.visualization),
+        source_used: 'vault',
+        latency_ms: result.answerMs,
+      },
+    });
+    res.json(result);
   }));
 
   router.get('/:id/speech-context', wrap(async (req, owner, res) => {
@@ -325,6 +361,14 @@ export function createVaultService(isHost: (seat: string) => boolean) {
       await db.storage.from(bucket).remove([object_key]);
       throw created.error;
     }
+    captureServerEvent({
+      distinctId: owner,
+      event: 'vault_doc_uploaded',
+      properties: {
+        file_type: fileFormat(name) ?? 'unknown',
+        status: created.data.status,
+      },
+    });
     res.status(201).json(created.data);
   }));
   router.post('/:id/documents/:document/retry', wrap(async (req, owner, res) => {

@@ -1,4 +1,5 @@
 import { parseCardSpec, vaultChartSchema, type CardSpec, type VaultChart, type VaultChartPreference } from '@stash/card-spec';
+import { getAnalyticsDistinctId } from './analytics';
 import { apiBaseUrl } from './env';
 
 export interface Vault { id: string; name: string }
@@ -27,6 +28,8 @@ export async function vaultRequest<T>(token: AccessToken, path = '', init: Reque
   if (!access) throw new Error('Log in to use private vaults.');
   const headers = new Headers(init.headers);
   headers.set('Authorization', 'Bearer ' + access);
+  const distinctId = getAnalyticsDistinctId();
+  if (distinctId) headers.set('X-PostHog-Distinct-Id', distinctId);
   if (typeof init.body === 'string') headers.set('Content-Type', 'application/json');
   const response = await fetch(apiBaseUrl() + '/api/vaults' + path, { ...init, headers, cache: 'no-store' });
   if (response.status === 204) return undefined as T;

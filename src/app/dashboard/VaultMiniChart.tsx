@@ -23,6 +23,15 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
     return () => observer.disconnect();
   }, []);
   const points = chart.series;
+  const [page,setPage] = useState(0);
+  const pageSize = points.some(p=>p.label.length>28) ? (width<180?3:5) : 10;
+  const start = Math.min(page,Math.floor((points.length-1)/pageSize))*pageSize;
+  const visible = points.slice(start,start+pageSize);
+  const pager = points.length>pageSize && <div className="plot-pager" onPointerDown={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}>
+    <button type="button" aria-label="Previous categories" disabled={!start} onClick={()=>setPage(start/pageSize-1)}>←</button>
+    <span aria-live="polite">{start+1}–{start+visible.length} of {points.length}</span>
+    <button type="button" aria-label="Next categories" disabled={start+pageSize>=points.length} onClick={()=>setPage(start/pageSize+1)}>→</button>
+  </div>;
 
   const radial = chart.type === 'pie' || chart.type === 'donut';
   const low = Math.min(0, ...points.map(p => p.value));
@@ -54,17 +63,19 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
     return <figure ref={root} className="vault-mini-chart share-plot">
       <figcaption>{chart.measure}</figcaption>
       <div data-donut={chart.type === 'donut'} style={{background:'conic-gradient('+segments.join(',')+')'}}/>
-      {points.map((p,i)=><div className="share-key" style={{animationDelay:i*40+"ms"}} key={p.label}>
-        <i style={{background:colors[i%colors.length]}}/><span>{p.label}</span><b>{p.value}{chart.unit}</b>
+      {visible.map((p,i)=><div className="share-key" style={{animationDelay:i*40+"ms"}} key={p.label}>
+        <i style={{background:colors[(start+i)%colors.length]}}/><span>{p.label}</span><b>{p.value}{chart.unit}</b>
       </div>)}
+      {pager}
     </figure>;
   }
   if (chart.type === 'horizontal') {
     return <figure ref={root} className="vault-mini-chart">
       <figcaption>{chart.measure}</figcaption>
-      {points.map((p,i)=><div className="figure-row" style={{animationDelay:i*28+"ms"}} key={p.label}><span>{chart.chronological ? compactChartLabel(p.label) : p.label}</span><b>{p.value}{chart.unit}</b>
+      {visible.map((p,i)=><div className="figure-row" style={{animationDelay:i*28+"ms"}} key={p.label}><span>{chart.chronological ? compactChartLabel(p.label) : p.label}</span><b>{p.value}{chart.unit}</b>
         <div aria-hidden="true"><i style={{left:-low/span*100+'%'}}/><em style={{left:(Math.min(0,p.value)-low)/span*100+'%',width:Math.abs(p.value)/span*100+'%'}}/></div>
       </div>)}
+      {pager}
     </figure>;
   }
 

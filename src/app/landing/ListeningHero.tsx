@@ -6,6 +6,7 @@ import type {
   SpeechRecognitionLike,
 } from "../meet/hooks/useStashLiveCards";
 import { meetingApiBase } from "../meet/lib/meeting-url";
+import { getAnalyticsDistinctId, trackEvent } from "@/lib/analytics";
 import { parseCardSpec, type CardSpec } from "@stash/card-spec";
 import { RoomCard } from "../meet/components/RoomCard";
 import { Elephant } from "../components/Elephant";
@@ -67,7 +68,7 @@ export default function ListeningHero() {
       setMessage("Listening stopped. Press again when you are ready.");
     }
   }, [visible, phase, seen]);
-  async function answer(value: string) {
+  async function answer(value: string, inputMode: "voice" | "text" = "text") {
     stop();
     const phrase = value.trim();
     if (!phrase) {
@@ -76,6 +77,7 @@ export default function ListeningHero() {
       return;
     }
     heard.current = true;
+    trackEvent("demo_card_requested", { input_mode: inputMode });
     const request = ++generation.current;
     pending.current?.abort();
     const controller = new AbortController();
@@ -91,11 +93,15 @@ export default function ListeningHero() {
     setPhase("generating");
     setMessage("Finding a detail for your card…");
     try {
+      const distinctId = getAnalyticsDistinctId();
       const response = await fetch(
         meetingApiBase() + "/api/demo/generate-card",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(distinctId ? { "X-PostHog-Distinct-Id": distinctId } : {}),
+          },
           body: JSON.stringify({ transcript: phrase }),
           signal: controller.signal,
         },
@@ -130,7 +136,7 @@ export default function ListeningHero() {
   }
   async function listen() {
     if (phase === "listening") {
-      answer(text);
+      answer(text, "voice");
       return;
     }
     stop();
@@ -198,7 +204,7 @@ export default function ListeningHero() {
     setText(phrase);
         if (e.results[e.results.length - 1].isFinal) {
           heard.current = true;
-          answer(phrase);
+          answer(phrase, "voice");
         }
       };
       recognition.onerror = (e) => {

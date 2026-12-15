@@ -1,5 +1,6 @@
 import { Choice } from "@/app/components/Choice";
 import "./prejoin.css";
+import { Link } from "react-router";
 import { ThemeToggle } from "../../components/Appearance";
 import { Camera, CameraOff, Mic, MicOff } from "@/app/components/InkIcons";
 import { ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
@@ -176,8 +177,10 @@ function VaultChoice({disabled}: {disabled:boolean}) {
       <option value="">No vault</option>
       {items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
     </Choice>
-    <small role="status">{!owner ? "Vaults require a connected workspace." : status || (requested
+    <small role="status">{!owner ? "Vaults require a signed-in host account." : status || (requested
       ? "Only you can see answers from this vault."
-      : "Public answers are shared with everyone in the room.")}</small>
+      : "Public answers are shared with everyone in the room.")}
+      {owner && listing && !listing.error && !items.length && <> <Link to="/dashboard" className="underline">Create a vault ↗</Link></>}
+    </small>
   </div>;
 }

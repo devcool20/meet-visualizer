@@ -31,7 +31,7 @@ export function useVaultIdentity(active: boolean) {
     token,
     owner: guest ? guestId : isDemoSession(session) ? undefined : session?.user.id,
     error: guest ? error : status !== 'loading' && (!session || isDemoSession(session))
-      ? 'Vaults need a Supabase session.' : undefined,
+      ? 'Sign in to use private vaults.' : undefined,
     retry: () => { setError(undefined); setAttempt(value => value + 1); },
   };
 }

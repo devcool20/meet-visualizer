@@ -3,7 +3,9 @@ import { Elephant } from "../components/Elephant";
 import { useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { SignIn, SignUp } from '@clerk/react';
 import { getEmailAuth, isDemoSession } from '@/lib/auth';
+import { isClerkEnabled } from '@/lib/env';
 import { useAuth } from './AuthContext';
 import '../dashboard/vaults.css';
 
@@ -12,8 +14,34 @@ const labels: Record<Mode, string> = {
   login: 'Log in', signup: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password',
 };
 
+const clerkAppearance = {
+  variables: {
+    colorPrimary: '#64459b',
+    colorText: '#101114',
+    colorTextSecondary: '#61596b',
+    colorBackground: '#fffdf8',
+    colorInputBackground: '#ffffff',
+    colorInputText: '#101114',
+    fontFamily: '"Manrope", system-ui, sans-serif',
+    borderRadius: '12px',
+  },
+  elements: {
+    rootBox: 'w-full',
+    cardBox: 'w-full shadow-none border border-[#d5cddd] rounded-2xl',
+    card: 'bg-[#fffdf8] shadow-none p-6',
+    formButtonPrimary: 'bg-[#64459b] hover:bg-[#503182] text-white font-semibold rounded-full',
+  },
+};
+
 export default function EmailAccount({ mode }: { mode: Mode }) {
   return <AccountForm key={mode} mode={mode} />;
+}
+
+function safeTarget(from: unknown): string {
+  if (typeof from === 'string' && /^\/(?!\/)[\w/-]*(?:\?[\w=&%-]*)?$/.test(from)) {
+    return from;
+  }
+  return '/dashboard';
 }
 
 function AccountForm({ mode }: { mode: Mode }) {
@@ -25,11 +53,51 @@ function AccountForm({ mode }: { mode: Mode }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const from: unknown = location.state?.from;
-  const target = typeof from === 'string' && /^\/(?!\/)[\w/-]*$/.test(from) ? from : '/dashboard';
-  const auth = getEmailAuth();
+  const target = safeTarget((location.state as { from?: unknown } | null)?.from);
 
-  if (mode === 'login' && session && !isDemoSession(session)) return <Navigate to={target} replace />;
+  if ((mode === 'login' || mode === 'signup') && status === 'signed-in' && session && !isDemoSession(session)) {
+    return <Navigate to={target} replace />;
+  }
+
+  if (isClerkEnabled()) {
+    if (mode === 'forgot' || mode === 'reset') {
+      return <Navigate to="/login" replace />;
+    }
+    return (
+      <main className="vault-auth">
+        <section className="vault-auth-form vault-auth-clerk">
+          <Link className="vault-brand" to="/"><Archive size={25} /> Orumi</Link>
+          <p className="vault-auth-subtitle">
+            {mode === 'signup'
+              ? 'Create an account to host meetings and connect your private vaults.'
+              : 'Sign in to host meetings and access your private vaults.'}
+          </p>
+          <div className="vault-clerk-widget">
+            {mode === 'signup' ? (
+              <SignUp
+                routing="path"
+                path="/signup"
+                signInUrl="/login"
+                fallbackRedirectUrl={target}
+                appearance={clerkAppearance}
+              />
+            ) : (
+              <SignIn
+                routing="path"
+                path="/login"
+                signUpUrl="/signup"
+                fallbackRedirectUrl={target}
+                appearance={clerkAppearance}
+              />
+            )}
+          </div>
+        </section>
+        <div className="vault-auth-art" aria-hidden="true"><Elephant/></div>
+      </main>
+    );
+  }
+
+  const auth = getEmailAuth();
 
   async function submit(event: FormEvent) {
     event.preventDefault();

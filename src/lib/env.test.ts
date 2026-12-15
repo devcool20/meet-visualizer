@@ -1,5 +1,13 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { isMockMode, apiBaseUrl, __setTestEnv } from './env';
+import {
+  isMockMode,
+  apiBaseUrl,
+  isAccountAuthEnabled,
+  isClerkEnabled,
+  isGuestVaultEnabled,
+  posthogHost,
+  __setTestEnv,
+} from './env';
 
 /**
  * Guards the bug that made a Vercel deploy serve fixture cards instead of live
@@ -60,5 +68,23 @@ describe('apiBaseUrl', () => {
     expect(apiBaseUrl()).toBe('http://localhost:5000');
     __setTestEnv({ DEV: false });
     expect(apiBaseUrl()).toBe('');
+  });
+});
+
+describe('Clerk and PostHog env flags', () => {
+  afterEach(() => __setTestEnv(null));
+
+  it('enables account auth and disables guest vaults when Clerk publishable key is present', () => {
+    __setTestEnv({ VITE_CLERK_PUBLISHABLE_KEY: 'pk_test_123', VITE_STASH_GUEST_VAULTS: '1' });
+    expect(isClerkEnabled()).toBe(true);
+    expect(isAccountAuthEnabled()).toBe(true);
+    expect(isGuestVaultEnabled()).toBe(false);
+  });
+
+  it('defaults PostHog host to US cloud when unset', () => {
+    __setTestEnv({ VITE_POSTHOG_KEY: 'phc_123' });
+    expect(posthogHost()).toBe('https://us.i.posthog.com');
+    __setTestEnv({ VITE_POSTHOG_KEY: 'phc_123', VITE_POSTHOG_HOST: 'https://eu.i.posthog.com' });
+    expect(posthogHost()).toBe('https://eu.i.posthog.com');
   });
 });

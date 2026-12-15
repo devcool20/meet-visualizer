@@ -41,8 +41,25 @@ function str(e: ViteEnv, key: string): string | undefined {
   return typeof v === 'string' && v !== '' ? v : undefined;
 }
 
-/** Temporary public workspace. Set VITE_STASH_ACCOUNT_AUTH=1 to restore accounts. */
+export function clerkPublishableKey(): string | undefined {
+  return str(env(), 'VITE_CLERK_PUBLISHABLE_KEY');
+}
+
+export function isClerkEnabled(): boolean {
+  return Boolean(clerkPublishableKey());
+}
+
+export function posthogKey(): string | undefined {
+  return str(env(), 'VITE_POSTHOG_KEY');
+}
+
+export function posthogHost(): string {
+  return str(env(), 'VITE_POSTHOG_HOST') ?? 'https://us.i.posthog.com';
+}
+
+/** Account auth is active when Clerk is configured or VITE_STASH_ACCOUNT_AUTH=1. */
 export function isAccountAuthEnabled(): boolean {
+  if (isClerkEnabled()) return true;
   const flag = env().VITE_STASH_ACCOUNT_AUTH;
   return flag === '1' || flag === 'true';
 }

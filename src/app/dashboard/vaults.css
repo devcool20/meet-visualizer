@@ -172,3 +172,11 @@
 .share-key i{width:8px;height:8px;border-radius:50%}
 .vault-mini-chart .figure-row{margin:5px 0}
 .chart-insight .chart-context,.card-seat .stage-fact-live.chart-insight p{display:block;overflow-wrap:anywhere;white-space:normal;text-overflow:clip;-webkit-line-clamp:unset}
+
+.vault-mini-chart .plot-pager{display:flex;align-items:center;justify-content:space-between;pointer-events:auto;font-size:11px;color:var(--muted-foreground)}
+.plot-pager button{background:var(--secondary);color:var(--foreground);border-radius:20px;width:32px;height:28px;font-size:16px}
+.plot-pager button:disabled{opacity:.4}
+.figure-row span,.share-key span{overflow-wrap:anywhere}
+.vault-auth-clerk{max-width:520px}
+.vault-auth-subtitle{margin:12px 0 20px;font-size:14px;line-height:1.5;color:var(--vault-muted)}
+.vault-clerk-widget{width:100%}

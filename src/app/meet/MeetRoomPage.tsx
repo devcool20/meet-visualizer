@@ -16,7 +16,10 @@ import { ThemeToggle } from "../components/Appearance";
  * it at their own viewport size without reducing the camera's frame rate.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useAuth } from '@/app/auth/AuthContext';
+import { isDemoSession } from '@/lib/auth';
+import { isAccountAuthEnabled } from '@/lib/env';
 import { AnimatePresence, motion } from 'motion/react';
 import { Users, Settings2, UserPlus } from "@/app/components/InkIcons";
 import { AlertTriangle, ChevronDown, Loader2, LogOut, X } from "lucide-react";
@@ -47,8 +50,10 @@ import { MeetingUnavailableError, diagnoseMeetingOutage, engineReachable } from 
 export default function MeetRoomPage() {
   const params = useParams<{ code?: string }>();
   const [search] = useSearchParams();
+  const { status, session } = useAuth();
   const code = useMemo(() => normalizeCode(params.code ?? ''), [params.code]);
   const creating = search.get('host') === '1';
+  const accountsEnabled = isAccountAuthEnabled();
 
   if (!code) {
     return (
@@ -56,6 +61,15 @@ export default function MeetRoomPage() {
         <InvalidCode />
       </MeetFrame>
     );
+  }
+
+  if (creating && accountsEnabled) {
+    if (status === 'loading') {
+      return <MeetFrame><MeetScrim /></MeetFrame>;
+    }
+    if (status === 'signed-out' || !session || isDemoSession(session)) {
+      return <Navigate to="/login" state={{ from: `/meet/${code}?host=1` }} replace />;
+    }
   }
 
   return (

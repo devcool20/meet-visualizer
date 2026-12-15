@@ -47,6 +47,7 @@ import { randomUUID } from 'node:crypto';
 import { createVaultService } from './vaults/service.js';
 import { attachMeetingWs } from './meeting/signaling.js';
 import { createMeetingRouter } from './routes/meeting.js';
+import { shutdownAnalytics } from './analytics/posthog.js';
 
 
 /**
@@ -137,7 +138,7 @@ export async function buildApp() {
   const vaults = createVaultService(token => {
     const id = vaultSeats.get(token);
     return !!id && meetingRegistry.locateParticipant(id)?.room.hostId === id;
-  });
+  }, authProvider);
   const app = express();
   app.use(
     cors({
@@ -215,7 +216,9 @@ async function main() {
     activitySweep.stop();
     stopMeetingReaper();
     stopVaults();
-    httpServer.close(() => process.exit(0));
+    void shutdownAnalytics().finally(() => {
+      httpServer.close(() => process.exit(0));
+    });
   };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);

@@ -23,7 +23,7 @@ export interface AuthContextValue {
   getAccessToken: () => Promise<string | null>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -90,7 +90,8 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     return null;
   }
   if (status === 'signed-out') {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    const target = location.pathname + location.search;
+    return <Navigate to="/login" state={{ from: target }} replace />;
   }
   return <>{children}</>;
 }

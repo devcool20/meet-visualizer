@@ -5,6 +5,9 @@ import { ThemeToggle } from "../components/Appearance";
 import { Video } from "../components/InkIcons";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { normalizeCode, CODE_PLACEHOLDER, createCodeGenerator } from "@stash/meeting-spec";
+import { useAuth } from "@/app/auth/AuthContext";
+import { isDemoSession } from "@/lib/auth";
+import { isAccountAuthEnabled } from "@/lib/env";
 import { MeetFrame } from "./components/MeetFrame";
 import { RoomBrand } from "./components/RoomBrand";
 
@@ -23,11 +26,19 @@ function inviteCode(input: string) {
 }
 export default function MeetGatePage() {
   const navigate = useNavigate();
+  const { status, session } = useAuth();
+  const accountsEnabled = isAccountAuthEnabled();
+  const signedInHost = !accountsEnabled || (status === "signed-in" && !!session && !isDemoSession(session));
   useEffect(() => { void import('./MeetRoomPage'); }, []);
   const [code, setCode] = useState("");
   const normalized = inviteCode(code);
   function create() {
-    navigate("/meet/" + nextCode() + "?host=1");
+    const hostTarget = "/meet/" + nextCode() + "?host=1";
+    if (accountsEnabled && !signedInHost) {
+      navigate("/login", { state: { from: hostTarget } });
+      return;
+    }
+    navigate(hostTarget);
   }
   return (
     <MeetFrame className="meeting-entry">
@@ -45,10 +56,14 @@ export default function MeetGatePage() {
         </section>
         <section className="entry-door" aria-labelledby="entry-title">
           <h2 id="entry-title">Start a meeting</h2>
-          <p>Check your camera and microphone before you join.</p>
-          <button className="flow-primary" onClick={create}>
+          <p>
+            {accountsEnabled && !signedInHost
+              ? "Sign in with your Orumi account to host a meeting and connect your private vaults."
+              : "Check your camera and microphone before you join."}
+          </p>
+          <button className="flow-primary" onClick={create} disabled={accountsEnabled && status === "loading"}>
             <Video />
-            New meeting
+            {accountsEnabled && !signedInHost ? "Sign in to start a meeting" : "New meeting"}
             <ArrowRight />
           </button>
           <div className="entry-or">

@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { config } from '../config.js';
+import { ClerkAuthProvider } from './clerk.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -55,6 +56,13 @@ export class MockAuthProvider implements AuthProvider {
 }
 
 export function createAuthProvider(): AuthProvider {
+  if (config.clerkSecretKey || config.clerkJwtKey) {
+    return new ClerkAuthProvider({
+      secretKey: config.clerkSecretKey || undefined,
+      jwtKey: config.clerkJwtKey || undefined,
+      authorizedParties: config.clerkAuthorizedParties,
+    });
+  }
   if (config.useMockSupabase) {
     const provider = new MockAuthProvider();
     provider.addUser('local-dev-token', { id: 'local-dev-user', email: 'dev@stash.local', name: 'Local Dev' });

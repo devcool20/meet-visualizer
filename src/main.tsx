@@ -1,11 +1,15 @@
 import { Appearance } from "./app/components/Appearance";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Routes, Route } from "react-router";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router";
+import { ClerkProvider } from "@clerk/react";
 const App = lazy(() => import("./app/App"));
-import { AuthProvider, ProtectedRoute } from "./app/auth/AuthContext";
+import { AuthProvider, ProtectedRoute, useAuth } from "./app/auth/AuthContext";
+import { ClerkAuthBridge } from "./app/auth/ClerkAuthBridge";
+import { isDemoSession } from "./lib/auth";
+import { identifyAnalyticsUser, initAnalytics, resetAnalytics, trackEvent, trackPageView } from "./lib/analytics";
 import { MotionProvider } from "./app/motion";
-import { apiBaseUrl, isAccountAuthEnabled, isGuestVaultEnabled } from "./lib/env";
+import { apiBaseUrl, clerkPublishableKey, isAccountAuthEnabled, isClerkEnabled, isGuestVaultEnabled } from "./lib/env";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/caveat/latin-600.css";
 import "./styles/index.css";
@@ -22,6 +26,65 @@ if (engine && ['/', '/meet'].includes(location.pathname)) {
   void fetch(engine + '/health', {signal:AbortSignal.timeout(45000)}).catch(() => {});
 }
 const accountsEnabled = isAccountAuthEnabled();
+const clerkKey = clerkPublishableKey();
+initAnalytics();
+
+function RootAuthProvider({ children }: { children: ReactNode }) {
+  if (clerkKey) {
+    return (
+      <ClerkProvider
+        publishableKey={clerkKey}
+        afterSignOutUrl="/"
+        signInUrl="/login"
+        signUpUrl="/signup"
+        signInFallbackRedirectUrl="/dashboard"
+        signUpFallbackRedirectUrl="/dashboard"
+      >
+        <ClerkAuthBridge>{children}</ClerkAuthBridge>
+      </ClerkProvider>
+    );
+  }
+  return <AuthProvider>{children}</AuthProvider>;
+}
+
+function AnalyticsBridge() {
+  const location = useLocation();
+  const { status, session } = useAuth();
+  const identifiedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    trackPageView(location.pathname, location.search);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (status === "signed-in" && session && !isDemoSession(session)) {
+      if (identifiedRef.current !== session.user.id) {
+        identifiedRef.current = session.user.id;
+        identifyAnalyticsUser(session.user);
+        const createdMs = session.user.createdAt ? Date.parse(session.user.createdAt) : NaN;
+        const isFreshSignup = Number.isFinite(createdMs) && Date.now() - createdMs < 5 * 60_000;
+        const trackedKey = `orumi.signup_tracked.${session.user.id}`;
+        try {
+          if (isFreshSignup && !window.localStorage.getItem(trackedKey)) {
+            window.localStorage.setItem(trackedKey, "1");
+            trackEvent("signup_completed", { provider: session.user.provider ?? "clerk" });
+          }
+        } catch {
+          if (isFreshSignup) {
+            trackEvent("signup_completed", { provider: session.user.provider ?? "clerk" });
+          }
+        }
+      }
+      return;
+    }
+    if (status === "signed-out" && identifiedRef.current !== null) {
+      identifiedRef.current = null;
+      resetAnalytics();
+    }
+  }, [status, session]);
+
+  return null;
+}
 
 const DocsPage = lazy(() => import("./app/DocsPage"));
 const HelpPage = lazy(() => import("./app/HelpPage"));
@@ -99,17 +162,18 @@ function Page({ children }: { children: React.ReactNode }) {
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
     <Appearance />
-    <AuthProvider>
+    <RootAuthProvider>
+      <AnalyticsBridge />
       <MotionProvider>
         <Routes>
           <Route path="/" element={<Page><App /></Page>} />
           <Route path="/docs" element={<Page><DocsPage /></Page>} />
           <Route path="/help" element={<Page><HelpPage /></Page>} />
-          <Route path="/signup" element={accountsEnabled ? <Page><EmailAccount mode="signup" /></Page> : <Navigate to="/dashboard" replace />} />
-          <Route path="/login" element={accountsEnabled ? <Page><EmailAccount mode="login" /></Page> : <Navigate to="/dashboard" replace />} />
+          <Route path="/signup/*" element={accountsEnabled ? <Page><EmailAccount mode="signup" /></Page> : <Navigate to="/dashboard" replace />} />
+          <Route path="/login/*" element={accountsEnabled ? <Page><EmailAccount mode="login" /></Page> : <Navigate to="/dashboard" replace />} />
           <Route path="/forgot-password" element={accountsEnabled ? <Page><EmailAccount mode="forgot" /></Page> : <Navigate to="/dashboard" replace />} />
           <Route path="/reset-password" element={accountsEnabled ? <Page><EmailAccount mode="reset" /></Page> : <Navigate to="/dashboard" replace />} />
-          <Route path="/signup/google" element={accountsEnabled ? <Page><SignUpPage /></Page> : <Navigate to="/dashboard" replace />} />
+          <Route path="/signup/google" element={accountsEnabled ? (isClerkEnabled() ? <Navigate to="/signup" replace /> : <Page><SignUpPage /></Page>) : <Navigate to="/dashboard" replace />} />
           <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/studio" element={<Page><StudioPage /></Page>} />
@@ -196,6 +260,6 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/dashboard/account" element={accountsEnabled ? <DashboardLayout><AccountPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
         </Routes>
       </MotionProvider>
-    </AuthProvider>
+    </RootAuthProvider>
   </BrowserRouter>,
 );

@@ -14,9 +14,10 @@ export interface AuthedRequest extends Request {
  */
 export function requireAuth(authProvider: AuthProvider) {
   return async (req: AuthedRequest, res: Response, next: NextFunction) => {
+    const clerkEnforced = Boolean(config.clerkSecretKey || config.clerkJwtKey);
     const header = req.headers.authorization;
     if (!header?.startsWith('Bearer ')) {
-      if (config.isLocal) {
+      if (config.isLocal && !clerkEnforced) {
         req.user = { id: 'local-dev-user', email: 'dev@stash.live', name: 'Local Dev User' };
         next();
         return;
@@ -27,7 +28,7 @@ export function requireAuth(authProvider: AuthProvider) {
     const jwt = header.slice('Bearer '.length);
     const user = await authProvider.verifyAccessToken(jwt);
     if (!user) {
-      if (config.isLocal) {
+      if (config.isLocal && !clerkEnforced) {
         req.user = { id: 'local-dev-user', email: 'dev@stash.live', name: 'Local Dev User' };
         next();
         return;

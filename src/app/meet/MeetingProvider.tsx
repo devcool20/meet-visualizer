@@ -20,6 +20,8 @@ import type { ReactNode } from 'react';
 import { DEFAULT_USER_SETTINGS, parseCardSpec, type CardPosition, type CardSpec, type UserSettings } from '@stash/card-spec';
 import type { MeetingParticipant, SignalPayload } from '@stash/meeting-spec';
 import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
+import { trackEvent } from '@/lib/analytics';
+import { isDemoSession } from '@/lib/auth';
 import { useMeetingVault } from './hooks/useMeetingVault';
 import { useAuth } from '@/app/auth/AuthContext';
 import { getApiClient } from '@/lib/api';
@@ -197,6 +199,12 @@ export function MeetingProvider({ intent, children }: MeetingProviderProps) {
 
   const effectiveName = displayName;
 
+  useEffect(() => {
+    if (displayName || !session || isDemoSession(session)) return;
+    const suggested = session.user.name?.trim() || session.user.email.split('@')[0]?.trim() || '';
+    if (suggested) setDisplayNameState(suggested);
+  }, [displayName, session]);
+
   const setDisplayName = useCallback((v: string) => {
     setDisplayNameState(v);
     persistName(v);
@@ -239,6 +247,18 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const vaultSeat = joined && socket.isHost && socket.status === 'open' ? socket.vaultSeat : null;
   const vaultIdentity = useVaultIdentity(!!vaultSeat || intent.mode === "create");
   const vault = useMeetingVault(vaultSeat, vaultIdentity.owner, vaultIdentity.token);
+
+  const trackedJoinRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!joined || socket.status !== 'open' || !socket.selfId || !socket.code) return;
+    const key = `${socket.roomId ?? socket.code}:${socket.selfId}`;
+    if (trackedJoinRef.current === key) return;
+    trackedJoinRef.current = key;
+    trackEvent('room_joined', {
+      role: socket.isHost ? 'host' : 'guest',
+      room_code: socket.code,
+    });
+  }, [joined, socket.status, socket.selfId, socket.roomId, socket.code, socket.isHost]);
   const stash = useStashLiveCards({
     privateAsk: vault.privateAsk,
     speechTerms: vault.speechTerms,

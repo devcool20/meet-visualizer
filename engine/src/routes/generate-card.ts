@@ -9,10 +9,16 @@
  */
 import { shapeSvg } from '../generation/shapes.js';
 import { Router } from 'express';
+import type { CardSpec } from '@stash/card-spec';
 import type { AuthProvider } from '../auth/supabase.js';
 import { requireAuth, type AuthedRequest } from '../auth/middleware.js';
 import type { CardGenerator, GenerateOutcome } from '../generation/card-generator.js';
 import { findSessionByUserId } from '../ws/session-registry.js';
+import { captureServerEvent } from '../analytics/posthog.js';
+
+function cardHasChart(card: CardSpec): boolean {
+  return card.blocks.some((b) => b.kind === 'bar_chart' || b.kind === 'line_chart');
+}
 
 function readHistory(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -48,10 +54,23 @@ export function createGenerateCardRouter(
       res.status(429).json({ message: 'The live demo is busy. Please try again in a little while.' }); return;
     }
     visitors.set(address, { ...visitor, count: visitor.count + 1 }); hourCount++;
+    const startedAt = performance.now();
     const outcome = await generator.generate('public-landing-demo', transcript.trim(), { web: true, autoDismissMs: 0, history: readHistory(req.body?.history) });
     if (outcome.kind === 'failed') {
       res.status(503).json({ message: 'The instrument could not find an answer. Please try again.' }); return;
     }
+    const headerDistinctId = req.get('x-posthog-distinct-id')?.trim();
+    captureServerEvent({
+      distinctId: headerDistinctId || `demo:${address}`,
+      event: 'card_generated',
+      properties: {
+        mode: 'demo',
+        has_chart: cardHasChart(outcome.card),
+        source_used: outcome.provider,
+        from_cache: outcome.fromCache,
+        latency_ms: Math.round(performance.now() - startedAt),
+      },
+    });
     res.json({ card: outcome.card, provider: outcome.provider, fromCache: outcome.fromCache });
   });
   router.use(requireAuth(authProvider));
@@ -67,6 +86,7 @@ export function createGenerateCardRouter(
       return;
     }
 
+    const startedAt = performance.now();
     const outcome: GenerateOutcome = await generator.generate(req.user!.id, transcript, {
       web: _context === "meeting",
       history: _context === 'meeting' ? readHistory(req.body?.history) : [],
@@ -78,6 +98,20 @@ export function createGenerateCardRouter(
       res.status(400).json({ error: outcome.code, message: outcome.message });
       return;
     }
+
+    captureServerEvent({
+      distinctId: req.user!.id,
+      event: 'card_generated',
+      properties: {
+        mode: _context === 'rehearsal' ? 'rehearsal' : 'room',
+        has_chart: cardHasChart(outcome.card),
+        source_used: outcome.grounded ? 'grounded' : outcome.provider,
+        provider: outcome.provider,
+        grounded: outcome.grounded,
+        from_cache: outcome.fromCache,
+        latency_ms: Math.round(performance.now() - startedAt),
+      },
+    });
 
     // Push over WS if the user has a connected session
     const session = findSessionByUserId(req.user!.id);

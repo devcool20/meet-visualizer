@@ -10,6 +10,7 @@ import { ThemeToggle } from "./components/Appearance";
 import { useAuth } from "./auth/AuthContext";
 import { isAccountAuthEnabled } from "@/lib/env";
 import { isDemoSession } from "@/lib/demo-session";
+import { trackEvent } from "@/lib/analytics";
 import { useMotionPrefs } from "./motion";
 import MeetingExample from "./landing/MeetingExample";
 import SketchBench from "./landing/SketchBench";
@@ -41,10 +42,10 @@ function Header({workspace}:{workspace:boolean}) {
     <a href="#main" className="sky-logo" onClick={()=>setOpen(false)}>Orumi</a>
     <nav id="site-links" onClick={()=>setOpen(false)}><SpringRail/>
       {sections.map(([label,id])=><a key={id} href={"#"+id} aria-current={current===id?"location":undefined}>{label}</a>)}
-      <Link to={workspace?"/dashboard":"/login"}>{workspace?"Dashboard":"Sign in"}</Link>
+      <Link to={workspace?"/dashboard":"/login"} onClick={()=>trackEvent("cta_clicked",{cta_name:workspace?"dashboard":"sign_in",location:"header"})}>{workspace?"Dashboard":"Sign in"}</Link>
     </nav>
     <ThemeToggle/>
-    <Link className="ink-button" to="/meet">Open room <ArrowUpRight size={15}/></Link>
+    <Link className="ink-button" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"header"})}>Open room <ArrowUpRight size={15}/></Link>
     <button type="button" className="sky-menu" aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
   </header>
 }
@@ -63,7 +64,7 @@ function Meadow() {
   const {reduced,toggle} = useMotionPrefs();
   return <footer className="meadow" id="meet">
     <InkHeading>Bring it into the room.</InkHeading>
-    <Link className="ink-button" to="/meet"><Video size={19}/> Start a meeting</Link>
+    <Link className="ink-button" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"footer"})}><Video size={19}/> Start a meeting</Link>
     <div className="hills">
       <svg viewBox="0 0 1440 210" preserveAspectRatio="none" aria-hidden="true">
         <path fill="var(--far)" d="M0 25Q190 5 491 97T1120 70T1440 29V210H0Z"/>
@@ -131,8 +132,8 @@ export default function App() {
         <InkHeading as="h1">Orumi</InkHeading>
         <p><span>Ask out loud.</span> <span>See the answer in your call.</span></p>
         <div className="sky-actions">
-          <Link to="/meet" className="ink-button"><Video size={20}/> Open meeting room</Link>
-          <a href="#demo" className="snow-button"><Play size={15} fill="currentColor"/> Try the demo</a>
+          <Link to="/meet" className="ink-button" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"hero"})}><Video size={20}/> Open meeting room</Link>
+          <a href="#demo" className="snow-button" onClick={()=>trackEvent("cta_clicked",{cta_name:"try_demo",location:"hero"})}><Play size={15} fill="currentColor"/> Try the demo</a>
         </div>
       </section>
       <MeetingExample/>

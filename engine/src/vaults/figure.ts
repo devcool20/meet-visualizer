@@ -43,7 +43,7 @@ export function distributionPanel(content: string, question: string, preference:
   if (!title || !list || /unreadable|approximate|estimate/i.test(list)) return;
   const series = list.trim().replace(/%[.]?$/,'').split(/%\s*[,;]\s*/).map(item => {
     const match = item.trim().match(/^(.+?)[:\s]+(\d+(?:\.\d+)?)$/);
-    const label = match?.[1].replace(/^and /i,'').replace('Political Science, Sociology & Anthropology','Politics, Soc. & Anthro.').replace('Agricultural and Biological Sciences','Agriculture & Biology');
+    const label = match?.[1].replace(/^and /i,'');
     return {label, value:Number(match?.[2])};
   });
   const total = series.reduce((sum,p)=>sum+p.value,0);

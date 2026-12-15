@@ -10,7 +10,7 @@ export const vaultChartSchema = z.object({
   type: z.enum(vaultChartTypes),
   measure: z.string().min(1).max(80),
   unit: z.string().max(8).optional(),
-  series: z.array(pointSchema).min(2).max(12),
+  series: z.array(pointSchema.extend({label:z.string().trim().min(1).max(160)})).min(2).max(60),
   chronological: z.boolean(),
   composition: z.boolean(),
 });

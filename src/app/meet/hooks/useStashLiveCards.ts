@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeVoiceTranscript, chooseVoiceAlternative } from '@stash/meeting-spec';
 import { parseCardSpec, type CardSpec, type UserSettings } from '@stash/card-spec';
 import { getApiClient, ApiError, type ApiCard } from '@/lib/api';
+import { getAnalyticsDistinctId } from '@/lib/analytics';
 import { recordGeneratedCard } from '@/lib/rehearsal';
 import { meetingApiBase } from '../lib/meeting-url';
 import type { CardUpdate } from '../lib/card-layout';
@@ -152,9 +153,13 @@ export function describeFailure(code: string): string {
 }
 
 export async function generateGuestCard(text: string, signal: AbortSignal, history: string[]): Promise<{card: unknown; provider?: string}> {
+  const distinctId = getAnalyticsDistinctId();
   const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
     method: "POST",
-    headers: {"Content-Type":"application/json"},
+    headers: {
+      "Content-Type": "application/json",
+      ...(distinctId ? { "X-PostHog-Distinct-Id": distinctId } : {}),
+    },
     body: JSON.stringify({transcript:text, history}),
     signal,
   });

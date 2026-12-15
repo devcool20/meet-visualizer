@@ -24,6 +24,8 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string | null;
+  createdAt?: string | null;
+  provider?: string;
 }
 
 export interface AuthSession {

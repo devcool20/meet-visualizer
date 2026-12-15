@@ -1,3 +1,4 @@
+import { labelledSeries, wantsChart } from './chart-data.js';
 import { distributionPanel, figurePanels } from './figure.js';
 import { searchTerms } from './search.js';
 import { randomUUID } from 'node:crypto';
@@ -109,7 +110,7 @@ export function namedFigure(question: string, rows: Source[]) {
   if (!/\b(show|display|find|see|pull up|bring up|view|draw|plot|graph|chart|visualize)\b/i.test(question)) return;
   const terms = new Set(searchTerms(question).filter(t => !/^(display|find|see|pull|up|bring|view|draw|pie|donut|doughnut|horizontal|bar|plot|visualize|chart|graph|picture|image)$/.test(t)));
   const number = /\b(?:figure|fig\.?)\s*(\d+[a-z]?)\b/i.exec(question)?.[1]?.toLowerCase();
-  if (terms.size < 4 && !number) return;
+  if (terms.size < (wantsChart(question)?2:4) && !number) return;
   const matches = rows.flatMap(row => {
     if (!row.cells?.some(c => c.heading === '__vault_image')) return [];
     const captions = row.content.matchAll(/\b(?:Figure|Fig\.?)\s*(\d+[a-z]?)\s*[:.–-]\s*([^\n”"]{4,180})/gi);
@@ -126,22 +127,41 @@ export function namedFigure(question: string, rows: Source[]) {
   if (matches.length && matches[0].hits !== matches[1]?.hits) return matches[0];
 }
 
-export async function answerFromVault(provider: GenerationProvider, question: string, evidence: Source[], history: string[], chartPreference: VaultChartPreference = 'auto') {
+export async function answerFromVault(provider: GenerationProvider, question: string, evidence: Source[], history: string[], chartPreference: VaultChartPreference = 'auto', readImage?: (source: Source) => Promise<VaultChart | undefined>) {
   if (!evidence.length) return noEvidence();
-  const figure = namedFigure(question, evidence);
+  let figure = namedFigure(question, evidence);
+  const requested = wantsChart(question);
+  if (!figure && requested && !/\bfig(?:ure)?\.?\s*\d/i.test(question)) {
+    const terms = [...new Set(searchTerms(question))].filter(t=>!/^(draw|show|plot|chart|graph|pie|bar|horizontal|line)$/.test(t));
+    const candidates = evidence.filter(row=>row.cells?.some(c=>c.heading==='__vault_image') && /\b(chart|graph|plot|figure)\b/i.test(row.content))
+      .map(row=>{const words=new Set(searchTerms(row.content));return {row,hits:terms.filter(t=>words.has(t)).length};})
+      .sort((a,b)=>b.hits-a.hits);
+    const best = candidates[0];
+    if (best && best.hits >= Math.max(1,terms.length*.5) && best.hits !== candidates[1]?.hits && readImage) {
+      figure = {...best, caption:'Chart'};
+    }
+  }
   if (figure) {
     const { row, caption } = figure;
-    const distribution = distributionPanel(row.content, question, chartPreference);
-    if (!distribution && /\b(?:pie|donut|doughnut)\b/i.test(question)) {
+    const panels = caption === 'Chart' ? [] : figurePanels(row.content);
+    let distribution = caption === 'Chart' ? undefined : distributionPanel(row.content, question, chartPreference);
+    if (!distribution && !panels.length && requested) {
+      if (caption !== 'Chart' && new Set(row.content.match(/\bFigure\s+\d+/gi)).size <= 1) distribution = labelledSeries(row.content,caption,question,chartPreference);
+      if (!distribution && readImage) distribution = await readImage(row).catch(()=>undefined);
+      if (!distribution) return {card:makeCard('Chart unavailable',[{kind:'text',paragraphs:[
+        'I found a matching page but could not verify every plotted value. Try specifying the figure or series.'
+      ]}]),sources:[]};
+    }
+    if (!distribution && requested && /\b(?:pie|donut|doughnut)\b/i.test(question)) {
       return { card: makeCard('Pie chart unavailable', [{kind:'text',paragraphs:[
         'I found the figure, but could not verify a complete set of shares. A pie chart would be misleading.'
       ]}]), sources: [] };
     }
-    const [visualization, companion] = distribution ? [distribution] : figurePanels(row.content);
+    const [visualization, companion] = distribution ? [distribution] : panels;
     if (visualization && !/\b(?:original|screenshot|full page)\b/i.test(question)) {
       const baseline = row.content.match(/\b(?:versus|vs\.?|relative to|compared (?:with|to))\s+(?:the )?([^.,\n]{1,50}baseline)\b/i)?.[1];
       const source = [row.name, row.location.split(' · ')[0], caption.split(':')[0]].join(' · ');
-      const blocks: CardBlock[] = [visualization, companion].filter(Boolean).map(chart => ({
+      const blocks: CardBlock[] = [visualization, companion].filter(chart=>chart && chart.series.length<=12 && chart.series.every(p=>p.label.length<=24)).map(chart => ({
         kind: 'bar_chart', unit: chart.unit, series: chart.series,
       }));
       if (distribution) {
@@ -150,16 +170,22 @@ export async function answerFromVault(provider: GenerationProvider, question: st
         const [top,next] = sorted;
         const share = Number((top.value + next.value).toFixed(2));
         const scope = /\bAPI\b/.test(caption) ? ' including API traffic' : '';
-        const detail = distribution.composition
+        const detail = distribution.type==='pie' || distribution.type==='donut'
           ? top.label + ' accounts for ' + (top.value > 50 ? 'more than half' : 'the largest share') + ' of the ' + subject + scope + '. Together with ' + next.label + ', it represents ' + share + '% of the total.'
-          : top.label + ' leads the listed fields in ' + subject + '. Its share is ' + Number((top.value-next.value).toFixed(2)) + ' percentage points above ' + next.label + '.';
-        blocks.push({kind:'text', paragraphs:[detail,source]});
+          : '“' + top.label + '” ranks highest for ' + distribution.measure + '. ' +
+            (top.value === next.value ? 'The two largest values are tied.' :
+              'The gap to the next category is ' + Number((top.value-next.value).toFixed(4)) + (distribution.unit==='%'?' percentage points': ' '+(distribution.unit||'units')) + '.');
+        blocks.push({kind:'text', paragraphs:[detail.length<=320 ? detail : 'The largest category is “'+top.label+'”.',source]});
       } else blocks.push({ kind: 'text', paragraphs: [baseline ? 'Change vs. ' + baseline + '. ' + source : source] });
       return { card: makeCard(distribution ? distribution.measure : caption.split(': ')[1]?.length <= 60 ? caption.split(': ')[1] : [visualization.measure, companion?.measure].filter(Boolean).join(' & '), blocks),
         visualization, companion, sources: [{ name: row.name, location: row.location, excerpt: caption }] };
     }
     return { card: makeCard('Document figure', [{ kind: 'text', paragraphs: [caption] }]),
       sources: [{ name: row.name, location: row.location, excerpt: caption }] };
+  }
+  if (requested && evidence.some(row=>row.cells?.some(c=>c.heading==='__vault_image')) &&
+      !evidence.some(row=>row.cells?.some(c=>c.heading!=='__vault_image'))) {
+    return clarification('Which chart should I use? Please give the figure number or its title.');
   }
   // Keep prose prompts focused and use small, unambiguous citation numbers.
   const prose = !evidence.some(row => row.cells?.some(cell => cell.heading !== '__vault_image'));

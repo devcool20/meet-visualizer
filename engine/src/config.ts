@@ -59,6 +59,18 @@ export const config = {
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
 
+  // Clerk auth
+  clerkSecretKey: process.env.CLERK_SECRET_KEY || '',
+  clerkJwtKey: process.env.CLERK_JWT_KEY || '',
+  clerkAuthorizedParties: process.env.CLERK_AUTHORIZED_PARTIES
+    ? process.env.CLERK_AUTHORIZED_PARTIES.split(',').map((s) => s.trim()).filter(Boolean)
+    : undefined,
+  useClerkAuth: Boolean(process.env.CLERK_SECRET_KEY || process.env.CLERK_JWT_KEY),
+
+  // PostHog server analytics
+  posthogKey: process.env.POSTHOG_KEY || process.env.POSTHOG_API_KEY || '',
+  posthogHost: process.env.POSTHOG_HOST || 'https://us.i.posthog.com',
+
   // Gemini (Tier 2 embeddings + Tier 3 confirmation)
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   embeddingModel: process.env.STASH_EMBEDDING_MODEL || 'text-embedding-004',

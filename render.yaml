@@ -49,3 +49,11 @@ services:
         sync: false
       - key: STASH_MEETING_TURN_CREDENTIAL
         sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_JWT_KEY
+        sync: false
+      - key: POSTHOG_KEY
+        sync: false
+      - key: POSTHOG_HOST
+        value: https://us.i.posthog.com

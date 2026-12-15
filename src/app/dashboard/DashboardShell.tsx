@@ -8,6 +8,8 @@ import { Plug, Activity, Settings, User, LogOut, Menu, X } from "lucide-react";
 import { hasChromeRuntime, probeExtensionPresence } from "@/lib/extension";
 import { isAccountAuthEnabled, isMockMode } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";
+import { getApiClient } from "@/lib/api";
+import { isDemoSession } from "@/lib/auth";
 import { useSetupStatus } from "@/app/hooks/useSetupStatus";
 import { SetupChecklist } from "@/app/onboarding/SetupChecklist";
 import { Pill, StatusDot, StatusMessage } from "@/app/components/primitives";
@@ -25,13 +27,21 @@ const NAV_ITEMS = [
 export function DashboardShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const accountsEnabled = isAccountAuthEnabled();
-  const { signOut } = useAuth();
+  const { signOut, status, session, getAccessToken } = useAuth();
   const signOutAction = useActionFeedback();
   const [extensionPresent, setExtensionPresent] = useState<boolean | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const { signals, loading } = useSetupStatus(accountsEnabled);
+  const bootstrappedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!accountsEnabled || status !== "signed-in" || !session || isDemoSession(session)) return;
+    if (bootstrappedRef.current === session.user.id) return;
+    bootstrappedRef.current = session.user.id;
+    void getApiClient(getAccessToken).bootstrap().catch(() => {});
+  }, [accountsEnabled, status, session, getAccessToken]);
 
   useEffect(() => {
     if (!hasChromeRuntime()) {
