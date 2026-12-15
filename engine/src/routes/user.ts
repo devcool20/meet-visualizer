@@ -14,7 +14,7 @@ import { pubSubService } from '../services/pubsub.js';
 export function createUserRouter(store: Store, authProvider: AuthProvider): Router {
   const router = Router();
   const cards = new CardsService(store);
-  router.use(requireAuth(authProvider));
+  router.use('/api/me', requireAuth(authProvider));
 
   router.get('/api/me', async (req: AuthedRequest, res: Response) => {
     let user = await store.getUser(req.user!.id);

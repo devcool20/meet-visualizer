@@ -5,7 +5,7 @@ import type { DriveDocsAggregator } from '../drive/aggregator.js';
 
 export function createDriveRouter(aggregator: DriveDocsAggregator, authProvider: AuthProvider): Router {
   const router = Router();
-  router.use(requireAuth(authProvider));
+  router.use('/api/drive', requireAuth(authProvider));
 
   // List all drive docs for user
   router.get('/api/drive/docs', (req: AuthedRequest, res) => {

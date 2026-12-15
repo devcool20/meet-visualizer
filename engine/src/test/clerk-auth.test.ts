@@ -6,7 +6,14 @@ import { config } from '../config.js';
 import { requireAuth, type AuthedRequest } from '../auth/middleware.js';
 import type { AuthProvider } from '../auth/supabase.js';
 import { createVaultService } from '../vaults/service.js';
+import { createCardsRouter } from '../routes/cards.js';
+import { createUserRouter } from '../routes/user.js';
+import { createDriveRouter } from '../routes/drive.js';
+import { createAiKeysRouter } from '../routes/ai-keys.js';
 import { createGenerateCardRouter } from '../routes/generate-card.js';
+import type { Store } from '../db/types.js';
+import type { DriveDocsAggregator } from '../drive/aggregator.js';
+import type { Encryptor } from '../util/encryption.js';
 import type { CardGenerator } from '../generation/card-generator.js';
 
 const capturedEvents = vi.hoisted(() => [] as { distinctId: string; event: string; properties?: Record<string, unknown> }[]);
@@ -239,6 +246,64 @@ describe('Clerk auth + vault binding + PostHog engine tracking', () => {
         event: 'card_generated',
         properties: { mode: 'room', has_chart: true, source_used: 'grounded' },
       });
+    } finally {
+      listener.close();
+      __resetAnalyticsForTest();
+    }
+  });
+
+  it('path-scoped routers never leak requireAuth onto public /api/demo/generate-card', async () => {
+    const { __resetAnalyticsForTest } = await import('../analytics/posthog.js');
+    __resetAnalyticsForTest();
+    config.clerkSecretKey = 'sk_test_123';
+    config.posthogKey = 'phc_test_key';
+
+    const fakeGenerator = {
+      async generate() {
+        return {
+          kind: 'ok' as const,
+          card: { v: 1 as const, id: 'demo1', revision: 1, title: 'Hexagon', blocks: [] },
+          provider: 'bedrock' as const,
+          model: 'qwen',
+          fromCache: false,
+          grounded: false,
+        };
+      },
+    } as unknown as CardGenerator;
+
+    const authProvider: AuthProvider = {
+      async verifyAccessToken() {
+        return null;
+      },
+    };
+    const fakeStore = {} as Store;
+    const fakeDrive = {} as DriveDocsAggregator;
+    const fakeEncryptor = {} as Encryptor;
+
+    const app = express();
+    app.use(express.json());
+    app.use(createCardsRouter(fakeStore, authProvider));
+    app.use(createUserRouter(fakeStore, authProvider));
+    app.use(createDriveRouter(fakeDrive, authProvider));
+    app.use(createAiKeysRouter(fakeStore, authProvider, fakeEncryptor));
+    app.use(createGenerateCardRouter(authProvider, fakeGenerator));
+
+    const listener = app.listen(0, '127.0.0.1');
+    try {
+      await once(listener, 'listening');
+      const port = (listener.address() as { port: number }).port;
+
+      const cardsRes = await fetch(`http://127.0.0.1:${port}/api/cards`);
+      expect(cardsRes.status).toBe(401);
+
+      const demoRes = await fetch(`http://127.0.0.1:${port}/api/demo/generate-card`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-PostHog-Distinct-Id': 'anon_utm_456' },
+        body: JSON.stringify({ transcript: 'Draw a hexagon' }),
+      });
+      expect(demoRes.status).toBe(200);
+      expect(capturedEvents).toHaveLength(1);
+      expect(capturedEvents[0]).toMatchObject({ distinctId: 'anon_utm_456', event: 'card_generated' });
     } finally {
       listener.close();
       __resetAnalyticsForTest();

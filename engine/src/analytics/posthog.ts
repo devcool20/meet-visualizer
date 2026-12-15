@@ -10,6 +10,8 @@ function getClient(): PostHog | null {
   if (!config.posthogKey) return null;
   client = new PostHog(config.posthogKey, {
     host: config.posthogHost,
+    flushAt: 1,
+    flushInterval: 0,
   });
   return client;
 }

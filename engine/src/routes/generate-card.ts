@@ -73,9 +73,8 @@ export function createGenerateCardRouter(
     });
     res.json({ card: outcome.card, provider: outcome.provider, fromCache: outcome.fromCache });
   });
-  router.use(requireAuth(authProvider));
 
-  router.post('/api/ai/generate-card', async (req: AuthedRequest, res) => {
+  router.post('/api/ai/generate-card', requireAuth(authProvider), async (req: AuthedRequest, res) => {
     const { transcript, context: _context } = req.body as {
       transcript?: string;
       context?: string;

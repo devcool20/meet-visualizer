@@ -15,7 +15,7 @@ const VALID_PROVIDERS = ['gemini', 'openai', 'anthropic'] as const;
 
 export function createAiKeysRouter(store: Store, authProvider: AuthProvider, encryptor: Encryptor): Router {
   const router = Router();
-  router.use(requireAuth(authProvider));
+  router.use(['/api/me/ai-key', '/api/me/ai-provider'], requireAuth(authProvider));
 
   /** GET — returns metadata only, never the key. */
   router.get('/api/me/ai-key', async (req: AuthedRequest, res) => {

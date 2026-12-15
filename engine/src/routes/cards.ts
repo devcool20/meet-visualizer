@@ -8,7 +8,7 @@ import { CardsService } from '../services/cards.js';
 export function createCardsRouter(store: Store, authProvider: AuthProvider): Router {
   const router = Router();
   const cards = new CardsService(store);
-  router.use(requireAuth(authProvider));
+  router.use('/api/cards', requireAuth(authProvider));
 
   router.get('/api/cards', async (req: AuthedRequest, res) => {
     const status = req.query.status as 'draft' | 'approved' | undefined;

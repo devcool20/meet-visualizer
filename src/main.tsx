@@ -62,7 +62,7 @@ function AnalyticsBridge() {
         identifiedRef.current = session.user.id;
         identifyAnalyticsUser(session.user);
         const createdMs = session.user.createdAt ? Date.parse(session.user.createdAt) : NaN;
-        const isFreshSignup = Number.isFinite(createdMs) && Date.now() - createdMs < 5 * 60_000;
+        const isFreshSignup = Number.isFinite(createdMs) && Date.now() - createdMs < 15 * 60_000;
         const trackedKey = `orumi.signup_tracked.${session.user.id}`;
         try {
           if (isFreshSignup && !window.localStorage.getItem(trackedKey)) {
