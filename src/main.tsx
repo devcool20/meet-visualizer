@@ -1,9 +1,11 @@
 import { Appearance } from "./app/components/Appearance";
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router";
+import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigate } from "react-router";
 import { ClerkProvider } from "@clerk/react";
-const App = lazy(() => import("./app/App"));
+import App from "./app/App";
+import EmailAccount from "./app/auth/EmailAccount";
+import MeetGatePage from "./app/meet/MeetGatePage";
 import { AuthProvider, ProtectedRoute, useAuth } from "./app/auth/AuthContext";
 import { ClerkAuthBridge } from "./app/auth/ClerkAuthBridge";
 import { isDemoSession } from "./lib/auth";
@@ -15,10 +17,14 @@ import "@fontsource/caveat/latin-600.css";
 import "./styles/index.css";
 import "./styles/workspace.css";
 
-// Start the requested route while React and the appearance provider initialize.
-if (location.pathname === '/') void import('./app/App');
+// Start the requested route while React and the appearance provider initialize,
+// and warm dashboard chunks so post-login redirect transitions immediately.
 if (location.pathname.startsWith('/meet/')) void import('./app/meet/MeetRoomPage');
 if (location.pathname === '/dashboard') void import('./app/dashboard/VaultsPage');
+queueMicrotask(() => {
+  void import('./app/dashboard/DashboardShell');
+  void import('./app/dashboard/VaultsPage');
+});
 
 // One early, non-blocking request. No polling to keep idle instances alive.
 const engine = apiBaseUrl();
@@ -30,15 +36,23 @@ const clerkKey = clerkPublishableKey();
 initAnalytics();
 
 function RootAuthProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   if (clerkKey) {
     return (
       <ClerkProvider
         publishableKey={clerkKey}
+        routerPush={(to) => navigate(to)}
+        routerReplace={(to) => navigate(to, { replace: true })}
         afterSignOutUrl="/"
         signInUrl="/login"
         signUpUrl="/signup"
         signInFallbackRedirectUrl="/dashboard"
         signUpFallbackRedirectUrl="/dashboard"
+        appearance={{
+          options: {
+            unsafe_disableDevelopmentModeWarnings: true,
+          },
+        }}
       >
         <ClerkAuthBridge>{children}</ClerkAuthBridge>
       </ClerkProvider>
@@ -104,7 +118,6 @@ const VirtualCamDashboard = lazy(() =>
 // Orumi's own meeting platform. Deliberately NOT behind ProtectedRoute:
 // the landing nav's "Join Meet" is a stranger-facing entry point, and requiring
 // an account before someone can see what the product is would defeat it.
-const MeetGatePage = lazy(() => import("./app/meet/MeetGatePage"));
 const MeetingEndedPage = lazy(() => import("./app/meet/MeetingEndedPage"));
 const MeetRoomPage = lazy(() => import("./app/meet/MeetRoomPage"));
 
@@ -113,10 +126,8 @@ const DashboardShell = lazy(() =>
 );
 const SharedDashboard = lazy(() => import("./app/dashboard/SharedDashboard"));
 const VaultsPage = lazy(() => import("./app/dashboard/VaultsPage"));
-const EmailAccount = lazy(() => import("./app/auth/EmailAccount"));
 const IntegrationsPage = lazy(() => import("./app/dashboard/IntegrationsPage"));
 const SettingsPage = lazy(() => import("./app/dashboard/SettingsPage"));
-const ActivityPage = lazy(() => import("./app/dashboard/ActivityPage"));
 const AccountPage = lazy(() => import("./app/dashboard/AccountPage"));
 
 /**
@@ -166,19 +177,19 @@ createRoot(document.getElementById("root")!).render(
       <AnalyticsBridge />
       <MotionProvider>
         <Routes>
-          <Route path="/" element={<Page><App /></Page>} />
+          <Route path="/" element={<App />} />
           <Route path="/docs" element={<Page><DocsPage /></Page>} />
           <Route path="/help" element={<Page><HelpPage /></Page>} />
-          <Route path="/signup/*" element={accountsEnabled ? <Page><EmailAccount mode="signup" /></Page> : <Navigate to="/dashboard" replace />} />
-          <Route path="/login/*" element={accountsEnabled ? <Page><EmailAccount mode="login" /></Page> : <Navigate to="/dashboard" replace />} />
-          <Route path="/forgot-password" element={accountsEnabled ? <Page><EmailAccount mode="forgot" /></Page> : <Navigate to="/dashboard" replace />} />
-          <Route path="/reset-password" element={accountsEnabled ? <Page><EmailAccount mode="reset" /></Page> : <Navigate to="/dashboard" replace />} />
+          <Route path="/signup/*" element={accountsEnabled ? <EmailAccount mode="signup" /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/login/*" element={accountsEnabled ? <EmailAccount mode="login" /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/forgot-password" element={accountsEnabled ? <EmailAccount mode="forgot" /> : <Navigate to="/dashboard" replace />} />
+          <Route path="/reset-password" element={accountsEnabled ? <EmailAccount mode="reset" /> : <Navigate to="/dashboard" replace />} />
           <Route path="/signup/google" element={accountsEnabled ? (isClerkEnabled() ? <Navigate to="/signup" replace /> : <Page><SignUpPage /></Page>) : <Navigate to="/dashboard" replace />} />
           <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/studio" element={<Page><StudioPage /></Page>} />
           <Route path="/virtualcam" element={<Page><VirtualCamDashboard /></Page>} />
-          <Route path="/meet" element={<Page><MeetGatePage /></Page>} />
+          <Route path="/meet" element={<MeetGatePage />} />
           <Route path="/meet/ended" element={<Page><MeetingEndedPage /></Page>} />
           <Route path="/meet/:code" element={<Page><MeetRoomPage /></Page>} />
 
@@ -256,7 +267,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/dashboard/review" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/integrations" element={accountsEnabled ? <DashboardLayout><IntegrationsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/settings" element={accountsEnabled ? <DashboardLayout><SettingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard/activity" element={accountsEnabled ? <DashboardLayout><ActivityPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard/activity" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/account" element={accountsEnabled ? <DashboardLayout><AccountPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
         </Routes>
       </MotionProvider>

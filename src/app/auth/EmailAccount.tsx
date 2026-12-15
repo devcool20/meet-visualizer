@@ -5,7 +5,7 @@ import { RoomBrand } from "../meet/components/RoomBrand";
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { ClerkFailed, ClerkLoaded, ClerkLoading, SignIn, SignUp } from '@clerk/react';
+import { ClerkFailed, ClerkLoaded, SignIn, SignUp } from '@clerk/react';
 import { getEmailAuth, isDemoSession } from '@/lib/auth';
 import { isClerkEnabled } from '@/lib/env';
 import { useAuth } from './AuthContext';
@@ -35,27 +35,43 @@ function useIsDarkTheme(): boolean {
 
 function buildClerkAppearance(dark: boolean) {
   return {
+    options: {
+      elevation: 'flush' as const,
+      unsafe_disableDevelopmentModeWarnings: true,
+    },
     variables: {
-      colorPrimary: dark ? '#b39afa' : '#6340bc',
-      colorPrimaryForeground: dark ? '#101114' : '#ffffff',
-      colorText: dark ? '#f5f5f7' : '#17181b',
-      colorTextSecondary: dark ? '#a8abb4' : '#62656d',
+      colorPrimary: '#64459b',
+      colorPrimaryForeground: '#ffffff',
+      colorForeground: dark ? '#f5f5f7' : '#17181b',
+      colorMutedForeground: dark ? '#a8abb4' : '#62656d',
+      colorMuted: dark ? '#27282f' : '#edeef2',
       colorBackground: dark ? '#1b1c20' : '#ffffff',
-      colorInputBackground: dark ? '#101114' : '#f5f6f8',
-      colorInputText: dark ? '#f5f5f7' : '#17181b',
-      colorNeutral: dark ? '#f5f5f7' : '#17181b',
+      colorInput: dark ? '#101114' : '#f5f6f8',
+      colorInputForeground: dark ? '#f5f5f7' : '#17181b',
+      colorNeutral: dark ? '#ffffff' : '#17181b',
+      colorBorder: dark ? '#ffffff29' : '#17181b24',
+      colorRing: dark ? '#ffffff38' : '#17181b38',
       fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", system-ui, sans-serif',
-      borderRadius: '12px',
+      fontSize: '0.875rem',
+      borderRadius: '10px',
     },
     elements: {
       rootBox: 'orumi-cl-root',
       cardBox: 'orumi-cl-cardbox',
       card: 'orumi-cl-card',
+      main: 'orumi-cl-main',
+      form: 'orumi-cl-form',
+      formFieldRow: 'orumi-cl-field-row',
+      formField: 'orumi-cl-field',
+      formFieldInputGroup: 'orumi-cl-input-group',
+      header: 'orumi-cl-header',
       headerTitle: 'orumi-cl-title',
       headerSubtitle: 'orumi-cl-subtitle',
+      socialButtons: 'orumi-cl-social-wrap',
       socialButtonsBlockButton: 'orumi-cl-social',
       formButtonPrimary: 'orumi-cl-primary',
       formFieldInput: 'orumi-cl-input',
+      formFieldLabel: 'orumi-cl-label',
       footer: 'orumi-cl-footer',
       footerActionLink: 'orumi-cl-link',
     },
@@ -63,7 +79,7 @@ function buildClerkAppearance(dark: boolean) {
 }
 
 export default function EmailAccount({ mode }: { mode: Mode }) {
-  return <AccountForm key={mode} mode={mode} />;
+  return <AccountForm mode={mode} />;
 }
 
 function safeTarget(from: unknown, search = ''): string {
@@ -155,20 +171,6 @@ function AccountForm({ mode }: { mode: Mode }) {
         <section className="entry-door orumi-auth-door" aria-label={labels[mode]}>
           {clerkActive ? (
             <div className="orumi-clerk-host">
-              <ClerkLoading>
-                <div className="orumi-auth-loading" role="status" aria-label="Loading sign-in">
-                  <span className="route-loading-label">
-                    <span className="relative flex size-1.5">
-                      <span
-                        className="absolute inset-0 rounded-full bg-[#73549d]"
-                        style={{ animation: 'pulse-ring 1.8s cubic-bezier(0.16,1,0.3,1) infinite' }}
-                      />
-                      <span className="relative size-1.5 rounded-full bg-[#73549d]" />
-                    </span>
-                    Loading {mode === 'signup' ? 'sign-up' : 'sign-in'}…
-                  </span>
-                </div>
-              </ClerkLoading>
               <ClerkFailed>
                 <div className="orumi-auth-failed">
                   <h2>{mode === 'signup' ? 'Create an account' : 'Sign in'}</h2>
@@ -187,6 +189,7 @@ function AccountForm({ mode }: { mode: Mode }) {
                     path="/signup"
                     signInUrl="/login"
                     fallbackRedirectUrl={target}
+                    fallback={null}
                     appearance={appearance}
                   />
                 ) : (
@@ -195,6 +198,7 @@ function AccountForm({ mode }: { mode: Mode }) {
                     path="/login"
                     signUpUrl="/signup"
                     fallbackRedirectUrl={target}
+                    fallback={null}
                     appearance={appearance}
                   />
                 )}
@@ -260,10 +264,6 @@ function AccountForm({ mode }: { mode: Mode }) {
           )}
         </section>
       </main>
-      <footer className="flow-bottom">
-        <span>Orumi</span>
-        <Link to="/help">Account help ↗</Link>
-      </footer>
     </MeetFrame>
   );
 }

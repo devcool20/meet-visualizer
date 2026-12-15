@@ -50,7 +50,7 @@ export function SetupChecklist({ signals }: SetupChecklistProps) {
 
   if (dismissed) return null;
 
-  const required = setupItems(signals).filter((item) => item.required);
+  const required = setupItems(signals).filter((item) => item.required && item.step !== "rehearse");
   const outstanding = required.filter((item) => !item.done);
   if (outstanding.length === 0) return null;
 

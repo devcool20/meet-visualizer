@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { __setTestEnv } from '@/lib/env';
 import { AuthContext, type AuthContextValue } from './AuthContext';
 import EmailAccount from './EmailAccount';
@@ -17,6 +17,11 @@ vi.mock('@clerk/react', () => ({
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
+
+function HomeProbe() {
+  const loc = useLocation();
+  return createElement('div', { 'data-testid': 'home-probe' }, loc.pathname);
+}
 
 describe('EmailAccount split Orumi login & signup UI', () => {
   let container: HTMLDivElement | null = null;
@@ -51,14 +56,20 @@ describe('EmailAccount split Orumi login & signup UI', () => {
           createElement(
             AuthContext.Provider,
             { value },
-            createElement(EmailAccount, { mode }),
+            createElement(
+              Routes,
+              null,
+              createElement(Route, { path: '/', element: createElement(HomeProbe) }),
+              createElement(Route, { path: '/login/*', element: createElement(EmailAccount, { mode }) }),
+              createElement(Route, { path: '/signup/*', element: createElement(EmailAccount, { mode }) }),
+            ),
           ),
         ),
       );
     });
   }
 
-  it('places the Orumi elephant on the left and the Clerk SignIn card on the right without a wrapper box or eyebrow', () => {
+  it('places the Orumi elephant on the left and Clerk SignIn on the right without footer or loading text', () => {
     renderAuth('login');
 
     const main = container!.querySelector('main.entry-layout');
@@ -72,6 +83,19 @@ describe('EmailAccount split Orumi login & signup UI', () => {
     expect(children[0].querySelector('.ell-art')).not.toBeNull();
     expect(children[1].className).toContain('entry-door');
     expect(children[1].querySelector('[data-testid="clerk-signin"]')?.textContent).toBe('Clerk SignIn');
+    expect(container!.querySelector('footer.flow-bottom')).toBeNull();
+    expect(container!.textContent).not.toContain('Loading');
+  });
+
+  it('navigates to landing / when clicking the top-left Orumi brand link', () => {
+    renderAuth('login');
+    const brand = container!.querySelector('a.room-brand') as HTMLAnchorElement | null;
+    expect(brand).not.toBeNull();
+    expect(brand!.getAttribute('href')).toBe('/');
+    act(() => {
+      brand!.click();
+    });
+    expect(container!.querySelector('[data-testid="home-probe"]')?.textContent).toBe('/');
   });
 
   it('renders distinct signup headline and Clerk SignUp on /signup', () => {
