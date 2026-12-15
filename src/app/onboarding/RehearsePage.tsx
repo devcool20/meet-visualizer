@@ -13,15 +13,15 @@ import { useNavigate } from 'react-router';
 import { parseCardSpec, type CardSpec } from "@stash/card-spec";
 import { isAccountAuthEnabled, isGuestVaultEnabled } from "@/lib/env";
 import { useVaultIdentity } from "../auth/useVaultIdentity";
-import { vaultRequest, askVault, type Vault, type VaultAnswer } from "@/lib/vaults";
+import { ensureVaultsLoaded, getVaultDirectoryCache, askVault, type Vault, type VaultAnswer } from "@/lib/vaults";
+import { ensureApprovedCardsLoaded } from "@/lib/dashboard-cache";
 import { VaultAnswerView } from "../dashboard/VaultAnswerView";
 import { CardLayer } from "../meet/components/CardLayer";
 import { generateGuestCard } from "../meet/hooks/useStashLiveCards";
 import { Button } from '@/app/components/ui/button';
 import { useAuth } from '@/app/auth/AuthContext';
 import { getDashboardApiClient, type ApiCard } from '@/lib/api';
-import { hasChromeRuntime, probeExtensionPresence } from '@/lib/extension';
-import { saveSetupStep, markRehearsed } from '@/lib/setup';
+import { markRehearsed } from '@/lib/setup';
 import { recordGeneratedCard } from '@/lib/rehearsal';
 import { useHoldToTalk } from '@/app/hooks/useHoldToTalk';
 import { Loader2 } from 'lucide-react';
@@ -40,7 +40,6 @@ export default function RehearsePage() {
   const navigate = useNavigate();
   const [camera, setCamera] = useState<CameraState>({ phase: 'idle' });
   const [cards, setCards] = useState<ApiCard[]>([]);
-  const [extensionPresent, setExtensionPresent] = useState<boolean | null>(null);
   const [generatedCard, setGeneratedCard] = useState<{ spec: CardSpec; question?: string; vault?: VaultAnswer } | null>(null);
   const identity = useVaultIdentity(isGuestVaultEnabled() || isAccountAuthEnabled());
   const [vaults,setVaults] = useState<Vault[]>([]);
@@ -48,11 +47,18 @@ export default function RehearsePage() {
   const [sourceError,setSourceError] = useState("");
   const activeRequest = useRef<AbortController | null>(null);
   useEffect(()=>{
-    if (!identity.owner) return;
-    const request = new AbortController();
-    vaultRequest<Vault[]>(identity.token,"",{signal:request.signal}).then(setVaults)
-      .catch(()=>{if(!request.signal.aborted)setSourceError("Could not load vaults.")});
-    return ()=>request.abort();
+    const owner = identity.owner;
+    if (!owner) return;
+    const cached = getVaultDirectoryCache(owner);
+    if (cached.loaded) {
+      setVaults(cached.vaults);
+      return;
+    }
+    let active = true;
+    ensureVaultsLoaded(owner, identity.token)
+      .then((rows) => { if (active) setVaults(rows); })
+      .catch(() => { if (active) setSourceError("Could not load vaults."); });
+    return () => { active = false; };
   },[identity.owner,identity.token]);
   useEffect(()=>()=>activeRequest.current?.abort(),[]);
   const [anyCardShown, setAnyCardShown] = useState(false);
@@ -77,15 +83,10 @@ export default function RehearsePage() {
 
   const h2t = useHoldToTalk();
 
-  // Auto-request camera on mount and probe extension presence
+  // Auto-request camera on mount
   useEffect(() => {
     const api = getDashboardApiClient(getAccessToken);
-    api.listCards({ status: 'approved' }).then(setCards).catch(() => setCards([]));
-    if (hasChromeRuntime()) {
-      probeExtensionPresence().then(setExtensionPresent);
-    } else {
-      setExtensionPresent(false);
-    }
+    ensureApprovedCardsLoaded(identity.owner ?? 'demo', api).then(setCards).catch(() => setCards([]));
 
     void requestCameraAndMic();
 
@@ -267,8 +268,7 @@ export default function RehearsePage() {
 
   function handleContinue() {
     markRehearsed();
-    saveSetupStep('meet');
-    navigate('/setup/meet');
+    navigate('/meet');
   }
 
   function handleManualSubmit(e: React.FormEvent) {
@@ -280,7 +280,7 @@ export default function RehearsePage() {
   }
 
   return (
-    <OnboardingShell step={4} totalSteps={5} maxWidth={isExpandedStage ? 'max-w-7xl' : 'max-w-5xl'}>
+    <OnboardingShell step={1} totalSteps={1} maxWidth={isExpandedStage ? 'max-w-7xl' : 'max-w-5xl'}>
       <StepHeader
         className="mb-6"
         step="Private rehearsal"
@@ -290,11 +290,6 @@ export default function RehearsePage() {
 
       {/* Status strip */}
       <div className="telemetry mb-4 flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className={`w-2 h-2 rounded-full ${extensionPresent ? 'bg-success' : 'bg-muted-subtle'}`} />
-          Extension: {extensionPresent === null ? 'checking…' : extensionPresent ? 'paired' : 'virtual cam mode'}
-        </span>
-        <span>·</span>
         <span className="flex items-center gap-1.5">
           <span className={`w-2 h-2 rounded-full ${camera.phase === 'granted' ? 'bg-success animate-pulse' : 'bg-warning'}`} />
           Camera &amp; Mic: {camera.phase === 'granted' ? 'active' : 'connecting…'}

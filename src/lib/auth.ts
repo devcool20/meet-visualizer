@@ -17,7 +17,7 @@
  * Both implementations are exposed through the same `AuthClient` interface
  * so the rest of the app (routes, `AuthProvider`) never branches on mode.
  */
-import { createClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { isMockMode, supabaseAnonKey, supabaseUrl } from './env';
 
 export interface AuthUser {
@@ -161,13 +161,64 @@ class SupabaseAuthClient implements AuthClient {
 }
 
 let cachedClient: AuthClient | null = null;
-let passwordClient: ReturnType<typeof createClient> | null = null;
+let passwordClientPromise: Promise<SupabaseClient | null> | null = null;
+
+async function ensureSupabaseClient(): Promise<SupabaseClient | null> {
+  if (isMockMode() || !supabaseUrl() || !supabaseAnonKey()) return null;
+  if (!passwordClientPromise) {
+    passwordClientPromise = import('@supabase/supabase-js')
+      .then(({ createClient }) => createClient(supabaseUrl()!, supabaseAnonKey()!))
+      .catch(() => null);
+  }
+  return passwordClientPromise;
+}
+
+class LazySupabaseAuthClient implements AuthClient {
+  private innerPromise: Promise<SupabaseAuthClient | null> | null = null;
+
+  private getInner(): Promise<SupabaseAuthClient | null> {
+    if (!this.innerPromise) {
+      this.innerPromise = ensureSupabaseClient().then((client) =>
+        client ? new SupabaseAuthClient(client as unknown as SupabaseLike) : null,
+      );
+    }
+    return this.innerPromise;
+  }
+
+  async getSession(): Promise<AuthSession | null> {
+    const inner = await this.getInner();
+    return inner ? inner.getSession() : null;
+  }
+
+  async signInWithGoogle(): Promise<void> {
+    const inner = await this.getInner();
+    if (!inner) throw new Error('Sign-in is unavailable.');
+    return inner.signInWithGoogle();
+  }
+
+  async signOut(): Promise<void> {
+    const inner = await this.getInner();
+    if (inner) await inner.signOut();
+  }
+
+  onChange(listener: AuthChangeListener): () => void {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    void this.getInner().then((inner) => {
+      if (!active || !inner) return;
+      unsubscribe = inner.onChange(listener);
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }
+}
 
 /**
  * Lazily builds the singleton `AuthClient` for the app. Real Supabase
- * client is constructed on first use (not at module load) so importing
- * this module never throws in mock mode / tests even without
- * `@supabase/supabase-js` env vars configured.
+ * client is dynamically imported on first use (not in the landing bundle) so
+ * Clerk deployments never ship `@supabase/supabase-js` on initial page load.
  */
 export function getAuthClient(): AuthClient {
   if (cachedClient) return cachedClient;
@@ -175,20 +226,19 @@ export function getAuthClient(): AuthClient {
     cachedClient = new MockAuthClient();
     return cachedClient;
   }
-  passwordClient = createClient(supabaseUrl()!, supabaseAnonKey()!);
-  cachedClient = new SupabaseAuthClient(passwordClient as unknown as SupabaseLike);
+  cachedClient = new LazySupabaseAuthClient();
   return cachedClient;
 }
 
-export function getEmailAuth() {
-  getAuthClient();
-  return passwordClient?.auth ?? null;
+export async function loadEmailAuth() {
+  const client = await ensureSupabaseClient();
+  return client?.auth ?? null;
 }
 
 /** Test-only escape hatch to reset the memoized client between tests. */
 export function __resetAuthClientForTests(): void {
   cachedClient = null;
-  passwordClient = null;
+  passwordClientPromise = null;
 }
 
 export { MockAuthClient, SupabaseAuthClient, MOCK_TOKEN, MOCK_USER };

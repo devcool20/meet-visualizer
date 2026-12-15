@@ -12,16 +12,16 @@ import { useEffect, useState } from "react";
 import { AlignCenter, AlignLeft, AlignRight, ShieldCheck } from "lucide-react";
 import { Slider } from "@/app/components/ui/slider";
 import { Switch } from "@/app/components/ui/switch";
-import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/auth/AuthContext";
-import { getApiClient, type ApiDevice, type ApiUser } from "@/lib/api";
+import { getApiClient, type ApiUser } from "@/lib/api";
+import { ensureMeLoaded, getCachedMe, setCachedMe } from "@/lib/dashboard-cache";
 import type { UserSettings, CardPosition } from "@stash/card-spec";
 import {
   SENSITIVITY_STOPS,
   sensitivityToStopIndex,
   stopIndexToSensitivity,
 } from "@/lib/sensitivity";
-import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/primitives";
+import { SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/surface-primitives";
 import { cn } from "@/app/components/ui/utils";
 import { AiProviderPanel } from "./AiProviderPanel";
 import { TriggerModePanel } from "./TriggerModePanel";
@@ -96,9 +96,9 @@ function SettingsSection({
 }
 
 export default function SettingsPage() {
-  const { getAccessToken } = useAuth();
-  const [user, setUser] = useState<ApiUser | null>(null);
-  const [devices, setDevices] = useState<ApiDevice[]>([]);
+  const { getAccessToken, session } = useAuth();
+  const owner = session?.user.id ?? "local";
+  const [user, setUser] = useState<ApiUser | null>(() => getCachedMe(owner) ?? null);
   const action = useActionFeedback();
   const saving = action.pending !== null;
   const [loadError, setLoadError] = useState(false);
@@ -106,24 +106,35 @@ export default function SettingsPage() {
   const [sensitivityDraft, setSensitivityDraft] = useState<number | null>(null);
 
   useEffect(() => {
+    const force = retry > 0;
+    if (!force) {
+      const cached = getCachedMe(owner);
+      if (cached) {
+        setUser(cached);
+        return;
+      }
+    }
+    let active = true;
     const api = getApiClient(getAccessToken);
     setLoadError(false);
-    api.getMe().then(setUser).catch(() => setLoadError(true));
-    api.listDevices().then(setDevices).catch(() => setDevices([]));
-  }, [getAccessToken, retry]);
+    ensureMeLoaded(owner, api, force)
+      .then((next) => {
+        if (!active) return;
+        setUser(next);
+      })
+      .catch(() => {
+        if (active) setLoadError(true);
+      });
+    return () => { active = false; };
+  }, [getAccessToken, owner, retry]);
 
   async function patchSettings(patch: Partial<UserSettings>) {
     if (!user) return;
     await action.run("settings", async () => {
-      setUser(await getApiClient(getAccessToken).updateSettings(patch));
+      const next = await getApiClient(getAccessToken).updateSettings(patch);
+      setCachedMe(owner, next);
+      setUser(next);
     }, "Could not save your settings. Your previous settings are still active; try again.");
-  }
-
-  async function revoke(device: ApiDevice) {
-    await action.run(device.id, async () => {
-      await getApiClient(getAccessToken).revokeDevice(device.id);
-      setDevices((prev) => prev.map((d) => d.id === device.id ? { ...d, revokedAt: new Date().toISOString() } : d));
-    }, "Could not revoke this device. Try again.");
   }
 
   if (!user) {
@@ -268,32 +279,6 @@ export default function SettingsPage() {
             }
           />
         </div>
-      </SettingsSection>
-
-      <SettingsSection title="Devices" description="Browsers and clients paired with this account.">
-        {devices.length === 0 ? (
-          <p className="py-5 text-sm text-muted-foreground">
-            No paired devices yet. Install the extension in a browser to pair it.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {devices.map((d) => (
-              <li key={d.id} className="flex items-center justify-between gap-4 py-4">
-                <div className="min-w-0">
-                  <p className="truncate text-sm text-foreground">{d.label}</p>
-                  <Telemetry className="text-xs text-muted-subtle">{d.id}</Telemetry>
-                </div>
-                {d.revokedAt ? (
-                  <Pill>Revoked</Pill>
-                ) : (
-                  <Button variant="outline" size="sm" disabled={saving} onClick={() => revoke(d)}>
-                    Revoke
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
       </SettingsSection>
 
       <section>

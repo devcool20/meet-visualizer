@@ -594,6 +594,38 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .orumi-auth-door [class*="development"] {
   display: none;
 }
+#root .orumi-cl-skeleton {
+  display: grid;
+  gap: 14px;
+  padding: 6px 0 4px;
+}
+#root .orumi-cl-skel-line,
+#root .orumi-cl-skel-field,
+#root .orumi-cl-skel-pill {
+  background: var(--accent);
+  animation: boot-pulse 1.5s ease-in-out infinite;
+}
+#root .orumi-cl-skel-title {
+  height: 24px;
+  width: 58%;
+  border-radius: 8px;
+}
+#root .orumi-cl-skel-sub {
+  height: 14px;
+  width: 78%;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+#root .orumi-cl-skel-field {
+  height: 44px;
+  width: 100%;
+  border-radius: 12px;
+}
+#root .orumi-cl-skel-pill {
+  height: 44px;
+  width: 100%;
+  border-radius: 999px;
+}
 #root .orumi-legacy-auth {
   display: grid;
   gap: 14px;

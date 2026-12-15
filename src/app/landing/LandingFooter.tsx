@@ -9,7 +9,6 @@
 import { Link } from "react-router";
 import { Accent, Action, Reveal, StatusDot, Telemetry, Wordmark } from "@/app/components/primitives";
 import { useMotionPrefs } from "@/app/motion";
-import { chromeWebStoreUrl } from "@/lib/extension";
 import footerBg from "@/imports/footer.jpg";
 
 const COLUMNS: { title: string; links: { label: string; to?: string; href?: string }[] }[] = [
@@ -19,7 +18,7 @@ const COLUMNS: { title: string; links: { label: string; to?: string; href?: stri
       { label: "How it works", to: "/#demo" },
       { label: "Why Orumi", to: "/#features" },
       { label: "Integrations", to: "/#integrations" },
-      { label: "Add to Chrome", href: chromeWebStoreUrl() },
+      { label: "Open meeting room", to: "/meet" },
     ],
   },
   {
@@ -76,15 +75,14 @@ export function LandingFooter() {
           Ready to bring this into <Accent>your meetings?</Accent>
         </h2>
         <p className="mx-auto mt-5 max-w-lg text-[0.9375rem] leading-relaxed text-muted-foreground">
-          Install the extension, connect one workspace, and your first card is live before the call
-          starts.
+          Connect a vault or workspace, and your first card is ready before the call starts.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
           <Action to="/signup" variant="primary" size="lg" trailingArrow>
             Get started
           </Action>
-          <Action href={chromeWebStoreUrl()} variant="outline" size="lg">
-            Add to Chrome
+          <Action to="/meet" variant="outline" size="lg">
+            Open meeting room
           </Action>
         </div>
       </Reveal>

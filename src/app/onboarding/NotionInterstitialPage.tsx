@@ -83,7 +83,7 @@ export default function NotionInterstitialPage() {
 
       {action.error && <StatusMessage tone="danger" className="mt-6">{action.error}</StatusMessage>}
       <StepActions className="mt-8">
-        <Button variant="ghost" onClick={() => navigate("/setup/data")}>
+        <Button variant="ghost" onClick={() => navigate("/dashboard/integrations")}>
           <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden />
           Back
         </Button>

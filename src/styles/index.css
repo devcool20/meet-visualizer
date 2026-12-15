@@ -4,5 +4,6 @@
 @import './theme.css';
 @import './globals.css';
 
-.route-loading { min-height:100dvh; display:grid; place-items:center; background:#faf8f5; color:#73549d; font-family:var(--signal-font,sans-serif); }
+.route-loading { min-height:100dvh; display:grid; place-items:center; background:var(--background, #f5f6f8); color:#73549d; font-family:var(--signal-font,sans-serif); }
+.dark .route-loading { background:#101114; color:#b79de0; }
 .route-loading-label { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:600; letter-spacing:.02em; }

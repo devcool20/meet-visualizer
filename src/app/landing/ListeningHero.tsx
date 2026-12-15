@@ -6,7 +6,7 @@ import type {
   SpeechRecognitionLike,
 } from "../meet/hooks/useStashLiveCards";
 import { meetingApiBase } from "../meet/lib/meeting-url";
-import { getAnalyticsDistinctId, trackEvent } from "@/lib/analytics";
+import { getAnalyticsDistinctId, trackEvent } from "@/lib/analytics-runtime";
 import { parseCardSpec, type CardSpec } from "@stash/card-spec";
 import { RoomCard } from "../meet/components/RoomCard";
 import { Elephant } from "../components/Elephant";

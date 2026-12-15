@@ -15,8 +15,6 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "./AuthContext";
 import { isMockMode } from "@/lib/env";
-import { useSetupStatus } from "@/app/hooks/useSetupStatus";
-import { firstIncompleteStep } from "@/lib/setup";
 import {
   AmbientBackground,
   Display,
@@ -62,11 +60,9 @@ export default function SignUpPage() {
   const navigate = useNavigate();
   const location = useLocation() as { state?: { from?: string } };
   const reduced = useReducedMotion();
-  const { signals, loading } = useSetupStatus();
 
   if (status === "signed-in") {
-    if (loading) return null;
-    return <Navigate to={firstIncompleteStep(signals) ?? "/dashboard"} replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   async function handleSignIn() {
@@ -76,7 +72,7 @@ export default function SignUpPage() {
       await signInWithGoogle();
       // Real Supabase mode redirects away for OAuth; mock mode resolves
       // immediately and we navigate from here.
-      navigate(location.state?.from ?? firstIncompleteStep(signals) ?? "/dashboard", {
+      navigate(location.state?.from ?? "/dashboard", {
         replace: true,
       });
     } catch (err) {

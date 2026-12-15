@@ -6,7 +6,23 @@ import { Archive, FileText } from "@/app/components/InkIcons";
 import { ArrowRight, Plus, Upload, FileSpreadsheet, Ellipsis } from "lucide-react";
 import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
 import { isGuestVaultEnabled } from '@/lib/env';
-import { rememberVaults, recentVaults, askVault, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultDocument } from '@/lib/vaults';
+import {
+  addVaultToCache,
+  askVault,
+  ensureVaultDocumentsLoaded,
+  ensureVaultsLoaded,
+  getCachedVaultDocuments,
+  getVaultDirectoryCache,
+  hasPendingVaultDocuments,
+  invalidateVaultDocumentsCache,
+  setCachedVaultDocuments,
+  setSelectedVaultInCache,
+  vaultRequest,
+  type AccessToken,
+  type Vault,
+  type VaultAnswer,
+  type VaultDocument,
+} from '@/lib/vaults';
 import type { VaultChartPreference } from '@stash/card-spec';
 import { VaultChartSelect } from './VaultChartSelect';
 import { VaultAnswerView } from './VaultAnswerView';
@@ -22,24 +38,55 @@ export default function VaultsPage() {
   return <VaultWorkspace key={owner} owner={owner} token={token} />;
 }
 
-function VaultWorkspace({ token, owner }: { token: AccessToken; owner:string }) {
-  const [vaults, setVaults] = useState<Vault[]>(() => recentVaults(owner) ?? []);
-  const [loading, setLoading] = useState(true);
-  const [selected, select] = useState(vaults[0]?.id);
+function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string }) {
+  const initial = getVaultDirectoryCache(owner);
+  const [vaults, setVaults] = useState<Vault[]>(initial.vaults);
+  const [loading, setLoading] = useState(!initial.loaded);
+  const [selected, setSelected] = useState<string | undefined>(initial.selectedId ?? initial.vaults[0]?.id);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
 
+  function select(next: string | undefined | ((prev: string | undefined) => string | undefined)) {
+    setSelected((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      setSelectedVaultInCache(owner, resolved);
+      return resolved;
+    });
+  }
+
   useEffect(() => {
-    const request = new AbortController();
-    void vaultRequest<Vault[]>(token, '', { signal: request.signal }).then(rows => {
-      rememberVaults(owner, rows);
-      setVaults(rows);
-      select(current => rows.some(row => row.id === current) ? current : rows[0]?.id);
-    }).catch(err => { if (!request.signal.aborted) setError(err.message); })
-      .finally(() => { if (!request.signal.aborted) setLoading(false); });
-    return () => request.abort();
-  }, [token,owner]);
+    const cached = getVaultDirectoryCache(owner);
+    if (cached.loaded) {
+      setVaults(cached.vaults);
+      setSelected((current) =>
+        cached.vaults.some((row) => row.id === current)
+          ? current
+          : cached.selectedId ?? cached.vaults[0]?.id,
+      );
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    void ensureVaultsLoaded(owner, token)
+      .then((rows) => {
+        if (!active) return;
+        setVaults(rows);
+        setSelected((current) => {
+          const picked = rows.some((row) => row.id === current) ? current : rows[0]?.id;
+          setSelectedVaultInCache(owner, picked);
+          return picked;
+        });
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [token, owner]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -48,8 +95,8 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner:string }) 
     setError('');
     try {
       const vault = await vaultRequest<Vault>(token, '', { method: 'POST', body: JSON.stringify({ name: name.trim() }) });
-      rememberVaults(owner, [vault,...vaults]);
-      setVaults(rows => [vault, ...rows]);
+      addVaultToCache(owner, vault);
+      setVaults((rows) => [vault, ...rows.filter((item) => item.id !== vault.id)]);
       select(vault.id);
       setName('');
     } catch (err) { setError((err as Error).message); }
@@ -68,25 +115,26 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner:string }) 
         {isGuestVaultEnabled() && <p>Use this browser to return to your vaults. Clearing site data removes access.</p>}
         <form onSubmit={create} className="vault-create">
           <label>New vault name<input value={name} onChange={event => setName(event.target.value)} placeholder="Company performance" maxLength={80} required /></label>
-          <button className="vault-primary" disabled={creating || loading}><Plus size={16} /> Create vault</button>
+          <button className="vault-primary" disabled={creating || (loading && vaults.length === 0)}><Plus size={16} /> Create vault</button>
         </form>
         {error && <p role="alert">{error}</p>}
-        {loading && <p role="status">Loading vaults…</p>}
+        {loading && vaults.length === 0 && <p role="status">Loading vaults…</p>}
         <nav aria-label="Your vaults">
           {vaults.map(item => <button key={item.id} type="button" aria-pressed={item.id === selected} onClick={() => select(item.id)}>
             <Archive size={16} /> <span>{item.name}</span>
           </button>)}
         </nav>
       </aside>
-      {vault ? <VaultPanel key={vault.id} vault={vault} token={token} />
+      {vault ? <VaultPanel key={vault.id} owner={owner} vault={vault} token={token} />
         : loading ? <section className="vault-section vault-empty" aria-busy="true"><Elephant /></section>
         : <section className="vault-section vault-empty"><Elephant interactive/><h2>Start with one vault</h2><p>Give it a name, then add the source files you want to ask about.</p></section>}
     </div>
   </section>;
 }
 
-function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
-  const [docs, setDocs] = useState<VaultDocument[]>([]);
+function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; token: AccessToken }) {
+  const initialDocs = getCachedVaultDocuments(owner, vault.id);
+  const [docs, setDocs] = useState<VaultDocument[]>(initialDocs ?? []);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState('');
@@ -98,33 +146,54 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
   const documentPath = '/' + vault.id + '/documents';
 
   useEffect(() => {
-    const request = new AbortController();
+    const cachedDocs = getCachedVaultDocuments(owner, vault.id);
+    if (revision === 0 && cachedDocs !== undefined && !hasPendingVaultDocuments(cachedDocs)) {
+      setDocs(cachedDocs);
+      return;
+    }
+
+    let active = true;
     let pending = false;
-    let timer: number;
+    let timer: number | undefined;
     let retries = 0;
+    let forceFetch = revision > 0;
+    let activePendingDocs = cachedDocs ? hasPendingVaultDocuments(cachedDocs) : true;
     async function refresh() {
-      if (pending || document.hidden) return;
+      if (pending || document.hidden || !active) return;
       pending = true;
+      const shouldForce = forceFetch || activePendingDocs;
+      forceFetch = false;
       try {
-        const rows = await vaultRequest<VaultDocument[]>(token, documentPath, { signal: request.signal });
-        if (request.signal.aborted) return;
+        const rows = await ensureVaultDocumentsLoaded(owner, vault.id, token, shouldForce);
+        if (!active) return;
         if (retries) setError("");
         retries = 0;
+        setCachedVaultDocuments(owner, vault.id, rows);
         setDocs(rows);
-        if (rows.some(row => ['queued','indexing','deleting'].includes(row.status))) timer = window.setTimeout(refresh,2200);
+        activePendingDocs = hasPendingVaultDocuments(rows);
+        if (activePendingDocs) timer = window.setTimeout(refresh, 2200);
       }
       catch (err) {
-        if (request.signal.aborted) return;
+        if (!active) return;
         setError((err as Error).message);
         if (++retries <= 3) timer = window.setTimeout(refresh, 2500 * retries);
       }
       finally { pending = false; }
     }
     void refresh();
-    const resume = () => { if (!document.hidden) { clearTimeout(timer); void refresh(); } };
-    document.addEventListener('visibilitychange',resume);
-    return () => { document.removeEventListener('visibilitychange',resume); clearTimeout(timer); request.abort(); };
-  }, [documentPath, revision, token]);
+    const resume = () => {
+      if (!document.hidden && activePendingDocs) {
+        if (timer !== undefined) clearTimeout(timer);
+        void refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', resume);
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [owner, vault.id, revision, token]);
 
   async function action(task: () => Promise<unknown>) {
     if (busy) return;
@@ -133,7 +202,11 @@ function VaultPanel({ vault, token }: { vault: Vault; token: AccessToken }) {
     setError('');
     try { await task(); }
     catch (err) { setError((err as Error).message); }
-    finally { setRevision(current => current + 1); setBusy(false); }
+    finally {
+      invalidateVaultDocumentsCache(owner, vault.id);
+      setRevision(current => current + 1);
+      setBusy(false);
+    }
   }
 
   async function preview(event: FormEvent) {

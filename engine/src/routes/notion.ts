@@ -28,14 +28,14 @@ export function createNotionRouter(
     const { state, code } = req.query;
     const redirectBase = config.productOrigin || 'https://meet-visualizer.vercel.app';
     if (typeof state !== 'string' || typeof code !== 'string') {
-      res.redirect(`${redirectBase}/setup/data-setup?notion=error`);
+      res.redirect(`${redirectBase}/dashboard/integrations?notion=error`);
       return;
     }
     try {
       await oauth.handleCallback(state, code);
-      res.redirect(`${redirectBase}/setup/data-setup?notion=connected`);
+      res.redirect(`${redirectBase}/dashboard/integrations?notion=connected`);
     } catch (err) {
-      res.redirect(`${redirectBase}/setup/data-setup?notion=error`);
+      res.redirect(`${redirectBase}/dashboard/integrations?notion=error`);
     }
   });
 

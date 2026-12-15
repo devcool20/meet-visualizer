@@ -5,14 +5,13 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { Archive } from "@/app/components/InkIcons";
 import { Plug, Settings, User, LogOut, Menu, X } from "lucide-react";
-import { hasChromeRuntime, probeExtensionPresence } from "@/lib/extension";
 import { isAccountAuthEnabled, isMockMode } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient } from "@/lib/api";
 import { isDemoSession } from "@/lib/auth";
-import { useSetupStatus } from "@/app/hooks/useSetupStatus";
-import { SetupChecklist } from "@/app/onboarding/SetupChecklist";
-import { Pill, StatusDot, StatusMessage } from "@/app/components/primitives";
+import { clearDashboardCaches, ensureOwnerBootstrapped, isOwnerBootstrapped } from "@/lib/dashboard-cache";
+import { clearVaultSessionCaches } from "@/lib/vaults";
+import { Pill, StatusMessage } from "@/app/components/surface-primitives";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
 import { cn } from "@/app/components/ui/utils";
 
@@ -22,37 +21,49 @@ const NAV_ITEMS = [
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ] as const;
 
+let prefetchedTabs = false;
+function prefetchDashboardTab(path?: string) {
+  if (path === "/dashboard") void import("./VaultsPage");
+  else if (path === "/dashboard/integrations") void import("./IntegrationsPage");
+  else if (path === "/dashboard/settings") void import("./SettingsPage");
+  else if (path === "/dashboard/account") void import("./AccountPage");
+}
+
+function prefetchAllDashboardTabs() {
+  if (prefetchedTabs) return;
+  prefetchedTabs = true;
+  void import("./VaultsPage");
+  void import("./IntegrationsPage");
+  void import("./SettingsPage");
+  void import("./AccountPage");
+}
+
 export function DashboardShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const accountsEnabled = isAccountAuthEnabled();
   const { signOut, status, session, getAccessToken } = useAuth();
   const signOutAction = useActionFeedback();
-  const [extensionPresent, setExtensionPresent] = useState<boolean | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { signals, loading } = useSetupStatus(accountsEnabled);
-  const bootstrappedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!accountsEnabled || status !== "signed-in" || !session || isDemoSession(session)) return;
-    if (bootstrappedRef.current === session.user.id) return;
-    bootstrappedRef.current = session.user.id;
-    void getApiClient(getAccessToken).bootstrap().catch(() => {});
+    if (isOwnerBootstrapped(session.user.id)) return;
+    void ensureOwnerBootstrapped(session.user.id, getApiClient(getAccessToken)).catch(() => {});
   }, [accountsEnabled, status, session, getAccessToken]);
 
   useEffect(() => {
-    if (!hasChromeRuntime()) {
-      setExtensionPresent(false);
-      return;
-    }
-    let cancelled = false;
-    probeExtensionPresence().then((present) => {
-      if (!cancelled) setExtensionPresent(present);
-    });
-    return () => {
-      cancelled = true;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(() => prefetchAllDashboardTabs(), { timeout: 900 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetchAllDashboardTabs, 120);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Close the mobile drawer whenever the route changes.
@@ -77,8 +88,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     return () => { desktop.removeEventListener('change', resize); window.removeEventListener('keydown', onKey); menuButtonRef.current?.focus(); };
   }, [menuOpen]);
 
-  const statusTone =
-    extensionPresent === null ? "neutral" : extensionPresent ? "success" : "neutral";
+  const handleSignOut = () =>
+    signOutAction.run(
+      "sign-out",
+      async () => {
+        clearDashboardCaches();
+        clearVaultSessionCaches();
+        await signOut();
+      },
+      "Could not sign out. Try again.",
+    );
 
   const nav = (
     <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5"><SpringRail/>
@@ -87,6 +106,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           key={to}
           to={to}
           end={to === '/dashboard'}
+          onMouseEnter={() => prefetchDashboardTab(to)}
+          onFocus={() => prefetchDashboardTab(to)}
           className={({ isActive }) =>
             cn(
               "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200",
@@ -141,6 +162,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           {accountsEnabled && <div className="workspace-account">
             <NavLink
               to="/dashboard/account"
+              onMouseEnter={() => prefetchDashboardTab("/dashboard/account")}
+              onFocus={() => prefetchDashboardTab("/dashboard/account")}
               className={({ isActive }) =>
                 cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200",
@@ -156,7 +179,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               disabled={signOutAction.pending !== null}
-              onClick={() => signOutAction.run("sign-out", signOut, "Could not sign out. Try again.")}
+              onClick={handleSignOut}
              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
               <LogOut className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
@@ -204,7 +227,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               disabled={signOutAction.pending !== null}
-              onClick={() => signOutAction.run("sign-out", signOut, "Could not sign out. Try again.")}
+              onClick={handleSignOut}
              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
               <LogOut className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
@@ -218,23 +241,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <main id="dashboard-main" className="min-w-0 flex-1 px-[var(--gutter)] py-8 lg:py-10">
         <div className="mx-auto w-full max-w-5xl">
           {signOutAction.error && <StatusMessage tone="danger" className="mb-6">{signOutAction.error}</StatusMessage>}
-          {accountsEnabled && !loading && <SetupChecklist signals={signals} />}
           {children}
-          <div
-           className="flex items-center gap-2.5 rounded-lg bg-accent/60 px-3 py-2.5"
-            data-testid="extension-status-chip"
-            role="status"
-            aria-live="polite"
-          >
-            <StatusDot tone={statusTone} pulse={extensionPresent === null} />
-            <span className="text-xs leading-tight text-muted-foreground">
-              {extensionPresent === null && "Checking extension…"}
-              {extensionPresent === true && "Extension connected"}
-              {extensionPresent === false && "Extension optional"}
-            </span>
-          </div>
-
-
         </div>
       </main>
     </div>

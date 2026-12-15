@@ -13,38 +13,65 @@ import { ArrowRight, Plug, RefreshCw } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient, type NotionConnection } from "@/lib/api";
+import {
+  ensureNotionLoaded,
+  getCachedNotionConnection,
+  invalidateNotionConnectionCache,
+  setCachedNotionConnection,
+} from "@/lib/dashboard-cache";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
-import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/primitives";
+import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/surface-primitives";
 import { cn } from "@/app/components/ui/utils";
 import { PageHeader } from "./PageHeader";
 
 const COMING_SOON = ["Airtable", "Google Drive", "Google Sheets", "Salesforce", "HubSpot"];
 
 export default function IntegrationsPage() {
-  const { getAccessToken } = useAuth();
+  const { getAccessToken, session } = useAuth();
+  const owner = session?.user.id ?? "local";
+  const [params] = useSearchParams();
+  const notionStatusParam = params.get("notion");
+  const initialCached = notionStatusParam ? undefined : getCachedNotionConnection(owner);
   const action = useActionFeedback();
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [connection, setConnection] = useState<NotionConnection | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [connection, setConnection] = useState<NotionConnection | null>(initialCached?.value ?? null);
+  const [loaded, setLoaded] = useState(Boolean(initialCached?.loaded));
   const [syncing, setSyncing] = useState(false);
-  const [params] = useSearchParams();
   const navigate = useNavigate();
   const fromOnboarding = params.get("from") === "onboarding";
 
   useEffect(() => {
+    const force = retry > 0 || Boolean(notionStatusParam);
+    if (!force) {
+      const cached = getCachedNotionConnection(owner);
+      if (cached?.loaded) {
+        setConnection(cached.value);
+        setLoaded(true);
+        return;
+      }
+    }
+    let active = true;
     setLoaded(false);
     setLoadError(false);
     const api = getApiClient(getAccessToken);
-    api
-      .getNotionConnection()
-      .then(setConnection)
-      .catch(() => setLoadError(true))
-      .finally(() => setLoaded(true));
-  }, [getAccessToken, retry]);
+    ensureNotionLoaded(owner, api, force)
+      .then((next) => {
+        if (!active) return;
+        setConnection(next);
+      })
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => { active = false; };
+  }, [getAccessToken, owner, retry, notionStatusParam]);
 
   async function handleConnect() {
     await action.run("connect", async () => {
+      invalidateNotionConnectionCache(owner);
       const { url } = await getApiClient(getAccessToken).notionAuthorize();
       window.location.href = url;
     }, "Could not open the Notion connection. Try again.");
@@ -55,7 +82,9 @@ export default function IntegrationsPage() {
     await action.run("sync", async () => {
       const api = getApiClient(getAccessToken);
       await api.notionSync("default");
-      setConnection(await api.getNotionConnection());
+      const next = await api.getNotionConnection();
+      setCachedNotionConnection(owner, next);
+      setConnection(next);
     }, "Could not sync Notion. Your connection has been kept; try again.");
     setSyncing(false);
   }
@@ -63,6 +92,7 @@ export default function IntegrationsPage() {
   async function handleDisconnect() {
     await action.run("disconnect", async () => {
       await getApiClient(getAccessToken).deleteNotionConnection();
+      setCachedNotionConnection(owner, null);
       setConnection(null);
     }, "Could not disconnect Notion. Try again.");
   }

@@ -10,7 +10,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import type { AuthSession } from '@/lib/auth';
-
+import { clearDashboardCaches } from '@/lib/dashboard-cache';
+import { clearVaultSessionCaches } from '@/lib/vaults';
 import { isAccountAuthEnabled } from '@/lib/env';
 
 export type AuthStatus = 'loading' | 'signed-out' | 'signed-in';
@@ -61,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (isAccountAuthEnabled()) await (await import("@/lib/auth")).getAuthClient().signInWithGoogle();
       },
       signOut: async () => {
+        clearDashboardCaches();
+        clearVaultSessionCaches();
         if (isAccountAuthEnabled()) await (await import("@/lib/auth")).getAuthClient().signOut();
       },
       getAccessToken: async () => isAccountAuthEnabled() ? (await (await import("@/lib/auth")).getAuthClient().getSession())?.accessToken ?? null : null,
@@ -87,7 +90,20 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   if (status === 'loading') {
-    return null;
+    return (
+      <div className="route-loading" role="status" aria-label="Loading">
+        <span className="route-loading-label">
+          <span className="relative flex size-1.5">
+            <span
+              className="absolute inset-0 rounded-full bg-[#73549d]"
+              style={{ animation: 'pulse-ring 1.8s cubic-bezier(0.16,1,0.3,1) infinite' }}
+            />
+            <span className="relative size-1.5 rounded-full bg-[#73549d]" />
+          </span>
+          Loading
+        </span>
+      </div>
+    );
   }
   if (status === 'signed-out') {
     const target = location.pathname + location.search;

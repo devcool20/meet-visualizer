@@ -11,25 +11,41 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient, type ApiUser } from "@/lib/api";
-import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/primitives";
+import { ensureMeLoaded, getCachedMe } from "@/lib/dashboard-cache";
+import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/components/surface-primitives";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
 import { PageHeader } from "./PageHeader";
 
 export default function AccountPage() {
   const { getAccessToken, signOut, session } = useAuth();
+  const owner = session?.user.id ?? "local";
   const action = useActionFeedback();
-  const [user, setUser] = useState<ApiUser | null>(null);
+  const [user, setUser] = useState<ApiUser | null>(() => getCachedMe(owner) ?? null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    const force = retry > 0;
+    if (!force) {
+      const cached = getCachedMe(owner);
+      if (cached) {
+        setUser(cached);
+        return;
+      }
+    }
+    let active = true;
     setError(null);
     const api = getApiClient(getAccessToken);
-    api
-      .getMe()
-      .then(setUser)
-      .catch(() => setError("Could not load your profile."));
-  }, [getAccessToken, retry]);
+    ensureMeLoaded(owner, api, force)
+      .then((next) => {
+        if (!active) return;
+        setUser(next);
+      })
+      .catch(() => {
+        if (active) setError("Could not load your profile.");
+      });
+    return () => { active = false; };
+  }, [getAccessToken, owner, retry]);
 
   const name = user?.name ?? session?.user.name ?? null;
   const email = user?.email ?? session?.user.email ?? null;

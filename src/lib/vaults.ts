@@ -1,5 +1,5 @@
 import { parseCardSpec, vaultChartSchema, type CardSpec, type VaultChart, type VaultChartPreference } from '@stash/card-spec';
-import { getAnalyticsDistinctId } from './analytics';
+import { getAnalyticsDistinctId } from './analytics-runtime';
 import { apiBaseUrl } from './env';
 
 export interface Vault { id: string; name: string }
@@ -50,6 +50,208 @@ export async function askVault(token: AccessToken, vaultId: string, question: st
   const aligned = companion.success && visual.success && companion.data.series.length === visual.data.series.length &&
     companion.data.series.every((p,i) => p.label === visual.data.series[i].label);
   return { ...result, companion: aligned && companion.success ? companion.data : undefined, card: parsed.value, visualization: visual.success ? visual.data : undefined };
+}
+
+interface OwnerVaultSessionCache {
+  vaultsLoaded: boolean;
+  vaults: Vault[];
+  selectedId?: string;
+  docsByVault: Map<string, VaultDocument[]>;
+}
+
+const vaultSessionCaches = new Map<string, OwnerVaultSessionCache>();
+const directoryInFlight = new Map<string, Promise<Vault[]>>();
+const docsInFlight = new Map<string, Promise<VaultDocument[]>>();
+const preloadedOwners = new Set<string>();
+
+function docsFlightKey(owner: string, vaultId: string): string {
+  return `${owner}:${vaultId}`;
+}
+
+export async function ensureVaultsLoaded(owner: string, token: AccessToken): Promise<Vault[]> {
+  const existing = vaultSessionCaches.get(owner);
+  if (existing?.vaultsLoaded) {
+    return existing.vaults;
+  }
+  const active = directoryInFlight.get(owner);
+  if (active) return active;
+
+  const promise = vaultRequest<Vault[]>(token, '')
+    .then((rows) => {
+      setVaultDirectoryCache(owner, rows);
+      return rows;
+    })
+    .finally(() => {
+      directoryInFlight.delete(owner);
+    });
+  directoryInFlight.set(owner, promise);
+  return promise;
+}
+
+export async function ensureVaultDocumentsLoaded(
+  owner: string,
+  vaultId: string,
+  token: AccessToken,
+  force = false,
+): Promise<VaultDocument[]> {
+  if (!force) {
+    const cached = getCachedVaultDocuments(owner, vaultId);
+    if (cached !== undefined && !hasPendingVaultDocuments(cached)) {
+      return cached;
+    }
+  }
+  const key = docsFlightKey(owner, vaultId);
+  if (!force) {
+    const active = docsInFlight.get(key);
+    if (active) return active;
+  }
+
+  const promise = vaultRequest<VaultDocument[]>(token, '/' + vaultId + '/documents')
+    .then((rows) => {
+      setCachedVaultDocuments(owner, vaultId, rows);
+      return rows;
+    })
+    .finally(() => {
+      if (docsInFlight.get(key) === promise) {
+        docsInFlight.delete(key);
+      }
+    });
+  docsInFlight.set(key, promise);
+  return promise;
+}
+
+export function preloadVaultsAndFirstDocs(owner: string, token: AccessToken): void {
+  if (!owner || preloadedOwners.has(owner)) return;
+  preloadedOwners.add(owner);
+  void ensureVaultsLoaded(owner, token)
+    .then((rows) => {
+      const targetId = getVaultDirectoryCache(owner).selectedId ?? rows[0]?.id;
+      if (targetId && preloadedOwners.has(owner)) {
+        return ensureVaultDocumentsLoaded(owner, targetId, token);
+      }
+    })
+    .catch(() => {
+      // Allow subsequent direct mount on Vaults to retry if background preload failed.
+      preloadedOwners.delete(owner);
+    });
+}
+
+function ensureVaultSession(owner: string): OwnerVaultSessionCache {
+  let entry = vaultSessionCaches.get(owner);
+  if (!entry) {
+    entry = {
+      vaultsLoaded: false,
+      vaults: recentVaults(owner) ?? [],
+      docsByVault: new Map(),
+    };
+    vaultSessionCaches.set(owner, entry);
+  }
+  return entry;
+}
+
+export function getVaultDirectoryCache(owner: string): {
+  loaded: boolean;
+  vaults: Vault[];
+  selectedId?: string;
+} {
+  const entry = vaultSessionCaches.get(owner);
+  if (entry) {
+    return {
+      loaded: entry.vaultsLoaded,
+      vaults: entry.vaults,
+      selectedId: entry.selectedId,
+    };
+  }
+  const persisted = recentVaults(owner) ?? [];
+  return {
+    loaded: false,
+    vaults: persisted,
+    selectedId: persisted[0]?.id,
+  };
+}
+
+export function setVaultDirectoryCache(owner: string, items: Vault[], selectedId?: string): void {
+  const entry = ensureVaultSession(owner);
+  entry.vaultsLoaded = true;
+  entry.vaults = items;
+  if (selectedId !== undefined) {
+    entry.selectedId = items.some((v) => v.id === selectedId) ? selectedId : items[0]?.id;
+  } else if (!entry.selectedId || !items.some((v) => v.id === entry.selectedId)) {
+    entry.selectedId = items[0]?.id;
+  }
+  rememberVaults(owner, items);
+}
+
+export function setSelectedVaultInCache(owner: string, vaultId: string | undefined): void {
+  const entry = ensureVaultSession(owner);
+  entry.selectedId = vaultId;
+}
+
+export function addVaultToCache(owner: string, vault: Vault): void {
+  const entry = ensureVaultSession(owner);
+  entry.vaultsLoaded = true;
+  entry.vaults = [vault, ...entry.vaults.filter((item) => item.id !== vault.id)];
+  entry.selectedId = vault.id;
+  entry.docsByVault.set(vault.id, []);
+  rememberVaults(owner, entry.vaults);
+}
+
+export function renameVaultInCache(owner: string, vaultId: string, name: string): void {
+  const entry = ensureVaultSession(owner);
+  entry.vaults = entry.vaults.map((item) => (item.id === vaultId ? { ...item, name } : item));
+  rememberVaults(owner, entry.vaults);
+}
+
+export function invalidateVaultDirectoryCache(owner: string): void {
+  const entry = vaultSessionCaches.get(owner);
+  if (entry) entry.vaultsLoaded = false;
+  directoryInFlight.delete(owner);
+  preloadedOwners.delete(owner);
+}
+
+export function getCachedVaultDocuments(owner: string, vaultId: string): VaultDocument[] | undefined {
+  return vaultSessionCaches.get(owner)?.docsByVault.get(vaultId);
+}
+
+export function setCachedVaultDocuments(owner: string, vaultId: string, docs: VaultDocument[]): void {
+  ensureVaultSession(owner).docsByVault.set(vaultId, docs);
+}
+
+export function invalidateVaultDocumentsCache(owner: string, vaultId?: string): void {
+  const entry = vaultSessionCaches.get(owner);
+  if (entry) {
+    if (vaultId) entry.docsByVault.delete(vaultId);
+    else entry.docsByVault.clear();
+  }
+  if (vaultId) {
+    docsInFlight.delete(docsFlightKey(owner, vaultId));
+  } else {
+    const prefix = `${owner}:`;
+    for (const key of docsInFlight.keys()) {
+      if (key.startsWith(prefix)) docsInFlight.delete(key);
+    }
+  }
+}
+
+export function clearVaultSessionCaches(owner?: string): void {
+  if (owner) {
+    vaultSessionCaches.delete(owner);
+    directoryInFlight.delete(owner);
+    preloadedOwners.delete(owner);
+    const prefix = `${owner}:`;
+    for (const key of docsInFlight.keys()) {
+      if (key.startsWith(prefix)) docsInFlight.delete(key);
+    }
+    return;
+  }
+  vaultSessionCaches.clear();
+  directoryInFlight.clear();
+  docsInFlight.clear();
+  preloadedOwners.clear();
+}
+
+export function hasPendingVaultDocuments(docs: VaultDocument[]): boolean {
+  return docs.some((row) => ['queued', 'indexing', 'deleting'].includes(row.status));
 }
 
 // Only directory metadata, scoped to the current owner and browser tab.

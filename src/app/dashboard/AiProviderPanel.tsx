@@ -32,6 +32,7 @@ import {
 } from '@/app/components/ui/alert-dialog';
 import { useAuth } from '@/app/auth/AuthContext';
 import { getApiClient } from '@/lib/api';
+import { ensureAiProviderLoaded, getCachedAiProvider, setCachedAiProvider } from '@/lib/dashboard-cache';
 import {
   AI_PROVIDERS,
   AI_PROVIDER_LABELS,
@@ -53,20 +54,26 @@ export interface AiProviderPanelProps {
 }
 
 export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps) {
-  const { getAccessToken } = useAuth();
-  const [mode, setMode] = useState<PanelMode>(initialState ? deriveMode(initialState) : 'loading');
-  const [provider, setProvider] = useState<AiProvider>('gemini');
+  const { getAccessToken, session } = useAuth();
+  const owner = session?.user.id ?? 'local';
+  const cachedInitial = initialState ?? getCachedAiProvider(owner) ?? null;
+  const [mode, setMode] = useState<PanelMode>(cachedInitial ? deriveMode(cachedInitial) : 'loading');
+  const [provider, setProvider] = useState<AiProvider>(cachedInitial?.provider ?? 'gemini');
   const [keyInput, setKeyInput] = useState('');
-  const [keyPreview, setKeyPreview] = useState<string | null>(null);
+  const [keyPreview, setKeyPreview] = useState<string | null>(cachedInitial?.keyPreview ?? null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [validatedAt, setValidatedAt] = useState<string | null>(null);
-  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [validatedAt, setValidatedAt] = useState<string | null>(cachedInitial?.validatedAt ?? null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(() =>
+    cachedInitial?.source === 'server' && !cachedInitial.lastError
+      ? `Using the shared ${AI_PROVIDER_LABELS[cachedInitial.provider ?? cachedInitial.serverProvider ?? 'gemini']} key on this server.`
+      : null,
+  );
 
-  async function loadState() {
+  async function loadState(force = false) {
     setMode('loading');
     try {
       const api = getApiClient(getAccessToken);
-      const state = await api.getAiProvider();
+      const state = await ensureAiProviderLoaded(owner, api, force);
       applyState(state);
     } catch {
       setMode('none');
@@ -74,6 +81,7 @@ export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps
   }
 
   function applyState(state: AiProviderState) {
+    setCachedAiProvider(owner, state);
     if (state.provider) setProvider(state.provider);
     if (state.keyPreview) setKeyPreview(state.keyPreview);
     if (state.validatedAt) setValidatedAt(state.validatedAt);
@@ -95,10 +103,10 @@ export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps
   }
 
   useEffect(() => {
-    if (!initialState) {
+    if (!initialState && !getCachedAiProvider(owner)) {
       loadState();
     }
-  }, []);
+  }, [owner]);
 
   async function handleSave() {
     const trimmed = keyInput.trim();

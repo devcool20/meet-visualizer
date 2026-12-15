@@ -16,7 +16,6 @@ import { CardPreview } from "@/app/components/CardPreview";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient, type ApiCard } from "@/lib/api";
-import { saveSetupStep } from "@/lib/setup";
 import { SkeletonRows, StatusMessage } from "@/app/components/primitives";
 import { OnboardingShell } from "./OnboardingShell";
 import { StepActions, StepHeader } from "./StepHeader";
@@ -49,8 +48,7 @@ export default function WelcomePage() {
   }, [getAccessToken, retry]);
 
   function handleContinue() {
-    saveSetupStep("extension");
-    navigate("/setup/extension");
+    navigate("/dashboard");
   }
 
   return (

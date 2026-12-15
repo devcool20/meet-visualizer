@@ -5,8 +5,8 @@ import { RoomBrand } from "../meet/components/RoomBrand";
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { ClerkFailed, ClerkLoaded, SignIn, SignUp } from '@clerk/react';
-import { getEmailAuth, isDemoSession } from '@/lib/auth';
+import { ClerkFailed, ClerkLoaded, ClerkLoading, SignIn, SignUp } from '@clerk/react';
+import { isDemoSession } from '@/lib/demo-session';
 import { isClerkEnabled } from '@/lib/env';
 import { useAuth } from './AuthContext';
 import '../dashboard/vaults.css';
@@ -112,7 +112,16 @@ function AccountForm({ mode }: { mode: Mode }) {
   }
 
   const clerkActive = isClerkEnabled();
-  const auth = getEmailAuth();
+  const [auth, setAuth] = useState<Awaited<ReturnType<typeof import('@/lib/auth').loadEmailAuth>>>(null);
+
+  useEffect(() => {
+    if (clerkActive) return;
+    let active = true;
+    void import('@/lib/auth').then(({ loadEmailAuth }) => loadEmailAuth()).then((clientAuth) => {
+      if (active) setAuth(clientAuth);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [clerkActive]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -168,6 +177,15 @@ function AccountForm({ mode }: { mode: Mode }) {
         <section className="entry-door orumi-auth-door" data-auth-mode={mode} aria-label={labels[mode]}>
           {clerkActive ? (
             <div className="orumi-clerk-host">
+              <ClerkLoading>
+                <div className="orumi-cl-skeleton" aria-hidden="true">
+                  <div className="orumi-cl-skel-line orumi-cl-skel-title" />
+                  <div className="orumi-cl-skel-line orumi-cl-skel-sub" />
+                  <div className="orumi-cl-skel-pill" />
+                  <div className="orumi-cl-skel-field" />
+                  <div className="orumi-cl-skel-pill" />
+                </div>
+              </ClerkLoading>
               <ClerkFailed>
                 <div className="orumi-auth-failed">
                   <h2>{mode === 'signup' ? 'Create an account' : 'Sign in'}</h2>
