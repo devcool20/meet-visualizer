@@ -520,7 +520,39 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-@media(max-width: 820px), (max-height: 670px) {
+@media(max-height: 700px) and (min-width: 821px) {
+  #root .native-room.orumi-auth-page {
+    overflow-y: auto !important;
+  }
+  #root .native-room.orumi-auth-page .flow-header {
+    min-height: 54px;
+  }
+  #root .native-room.orumi-auth-page .entry-layout {
+    padding: 4px 0 14px;
+    gap: clamp(24px, 4vw, 64px);
+  }
+  #root .native-room.orumi-auth-page .entry-intro h1 {
+    font-size: clamp(32px, 4vw, 54px);
+    margin: 0 0 8px;
+  }
+  #root .native-room.orumi-auth-page .entry-intro p {
+    font-size: 14px;
+  }
+  #root .native-room.orumi-auth-page .entry-intro .ell {
+    width: clamp(92px, 9.5vw, 132px);
+    margin-top: 12px;
+  }
+  #root .orumi-auth-door {
+    padding: 14px 20px;
+  }
+  #root .orumi-auth-door .cl-card {
+    gap: 9px;
+  }
+  #root .orumi-auth-door .cl-form {
+    gap: 8px;
+  }
+}
+@media(max-width: 820px) {
   #root .native-room.orumi-auth-page {
     overflow-y: auto !important;
   }

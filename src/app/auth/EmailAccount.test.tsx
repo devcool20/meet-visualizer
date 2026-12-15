@@ -85,6 +85,7 @@ describe('EmailAccount split Orumi login & signup UI', () => {
     expect(children[1].querySelector('[data-testid="clerk-signin"]')?.textContent).toBe('Clerk SignIn');
     expect(container!.querySelector('footer.flow-bottom')).toBeNull();
     expect(container!.textContent).not.toContain('Loading');
+    expect(container!.querySelector('header.flow-header a[href="/dashboard"]')?.textContent).toContain('Dashboard');
   });
 
   it('navigates to landing / when clicking the top-left Orumi brand link', () => {

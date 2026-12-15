@@ -3,7 +3,7 @@ import { ThemeToggle } from "../components/Appearance";
 import { MeetFrame } from "../meet/components/MeetFrame";
 import { RoomBrand } from "../meet/components/RoomBrand";
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { ClerkFailed, ClerkLoaded, SignIn, SignUp } from '@clerk/react';
 import { getEmailAuth, isDemoSession } from '@/lib/auth';
@@ -149,8 +149,8 @@ function AccountForm({ mode }: { mode: Mode }) {
     <MeetFrame className="meeting-entry orumi-auth-page">
       <header className="flow-header">
         <RoomBrand /><ThemeToggle />
-        <Link to="/">
-          <ArrowLeft /> Back to the site
+        <Link to="/dashboard">
+          Dashboard <ArrowRight />
         </Link>
       </header>
       <main className="entry-layout">
