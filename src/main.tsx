@@ -6,6 +6,12 @@ import { ClerkProvider } from "@clerk/react";
 import App from "./app/App";
 import EmailAccount from "./app/auth/EmailAccount";
 import MeetGatePage from "./app/meet/MeetGatePage";
+import { DashboardShell } from "./app/dashboard/DashboardShell";
+import SharedDashboard from "./app/dashboard/SharedDashboard";
+import VaultsPage from "./app/dashboard/VaultsPage";
+import IntegrationsPage from "./app/dashboard/IntegrationsPage";
+import SettingsPage from "./app/dashboard/SettingsPage";
+import AccountPage from "./app/dashboard/AccountPage";
 import { AuthProvider, ProtectedRoute, useAuth } from "./app/auth/AuthContext";
 import { ClerkAuthBridge } from "./app/auth/ClerkAuthBridge";
 import { isDemoSession } from "./lib/auth";
@@ -17,14 +23,8 @@ import "@fontsource/caveat/latin-600.css";
 import "./styles/index.css";
 import "./styles/workspace.css";
 
-// Start the requested route while React and the appearance provider initialize,
-// and warm dashboard chunks so post-login redirect transitions immediately.
+// Start the requested route while React and the appearance provider initialize.
 if (location.pathname.startsWith('/meet/')) void import('./app/meet/MeetRoomPage');
-if (location.pathname === '/dashboard') void import('./app/dashboard/VaultsPage');
-queueMicrotask(() => {
-  void import('./app/dashboard/DashboardShell');
-  void import('./app/dashboard/VaultsPage');
-});
 
 // One early, non-blocking request. No polling to keep idle instances alive.
 const engine = apiBaseUrl();
@@ -128,15 +128,6 @@ const VirtualCamDashboard = lazy(() =>
 const MeetingEndedPage = lazy(() => import("./app/meet/MeetingEndedPage"));
 const MeetRoomPage = lazy(() => import("./app/meet/MeetRoomPage"));
 
-const DashboardShell = lazy(() =>
-  import("./app/dashboard/DashboardShell").then((m) => ({ default: m.DashboardShell })),
-);
-const SharedDashboard = lazy(() => import("./app/dashboard/SharedDashboard"));
-const VaultsPage = lazy(() => import("./app/dashboard/VaultsPage"));
-const IntegrationsPage = lazy(() => import("./app/dashboard/IntegrationsPage"));
-const SettingsPage = lazy(() => import("./app/dashboard/SettingsPage"));
-const AccountPage = lazy(() => import("./app/dashboard/AccountPage"));
-
 /**
  * Route-level fallback. Matches the brand canvas so navigating between lazy
  * routes never flashes white or collapses to a bare "Loading…" string.
@@ -163,12 +154,10 @@ function RouteFallback() {
 }
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
-  if (!accountsEnabled) return <Page><DashboardShell>{children}</DashboardShell></Page>;
+  if (!accountsEnabled) return <DashboardShell>{children}</DashboardShell>;
   return (
     <ProtectedRoute>
-      <Suspense fallback={<RouteFallback />}>
-        <DashboardShell>{children}</DashboardShell>
-      </Suspense>
+      <DashboardShell>{children}</DashboardShell>
     </ProtectedRoute>
   );
 }
