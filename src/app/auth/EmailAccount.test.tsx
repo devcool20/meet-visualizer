@@ -69,7 +69,7 @@ describe('EmailAccount split Orumi login & signup UI', () => {
     });
   }
 
-  it('places the Orumi elephant above headline on the left and Clerk SignIn on the right with only ThemeToggle in header right', () => {
+  it('places headline, subtext, then elephant on the left and Clerk SignIn on the right matching /meet', () => {
     renderAuth('login');
 
     const main = container!.querySelector('main.entry-layout');
@@ -80,8 +80,7 @@ describe('EmailAccount split Orumi login & signup UI', () => {
     expect(children[0].querySelector('.flow-eyebrow')).toBeNull();
     expect(children[0].querySelector('.orumi-auth-stage')).toBeNull();
     const introTags = Array.from(children[0].children).map((el) => el.tagName.toLowerCase());
-    expect(introTags[0]).toBe('span');
-    expect(introTags[1]).toBe('h1');
+    expect(introTags).toEqual(['h1', 'p', 'span']);
     expect(children[0].querySelector('h1')?.textContent).toBe('Welcome back to Orumi.');
     expect(children[0].querySelector('.ell-art')).not.toBeNull();
     expect(children[1].className).toContain('entry-door');

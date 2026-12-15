@@ -53,6 +53,13 @@ function RootAuthProvider({ children }: { children: ReactNode }) {
             unsafe_disableDevelopmentModeWarnings: true,
           },
         }}
+        localization={{
+          signIn: {
+            start: {
+              title: 'Sign in to Orumi',
+            },
+          },
+        }}
       >
         <ClerkAuthBridge>{children}</ClerkAuthBridge>
       </ClerkProvider>

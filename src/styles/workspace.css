@@ -324,31 +324,25 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   #root .native-room .flow-header>a:last-child{min-width:149px;padding:0 11px;font-size:12px}
 }
 
-/* Orumi split login/signup surface matching /meet entry layout and spacing */
+/* Orumi split login/signup surface: strictly 1:1 with /meet layout & door styling */
 #root .native-room.orumi-auth-page {
-  overflow-y: auto !important;
+  overflow: hidden !important;
 }
 #root .native-room.orumi-auth-page .entry-layout {
   width: min(1150px, calc(100% - 96px));
   grid-template-columns: 1.15fr 0.85fr;
   align-items: center;
   gap: clamp(50px, 8vw, 130px);
-  padding: 28px 0 40px;
+  padding: 20px 0 24px;
   margin: auto;
-}
-#root .native-room.orumi-auth-page .entry-intro h1 {
-  margin: 0 0 18px;
-}
-#root .native-room.orumi-auth-page .entry-intro .ell {
-  width: clamp(118px, 12vw, 168px);
-  margin: 0 0 24px;
 }
 #root .orumi-auth-door {
   width: 100%;
-  max-width: 400px;
-  justify-self: end;
-  padding: 28px 30px;
-  border-radius: 22px;
+  padding: 32px;
+  border-radius: 23px;
+}
+#root .orumi-auth-door[data-auth-mode=signup] {
+  padding: 22px 28px;
 }
 #root .orumi-clerk-host {
   width: 100%;
@@ -358,7 +352,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   gap: 14px;
 }
 #root .orumi-auth-failed h2 {
-  font-size: 26px;
+  font-size: 31px;
   line-height: 1.12;
   margin: 0;
 }
@@ -368,14 +362,14 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   color: var(--muted-foreground);
   margin: 0;
 }
-#root .orumi-auth-door :is(.cl-rootBox,.cl-cardBox,.cl-card,.cl-main,.cl-form,.cl-formFieldRow,.cl-formField,.cl-formFieldInputGroup,.cl-socialButtons,.cl-socialButtonsBlockButton,.cl-formButtonPrimary,.cl-formFieldInput) {
-  width: 100%;
-  max-width: none;
+#root .orumi-auth-door :is(.cl-rootBox,.cl-cardBox,.cl-card,.cl-main,.cl-form,.cl-formFieldRow,.cl-formField,.cl-formField div,.cl-formFieldLabelRow,.cl-formFieldInputGroup,.cl-socialButtonsRoot,.cl-socialButtons,.cl-socialButtonsBlockButton,.cl-formButtonPrimary,.cl-formFieldInput,.cl-dividerRow,.cl-footer) {
+  width: 100% !important;
+  max-width: none !important;
   min-width: 0;
   box-sizing: border-box;
   overflow: visible;
 }
-#root .orumi-auth-door :is(.cl-rootBox,.cl-cardBox,.cl-main,.cl-socialButtons) {
+#root .orumi-auth-door :is(.cl-rootBox,.cl-cardBox,.cl-main,.cl-socialButtons,.cl-socialButtonsRoot) {
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -385,15 +379,69 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   box-shadow: none;
   border: 0;
   padding: 0;
-  gap: 20px;
+  gap: 18px;
+}
+#root .orumi-auth-door[data-auth-mode=signup] .cl-card {
+  gap: 12px;
+}
+#root .orumi-auth-door .cl-header,
+#root .orumi-auth-door .cl-header > div {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 6px;
+}
+#root .orumi-auth-door[data-auth-mode=signup] .cl-header,
+#root .orumi-auth-door[data-auth-mode=signup] .cl-header > div {
+  gap: 4px;
+}
+#root .orumi-auth-door .cl-headerTitle {
+  font-size: 31px;
+  line-height: 1.12;
+  font-weight: 660;
+  letter-spacing: -0.05em;
+  text-align: left;
+  color: var(--foreground);
+  margin: 0;
+}
+#root .orumi-auth-door[data-auth-mode=signup] .cl-headerTitle {
+  font-size: 27px;
+}
+#root .orumi-auth-door .cl-headerSubtitle {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  text-align: left;
+  margin: 0;
 }
 #root .orumi-auth-door .cl-main {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
+#root .orumi-auth-door[data-auth-mode=signup] .cl-main {
+  gap: 11px;
+}
 #root .orumi-auth-door .cl-dividerRow {
-  margin-block: 4px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 2px 0;
+}
+#root .orumi-auth-door .cl-dividerLine {
+  flex: 1;
+  height: 1px;
+  background: var(--border-strong);
+  display: block;
+  opacity: 1;
+}
+#root .orumi-auth-door .cl-dividerText {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  line-height: 1;
+  margin: 0;
 }
 #root .orumi-auth-door .cl-form {
   display: flex;
@@ -401,108 +449,145 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   align-items: stretch;
   gap: 14px;
 }
+#root .orumi-auth-door[data-auth-mode=signup] .cl-form {
+  gap: 10px;
+}
 #root .orumi-auth-door .cl-formField {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
 }
 #root .orumi-auth-door .cl-form > * {
   width: 100%;
   max-width: none;
   box-sizing: border-box;
 }
-#root .orumi-auth-door .cl-header {
-  gap: 6px;
-  margin-bottom: 2px;
-}
-#root .orumi-auth-door .cl-headerTitle {
-  font-size: 22px;
-  font-weight: 660;
-  letter-spacing: -0.04em;
-  color: var(--foreground);
-}
-#root .orumi-auth-door .cl-headerSubtitle {
-  color: var(--muted-foreground);
-  font-size: 13px;
-}
-#root .orumi-auth-door .cl-formButtonPrimary {
-  border-radius: 999px;
-  min-height: 44px;
-  margin-top: 6px;
-  margin-bottom: 4px;
-  font-size: 13px;
-  font-weight: 620;
-  background: #64459b;
-  color: #ffffff;
-  border: 0;
-  box-shadow: none;
-  transition: background-color .18s, filter .18s;
-}
-#root .orumi-auth-door .cl-formButtonPrimary:hover {
-  background: #503182;
-}
-#root .orumi-auth-door .cl-socialButtonsBlockButton {
-  border-radius: 999px;
-  min-height: 42px;
-  font-size: 13px;
-  font-weight: 560;
-  background: var(--secondary);
-  color: var(--foreground);
-  border: 1px solid var(--border-strong);
-  box-shadow: none;
-  transition: background-color .18s, filter .18s;
-}
-#root .orumi-auth-door .cl-socialButtonsBlockButton:hover {
-  filter: brightness(.96);
-}
-#root .orumi-auth-door .cl-badge {
-  display: none;
+#root .orumi-auth-door .cl-formFieldLabelRow {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
 }
 #root .orumi-auth-door .cl-formFieldLabel {
   font-size: 12px;
-  font-weight: 560;
+  font-weight: 600;
   color: var(--foreground);
+  text-align: left;
 }
 #root .orumi-auth-door .cl-formFieldInputGroup {
+  display: flex;
+  align-items: center;
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--background);
   box-shadow: none;
 }
 #root .orumi-auth-door .cl-formFieldInput:not(.cl-formFieldInputGroup .cl-formFieldInput) {
-  min-height: 40px;
-  padding: 8px 12px;
+  min-height: 42px;
+  padding: 10px 12px;
+  font-size: 14px;
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--background);
   color: var(--foreground);
   box-shadow: none;
   outline: none;
 }
 #root .orumi-auth-door .cl-formFieldInputGroup .cl-formFieldInput {
-  min-height: 40px;
-  padding: 8px 12px;
+  min-height: 42px;
+  padding: 10px 12px;
+  font-size: 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: var(--foreground);
   box-shadow: none;
   outline: none;
 }
+#root .orumi-auth-door[data-auth-mode=signup] .cl-formFieldInput {
+  min-height: 38px;
+  padding: 8px 12px;
+}
 #root .orumi-auth-door :is(.cl-formFieldInput:not(.cl-formFieldInputGroup .cl-formFieldInput):focus,.cl-formFieldInputGroup:focus-within) {
-  outline: none;
-  border-color: var(--foreground);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-color: var(--border-strong);
   box-shadow: none;
+}
+#root .orumi-auth-door .cl-formButtonPrimary {
+  border-radius: 999px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 570;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 0;
+  box-shadow: var(--control-shadow);
+  transition: background-color .16s, filter .16s;
+}
+#root .orumi-auth-door .cl-formButtonPrimary:hover {
+  background: var(--primary-hover);
+}
+#root .orumi-auth-door .cl-buttonArrowIcon {
+  display: none;
+}
+#root .orumi-auth-door .cl-formButtonPrimary > span::after {
+  content: " \2192";
+  margin-left: 6px;
+}
+#root .orumi-auth-door .cl-socialButtonsBlockButton {
+  position: relative;
+  border-radius: 999px;
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 14px;
+  font-weight: 570;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  transition: background-color .16s, filter .16s;
+}
+#root .orumi-auth-door[data-auth-mode=signup] :is(.cl-formButtonPrimary,.cl-socialButtonsBlockButton) {
+  min-height: 40px;
+}
+#root .orumi-auth-door .cl-socialButtonsBlockButton:hover {
+  filter: brightness(.96);
+}
+#root .orumi-auth-door .cl-socialButtonsBlockButton :is(.cl-badge,[class*="badge"],[data-localization-key="lastAuthenticationStrategy"]) {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: var(--card);
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
 }
 #root .orumi-auth-door .cl-footer {
   background: transparent;
   border-top: 1px solid var(--border);
-  padding-top: 14px;
-  margin-top: 4px;
-  gap: 10px;
+  padding: 12px 0 0;
+  margin: 2px 0 0;
+  gap: 6px;
+}
+#root .orumi-auth-door[data-auth-mode=signup] .cl-footer {
+  padding-top: 10px;
+}
+#root .orumi-auth-door .cl-footerActionText {
+  font-size: 12px;
+  color: var(--muted-foreground);
 }
 #root .orumi-auth-door .cl-footerActionLink {
-  color: var(--signal-violet);
+  font-size: 12px;
+  color: var(--foreground);
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 #root .orumi-auth-door .cl-internal-b3fm6y,
 #root .orumi-auth-door .cl-footerPages,
@@ -522,7 +607,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   border: 1px solid var(--border-strong);
   background: var(--background);
   color: var(--foreground);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 10px 12px;
   font-size: 14px;
 }
@@ -539,15 +624,19 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+@media(max-width: 820px), (max-height: 679px) {
+  #root .native-room.orumi-auth-page {
+    overflow-y: auto !important;
+  }
+}
 @media(max-width: 820px) {
   #root .native-room.orumi-auth-page .entry-layout {
-    width: min(440px, calc(100% - 32px));
+    width: min(460px, calc(100% - 32px));
     grid-template-columns: 1fr;
     gap: 24px;
     padding: 16px 0 28px;
   }
   #root .orumi-auth-door {
-    justify-self: stretch;
-    max-width: none;
+    padding: 24px;
   }
 }

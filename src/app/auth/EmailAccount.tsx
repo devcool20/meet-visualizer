@@ -40,8 +40,8 @@ function buildClerkAppearance(dark: boolean) {
       unsafe_disableDevelopmentModeWarnings: true,
     },
     variables: {
-      colorPrimary: '#64459b',
-      colorPrimaryForeground: '#ffffff',
+      colorPrimary: dark ? '#f5f5f7' : '#17181b',
+      colorPrimaryForeground: dark ? '#101114' : '#ffffff',
       colorForeground: dark ? '#f5f5f7' : '#17181b',
       colorMutedForeground: dark ? '#a8abb4' : '#62656d',
       colorMuted: dark ? '#27282f' : '#edeef2',
@@ -53,7 +53,7 @@ function buildClerkAppearance(dark: boolean) {
       colorRing: dark ? '#ffffff38' : '#17181b38',
       fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", system-ui, sans-serif',
       fontSize: '0.875rem',
-      borderRadius: '10px',
+      borderRadius: '12px',
     },
     elements: {
       rootBox: 'orumi-cl-root',
@@ -152,7 +152,6 @@ function AccountForm({ mode }: { mode: Mode }) {
       </header>
       <main className="entry-layout">
         <section className="entry-intro">
-          <Elephant interactive mood={mode === 'signup' ? 'live' : 'idle'} />
           <h1>
             {mode === 'signup'
               ? <>Start with <em>Orumi.</em></>
@@ -163,9 +162,10 @@ function AccountForm({ mode }: { mode: Mode }) {
               ? 'Create an account to host meetings and connect your private vaults.'
               : 'Sign in to host meetings and surface answers from your private vaults.'}
           </p>
+          <Elephant interactive mood={mode === 'signup' ? 'live' : 'idle'} />
         </section>
 
-        <section className="entry-door orumi-auth-door" aria-label={labels[mode]}>
+        <section className="entry-door orumi-auth-door" data-auth-mode={mode} aria-label={labels[mode]}>
           {clerkActive ? (
             <div className="orumi-clerk-host">
               <ClerkFailed>
