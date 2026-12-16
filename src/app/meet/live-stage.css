@@ -69,27 +69,72 @@
 .live-stage-room .native-lead [data-participant-tile] > .camera-nameplate {
   bottom: var(--bottom-dock);
 }
+.live-stage-room .pip-strip-item {
+  display: flex;
+  flex-shrink: 0;
+}
+.live-stage-room .pip-strip-item > button {
+  display: flex;
+  width: 175px;
+  height: 115px;
+}
 .live-stage-room .native-stage[data-count="2"] .native-filmstrip {
   left: 12px;
   right: auto;
   bottom: 12px;
   width: auto;
+  max-height: none;
   justify-content: flex-start;
   pointer-events: auto;
 }
-.live-stage-room .native-stage[data-count="2"] .native-filmstrip > button {
+.live-stage-room .pip-feed-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 112px;
+}
+.live-stage-room .pip-feed-nameplate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background) 82%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.15;
+  pointer-events: none;
+}
+.live-stage-room .pip-feed-nameplate[data-len="long"] {
+  font-size: 9.5px;
+  padding: 2.5px 7px;
+}
+.live-stage-room .pip-feed-nameplate[data-len="xl"] {
+  font-size: 8.5px;
+  padding: 2px 6px;
+}
+.live-stage-room .pip-feed-nameplate .pip-host-tag {
+  flex-shrink: 0;
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: rgba(140, 102, 204, 0.24);
+  color: var(--brand, #c9aef9);
+}
+.live-stage-room .native-stage[data-count="2"] .pip-feed-wrap > button {
+  display: flex;
   width: 112px;
   height: 64px;
   border-radius: 10px;
 }
 .live-stage-room .native-stage[data-count="2"] .native-filmstrip [data-participant-tile] > .camera-nameplate {
-  padding: 2px 6px;
-  font-size: 10px;
-  bottom: 4px;
-  left: 4px;
-}
-.live-stage-room .native-stage[data-count="2"] .native-lead [data-participant-tile] > .camera-nameplate {
-  bottom: calc(12px + 64px + 6px);
+  display: none;
 }
 .live-stage-room .room-card-layer {
   inset: var(--top-dock) 16px var(--bottom-dock);
@@ -153,12 +198,12 @@
     left: 8px;
     bottom: calc(var(--bottom-dock) + 4px);
   }
-  .live-stage-room .native-stage[data-count="2"] .native-filmstrip > button {
-    width: 96px;
-    height: 56px;
+  .live-stage-room .native-stage[data-count="2"] .pip-feed-wrap {
+    max-width: 96px;
   }
-  .live-stage-room .native-stage[data-count="2"] .native-lead [data-participant-tile] > .camera-nameplate {
-    bottom: calc(var(--bottom-dock) + 64px);
+  .live-stage-room .native-stage[data-count="2"] .pip-feed-wrap > button {
+    width: 96px;
+    height: 54px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -168,12 +213,12 @@
 }
 
 @media (min-width: 651px) and (max-width: 860px) {
-  .live-stage-room .native-stage[data-count="2"] .native-filmstrip > button {
+  .live-stage-room .native-stage[data-count="2"] .pip-feed-wrap {
+    max-width: 96px;
+  }
+  .live-stage-room .native-stage[data-count="2"] .pip-feed-wrap > button {
     width: 96px;
     height: 54px;
-  }
-  .live-stage-room .native-stage[data-count="2"] .native-lead [data-participant-tile] > .camera-nameplate {
-    bottom: calc(12px + 54px + 6px);
   }
 }
 @media (max-height: 540px) and (min-width: 651px) {

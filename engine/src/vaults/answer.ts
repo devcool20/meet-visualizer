@@ -337,6 +337,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
     '- "figure_chart": ALWAYS choose this when any extracted_figure has plottable=true or numeric series matching the user question (set artifactId to that figure id). If multiple figures/panels exist (e.g. pie Panel A beside bar Panel B) and the question mentions "bar", "top 10", or a specific field/country, ALWAYS select the matching panel directly!',
     '- "cropped_figure": ONLY when the user asks about a qualitative diagram, meme, photo, world heatmap with zero numeric bars, or unplottable figure.',
     '- "table_chart": when structured_table rows/columns should be plotted as a chart (set artifactId and tablePlan). For wide financial/monthly tables (where columns are periods like Jul 2021, Aug 2021, Sep 2021 and rows are metrics like Revenue, Operating Profit), use orientation="columns", labelColumn=first column name, filters=[{column, match}], valueColumns=[matching period columns]. For tall category tables, use orientation="rows".',
+    '- NEVER choose chartType="table" when effectiveChartIntent=true or when the user asks for graphical, graph, visual, bar, pie, or line output; always choose the best visual chartType ("horizontal", "bar", "pie", "donut", "line", or "area") suited to the data.',
     '- "metric": for a single number or computed total/average/difference/percent_change from atomic_facts or a structured_table.',
     '- "text" or "bullets": for narrative explanations, summaries, exact numerical facts, or comparisons. Never echo the user question back. Keep crisp, complete, and grounded.',
     '- "clarify": ONLY if zero figures/tables match AND genuinely conflicting documents/years exist. NEVER ask "which type of graph?" when a matching bar/pie/line chart exists.',
@@ -464,7 +465,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
         operation: kind === 'metric' ? rawPlan.operation ?? 'sum' : rawPlan.operation ?? 'raw',
         sort: rawPlan.sort,
         topN: typeof rawPlan.topN === 'number' ? rawPlan.topN : undefined,
-        chartType: rawPlan.chartType ?? undefined,
+        chartType: effectiveChartIntent && rawPlan.chartType === 'table' ? undefined : rawPlan.chartType ?? undefined,
         partsOfWhole: Boolean(rawPlan.partsOfWhole),
         highlightMetrics: Array.isArray(rawPlan.highlightMetrics) ? rawPlan.highlightMetrics : undefined,
       };

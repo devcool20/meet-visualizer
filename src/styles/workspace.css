@@ -116,7 +116,8 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .live-stage-room .room-controls-compact>.voice-card-toggle{background:var(--primary);color:var(--primary-foreground);border:0}
 #root .live-stage-room .room-controls-compact>.voice-card-toggle[aria-pressed=true]{background:var(--accent-brand);color:var(--card)}
 #root .live-stage-room .room-controls-compact>.end-call{background:#cb354c;border-color:transparent;color:white}
-#root .live-stage-room .room-controls-compact .room-elephant{position:absolute;right:calc(100% + 10px);bottom:3px;width:60px;pointer-events:auto}
+#root .live-stage-room .room-controls-compact .room-elephant{position:absolute;left:50%;right:auto;transform:translateX(-50%);bottom:calc(100% + 2px);width:46px;pointer-events:auto}
+#root .live-stage-room .room-controls-compact:has(.room-voice-popover) .room-elephant{display:none}
 #root .live-stage-room .room-controls-compact .ell svg{width:100%;height:auto}
 .room-more-panel .ell{width:18px}
 
@@ -129,11 +130,10 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   #root .entry-intro .ell{display:none}
   #root .native-room .flow-header{gap:10px}
   #root .native-room .room-brand{font-size:16px}
-  #root .live-stage-room .room-controls-compact .room-elephant{width:46px;right:calc(100% + 8px);bottom:4px}
+  #root .live-stage-room .room-controls-compact .room-elephant{width:42px}
 }
 @media(max-width:649px){
-  #root .live-stage-room .room-controls-compact .room-elephant{width:40px;left:50%;right:auto;transform:translateX(-50%);bottom:calc(100% + 4px)}
-  #root .live-stage-room .room-controls-compact:has(.room-voice-popover) .room-elephant{display:none}
+  #root .live-stage-room .room-controls-compact .room-elephant{width:38px}
 }
 
 .library-controls,.library-controls label,.library-controls button{display:flex;align-items:center;gap:8px}

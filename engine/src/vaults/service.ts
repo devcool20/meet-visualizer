@@ -526,7 +526,7 @@ export function createVaultService(
           await saveSessionContext(cacheService, owner, ctx);
           const ms = Math.round(performance.now() - start);
           return {
-            card: transformed.card,
+            card: { ...transformed.card, visibility: 'room' as const },
             visualization: transformed.visualization,
             sources: lastChart.sourceNames.map((name) => ({
               name,
@@ -541,9 +541,9 @@ export function createVaultService(
     }
 
     const isShortFollowUp =
-      cleanQuestion.split(/\s+/).length <= 5 &&
-      /\b(model|models|percentage|percent|bar|bars|pie|line|sphere|field|fields|more|instead)\b/i.test(cleanQuestion) &&
-      ctx.cardLedger.slice(-2).some((c) => c.sourceMode === 'vault' && /\b(chart|graph|bar|pie|percentage|distribution)\b/i.test(c.question));
+      cleanQuestion.split(/\s+/).length <= 8 &&
+      /\b(model|models|percentage|percent|bar|bars|pie|line|sphere|field|fields|more|instead|graphical|graphic|graph|chart|visual|visualize|form|format|it)\b/i.test(cleanQuestion) &&
+      ctx.cardLedger.slice(-2).some((c) => c.sourceMode === 'vault');
     const prevVaultQ = ctx.cardLedger.slice(-2).reverse().find((c) => c.sourceMode === 'vault')?.question;
 
     const effectiveQuestion =

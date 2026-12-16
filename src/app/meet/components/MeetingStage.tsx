@@ -12,6 +12,7 @@
  * enough pixels to be readable.
  */
 import { useMemo, useState } from 'react';
+import { MicOff } from '@/app/components/InkIcons';
 import { MeetingTile } from './MeetingTile';
 import { useMeetingContext } from '../MeetingProvider';
 import { Sparkles } from 'lucide-react';
@@ -51,8 +52,27 @@ export function MeetingStage() {
 
 return (
     <div className="native-stage" data-count={ordered.length}>
-      <div className="native-lead">{lead && <ParticipantTile participant={lead} speaking={speakingIds.has(lead.id)}/>}</div>
-      <div className="native-filmstrip">{ordered.filter(p=>p.id!==lead?.id).map(p=><button key={p.id} type="button" aria-label={"Focus on "+p.name} onClick={()=>setFocused(p.id)}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/></button>)}</div>
+      <div className="native-lead">{lead && <ParticipantTile participant={lead} speaking={speakingIds.has(lead.id)} hideNameplate={ordered.length === 2 || lead.id === ctx.selfId} />}</div>
+      <div className="native-filmstrip">{ordered.filter(p=>p.id!==lead?.id).map(p => {
+        const isPipSelf = p.id === ctx.selfId;
+        const pipMicOn = isPipSelf ? ctx.media.micOn : p.state.micOn;
+        const pipLabel = isPipSelf ? 'You' : p.name;
+        const lenTier = pipLabel.length > 16 ? 'xl' : pipLabel.length > 10 ? 'long' : undefined;
+        return (
+          <div key={p.id} className={ordered.length === 2 ? 'pip-feed-wrap' : 'pip-strip-item'}>
+            {ordered.length === 2 && (
+              <div className="pip-feed-nameplate" data-len={lenTier} title={p.name}>
+                {!pipMicOn ? <MicOff size={10} className="shrink-0 opacity-80" /> : null}
+                <span className="truncate">{pipLabel}</span>
+                {p.role === 'host' ? <span className="pip-host-tag">Host</span> : null}
+              </div>
+            )}
+            <button type="button" aria-label={"Focus on "+p.name} onClick={()=>setFocused(p.id)}>
+              <ParticipantTile participant={p} speaking={speakingIds.has(p.id)} hideNameplate={ordered.length === 2} />
+            </button>
+          </div>
+        );
+      })}</div>
       <MeetingDebugOverlay/>
     </div>
   );
@@ -129,9 +149,11 @@ function ShareTile({ id, name, isSelf }: { id: string; name: string; isSelf: boo
 function ParticipantTile({
   participant,
   speaking,
+  hideNameplate = false,
 }: {
   participant: ReturnType<typeof useMeetingContext>['roster'][number];
   speaking: boolean;
+  hideNameplate?: boolean;
 }) {
   const ctx = useMeetingContext();
 // The self tile renders `ctx.preview`, which is the raw camera. The card is
@@ -160,7 +182,7 @@ function ParticipantTile({
       speaking={speaking}
       isSelf={isSelf}
       isHost={participant.role === 'host'}
-      hideNameplate={isSelf && ctx.roster.length === 1}
+      hideNameplate={hideNameplate || (isSelf && ctx.roster.length === 1)}
       connectionState={isSelf ? undefined : peer?.state}
     >
       {!isSelf && ctx.composites[participant.id]?.card ? <RemoteCardBadge name={participant.name} /> : null}

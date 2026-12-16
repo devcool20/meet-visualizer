@@ -13,7 +13,7 @@ import {
 import type { FigureArtifact, TableSchema } from './artifacts.js';
 
 export const wantsChart = (q: string) =>
-  /\b(chart|graph|plot|bars?|pie|donut|doughnut|histogram|trend|visuali[sz]e)s?\b/i.test(q) &&
+  /\b(chart|graph|graphic|graphical|plot|bars?|pie|donut|doughnut|histogram|trend|visual|visuals|visuali[sz]e|visuali[sz]ation)s?\b/i.test(q) &&
   !/\b(original|screenshot|full page)\b/i.test(q);
 
 export interface TableQueryPlan {
@@ -47,6 +47,11 @@ export function inferChartPreferenceFromQuestion(
   if (/\bline\b/i.test(question)) return 'line';
   if (/\btable\b/i.test(question)) return 'table';
   if (/\bbars?\b/i.test(question)) {
+    const needsHorizontal =
+      (points?.length ?? 0) > 5 || (points?.some((p) => p.label.length > 14) ?? false);
+    return needsHorizontal ? 'horizontal' : 'bar';
+  }
+  if (wantsChart(question)) {
     const needsHorizontal =
       (points?.length ?? 0) > 5 || (points?.some((p) => p.label.length > 14) ?? false);
     return needsHorizontal ? 'horizontal' : 'bar';
@@ -187,7 +192,10 @@ export function buildChartFromFigure(
   const primary = validSeries[0];
   const requestedPref = inferChartPreferenceFromQuestion(question, preference, primary.points);
   const unit = normalizeFigureUnit(primary.unit || fig.unit);
-  const recommended = mapFigureKind(fig.kind);
+  const rawRec = mapFigureKind(fig.kind);
+  const recommended = wantsChart(question) && rawRec === 'table'
+    ? (primary.points.length > 5 || primary.points.some((p) => p.label.length > 14) ? 'horizontal' : 'bar')
+    : rawRec;
   const isPieLike =
     recommended === 'pie' ||
     recommended === 'donut' ||

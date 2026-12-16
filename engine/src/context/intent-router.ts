@@ -44,7 +44,7 @@ const SESSION_RECAP_RE =
   /^(?:summarize\s+(?:what\s+we(?:'ve|\s+have)?\s+(?:discussed|covered)(?:\s+so\s+far)?|this\s+(?:meeting|call)|the\s+cards|so\s+far)|what\s+have\s+we\s+(?:covered|discussed|looked\s+at)(?:\s+so\s+far)?|recap(?:\s+the\s+(?:meeting|call|cards))?|what\s+cards\s+(?:did\s+we|have\s+we)\s+(?:generate|see|look\s+at))[?!.\s]*$/i;
 
 const CHART_TRANSFORM_RE =
-  /^(?:(?:now|please|can\s+you|could\s+you)\s+)*(?:(?:make|turn|convert|switch|change|show|render|display|plot|draw)\s+(?:it|that|this|the\s+(?:chart|graph|data|last\s+one))(?:\s+(?:to|into|as))?\s+(?:a\s+)?(?:vertical\s+bars?|horizontal(?:\s+(?:bars?|chart|graph|plot))?|bar(?:\s+(?:chart|graph|plot))?|bars?|pie(?:\s+(?:chart|graph|plot))?|donut(?:\s+(?:chart|graph|plot))?|doughnut(?:\s+(?:chart|graph|plot))?|line(?:\s+(?:chart|graph|plot))?|area(?:\s+(?:chart|graph|plot))?|table)(?:\s+(?:sorted|sort(?:ed)?\s+by)?\s*(?:descending|ascending|desc|asc|highest|lowest))?|(?:sort\s+(?:it|that|this)?\s*(?:descending|ascending|desc|asc|highest|lowest|top\s+\d+))|show\s+top\s+\d+)[?!.\s]*$/i;
+  /^(?:(?:now|please|can\s+you|could\s+you)\s+)*(?:(?:make|turn|convert|switch|change|show|render|display|plot|draw)\s+(?:it|that|this|the\s+(?:chart|graph|data|table|last\s+one))(?:\s+(?:to|into|as|in))?\s+(?:a\s+)?(?:vertical\s+bars?|horizontal(?:\s+(?:bars?|chart|graph|plot))?|bar(?:\s+(?:chart|graph|plot|form|format))?|bars?|pie(?:\s+(?:chart|graph|plot))?|donut(?:\s+(?:chart|graph|plot))?|doughnut(?:\s+(?:chart|graph|plot))?|line(?:\s+(?:chart|graph|plot))?|area(?:\s+(?:chart|graph|plot))?|graphical(?:\s+(?:form|format|view))?|visual(?:\s+(?:form|format|view))?|graph|chart|table)(?:\s+(?:sorted|sort(?:ed)?\s+by)?\s*(?:descending|ascending|desc|asc|highest|lowest))?|(?:i\s+want(?:ed)?(?:\s+(?:it|this|that))?(?:\s+to\s+be)?(?:\s+(?:in|as))?\s+(?:a\s+)?(?:graphical|graphic|visual|bar|pie|donut|line|chart|graph)\s*(?:form|format|view|way)?)|(?:in\s+)?(?:a\s+)?(?:graphical|graphic|visual)\s+(?:form|format|view)|(?:sort\s+(?:it|that|this)?\s*(?:descending|ascending|desc|asc|highest|lowest|top\s+\d+))|show\s+top\s+\d+)[?!.\s]*$/i;
 
 export function classifyIntent(
   rawText: string,
@@ -88,7 +88,16 @@ export function classifyIntent(
                 ? 'table'
                 : /\bbars?\b/i.test(cleaned)
                   ? 'bar'
-                  : undefined;
+                  : /\b(graphical|graphic|visual|graph|chart|plot)\b/i.test(cleaned)
+                    ? (lastChartCard.chartSnapshot.chronological
+                        ? 'line'
+                        : lastChartCard.chartSnapshot.composition
+                          ? 'donut'
+                          : lastChartCard.chartSnapshot.series.length > 5 ||
+                              lastChartCard.chartSnapshot.series.some((p) => p.label.length > 14)
+                            ? 'horizontal'
+                            : 'bar')
+                    : undefined;
     const sort = /\b(asc|ascending|lowest|smallest)\b/i.test(cleaned)
       ? 'asc'
       : /\b(desc|descending|highest|largest|top)\b/i.test(cleaned)

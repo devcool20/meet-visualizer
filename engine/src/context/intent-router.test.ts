@@ -114,5 +114,11 @@ describe('Orumi context & intent router', () => {
       expect(transformed?.visualization.series[0].label).toBe('Sep');
       expect(transformed?.card.visibility).toBe('private');
     }
+
+    const graphicalFollowup = classifyIntent('I wanted to be in a graphical form.', reloaded);
+    expect(graphicalFollowup.kind).toBe('chart_transform');
+    if (graphicalFollowup.kind === 'chart_transform') {
+      expect(graphicalFollowup.targetType).toBe('line');
+    }
   });
 });
