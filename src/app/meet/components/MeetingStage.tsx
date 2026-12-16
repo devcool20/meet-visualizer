@@ -50,7 +50,7 @@ export function MeetingStage() {
   }
 
 return (
-    <div className="native-stage">
+    <div className="native-stage" data-count={ordered.length}>
       <div className="native-lead">{lead && <ParticipantTile participant={lead} speaking={speakingIds.has(lead.id)}/>}</div>
       <div className="native-filmstrip">{ordered.filter(p=>p.id!==lead?.id).map(p=><button key={p.id} type="button" aria-label={"Focus on "+p.name} onClick={()=>setFocused(p.id)}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/></button>)}</div>
       <MeetingDebugOverlay/>

@@ -129,7 +129,10 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   #root .entry-intro .ell{display:none}
   #root .native-room .flow-header{gap:10px}
   #root .native-room .room-brand{font-size:16px}
-  #root .live-stage-room .room-controls-compact .room-elephant{width:40px;right:4px;bottom:calc(100% + 2px)}
+  #root .live-stage-room .room-controls-compact .room-elephant{width:46px;right:calc(100% + 8px);bottom:4px}
+}
+@media(max-width:649px){
+  #root .live-stage-room .room-controls-compact .room-elephant{width:40px;left:50%;right:auto;transform:translateX(-50%);bottom:calc(100% + 4px)}
   #root .live-stage-room .room-controls-compact:has(.room-voice-popover) .room-elephant{display:none}
 }
 

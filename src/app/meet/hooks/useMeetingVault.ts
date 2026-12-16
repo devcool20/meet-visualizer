@@ -130,7 +130,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     speechTerms: selected && vocabulary?.scope === identity + '/' + selected.id ? vocabulary.terms : [],
     enabled: !!identity, selected, changing, error, answer, question:answer ? state?.question : undefined, select, privateAsk,
     scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') : '',
-    updateCard: (patch: CardUpdate) => { if ("roomPlacement" in patch) lastPlacement.current = patch.roomPlacement; setState(value => value?.answer ? { ...value, answer: { ...value.answer, card: { ...value.answer.card, ...patch } } } : value); },
+    updateCard: (patch: CardUpdate) => { if ("roomPlacement" in patch) lastPlacement.current = patch.roomPlacement; setState(value => value?.answer ? { ...value, answer: { ...value.answer, card: { ...value.answer.card, ...patch, revision: value.answer.card.revision + 1 } } } : value); },
     clearAnswer: () => setState(value => value ? { ...value, answer: undefined } : value),
   };
 }

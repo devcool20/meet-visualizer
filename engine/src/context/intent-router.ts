@@ -21,15 +21,18 @@ export type RoutedIntent =
   | { kind: 'chart_transform'; targetType?: VaultChartPreference; sort?: 'asc' | 'desc'; topN?: number }
   | { kind: 'knowledge'; normalized: string; isClarificationReply: boolean };
 
-const WAKE_PREFIX_RE =
-  /^(?:(?:hey|hi|hello|yo|ok(?:ay)?|dear)[,\s]+)*(?:orumi|assistant)[,:\s]+/i;
-const WAKE_SUFFIX_RE = /[,:\s]+(?:orumi|assistant)[?!.\s]*$/i;
+const WAKE_NAME_RE = /(?:orumi|oromi|arumi|urumi|orummy|o\s*rummy|roomie|roomy|or\s+me|our\s+me|for\s+me|assistant)/;
+const WAKE_PREFIX_RE = new RegExp(
+  `^(?:(?:hey|hi|hello|yo|ok(?:ay)?|dear|please|tell\\s+me)[,\\s]+)*${WAKE_NAME_RE.source}[,:\\s]*`,
+  'i',
+);
+const WAKE_SUFFIX_RE = new RegExp(`[,:\\s]+${WAKE_NAME_RE.source}[?!.\\s]*$`, 'i');
 
 const SOCIAL_ONLY_RE =
-  /^(?:hi|hello|hey|yo|hiya|greetings|good\s+(?:morning|afternoon|evening|night)|how\s+(?:are|r)\s+you(?:\s+doing)?|how(?:'s|\s+is)\s+it\s+going|what(?:'s|\s+is)\s+up|sup|thanks?(?:\s+you)?(?:\s+so\s+much)?|thank\s+you|ty|nice(?:\s+job|\s+work)?|great(?:\s+job)?|awesome|cool|got\s+it|can\s+you\s+hear\s+me|are\s+you\s+(?:there|listening|ready)|hello\s+there|hi\s+there|hey\s+there|bye|goodbye|see\s+you)[?!.\s]*$/i;
+  /^(?:hi|hello|hey|yo|hiya|greetings|good\s+(?:morning|afternoon|evening|night)(?:\s+(?:everyone|all|team))?|how\s+(?:are|r)\s+(?:you|u|things|we)(?:\s+(?:doing|all))?|how\s+you\s+doing|how(?:'s|\s+is)\s+(?:it\s+going|everything|your\s+day)|what(?:'s|\s+is)\s+up|sup|thanks?(?:\s+you)?(?:\s+so\s+much)?|thank\s+you|ty|nice(?:\s+job|\s+work)?|great(?:\s+job)?|awesome|cool|got\s+it|can\s+you\s+hear\s+me|are\s+you\s+(?:there|listening|ready|ok(?:ay)?|awake|alive)|hello\s+there|hi\s+there|hey\s+there|bye|goodbye|see\s+you)[?!.\s]*$/i;
 
 const IDENTITY_RE =
-  /^(?:who\s+are\s+you|what\s+are\s+you|what\s+is\s+your\s+name|introduce\s+yourself|what\s+can\s+you\s+do|how\s+do\s+you\s+work|help\s+me)[?!.\s]*$/i;
+  /^(?:who\s+(?:are|r)\s+(?:you|u)|what\s+(?:are|r)\s+(?:you|u)|what(?:'s|\s+is)\s+your\s+name|introduce\s+yourself|what\s+can\s+you\s+do|how\s+do\s+you\s+work|help\s+me|say\s+hi|tell\s+(?:me|us)\s+about\s+yourself)[?!.\s]*$/i;
 
 const PARTICIPANTS_RE =
   /^(?:who(?:'s|\s+is)\s+(?:in|on)\s+(?:this|the)\s+(?:call|meeting|room)|who\s+am\s+i\s+(?:talking|chatting|speaking)\s+(?:to|with)|list\s+participants)[?!.\s]*$/i;

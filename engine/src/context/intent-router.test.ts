@@ -40,6 +40,8 @@ describe('Orumi context & intent router', () => {
 
     const intent = classifyIntent('How are you, Orumi?', ctx);
     expect(intent.kind).toBe('greeting_or_social');
+    expect(classifyIntent('or me, how are you?', ctx).kind).toBe('greeting_or_social');
+    expect(classifyIntent('arumi how are you doing', ctx).kind).toBe('greeting_or_social');
 
     if (intent.kind !== 'greeting_or_social') throw new Error('Expected greeting_or_social');
     const card = await buildConversationalResponse('How are you, Orumi?', intent, ctx);

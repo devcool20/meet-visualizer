@@ -68,6 +68,7 @@ export function NativeCardLayer({ drawingDock }: { drawingDock: HTMLDivElement |
       seatId={ctx.selfId}
       sharedSketch={Object.entries(ctx.sketches).filter(([id])=>id!==ctx.selfId).at(-1)?.[1]}
       onUpdate={ctx.vault.selected ? ctx.vault.updateCard : ctx.stash.updateOnAir}
+      onInsightUpdate={ctx.vault.selected ? ctx.vault.updateCard : ctx.stash.updateOnAir}
     />
   );
 }

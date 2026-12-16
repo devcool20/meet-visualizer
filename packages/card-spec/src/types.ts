@@ -99,6 +99,11 @@ export interface CardSpec {
   roomPlacement?: { x: number; y: number };
   roomScale?: number;
   roomPresentation?: "normal" | "minimized" | "expanded";
+  /** Companion insight card layout mirrored across the room when paired. */
+  insightPlacement?: { x: number; y: number };
+  insightScale?: number;
+  insightPresentation?: "normal" | "minimized" | "expanded";
+  insightHidden?: boolean;
   ttlMs?: number;
   /** Private cards stay strictly on the speaker's screen and are never broadcast. */
   visibility?: 'private' | 'room';

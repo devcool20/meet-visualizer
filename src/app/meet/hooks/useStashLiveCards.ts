@@ -366,8 +366,15 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           return null;
         }
 
-        const placed = { ...parsed.value, roomPlacement: lastPlacement.current ?? parsed.value.roomPlacement,
-          position: parsed.value.position ?? settingsRef.current.position };
+        const defaultPrivatePlacement =
+          parsed.value.kindHint === 'conversation' || parsed.value.kindHint === 'clarify'
+            ? { x: 0.5, y: 0.04 }
+            : parsed.value.roomPlacement;
+        const placed = {
+          ...parsed.value,
+          roomPlacement: lastPlacement.current ?? defaultPrivatePlacement ?? parsed.value.roomPlacement,
+          position: parsed.value.position ?? settingsRef.current.position,
+        };
         onAir.current = { card: placed, topic: options.topicLabel ?? corrected ?? text };
         if (placed.visibility !== 'private') {
           remember(placed, options.topicLabel ?? corrected ?? text);

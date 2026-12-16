@@ -1,7 +1,17 @@
 import type { CardSpec } from "@stash/card-spec";
 export type RoomPlacement = { x: number; y: number };
 export type CardUpdate = Partial<
-  Pick<CardSpec, "roomPlacement" | "roomScale" | "roomPresentation" | "position">
+  Pick<
+    CardSpec,
+    | "roomPlacement"
+    | "roomScale"
+    | "roomPresentation"
+    | "position"
+    | "insightPlacement"
+    | "insightScale"
+    | "insightPresentation"
+    | "insightHidden"
+  >
 >;
 export const bound = (n: number) => Math.max(0, Math.min(1, n));
 export const boundScale = (n: number) => Math.max(0.82, Math.min(1.2, n));

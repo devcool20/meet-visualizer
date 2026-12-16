@@ -284,9 +284,13 @@ const joinIntent = useMemo<JoinIntent>(() => {
       room_code: socket.code,
     });
   }, [joined, socket.status, socket.selfId, socket.roomId, socket.code, socket.isHost]);
+  const speechTerms = useMemo(
+    () => Array.from(new Set(['Orumi', ...vault.speechTerms])),
+    [vault.speechTerms],
+  );
   const stash = useStashLiveCards({
     privateAsk: vault.privateAsk,
-    speechTerms: vault.speechTerms,
+    speechTerms,
     privateScope: vault.scope,
     roomCode: intent.code,
     speechToken: socket.status === "open" ? socket.speechToken : null,
@@ -335,6 +339,10 @@ const joinIntent = useMemo<JoinIntent>(() => {
         answer.card.roomPlacement,
         answer.card.roomPresentation,
         answer.card.roomScale,
+        answer.card.insightPlacement,
+        answer.card.insightPresentation,
+        answer.card.insightScale,
+        answer.card.insightHidden,
       ]);
       if (vaultRoomSentRef.current !== signature) {
         vaultRoomSentRef.current = signature;

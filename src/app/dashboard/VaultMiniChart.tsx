@@ -2,6 +2,24 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { VaultChart } from '@stash/card-spec';
 
 const format = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+const PREFIX_CURRENCIES = new Set(['$', 'us$', 'usd', '€', '£', '₹', '¥']);
+
+export function formatChartValue(value: number, unit?: string): string {
+  const num = Number.isFinite(value)
+    ? (Math.abs(value) >= 100 || Number.isInteger(value) ? Math.round(value) : Math.round(value * 10) / 10)
+    : 0;
+  const trimmed = (unit ?? '').trim();
+  const absFormatted = Math.abs(num).toLocaleString('en');
+  if (trimmed && PREFIX_CURRENCIES.has(trimmed.toLowerCase())) {
+    const symbol = trimmed.toUpperCase() === 'USD' ? '$' : trimmed;
+    return `${num < 0 ? '-' : ''}${symbol}${absFormatted}`;
+  }
+  const signed = `${num < 0 ? '-' : ''}${absFormatted}`;
+  if (!trimmed) return signed;
+  if (trimmed === '%' || trimmed.length <= 2) return `${signed}${trimmed}`;
+  return `${signed} ${trimmed}`;
+}
+
 export function compactChartLabel(label: string) {
   const month = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(?:19|20)\d{2}/i.exec(label);
   if (month) return month[1];
@@ -68,24 +86,49 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
       <figcaption>{chart.measure}</figcaption>
       <div data-donut={chart.type === 'donut'} style={{background:'conic-gradient('+segments.join(',')+')'}}/>
       {visible.map((p,i)=><div className="share-key" style={{animationDelay:i*40+"ms"}} key={p.label}>
-        <i style={{background:colors[(start+i)%colors.length]}}/><span>{p.label}</span><b>{p.value}{chart.unit}</b>
+        <i style={{background:colors[(start+i)%colors.length]}}/><span title={p.label}>{p.label}</span><b>{formatChartValue(p.value, chart.unit)}</b>
       </div>)}
       {pager}
     </figure>;
   }
   if (chart.type === 'horizontal') {
+    const dense = visible.length >= 7;
     const isStacked =
       !!groups &&
       groups.length >= 3 &&
       visible.every((_, ri) => groups.reduce((acc, g) => acc + Math.max(0, g.points[ri + start]?.value ?? 0), 0) <= 105);
-    return <figure ref={root} className="vault-mini-chart">
-      <figcaption>{chart.measure}</figcaption>
+    const isDisjoint =
+      !!groups &&
+      !isStacked &&
+      visible.filter((_, ri) => {
+        const nz = groups.map((g) => g.points[ri + start]?.value ?? 0).filter((v) => v !== 0).length;
+        return nz <= 1;
+      }).length >= Math.ceil(visible.length * 0.6);
+    const compactGroupTitle = (name: string) => {
+      if (name.length <= 26) return name;
+      return name.replace(/\band Stockholders' Equity/i, '& Equity').slice(0, 26) + (name.length > 26 ? '…' : '');
+    };
+    return <figure ref={root} className="vault-mini-chart" data-dense={dense}>
+      <figcaption>{chart.measure}{chart.unit && !chart.measure.includes(chart.unit) ? ' · ' + chart.unit : ''}</figcaption>
       {groups && (
-        <div className="share-keys" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4, fontSize: 10 }}>
+        <div className="share-keys" style={{ display: 'flex', flexWrap: 'wrap', gap: '3px 5px', marginBottom: 4, fontSize: 9.5 }}>
           {groups.map((g, gi) => (
-            <span key={g.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-              <i style={{ width: 7, height: 7, borderRadius: 2, background: colors[gi % colors.length], display: 'inline-block' }} />
-              {g.name}
+            <span
+              key={g.name}
+              title={g.name}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '1px 6px',
+                borderRadius: 999,
+                background: 'var(--secondary)',
+                color: 'var(--foreground)',
+                maxWidth: '100%',
+              }}
+            >
+              <i style={{ width: 6, height: 6, borderRadius: '50%', background: colors[gi % colors.length], display: 'inline-block', flexShrink: 0 }} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{compactGroupTitle(g.name)}</span>
             </span>
           ))}
         </div>
@@ -99,9 +142,9 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
           const rowSum = vals.reduce((s, v) => s + Math.max(0, v), 0) || 100;
           const scaleSpan = Math.max(100, rowSum);
           return (
-            <div className="figure-row" style={{ animationDelay: i * 24 + 'ms' }} key={p.label}>
-              <span>{label}</span>
-              <b>{Math.round(vals[0] * 10) / 10}{chart.unit}</b>
+            <div className="figure-row" style={{ animationDelay: i * 18 + 'ms' }} key={p.label}>
+              <span title={label}>{label}</span>
+              <b>{formatChartValue(vals[0], groups[0]?.unit ?? chart.unit)}</b>
               <div aria-hidden="true" style={{ display: 'flex', overflow: 'hidden' }}>
                 {vals.map((v, gi) => {
                   const pct = (Math.max(0, v) / scaleSpan) * 100;
@@ -122,21 +165,48 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
             </div>
           );
         }
+        const activePairs = vals.map((v, gi) => ({ v, gi, unit: groups[gi]?.unit ?? chart.unit })).filter((x) => x.v !== 0);
+        if (isDisjoint && activePairs.length <= 1) {
+          const active = activePairs[0] ?? { v: 0, gi: 0, unit: chart.unit };
+          const barColor = active.v < 0 ? colors[2] : colors[active.gi % colors.length];
+          return (
+            <div className="figure-row" style={{ animationDelay: i * 18 + 'ms' }} key={p.label}>
+              <span title={label} style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                <i style={{ width: 5, height: 5, borderRadius: '50%', background: barColor, flexShrink: 0, position: 'static' }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+              </span>
+              <b>{formatChartValue(active.v, active.unit)}</b>
+              <div aria-hidden="true">
+                {low < 0 && <i style={{ left: (-low / span) * 100 + '%' }} />}
+                <em
+                  style={{
+                    left: ((Math.min(0, active.v) - low) / span) * 100 + '%',
+                    width: (Math.abs(active.v) / span) * 100 + '%',
+                    background: barColor,
+                  }}
+                />
+              </div>
+            </div>
+          );
+        }
+        const pairsToRender = activePairs.length ? activePairs : [{ v: vals[0] ?? 0, gi: 0, unit: chart.unit }];
         return (
-          <div className="figure-row" style={{ animationDelay: i * 24 + 'ms' }} key={p.label}>
-            <span>{label}</span>
-            <b>{vals.map((v) => `${v}${chart.unit ?? ''}`).join(' · ')}</b>
-            <div aria-hidden="true" style={{ height: groups.length * 4 + 2, background: 'transparent', display: 'grid', gap: 2 }}>
-              {vals.map((v, gi) => (
-                <div key={groups[gi].name} style={{ position: 'relative', height: 4, background: 'var(--secondary)', borderRadius: 2 }}>
-                  <em style={{ left: (Math.min(0, v) - low) / span * 100 + '%', width: Math.abs(v) / span * 100 + '%', background: colors[gi % colors.length] }} />
+          <div className="figure-row" style={{ animationDelay: i * 18 + 'ms' }} key={p.label}>
+            <span title={label}>{label}</span>
+            <b>{pairsToRender.map((x) => formatChartValue(x.v, x.unit)).join(' · ')}</b>
+            <div aria-hidden="true" style={{ height: pairsToRender.length * 4 + (pairsToRender.length - 1) * 2, background: 'transparent', display: 'grid', gap: 2 }}>
+              {pairsToRender.map((x) => (
+                <div key={groups[x.gi].name} style={{ position: 'relative', height: 4, background: 'var(--secondary)', borderRadius: 2 }}>
+                  <em style={{ left: ((Math.min(0, x.v) - low) / span) * 100 + '%', width: (Math.abs(x.v) / span) * 100 + '%', background: colors[x.gi % colors.length] }} />
                 </div>
               ))}
             </div>
           </div>
         );
-      }) : visible.map((p,i)=><div className="figure-row" style={{animationDelay:i*24+"ms"}} key={p.label}><span>{chart.chronological ? compactChartLabel(p.label) : p.label}</span><b>{p.value}{chart.unit}</b>
-        <div aria-hidden="true"><i style={{left:-low/span*100+'%'}}/><em style={{left:(Math.min(0,p.value)-low)/span*100+'%',width:Math.abs(p.value)/span*100+'%'}}/></div>
+      }) : visible.map((p,i)=><div className="figure-row" style={{animationDelay:i*18+"ms"}} key={p.label}>
+        <span title={chart.chronological ? compactChartLabel(p.label) : p.label}>{chart.chronological ? compactChartLabel(p.label) : p.label}</span>
+        <b>{formatChartValue(p.value, chart.unit)}</b>
+        <div aria-hidden="true"><i style={{left:-low/span*100+'%'}}/><em style={{left:(Math.min(0,p.value)-low)/span*100+'%',width:Math.abs(p.value)/span*100+'%',background:p.value<0?colors[2]:colors[0]}}/></div>
       </div>)}
       {pager}
     </figure>;

@@ -380,7 +380,7 @@ export function executeTableQuery(
           pts.push({ label: lbl.slice(0, 120), value: val });
         }
       }
-      if (pts.length) {
+      if (pts.length && pts.some((p) => p.value !== 0)) {
         const unit = table.units?.[col];
         if (!primaryUnit && unit) primaryUnit = unit;
         seriesGroups.push({
@@ -389,6 +389,25 @@ export function executeTableQuery(
           points: pts,
         });
       }
+    }
+    if (seriesGroups.length > 1) {
+      // Align all series on the union of non-zero rows and drop rows that are 0 in every series
+      const allLabels = Array.from(
+        new Set(seriesGroups.flatMap((g) => g.points.map((p) => p.label))),
+      );
+      const nonZeroLabels = allLabels.filter((lbl) =>
+        seriesGroups.some((g) => {
+          const v = g.points.find((p) => p.label === lbl)?.value ?? 0;
+          return v !== 0;
+        }),
+      );
+      seriesGroups = seriesGroups.map((g) => ({
+        ...g,
+        points: nonZeroLabels.map((lbl) => ({
+          label: lbl,
+          value: g.points.find((p) => p.label === lbl)?.value ?? 0,
+        })),
+      }));
     }
     if (seriesGroups[0]) measureName = seriesGroups[0].name;
   }

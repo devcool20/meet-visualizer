@@ -69,10 +69,32 @@
 .live-stage-room .native-lead [data-participant-tile] > .camera-nameplate {
   bottom: var(--bottom-dock);
 }
+.live-stage-room .native-stage[data-count="2"] .native-filmstrip {
+  left: 12px;
+  right: auto;
+  bottom: 12px;
+  width: auto;
+  justify-content: flex-start;
+  pointer-events: auto;
+}
+.live-stage-room .native-stage[data-count="2"] .native-filmstrip > button {
+  width: 112px;
+  height: 64px;
+  border-radius: 10px;
+}
+.live-stage-room .native-stage[data-count="2"] .native-filmstrip [data-participant-tile] > .camera-nameplate {
+  padding: 2px 6px;
+  font-size: 10px;
+  bottom: 4px;
+  left: 4px;
+}
+.live-stage-room .native-stage[data-count="2"] .native-lead [data-participant-tile] > .camera-nameplate {
+  bottom: calc(12px + 64px + 6px);
+}
 .live-stage-room .room-card-layer {
   inset: var(--top-dock) 16px var(--bottom-dock);
 }
-.live-stage-room:has(.native-filmstrip:not(:empty)) .room-card-layer {
+.live-stage-room:has(.native-stage:not([data-count="2"]) .native-filmstrip:not(:empty)) .room-card-layer {
   bottom: calc(var(--bottom-dock) + 118px);
 }
 .live-stage-room .room-finger-traces {
@@ -124,8 +146,19 @@
   .live-stage-room .room-card-layer {
     inset-inline: 9px;
   }
-  .live-stage-room:has(.native-filmstrip:not(:empty)) .room-card-layer {
+  .live-stage-room:has(.native-stage:not([data-count="2"]) .native-filmstrip:not(:empty)) .room-card-layer {
     bottom: calc(var(--bottom-dock) + 84px);
+  }
+  .live-stage-room .native-stage[data-count="2"] .native-filmstrip {
+    left: 8px;
+    bottom: calc(var(--bottom-dock) + 4px);
+  }
+  .live-stage-room .native-stage[data-count="2"] .native-filmstrip > button {
+    width: 96px;
+    height: 56px;
+  }
+  .live-stage-room .native-stage[data-count="2"] .native-lead [data-participant-tile] > .camera-nameplate {
+    bottom: calc(var(--bottom-dock) + 64px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -134,6 +167,15 @@
   }
 }
 
+@media (min-width: 651px) and (max-width: 860px) {
+  .live-stage-room .native-stage[data-count="2"] .native-filmstrip > button {
+    width: 96px;
+    height: 54px;
+  }
+  .live-stage-room .native-stage[data-count="2"] .native-lead [data-participant-tile] > .camera-nameplate {
+    bottom: calc(12px + 54px + 6px);
+  }
+}
 @media (max-height: 540px) and (min-width: 651px) {
   .native-room.live-stage-room {
     --top-dock: 59px;
@@ -147,7 +189,7 @@
     width: 95px;
     height: 62px;
   }
-  .live-stage-room:has(.native-filmstrip:not(:empty)) .room-card-layer {
+  .live-stage-room:has(.native-stage:not([data-count="2"]) .native-filmstrip:not(:empty)) .room-card-layer {
     bottom: calc(var(--bottom-dock) + 68px);
   }
 }

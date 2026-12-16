@@ -10,7 +10,9 @@ const ink = '#62536d';
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 const plain = (value: number, unit?: string) => (
-  unit && /^[$€£₹]$/.test(unit) ? (value < 0 ? '-' : '') + unit + number.format(Math.abs(value)) : number.format(value) + (unit === '%' ? '%' : unit ? ' ' + unit : '')
+  unit && /^(?:\$|us\$|usd|€|£|₹|¥)$/i.test(unit.trim())
+    ? (value < 0 ? '-' : '') + (unit.trim().toUpperCase() === 'USD' ? '$' : unit.trim()) + number.format(Math.abs(value))
+    : number.format(value) + (unit === '%' ? '%' : unit ? ' ' + unit : '')
 );
 const shorten = (label: string, max: number) => label.length > max ? label.slice(0, max - 1) + '…' : label;
 const tick = { fill: ink, fontSize: 10 };

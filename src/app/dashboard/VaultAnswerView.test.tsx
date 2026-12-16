@@ -104,3 +104,46 @@ it('renders up to 12 horizontal categories cleanly without 1-3 pagination arrows
   expect(el.querySelectorAll('.figure-row')).toHaveLength(10);
   expect(el.querySelector('.plot-pager')).toBeNull();
 });
+
+it('formats prefix currency units cleanly and omits $0 duplicate values on disjoint balance sheet series', async () => {
+  const response = answer();
+  const seriesGroups = [
+    {
+      name: 'Assets',
+      unit: '$',
+      points: [
+        { label: 'Cash', value: 1550 },
+        { label: 'Less: Accumulated deprec.', value: -1300 },
+        { label: 'Accounts payable', value: 0 },
+      ],
+    },
+    {
+      name: "Liabilities and Stockholders' Equity",
+      unit: '$',
+      points: [
+        { label: 'Cash', value: 0 },
+        { label: 'Less: Accumulated deprec.', value: 0 },
+        { label: 'Accounts payable', value: 640 },
+      ],
+    },
+  ];
+  response.card.blocks = [{ kind: 'bar_chart', series: seriesGroups[0].points, seriesGroups, unit: '$' }];
+  response.visualization = {
+    type: 'horizontal',
+    measure: 'Balance Sheet',
+    series: seriesGroups[0].points,
+    seriesGroups,
+    unit: '$',
+    composition: false,
+    chronological: false,
+  };
+  const el = document.createElement('div');
+  const root = createRoot(el); roots.push(root);
+  await act(async () => { root.render(<VaultAnswerView answer={response} compact />); });
+  const text = el.textContent ?? '';
+  expect(text).toContain('$1,550');
+  expect(text).toContain('-$1,300');
+  expect(text).toContain('$640');
+  expect(text).not.toContain('1550$');
+  expect(text).not.toContain('0$');
+});

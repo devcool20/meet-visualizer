@@ -201,15 +201,16 @@
 .card-seat .stage-fact-position[data-face-covered=true] {opacity:.8}
 .card-seat .stage-fact-position:hover,.card-seat .stage-fact-position:focus-within {opacity:1}
 .card-seat .vault-answer-compact {
-  min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior:contain;
-  pointer-events:auto;touch-action:pan-y;overflow-wrap:anywhere
+  min-height:0;overflow:hidden;scrollbar-width:none;
+  pointer-events:auto;touch-action:none;overflow-wrap:anywhere
 }
-.card-seat .stage-fact-live {display:block;padding:15px 16px}
+.card-seat .vault-answer-compact::-webkit-scrollbar { display: none; }
+.card-seat .stage-fact-live {display:block;padding:12px 14px}
 .card-seat .stage-fact-live h3,.card-seat .vault-answer-card > h3 {
-  display:block;overflow:visible;font-size:13px;line-height:1.35;color:var(--signal-violet);font-weight:650;
-  -webkit-line-clamp:unset;letter-spacing:-.015em;overflow-wrap:anywhere
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.3;color:var(--signal-violet);font-weight:650;
+  letter-spacing:-.015em;overflow-wrap:anywhere
 }
-.card-seat .stage-fact-live > * + * {margin-top:9px}
+.card-seat .stage-fact-live > * + * {margin-top:7px}
 .card-seat .stage-fact-live p,.card-seat .vault-answer-note {display:block;-webkit-line-clamp:unset;white-space:normal;overflow:visible;font-size:13px;line-height:1.45}
 .card-seat .stage-fact-live .stage-fact-attribution {font-size:10px}
 .card-seat .room-card-actions {top:-12px;right:8px}

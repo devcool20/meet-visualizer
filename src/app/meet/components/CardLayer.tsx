@@ -92,6 +92,7 @@ export function CardLayer({
   cards,
   camera,
   onUpdate,
+  onInsightUpdate,
   handsEnabled,
   publishSketch,
   onDismiss,
@@ -102,6 +103,7 @@ export function CardLayer({
   cards: StageCard[];
   camera: MediaStream | null;
   onUpdate: (patch: CardUpdate) => void;
+  onInsightUpdate?: (patch: CardUpdate) => void;
   handsEnabled: boolean;
   onDismiss?: () => void;
   publishSketch: (sketch: MeetingSketch | null) => boolean;
@@ -130,8 +132,7 @@ export function CardLayer({
     rawScale = useRef(1),
     lastSend = useRef(0);
   const own = cards.find((card) => card.isSelf);
-  // The companion belongs to this viewer. Never publish a second card or
-  // insert generated analysis into meeting history.
+  // Sync companion Insight card movement/resize/dismissal on the card itself so peers stay aligned.
   const [insight, setInsight] = useState<{ id: string; patch: CardUpdate; hidden?: boolean }>();
   const targetingInsight = useRef(false);
   const ownInsight = insight?.id === own?.card.id ? insight : undefined;
@@ -139,9 +140,17 @@ export function CardLayer({
     if (!own) return;
     const id = own.card.id;
     setInsight(prev => ({ id, patch: { ...(prev?.id === id ? prev.patch : {}), ...patch } }));
+    const syncedPatch: CardUpdate = {
+      ...(patch.roomPlacement !== undefined ? { insightPlacement: patch.roomPlacement } : {}),
+      ...(patch.roomScale !== undefined ? { insightScale: patch.roomScale } : {}),
+      ...(patch.roomPresentation !== undefined ? { insightPresentation: patch.roomPresentation } : {}),
+    };
+    if (Object.keys(syncedPatch).length) onInsightUpdate?.(syncedPatch);
   }
   function dismissInsight() {
-    if (own) setInsight({ id: own.card.id, patch: {}, hidden: true });
+    if (!own) return;
+    setInsight({ id: own.card.id, patch: {}, hidden: true });
+    onInsightUpdate?.({ insightHidden: true });
   }
   function updateTarget(patch: CardUpdate) {
     if (targetingInsight.current) updateInsight(patch);
@@ -283,7 +292,9 @@ export function CardLayer({
                 mode,
                 span: Math.max(0.03, span!),
                 scale:
-                  (targetingInsight.current ? ownInsight?.patch.roomScale : own.card.roomScale) ??
+                  (targetingInsight.current
+                    ? ownInsight?.patch.roomScale ?? own.card.insightScale
+                    : own.card.roomScale) ??
                   rect.width / baseCardWidth(seat.width, seat.height),
               }
             : {
@@ -542,7 +553,7 @@ export function CardLayer({
       )}
       {cards.map((entry) => {
         const chart = chartFor(entry.card, entry.visualization);
-        const paired = !!chart && !(entry.isSelf && ownInsight?.hidden);
+        const paired = !!chart && !entry.card.insightHidden && !(entry.isSelf && ownInsight?.hidden);
         const left = entry.card.roomPlacement ? entry.card.roomPlacement.x < .5 : entry.card.position === "left";
         const figures = entry.card.blocks.flatMap(b => b.kind === "metric_row" ? b.items : []);
         const secondaryActive = entry.isSelf && targetingInsight.current;
@@ -577,7 +588,9 @@ export function CardLayer({
             />
             {chart && paired && <MovableRoomCard
               card={{ ...entry.card, id: entry.card.id + "-insight", title: chart.measure + " insight",
-                roomPresentation: "normal", roomScale: 1, roomPlacement: { x: left ? 1 : 0, y: .08 } }}
+                roomPresentation: entry.card.insightPresentation ?? "normal",
+                roomScale: entry.card.insightScale ?? 1,
+                roomPlacement: entry.card.insightPlacement ?? { x: left ? 1 : 0, y: .08 } }}
               paired editable={entry.isSelf} grabbed={secondaryActive && held}
               override={entry.isSelf ? { ...ownInsight?.patch, ...(secondaryActive ? draft : {}) } : null}
               onUpdate={updateInsight} onDismiss={entry.isSelf ? dismissInsight : undefined}

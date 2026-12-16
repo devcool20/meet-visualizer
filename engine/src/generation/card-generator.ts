@@ -541,6 +541,22 @@ export class CardGenerator {
       }
 
       if (!result.relevant) {
+        if (/\b(?:orumi|oromi|arumi|urumi|how\s+(?:are|r)\s+(?:you|u)|who\s+(?:are|r)\s+(?:you|u)|hello|hi|hey|thanks?)\b/i.test(utterance)) {
+          const convCard = await buildConversationalResponse(
+            utterance,
+            { kind: 'greeting_or_social', normalized: utterance },
+            sessionCtx,
+            provider,
+          );
+          return {
+            kind: 'card',
+            card: convCard,
+            fromCache: false,
+            provider: provider.id,
+            model: provider.model,
+            grounded: true,
+          };
+        }
         return { kind: 'failed', code: 'empty', message: 'Topic not relevant enough for a card' };
       }
 
