@@ -16,6 +16,8 @@ export interface BedrockProviderDeps {
   fetchImpl?: typeof fetch;
 }
 
+const jsonModeUnsupported = new Set<string>();
+
 export class BedrockGenerationProvider implements GenerationProvider {
   readonly id: AiProviderId = 'bedrock';
   readonly model: string;
@@ -77,28 +79,8 @@ ${JSON.stringify(req.schema, null, 2)}`;
       // Pathway 1: Bedrock Mantle OpenAI-compatible API Gateway
       if (this.apiKeyToken) {
         const mantleUrl = `https://bedrock-mantle.${this.region}.api.aws/v1/chat/completions`;
-        const res = await this.fetchFn(mantleUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.apiKeyToken}`,
-          },
-          body: JSON.stringify({
-            model: this.model,
-            messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: req.user },
-            ],
-            response_format: { type: 'json_object' },
-            max_tokens: req.maxOutputTokens,
-            temperature: 0.1,
-          }),
-          signal: controller.signal,
-        });
-
-        if (!res.ok) {
-          // Retry without response_format if provider doesn't support json_object mode
-          const fallbackRes = await this.fetchFn(mantleUrl, {
+        const sendMantle = (withResponseFormat: boolean) =>
+          this.fetchFn(mantleUrl, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -110,20 +92,30 @@ ${JSON.stringify(req.schema, null, 2)}`;
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: req.user },
               ],
+              ...(withResponseFormat ? { response_format: { type: 'json_object' } } : {}),
               max_tokens: req.maxOutputTokens,
               temperature: 0.1,
             }),
             signal: controller.signal,
           });
 
-          if (!fallbackRes.ok) {
-            const errBody = await fallbackRes.text();
-            throw new GenerationProviderError(`Bedrock Mantle API error (${fallbackRes.status}): ${errBody}`, fallbackRes.status >= 500 || fallbackRes.status === 429, fallbackRes.status);
-          }
+        const useJsonMode = !jsonModeUnsupported.has(this.model);
+        let res = await sendMantle(useJsonMode);
 
-          const json = await fallbackRes.json();
-          const rawContent = json.choices?.[0]?.message?.content ?? '';
-          return this.parseAndReturn(rawContent, this.model);
+        if (!res.ok && useJsonMode) {
+          if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+            jsonModeUnsupported.add(this.model);
+          }
+          res = await sendMantle(false);
+        }
+
+        if (!res.ok) {
+          const errBody = await res.text();
+          throw new GenerationProviderError(
+            `Bedrock Mantle API error (${res.status}): ${errBody}`,
+            res.status >= 500 || res.status === 429,
+            res.status,
+          );
         }
 
         const json = await res.json();

@@ -29,6 +29,21 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
       </>}
     </article>;
   }
+  if (chart.insight && !companion) {
+    return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">
+      <h3>{chart.measure}{collapsed ? ' · ' + chart.insight.headline : ''}</h3>
+      {!collapsed && <>
+        <strong>{chart.insight.headline}</strong>
+        <p>{chart.insight.summary}</p>
+        {chart.insight.bullets && chart.insight.bullets.length > 0 && (
+          <ul>{chart.insight.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>
+        )}
+        {(chart.insight.caveat || notes.length > 0) && (
+          <div className="chart-context">{[chart.insight.caveat, ...notes.filter(n => n !== chart.insight!.summary)].filter(Boolean).join(' ')}</div>
+        )}
+      </>}
+    </article>;
+  }
   if (notes.length === 2 && /(Figure \d+| · Chart$)/i.test(notes[1])) {
     const lead = chart.series.reduce((a,b) => a.value >= b.value ? a : b);
     return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">

@@ -24,8 +24,14 @@ export const metricItemSchema = z.object({
 });
 
 export const pointSchema = z.object({
-  label: z.string().max(24),
+  label: z.string().max(120),
   value: z.number().finite(),
+});
+
+export const chartSeriesGroupSchema = z.object({
+  name: z.string().trim().min(1).max(64),
+  unit: z.string().max(12).optional(),
+  points: z.array(pointSchema).min(1).max(40),
 });
 
 export const personSchema = z.object({
@@ -44,15 +50,17 @@ export const cardBlockSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('metric_row'), items: z.array(metricItemSchema).min(1).max(3) }),
   z.object({
     kind: z.literal('bar_chart'),
-    series: z.array(pointSchema).min(1).max(12),
-    unit: z.string().max(8).optional(),
+    series: z.array(pointSchema).min(1).max(40),
+    seriesGroups: z.array(chartSeriesGroupSchema).min(1).max(6).optional(),
+    unit: z.string().max(12).optional(),
     maxValue: z.number().finite().positive().optional(),
   }),
   z.object({
     kind: z.literal('line_chart'),
-    series: z.array(pointSchema).min(2).max(24),
+    series: z.array(pointSchema).min(2).max(60),
+    seriesGroups: z.array(chartSeriesGroupSchema).min(1).max(6).optional(),
     area: z.boolean().optional(),
-    unit: z.string().max(8).optional(),
+    unit: z.string().max(12).optional(),
   }),
   z.object({
     kind: z.literal('avatar_grid'),
@@ -64,10 +72,10 @@ export const cardBlockSchema = z.discriminatedUnion('kind', [
     rows: z.array(statusRowSchema).min(1).max(8),
     monospace: z.boolean().optional(),
   }),
-  z.object({ kind: z.literal('bullets'), items: z.array(z.string().min(1).max(120)).min(1).max(6) }),
+  z.object({ kind: z.literal('bullets'), items: z.array(z.string().min(1).max(200)).min(1).max(6) }),
   z.object({
     kind: z.literal('text'),
-    paragraphs: z.array(z.string().min(1).max(320)).min(1).max(4),
+    paragraphs: z.array(z.string().min(1).max(480)).min(1).max(4),
   }),
   z.object({
     // Only https or http://localhost (for local testing). A remote http:// image would
@@ -88,6 +96,8 @@ export const cardBlockSchema = z.discriminatedUnion('kind', [
       ),
     alt: z.string().max(160).optional(),
     aspect: z.number().finite().positive().max(4).optional(),
+    cropUrl: z.string().url().max(2048).optional(),
+    pageUrl: z.string().url().max(2048).optional(),
   }),
 ]);
 
@@ -116,6 +126,8 @@ export const cardSpecSchema = z.object({
   roomScale: z.number().finite().min(.6).max(3).optional(),
   roomPresentation: z.enum(["normal","minimized","expanded"]).optional(),
   ttlMs: z.number().int().min(1000).max(120_000).optional(),
+  visibility: z.enum(['private', 'room']).optional(),
+  kindHint: z.enum(['answer', 'conversation', 'clarify']).optional(),
 });
 
 export const userSettingsSchema = z.object({

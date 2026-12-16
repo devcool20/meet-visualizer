@@ -1,6 +1,9 @@
-/** Some recognizers append a second, identical subject after the question. */
+/** Some recognizers append a second, identical subject or duplicate leading trigger after the question. */
 export function cleanQuestionEcho(text: string) {
-  return text.replace(/^(who\s+(?:is|was)\s+([^?]+)\?)\s*\2[.!?]*$/i, '$1');
+  return text
+    .replace(/^(who\s+(?:is|was)\s+([^?]+)\?)\s*\2[.!?]*$/i, '$1')
+    .replace(/^(?:ask\s+(?:orumi|vault)|hey\s+orumi[,:\s]+)+/i, '')
+    .trim();
 }
 
 const ordinals: Record<string, number> = { one:1, first:1, two:2, second:2, three:3, third:3, tree:3, four:4, fourth:4 };

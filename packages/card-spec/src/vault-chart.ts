@@ -1,18 +1,27 @@
 import { z } from 'zod';
-import { pointSchema } from './validate.js';
+import { chartSeriesGroupSchema, pointSchema } from './validate.js';
 
 export const vaultChartTypes = ['bar', 'horizontal', 'line', 'area', 'donut', 'pie', 'table'] as const;
 export const vaultChartPreferenceSchema = z.enum(['auto', ...vaultChartTypes]);
 export type VaultChartPreference = z.infer<typeof vaultChartPreferenceSchema>;
 export type VaultChartType = typeof vaultChartTypes[number];
 
+export const vaultChartInsightSchema = z.object({
+  headline: z.string().trim().min(1).max(120),
+  summary: z.string().trim().min(1).max(480),
+  bullets: z.array(z.string().trim().min(1).max(200)).max(4).optional(),
+  caveat: z.string().trim().max(220).optional(),
+});
+
 export const vaultChartSchema = z.object({
   type: z.enum(vaultChartTypes),
-  measure: z.string().min(1).max(80),
-  unit: z.string().max(8).optional(),
-  series: z.array(pointSchema.extend({label:z.string().trim().min(1).max(160)})).min(2).max(60),
+  measure: z.string().min(1).max(120),
+  unit: z.string().max(12).optional(),
+  series: z.array(pointSchema.extend({ label: z.string().trim().min(1).max(160) })).min(2).max(60),
+  seriesGroups: z.array(chartSeriesGroupSchema).min(1).max(6).optional(),
   chronological: z.boolean(),
   composition: z.boolean(),
+  insight: vaultChartInsightSchema.optional(),
 });
 export type VaultChart = z.infer<typeof vaultChartSchema>;
 
@@ -48,9 +57,9 @@ export function chooseVaultChart(
   const periods = series.map(point => period(point.label));
   const chronological = periods.every(value => value !== null) && new Set(periods).size === series.length;
   const total = series.reduce((sum, point) => sum + point.value, 0);
-  const composition = !chronological && partsOfWhole && series.length <= 6 && series.every(point => point.value >= 0) &&
+  const composition = !chronological && partsOfWhole && series.length <= 10 && series.every(point => point.value >= 0) &&
     !series.some(point => /^(?:(?:grand|overall)\s+)?total(?:s)?(?:\b|$)/i.test(point.label.trim())) &&
-    Number.isFinite(total) && total > 0 && (unit !== '%' || Math.abs(total - 100) < 1);
+    Number.isFinite(total) && total > 0 && (unit !== '%' || Math.abs(total - 100) < 1.5);
   const ordered = chronological ? series.map((point, index) => ({ point, time: periods[index]! }))
     .sort((a, b) => a.time - b.time).map(({ point }) => point) : series;
   const available = compatibleVaultCharts({ chronological, composition, series });

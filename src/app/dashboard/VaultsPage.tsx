@@ -254,7 +254,13 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     <ul className="vault-document-list" aria-label="Documents">
       {docs.map(doc => <li key={doc.id}>{/\.(csv|xlsx)$/i.test(doc.name)?<FileSpreadsheet size={20}/>:<FileText size={20}/>}<div><strong>{doc.name}</strong>
         <p><span className="vault-status" data-status={doc.status === 'ready' && doc.error ? 'partial' : doc.status}>
-          {doc.status === 'ready' && doc.error ? 'Partially indexed' : doc.status}</span>{doc.error && ' ' + doc.error}</p>
+          {doc.status === 'ready' && doc.error
+            ? 'Partially indexed'
+            : doc.status === 'indexing' && doc.progress?.stage
+              ? doc.progress.total > 1
+                ? `${doc.progress.stage} (${doc.progress.done}/${doc.progress.total})`
+                : doc.progress.stage
+              : doc.status}</span>{doc.error && ' ' + doc.error}</p>
       </div><Menu.Root>
         <Menu.Trigger className="document-trigger" aria-label={"Actions for " + doc.name}><Ellipsis size={18}/></Menu.Trigger>
         <Menu.Portal><Menu.Content className="choice-list document-menu" side="left" align="center" collisionPadding={12} sideOffset={6}>

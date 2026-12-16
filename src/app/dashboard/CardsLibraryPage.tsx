@@ -159,8 +159,8 @@ export default function CardsLibraryPage() {
           <EmptyState
             icon={<Layers className="size-5" strokeWidth={1.7} />}
             title="No cards yet"
-            description="Rehearse with a prompt and Orumi will draft your first card for you to review."
-            action={<Action to="/rehearse" variant="primary">Create your first card</Action>}
+            description="Open a room and ask a question — Orumi will draft cards you can review here."
+            action={<Action to="/meet" variant="primary">Open a room</Action>}
           />
         )}
 

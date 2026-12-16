@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { VaultChartPreference } from '@stash/card-spec';
 import type { CardUpdate } from '../lib/card-layout';
-import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer } from '@/lib/vaults';
+import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultClientContext } from '@/lib/vaults';
 
-export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken) {
+export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken, sessionContext?: VaultClientContext) {
   const [requested, setRequested] = useState<string | null>(null);
   const [directory,setDirectory] = useState<{owner:string; items:Vault[]; error?:string}>();
   const [reload,setReload] = useState(0);
@@ -93,10 +93,17 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
 
   const lastPlacement = useRef<CardUpdate["roomPlacement"]>(undefined);
   useEffect(()=>{lastPlacement.current=undefined;},[identity]);
+  const sessionContextRef = useRef(sessionContext);
+  sessionContextRef.current = sessionContext;
   const privateAsk = useMemo(() => requested || selected || changing ? async (text: string, signal: AbortSignal) => {
     if (!seat || !identity || !selected || selected.id !== requested || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
     const revision = generation.current;
-    const ask = () => askVault(token, selected.id, text, { seat, signal, chartPreference: chartPreferenceRef.current });
+    const ask = () => askVault(token, selected.id, text, {
+      seat,
+      signal,
+      chartPreference: chartPreferenceRef.current,
+      context: sessionContextRef.current,
+    });
     const result = await ask().catch(async err => {
       const current = () => !signal.aborted && generation.current === revision && activeIdentity.current === identity;
       if (!current() || !(err instanceof VaultRequestError)) throw err;

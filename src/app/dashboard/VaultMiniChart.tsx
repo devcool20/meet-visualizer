@@ -34,8 +34,12 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
   </div>;
 
   const radial = chart.type === 'pie' || chart.type === 'donut';
-  const low = Math.min(0, ...points.map(p => p.value));
-  const rawHigh = Math.max(0, ...points.map(p => p.value));
+  const groups = chart.seriesGroups && chart.seriesGroups.length > 1 ? chart.seriesGroups : null;
+  const allValues = groups
+    ? groups.flatMap((g) => g.points.map((p) => p.value))
+    : points.map((p) => p.value);
+  const low = Math.min(0, ...allValues);
+  const rawHigh = Math.max(0, ...allValues);
   const high = rawHigh === low ? low + 1 : rawHigh;
   const span = high - low || 1;
   const left = 34, right = width - 8, top = 15, bottom = 119;
@@ -81,14 +85,40 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
 
   return <figure ref={root} className="vault-mini-chart">
     <figcaption>{chart.measure}{chart.unit && ' · ' + chart.unit}</figcaption>
+    {groups && chart.type !== 'table' && (
+      <div className="share-keys" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4, fontSize: 10 }}>
+        {groups.map((g, gi) => (
+          <span key={g.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+            <i style={{ width: 7, height: 7, borderRadius: 2, background: colors[gi % colors.length], display: 'inline-block' }} />
+            {g.name}
+          </span>
+        ))}
+      </div>
+    )}
     {chart.type === 'table' ? <dl className="vault-mini-values">{points.map(p => <div key={p.label}><dt>{compactChartLabel(p.label)}</dt><dd>{format.format(p.value)}</dd></div>)}</dl>
       : <svg viewBox={`0 0 ${width} 145`} role="img" aria-label={`${chart.measure}: ${points.map(p => `${p.label} ${p.value} ${chart.unit ?? ''}`).join(', ')}`}>
           {[low, low + span / 2, high].map((value, i) => <g key={i}><line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="#e8deed" strokeDasharray="3 5" /><text x={left - 5} y={y(value) + 3} textAnchor="end">{format.format(value)}</text></g>)}
           {chart.type === 'line' || chart.type === 'area' ? <>
-            {chart.type === 'area' && <path d={`${path} L ${x(points.length - 1)} ${y(0)} L ${x(0)} ${y(0)} Z`} fill="#73549d20" />}
-            <path d={path} fill="none" stroke={colors[0]} strokeWidth="2.5" strokeLinejoin="round" />
-            {points.map((p, i) => <circle key={p.label} cx={x(i)} cy={y(p.value)} r="3" fill="#fffdf8" stroke={colors[0]} strokeWidth="2" />)}
-          </> : points.map((p, i) => <rect key={p.label} x={x(i) - barWidth / 2} y={Math.min(y(0), y(p.value))} width={barWidth} height={Math.max(1, Math.abs(y(p.value) - y(0)))} rx="2" fill={p.value < 0 ? colors[2] : colors[0]} />)}
+            {chart.type === 'area' && !groups && <path d={`${path} L ${x(points.length - 1)} ${y(0)} L ${x(0)} ${y(0)} Z`} fill="#73549d20" />}
+            {groups ? groups.map((g, gi) => {
+              const gPath = g.points.map((p, i) => `${i ? 'L' : 'M'} ${x(i)} ${y(p.value)}`).join(' ');
+              const c = colors[gi % colors.length];
+              return <g key={g.name}>
+                <path d={gPath} fill="none" stroke={c} strokeWidth="2" strokeLinejoin="round" />
+                {g.points.map((p, i) => <circle key={p.label} cx={x(i)} cy={y(p.value)} r="2.5" fill="#fffdf8" stroke={c} strokeWidth="1.5" />)}
+              </g>;
+            }) : <>
+              <path d={path} fill="none" stroke={colors[0]} strokeWidth="2.5" strokeLinejoin="round" />
+              {points.map((p, i) => <circle key={p.label} cx={x(i)} cy={y(p.value)} r="3" fill="#fffdf8" stroke={colors[0]} strokeWidth="2" />)}
+            </>}
+          </> : groups ? points.map((p, i) => {
+            const subW = Math.max(2, (barWidth / groups.length) * 0.9);
+            const groupStart = x(i) - (subW * groups.length) / 2;
+            return groups.map((g, gi) => {
+              const v = g.points[i]?.value ?? 0;
+              return <rect key={`${p.label}-${g.name}`} x={groupStart + gi * subW} y={Math.min(y(0), y(v))} width={subW} height={Math.max(1, Math.abs(y(v) - y(0)))} rx="1.5" fill={colors[gi % colors.length]} />;
+            });
+          }) : points.map((p, i) => <rect key={p.label} x={x(i) - barWidth / 2} y={Math.min(y(0), y(p.value))} width={barWidth} height={Math.max(1, Math.abs(y(p.value) - y(0)))} rx="2" fill={p.value < 0 ? colors[2] : colors[0]} />)}
           {points.map((p, i) => labelIndices.includes(i) ? <text key={p.label} x={x(i)} y="137" textAnchor="middle">{labels[i]}</text> : null)}
       </svg>}
   </figure>;

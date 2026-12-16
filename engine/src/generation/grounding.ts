@@ -192,7 +192,6 @@ export class WikipediaGroundingProvider implements GroundingProvider {
     if (!searchData.pages?.length) return [];
 
     const topPages = searchData.pages.slice(0, limit);
-    const passages = question ? this.relevantPassages(topPages[0].key, question, signal) : Promise.resolve('');
     const summaryResults = await Promise.allSettled(
       topPages.map((page) => {
         const summaryUrl = `https://${this.lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`;
@@ -203,7 +202,15 @@ export class WikipediaGroundingProvider implements GroundingProvider {
       }),
     );
 
-    const detail = await passages;
+    const firstSummary =
+      summaryResults[0]?.status === 'fulfilled'
+        ? ((summaryResults[0].value as Partial<WikiSummary> | null)?.extract ?? '')
+        : '';
+    // Only fetch full 65KB article text when the concise summary is missing or too sparse.
+    const detail =
+      question && firstSummary.length < 220
+        ? await this.relevantPassages(topPages[0].key, question, signal)
+        : '';
     const candidates: GroundingCandidate[] = [];
     for (let i = 0; i < topPages.length; i++) {
       const result = summaryResults[i];

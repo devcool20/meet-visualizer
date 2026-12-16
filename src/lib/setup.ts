@@ -1,29 +1,26 @@
 /**
- * V1 setup funnel state machine (plan Â§4).
+ * Setup funnel state machine.
  *
- * Lives alongside the legacy onboarding machine (`src/lib/onboarding.ts`)
- * without modifying it, so `src/lib/onboarding.test.ts` passes unchanged.
- * Setup completion is derived from live signals (D2), not from the
- * persisted step alone. The persisted step is a resume hint.
+ * Orumi is one product: a meeting room at `/meet`. There is no browser
+ * extension, no virtual camera and no rehearsal mode, so setup is only
+ * account -> data source -> room. Older deployments persisted `extension`
+ * and `rehearse` steps; `LEGACY_STEP_MAP` migrates those forward instead of
+ * resurrecting them.
  */
 
-export type SetupStep = 'welcome' | 'extension' | 'data' | 'rehearse' | 'meet';
+export type SetupStep = 'welcome' | 'data' | 'meet';
 
-export const SETUP_STEPS: SetupStep[] = ['welcome', 'extension', 'data', 'rehearse', 'meet'];
+export const SETUP_STEPS: SetupStep[] = ['welcome', 'data', 'meet'];
 
 export const SETUP_STEP_ROUTES: Record<SetupStep, string> = {
   welcome: '/welcome',
-  extension: '/setup/extension',
   data: '/setup/data',
-  rehearse: '/rehearse',
-  meet: '/setup/meet',
+  meet: '/meet',
 };
 
 export interface SetupSignals {
-  extensionPaired: boolean;
   aiProviderAvailable: boolean;
   notionConnected: boolean;
-  rehearsed: boolean;
 }
 
 export interface SetupItemStatus {
@@ -41,9 +38,7 @@ export function nextSetupStep(step: SetupStep): SetupStep | null {
 export function setupItems(signals: SetupSignals): SetupItemStatus[] {
   return [
     { step: 'welcome', done: true, required: true },
-    { step: 'extension', done: signals.extensionPaired, required: true },
     { step: 'data', done: signals.aiProviderAvailable || signals.notionConnected, required: true },
-    { step: 'rehearse', done: signals.rehearsed, required: true },
     { step: 'meet', done: false, required: false },
   ];
 }
@@ -62,72 +57,65 @@ export function isSetupComplete(signals: SetupSignals): boolean {
 const SETUP_STEP_KEY = 'stash_setup_step_v1';
 const LEGACY_KEY = 'stash_onboarding_step';
 
-/** Maps legacy onboarding step values to the new setup equivalents. */
+/** Maps removed and legacy step values onto the steps that still exist. */
 export const LEGACY_STEP_MAP: Record<string, SetupStep> = {
   welcome: 'welcome',
-  rehearse: 'rehearse',
+  extension: 'data',
   notion: 'data',
+  rehearse: 'meet',
   meet: 'meet',
 };
+
+function normalizeStep(value: string): SetupStep | null {
+  if ((SETUP_STEPS as string[]).includes(value)) return value as SetupStep;
+  return LEGACY_STEP_MAP[value] ?? null;
+}
 
 export function saveSetupStep(step: SetupStep): void {
   try {
     window.localStorage.setItem(SETUP_STEP_KEY, step);
   } catch {
-    // localStorage unavailable â€” setup still works, just not resumable.
+    // localStorage unavailable — setup still works, just not resumable.
   }
 }
 
 export function loadSetupStep(): SetupStep | null {
   try {
-    // Try the new key first.
     const raw = window.localStorage.getItem(SETUP_STEP_KEY);
-    if (raw && (SETUP_STEPS as string[]).includes(raw)) {
-      // Clean up legacy key if it exists.
-      try {
-        window.localStorage.removeItem(LEGACY_KEY);
-      } catch {
-        // Non-critical.
+    if (raw) {
+      const mapped = normalizeStep(raw);
+      if (mapped) {
+        if (mapped !== raw) saveSetupStep(mapped);
+        try {
+          window.localStorage.removeItem(LEGACY_KEY);
+        } catch {
+          // Non-critical.
+        }
+        return mapped;
       }
-      return raw as SetupStep;
     }
-    // Fall through to legacy migration.
   } catch {
     // Ignore and try legacy.
   }
-  // One-way migration from legacy key.
+
+  // One-way migration from the legacy key.
   try {
     const legacy = window.localStorage.getItem(LEGACY_KEY);
-    if (legacy && LEGACY_STEP_MAP[legacy]) {
-      const mapped = LEGACY_STEP_MAP[legacy];
-      saveSetupStep(mapped);
-      try {
-        window.localStorage.removeItem(LEGACY_KEY);
-      } catch {
-        // Non-critical cleanup.
+    if (legacy) {
+      const mapped = normalizeStep(legacy);
+      if (mapped) {
+        saveSetupStep(mapped);
+        try {
+          window.localStorage.removeItem(LEGACY_KEY);
+        } catch {
+          // Non-critical cleanup.
+        }
+        return mapped;
       }
-      return mapped;
     }
   } catch {
     // Ignore.
   }
+
   return null;
-}
-
-const REHEARSED_KEY = 'stash_setup_rehearsed';
-
-export function markRehearsed(): void {
-  try {
-    window.localStorage.setItem(REHEARSED_KEY, '1');
-  } catch {
-    // Non-critical.
-  }
-}
-
-export function hasRehearsed(): boolean {
-  try {
-    return window.localStorage.getItem(REHEARSED_KEY) === '1';
-  } catch {
-    return false;
-  }
 }

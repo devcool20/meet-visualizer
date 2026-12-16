@@ -22,7 +22,7 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
     <article className="vault-answer-card">
       <h3>{question || answer.card.title}</h3>
       {!visualization && answer.card.blocks.map((block, index) => !collapsed && block.kind === 'image' ? (
-        <a key={index} className="vault-original" href={block.url} target="_blank" rel="noopener noreferrer"
+        <a key={index} className="vault-original" href={block.pageUrl || block.url} target="_blank" rel="noopener noreferrer"
           onPointerDown={event => event.stopPropagation()}>
           <img className="vault-answer-image" src={block.url} alt={block.alt ?? answer.card.title} draggable={false} />
           <span>Open original {answer.sources[0]?.location.split(' · ')[0]} ↗</span>

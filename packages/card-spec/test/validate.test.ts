@@ -50,18 +50,38 @@ describe('parseCardSpec — rejects malformed specs', () => {
     expect(result.ok).toBe(false);
   });
 
-  it('rejects a bar_chart with more than 12 series points', () => {
+  it('rejects a bar_chart with more than 40 series points', () => {
     const bad = {
       ...base,
       blocks: [
         {
           kind: 'bar_chart',
-          series: Array.from({ length: 13 }, (_, i) => ({ label: String(i), value: i })),
+          series: Array.from({ length: 41 }, (_, i) => ({ label: String(i), value: i })),
         },
       ],
     };
     const result = parseCardSpec(bad);
     expect(result.ok).toBe(false);
+  });
+
+  it('accepts a bar_chart with 15 long-labeled categories and private visibility', () => {
+    const good = {
+      ...base,
+      visibility: 'private' as const,
+      kindHint: 'answer' as const,
+      blocks: [
+        {
+          kind: 'bar_chart' as const,
+          unit: '%',
+          series: Array.from({ length: 15 }, (_, i) => ({
+            label: `Category number ${i} with descriptive text`,
+            value: 10 + i,
+          })),
+        },
+      ],
+    };
+    const result = parseCardSpec(good);
+    expect(result.ok).toBe(true);
   });
 
   it('rejects a card with zero blocks', () => {

@@ -28,6 +28,19 @@ export interface Point {
   value: number;
 }
 
+export interface ChartSeriesGroup {
+  name: string;
+  unit?: string;
+  points: Point[];
+}
+
+export interface VaultChartInsight {
+  headline: string;
+  summary: string;
+  bullets?: string[];
+  caveat?: string;
+}
+
 export type PersonStatus = 'active' | 'idle' | 'offline';
 
 export interface Person {
@@ -46,13 +59,13 @@ export interface StatusRow {
 
 export type CardBlock =
   | { kind: 'metric_row'; items: MetricItem[] }
-  | { kind: 'bar_chart'; series: Point[]; unit?: string; maxValue?: number }
-  | { kind: 'line_chart'; series: Point[]; area?: boolean; unit?: string }
+  | { kind: 'bar_chart'; series: Point[]; seriesGroups?: ChartSeriesGroup[]; unit?: string; maxValue?: number }
+  | { kind: 'line_chart'; series: Point[]; seriesGroups?: ChartSeriesGroup[]; area?: boolean; unit?: string }
   | { kind: 'avatar_grid'; people: Person[]; columns?: number }
   | { kind: 'status_list'; rows: StatusRow[]; monospace?: boolean }
   | { kind: 'bullets'; items: string[] }
   | { kind: 'text'; paragraphs: string[] }
-  | { kind: 'image'; url: string; alt?: string; aspect?: number };
+  | { kind: 'image'; url: string; alt?: string; aspect?: number; cropUrl?: string; pageUrl?: string };
 
 export type CardBlockKind = CardBlock['kind'];
 
@@ -87,6 +100,9 @@ export interface CardSpec {
   roomScale?: number;
   roomPresentation?: "normal" | "minimized" | "expanded";
   ttlMs?: number;
+  /** Private cards stay strictly on the speaker's screen and are never broadcast. */
+  visibility?: 'private' | 'room';
+  kindHint?: 'answer' | 'conversation' | 'clarify';
 }
 
 /* ------------------------------------------------------------------ */

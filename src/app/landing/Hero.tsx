@@ -114,16 +114,14 @@ export function Hero({ topic }: { topic: TopicKey }) {
             </p>
 
 <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Action to="/rehearse" variant="brand" size="lg" className="w-full px-6 sm:w-auto" trailingArrow>
-                Rehearse
-              </Action>
-              {/* The meeting platform is the product now, not a feature inside
-                  somebody else's call, so it gets a first-class hero path. */}
+              {/* The meeting platform is the product, so it is the hero's only
+                  primary path. There is no rehearsal mode and no extension. */}
               <Action
                 to="/meet"
-                variant="outline"
+                variant="brand"
                 size="lg"
-                className="border-[#FBF9F6]/35 bg-[#FBF9F6]/5 w-full px-6 sm:w-auto text-[#FBF9F6] hover:border-[#FBF9F6]/60 hover:bg-[#FBF9F6]/12"
+                className="w-full px-6 sm:w-auto"
+                trailingArrow
               >
                 <Video className="size-4" strokeWidth={2} aria-hidden />
                 Join a meeting

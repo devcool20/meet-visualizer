@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BM25Index, fuseResults, searchTerms, VaultSearch } from './search.js';
+import { BM25Index, dedupeEvidence, fuseResults, searchTerms, VaultSearch } from './search.js';
+import { factToEvidence } from './artifacts.js';
 import { extractTextTables } from './extract.js';
 import type { Source } from './answer.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -63,5 +64,35 @@ describe('BM25 retrieval', () => {
     expect(pageReads).toBe(2);
     revision = 'deleted';
     expect(await search.keyword('owner', 'vault', 'Q3 revenue')).toEqual([]);
+  });
+
+  it('dedupes overlapping overlapping text passages while preserving atomic facts and structured figures', () => {
+    const overlapA: Source = {
+      id: 1,
+      name: 'Report.pdf',
+      location: 'Page 5',
+      content: 'Scientists report seeing real productivity gains from AI with around seven hours saved each week across surveyed labs.',
+    };
+    const overlapB: Source = {
+      id: 2,
+      name: 'Report.pdf',
+      location: 'Page 5',
+      content: 'Scientists report seeing real productivity gains from AI with around seven hours saved each week across surveyed labs and more output.',
+    };
+    const fact: Source = {
+      ...factToEvidence({
+        metric: 'Time saved per week',
+        valueNum: 7,
+        valueText: '7',
+        unit: 'hours',
+        entity: 'Scientists',
+        pageNumber: 5,
+        sourceSpan: 'almost 7 hours saved a week',
+      }),
+      id: -10,
+      name: 'Report.pdf',
+    };
+    const deduped = dedupeEvidence([fact, overlapA, overlapB], 14);
+    expect(deduped.map((d) => d.id)).toEqual([-10, 1]);
   });
 });

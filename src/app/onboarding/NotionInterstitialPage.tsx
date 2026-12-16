@@ -41,14 +41,13 @@ export default function NotionInterstitialPage() {
   async function handleConnect() {
     await action.run("connect", async () => {
       const { url } = await getApiClient(getAccessToken).notionAuthorize();
-      saveSetupStep("rehearse");
       window.location.href = url;
     }, "Could not open Notion. Try again, or skip this step for now.");
   }
 
   function advance() {
-    saveSetupStep("rehearse");
-    navigate("/rehearse");
+    saveSetupStep("meet");
+    navigate("/meet");
   }
 
   return (

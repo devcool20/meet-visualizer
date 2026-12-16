@@ -69,23 +69,28 @@ export function RoomCard({
   const [failed, setFailed] = useState<string>();
   const imageVisible = image && failed !== image.url;
   const question = cleanQuestionEcho(prompt?.trim() || card.title);
+  const isConversation = card.kindHint === 'conversation';
+  const heading = isConversation ? (card.title || 'Orumi') : question;
   const subject = /\b(?:the|of|current|at)\b/i.test(question) ? undefined : question.match(/^who(?: is| was|'s)\s+([^?]+?)\s*[?.]?$/i)?.[1];
   const source = card.blocks.flatMap(b => b.kind === "status_list" ? b.rows : [])
     .find(row => /^source:/i.test(row.text));
-  const attribution = source?.text;
+  const attribution = isConversation ? undefined : source?.text;
+  const normText = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const qNorm = normText(question);
   const facts = card.blocks.flatMap(b => b.kind === "text" ? b.paragraphs :
     b.kind === "bullets" ? b.items : b.kind === "status_list" ? b.rows.map(row => row.text)
-      .filter(t => !/^(source:|unverified|calculated in|clarification needed)/i.test(t)) : []);
+      .filter(t => !/^(source:|unverified|calculated in|clarification needed)/i.test(t)) : [])
+    .filter(t => normText(t) !== qNorm);
   const figures = card.blocks.flatMap(b => b.kind === "metric_row" ? b.items.map(item=>item.value+" "+item.label)
     : b.kind === "bar_chart" || b.kind === "line_chart" ? b.series.map(p=>p.label+" "+p.value+(b.unit??"")) : []);
-  const needsEvidence = !!source?.sourceUrl || figures.length > 0 || /(?:\d|percent|released|launched|founded|according to|flagship|first ever|largest|fastest|latest|record high)/i.test(facts.join(" "));
+  const needsEvidence = !isConversation && (!!source?.sourceUrl || figures.length > 0 || /(?:\d|percent|released|launched|founded|according to|flagship|first ever|largest|fastest|latest|record high)/i.test(facts.join(" ")));
   const answer = [...new Set([...facts,...figures])];
   if (!answer.length && card.subtitle) answer.push(card.subtitle);
   const points = subject ? profileFacts(answer, subject) : answer.slice(0, 5);
-  const article = useAnswerFit(question, JSON.stringify([points, collapsed, imageVisible, attribution]));
+  const article = useAnswerFit(heading, JSON.stringify([points, collapsed, imageVisible, attribution]));
   return (
     <article ref={article} className={onAir ? "stage-fact stage-fact-live" : "stage-fact"} data-collapsed={collapsed}>
-      <h3>{question}</h3>
+      <h3>{heading}</h3>
       {!collapsed && <>
         {imageVisible && <img className="stage-fact-image" src={image.url} alt={image.alt || card.title}
           referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(image.url)} />}

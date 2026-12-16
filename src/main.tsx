@@ -125,13 +125,9 @@ const DocsPage = lazy(() => import("./app/DocsPage"));
 const HelpPage = lazy(() => import("./app/HelpPage"));
 const SignUpPage = lazy(() => import("./app/auth/SignUpPage"));
 const WelcomePage = lazy(() => import("./app/onboarding/WelcomePage"));
-const RehearsePage = lazy(() => import("./app/onboarding/RehearsePage"));
 const NotionInterstitialPage = lazy(() => import("./app/onboarding/NotionInterstitialPage"));
 const MeetAddonApp = lazy(() => import("./app/meet-addon/MeetAddonApp"));
 const StudioPage = lazy(() => import("./app/studio/StudioPage"));
-const VirtualCamDashboard = lazy(() =>
-  import("./app/virtualcam/VirtualCamDashboard").then((m) => ({ default: m.VirtualCamDashboard })),
-);
 
 // Orumi's own meeting platform. Deliberately NOT behind ProtectedRoute:
 // the landing nav's "Join Meet" is a stranger-facing entry point, and requiring
@@ -195,7 +191,6 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/studio" element={<Page><StudioPage /></Page>} />
-          <Route path="/virtualcam" element={<Page><VirtualCamDashboard /></Page>} />
           <Route path="/meet" element={<MeetGatePage />} />
           <Route path="/meet/ended" element={<Page><MeetingEndedPage /></Page>} />
           <Route path="/meet/:code" element={<Page><MeetRoomPage /></Page>} />
@@ -206,18 +201,6 @@ createRoot(document.getElementById("root")!).render(
               <ProtectedRoute>
                 <Page><WelcomePage /></Page>
               </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/rehearse"
-            element={
-              // Deliberately NOT behind ProtectedRoute. The landing hero's primary
-              // CTA is "Rehearse", so a signed-out visitor clicking it must land
-              // here rather than be bounced to /signup. The page already copes:
-              // getAuthClient() falls back to the demo session when Supabase is
-              // unconfigured, listCards failures degrade to an empty library, and
-              // a rejected generate surfaces the engine's error on the page.
-              <Page><RehearsePage /></Page>
             }
           />
           <Route

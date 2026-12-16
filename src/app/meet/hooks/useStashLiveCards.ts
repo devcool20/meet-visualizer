@@ -3,7 +3,7 @@ import { correctedQuestion } from '../lib/correction';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeVoiceTranscript, chooseVoiceAlternative } from '@stash/meeting-spec';
 import { parseCardSpec, type CardSpec, type UserSettings } from '@stash/card-spec';
-import { getApiClient, ApiError, type ApiCard } from '@/lib/api';
+import { getApiClient, ApiError, type ApiCard, type ClientSessionContextPayload } from '@/lib/api';
 import { getAnalyticsDistinctId } from '@/lib/analytics';
 import { recordGeneratedCard } from '@/lib/rehearsal';
 import { meetingApiBase } from '../lib/meeting-url';
@@ -64,6 +64,8 @@ export interface UseStashLiveCardsOptions {
   speechToken?: string | null;
   privateScope?: string;
   privateAsk?: (text: string, signal: AbortSignal) => Promise<void>;
+  /** Ephemeral meeting context (speaker, roster, recent finalized captions) forwarded for grounded dialogue. */
+  sessionContext?: ClientSessionContextPayload;
   /** Injectable for tests. */
   RecognitionCtor?: SpeechRecognitionCtor;
 }
@@ -152,7 +154,12 @@ export function describeFailure(code: string): string {
   }
 }
 
-export async function generateGuestCard(text: string, signal: AbortSignal, history: string[]): Promise<{card: unknown; provider?: string}> {
+export async function generateGuestCard(
+  text: string,
+  signal: AbortSignal,
+  history: string[],
+  sessionContext?: ClientSessionContextPayload,
+): Promise<{ card: unknown; provider?: string }> {
   const distinctId = getAnalyticsDistinctId();
   const response = await fetch(meetingApiBase() + "/api/demo/generate-card", {
     method: "POST",
@@ -160,7 +167,7 @@ export async function generateGuestCard(text: string, signal: AbortSignal, histo
       "Content-Type": "application/json",
       ...(distinctId ? { "X-PostHog-Distinct-Id": distinctId } : {}),
     },
-    body: JSON.stringify({transcript:text, history}),
+    body: JSON.stringify({ transcript: text, history, sessionContext }),
     signal,
   });
   const result = await response.json();
@@ -224,6 +231,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   }, [RecognitionCtor, language]);
   const preferSpeechTrack = useRef(opts.preferSpeechTrack);
   preferSpeechTrack.current = opts.preferSpeechTrack;
+  const sessionContextRef = useRef(opts.sessionContext);
+  sessionContextRef.current = opts.sessionContext;
   const [voiceDraft, setVoiceDraft] = useState<string | null>(null);
   const speechTerms = useRef(opts.speechTerms ?? []);
   speechTerms.current = opts.speechTerms ?? [];
@@ -343,8 +352,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         if (captureRef.current !== capture || scope !== privateScope.current) return null;
         const context = corrected ? [] : history;
         const result = token
-          ? await api.generateCard(requestText, 'meeting', request.signal, context)
-          : await generateGuestCard(requestText, request.signal, context);
+          ? await api.generateCard(requestText, 'meeting', request.signal, context, sessionContextRef.current)
+          : await generateGuestCard(requestText, request.signal, context, sessionContextRef.current);
         if (captureRef.current !== capture || scope !== privateScope.current) return null; // superseded
 
         clearTimers();
@@ -360,12 +369,16 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         const placed = { ...parsed.value, roomPlacement: lastPlacement.current ?? parsed.value.roomPlacement,
           position: parsed.value.position ?? settingsRef.current.position };
         onAir.current = { card: placed, topic: options.topicLabel ?? corrected ?? text };
-        remember(placed, options.topicLabel ?? corrected ?? text);
+        if (placed.visibility !== 'private') {
+          remember(placed, options.topicLabel ?? corrected ?? text);
+        }
         publishedVoiceCard.current = options.voice ? placed.id : null;
         setCard(placed);
         setPhase('live');
         setInterim('');
-        callbacksRef.current.onBroadcast(placed, options.topicLabel ?? corrected ?? text);
+        if (placed.visibility !== 'private') {
+          callbacksRef.current.onBroadcast(placed, options.topicLabel ?? corrected ?? text);
+        }
         try {
           recordGeneratedCard(
             { title: placed.title, spec: placed, provider: result.provider ?? 'engine' },

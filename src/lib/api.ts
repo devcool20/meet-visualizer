@@ -90,6 +90,15 @@ export class ApiError extends Error {
   }
 }
 
+export interface ClientSessionContextPayload {
+  roomCode?: string;
+  mode?: 'meeting' | 'rehearsal' | 'vault_preview' | 'demo';
+  speakerName?: string;
+  speakerRole?: 'host' | 'guest';
+  participants?: Array<{ name: string; role: 'host' | 'guest' }>;
+  recentCaptions?: Array<{ speaker: string; text: string; at: number }>;
+}
+
 export interface GenerateCardResult {
   card: CardSpec;
   provider: AiProvider;
@@ -126,7 +135,13 @@ export interface ApiClient {
   putAiProvider(provider: AiProvider, apiKey: string): Promise<AiProviderState>;
   deleteAiProvider(): Promise<void>;
   testAiProvider(): Promise<{ ok: boolean; model: string; latencyMs: number }>;
-  generateCard(transcript: string, context?: 'rehearsal' | 'meeting', signal?: AbortSignal, history?: string[]): Promise<GenerateCardResult>;
+  generateCard(
+    transcript: string,
+    context?: 'rehearsal' | 'meeting',
+    signal?: AbortSignal,
+    history?: string[],
+    sessionContext?: ClientSessionContextPayload,
+  ): Promise<GenerateCardResult>;
 
   // AI key API (engine routes, plan §3.3)
   getAiKey(): Promise<{ configured: boolean; provider: string | null; model: string | null; updatedAt: string | null }>;
@@ -275,10 +290,16 @@ class HttpApiClient implements ApiClient {
     return this.request<{ ok: boolean; model: string; latencyMs: number }>('/api/me/ai-provider/test', { method: 'POST' });
   }
 
-  generateCard(transcript: string, context: 'rehearsal' | 'meeting' = 'rehearsal', signal?: AbortSignal, history?: string[]): Promise<GenerateCardResult> {
+  generateCard(
+    transcript: string,
+    context: 'rehearsal' | 'meeting' = 'rehearsal',
+    signal?: AbortSignal,
+    history?: string[],
+    sessionContext?: ClientSessionContextPayload,
+  ): Promise<GenerateCardResult> {
     return this.request<GenerateCardResult>('/api/ai/generate-card', {
       method: 'POST',
-      body: JSON.stringify({ transcript, context, history }),
+      body: JSON.stringify({ transcript, context, history, sessionContext }),
       signal,
     });
   }
@@ -551,7 +572,13 @@ export class MockApiClient implements ApiClient {
     return { ok: true, model: this.mockAiProvider.provider, latencyMs: 320 };
   }
 
-  async generateCard(transcript: string, _context?: 'rehearsal' | 'meeting'): Promise<GenerateCardResult> {
+  async generateCard(
+    transcript: string,
+    _context?: 'rehearsal' | 'meeting',
+    _signal?: AbortSignal,
+    _history?: string[],
+    _sessionContext?: ClientSessionContextPayload,
+  ): Promise<GenerateCardResult> {
     if (!this.mockAiProvider.provider && !this.mockAiProvider.serverKeyAvailable) {
       throw new ApiError(400, 'no_provider', 'No AI provider configured');
     }

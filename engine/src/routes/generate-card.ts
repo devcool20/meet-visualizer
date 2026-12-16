@@ -13,6 +13,7 @@ import type { CardSpec } from '@stash/card-spec';
 import type { AuthProvider } from '../auth/supabase.js';
 import { requireAuth, type AuthedRequest } from '../auth/middleware.js';
 import type { CardGenerator, GenerateOutcome } from '../generation/card-generator.js';
+import type { ClientContextInput } from '../context/session-context.js';
 import { findSessionByUserId } from '../ws/session-registry.js';
 import { captureServerEvent } from '../analytics/posthog.js';
 
@@ -55,7 +56,13 @@ export function createGenerateCardRouter(
     }
     visitors.set(address, { ...visitor, count: visitor.count + 1 }); hourCount++;
     const startedAt = performance.now();
-    const outcome = await generator.generate('public-landing-demo', transcript.trim(), { web: true, autoDismissMs: 0, history: readHistory(req.body?.history) });
+    const guestCtx = (req.body?.sessionContext as ClientContextInput | undefined) ?? undefined;
+    const outcome = await generator.generate('public-landing-demo', transcript.trim(), {
+      web: true,
+      autoDismissMs: 0,
+      history: readHistory(req.body?.history),
+      context: guestCtx ? { ...guestCtx, mode: 'meeting' } : { mode: 'meeting' },
+    });
     if (outcome.kind === 'failed') {
       res.status(503).json({ message: 'The instrument could not find an answer. Please try again.' }); return;
     }
@@ -86,9 +93,14 @@ export function createGenerateCardRouter(
     }
 
     const startedAt = performance.now();
+    const clientCtx = (req.body?.sessionContext as ClientContextInput | undefined) ?? undefined;
     const outcome: GenerateOutcome = await generator.generate(req.user!.id, transcript, {
       web: _context === "meeting",
       history: _context === 'meeting' ? readHistory(req.body?.history) : [],
+      context: {
+        ...clientCtx,
+        mode: _context === 'rehearsal' ? 'rehearsal' : 'meeting',
+      },
       autoDismissMs: 12_000, // default; the WS path uses the user's actual setting
     });
 
@@ -112,8 +124,8 @@ export function createGenerateCardRouter(
       },
     });
 
-    // Push over WS if the user has a connected session
-    const session = findSessionByUserId(req.user!.id);
+    // Push over WS only when card is room-visible (never broadcast private conversational replies)
+    const session = outcome.card.visibility === 'private' ? null : findSessionByUserId(req.user!.id);
     if (session) {
       session.send({
         t: 'show',

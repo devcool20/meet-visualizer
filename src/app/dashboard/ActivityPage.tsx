@@ -126,10 +126,10 @@ export default function ActivityPage() {
         <EmptyState
           icon={<ActivityIcon className="size-5" strokeWidth={1.7} />}
           title="No activity yet"
-          description="Once you speak in a rehearsal or a live meeting, every match decision will be logged here with its confidence score."
+          description="Once you speak in a live meeting, every match decision will be logged here with its confidence score."
           action={
             <Button asChild variant="outline">
-              <Link to="/rehearse">Open rehearsal</Link>
+              <Link to="/meet">Open a room</Link>
             </Button>
           }
         />

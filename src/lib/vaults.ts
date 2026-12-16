@@ -8,6 +8,15 @@ export interface VaultDocument {
   name: string;
   status: 'queued' | 'indexing' | 'ready' | 'failed' | 'deleting';
   error: string | null;
+  progress?: { stage: string; done: number; total: number } | null;
+}
+export interface VaultClientContext {
+  roomCode?: string;
+  mode?: 'meeting' | 'rehearsal' | 'vault_preview' | 'demo';
+  speakerName?: string;
+  speakerRole?: 'host' | 'guest';
+  participants?: Array<{ name: string; role: 'host' | 'guest' }>;
+  recentCaptions?: Array<{ speaker: string; text: string; at: number }>;
 }
 export interface VaultAnswer {
   card: CardSpec;
@@ -38,9 +47,28 @@ export async function vaultRequest<T>(token: AccessToken, path = '', init: Reque
   return payload;
 }
 
-export async function askVault(token: AccessToken, vaultId: string, question: string, options: { signal?: AbortSignal; seat?: string; chartPreference?: VaultChartPreference; history?: string[] } = {}) {
+export async function askVault(
+  token: AccessToken,
+  vaultId: string,
+  question: string,
+  options: {
+    signal?: AbortSignal;
+    seat?: string;
+    chartPreference?: VaultChartPreference;
+    history?: string[];
+    context?: VaultClientContext;
+  } = {},
+) {
   const result = await vaultRequest<VaultAnswer>(token, options.seat ? '/meeting/answer' : '/' + vaultId + '/answer', {
-    method: 'POST', body: JSON.stringify({ question, vaultId, chartPreference: options.chartPreference, history: options.history }), signal: options.signal,
+    method: 'POST',
+    body: JSON.stringify({
+      question,
+      vaultId,
+      chartPreference: options.chartPreference,
+      history: options.history,
+      context: options.context,
+    }),
+    signal: options.signal,
     ...(options.seat ? { headers: { 'x-stash-vault-seat': options.seat } } : {}),
   });
   const parsed = parseCardSpec(result.card);

@@ -246,7 +246,32 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   const vaultSeat = joined && socket.isHost && socket.status === 'open' ? socket.vaultSeat : null;
   const vaultIdentity = useVaultIdentity(!!vaultSeat || intent.mode === "create");
-  const vault = useMeetingVault(vaultSeat, vaultIdentity.owner, vaultIdentity.token);
+
+  const sessionContext = useMemo(() => {
+    const speakerName = effectiveName?.trim() || (socket.isHost ? 'Host' : 'Participant');
+    const speakerRole: 'host' | 'guest' = socket.isHost ? 'host' : 'guest';
+    const participants: Array<{ name: string; role: 'host' | 'guest' }> = [
+      { name: speakerName, role: speakerRole },
+      ...socket.participants
+        .filter((p) => p.name !== speakerName)
+        .slice(0, 11)
+        .map((p) => ({ name: p.name, role: p.role })),
+    ];
+    const recentCaptions = socket.captions
+      .filter((c) => c.final && c.text.trim())
+      .slice(-10)
+      .map((c) => ({ speaker: c.name, text: c.text, at: c.at }));
+    return {
+      roomCode: intent.code,
+      mode: 'meeting' as const,
+      speakerName,
+      speakerRole,
+      participants,
+      recentCaptions,
+    };
+  }, [intent.code, effectiveName, socket.isHost, socket.participants, socket.captions]);
+
+  const vault = useMeetingVault(vaultSeat, vaultIdentity.owner, vaultIdentity.token, sessionContext);
 
   const trackedJoinRef = useRef<string | null>(null);
   useEffect(() => {
@@ -271,6 +296,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
     speechTrack: media.micOn ? media.micTrack : null,
     preferSpeechTrack: !!media.selectedMicId && media.selectedMicId !== "default",
     participantNames: socket.participants.map(participant => participant.name),
+    sessionContext,
     getAccessToken,
     userId: session?.user.id,
     settings,
@@ -280,6 +306,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   useEffect(() => {
     broadcastRef.current = (spec, topic) => {
+      if (spec.visibility === 'private') return;
       socket.send({ t: 'card', card: spec, topic });
     };
     clearRef.current = () => {
@@ -291,7 +318,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
   lastLocalCard.current = { card: stash.card, topic: stash.cardTopic };
   useEffect(() => {
     const { card, topic } = lastLocalCard.current;
-    if (socket.selfId && card) {
+    if (socket.selfId && card && card.visibility !== 'private') {
       socket.send({ t: 'card', card, topic: topic ?? undefined });
     }
   }, [socket.selfId, socket.send]);

@@ -5,44 +5,76 @@ export async function embed(text: string, timeout: number, query = false): Promi
   const key = process.env.STASH_GEMINI_EMBED_KEY?.trim();
   if (!key) throw new Error('Missing Gemini key');
   const input = query ? 'task: search result | query: ' + text : 'title: none | text: ' + text;
-  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':embedContent', {
-    method: 'POST',
-    headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content: { parts: [{ text: input }] }, outputDimensionality: 512 }),
-    signal: AbortSignal.timeout(timeout),
-  });
+  const response = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':embedContent',
+    {
+      method: 'POST',
+      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: { parts: [{ text: input }] }, outputDimensionality: 512 }),
+      signal: AbortSignal.timeout(timeout),
+    },
+  );
   if (!response.ok) throw new Error('Gemini HTTP ' + response.status);
   return validated((await response.json()).embedding?.values);
 }
 
 function validated(values: unknown): number[] {
-  if (!Array.isArray(values) || values.length !== 512 || !values.every(Number.isFinite) || !values.some(Boolean)) {
+  if (
+    !Array.isArray(values) ||
+    values.length !== 512 ||
+    !values.every(Number.isFinite) ||
+    !values.some(Boolean)
+  ) {
     throw new Error('Invalid Gemini vector');
   }
   return values;
 }
 
-// One quota-limited document must never disable interactive query embeddings.
+/**
+ * Batch-embed document chunks (up to 100 texts per HTTP request) with
+ * jittered bounded exponential backoff so transient 429s never stall for minutes.
+ */
 export async function embedDocuments(texts: string[]): Promise<number[][]> {
   const key = process.env.STASH_GEMINI_EMBED_KEY?.trim();
   if (!key) throw new Error('Missing Gemini key');
-  const body = JSON.stringify({ requests: texts.map(text => ({
-    model: 'models/' + model, outputDimensionality: 512,
-    content: { parts: [{ text: 'title: none | text: ' + text }] },
-  })) });
+  if (!texts.length) return [];
+
+  const body = JSON.stringify({
+    requests: texts.map((text) => ({
+      model: 'models/' + model,
+      outputDimensionality: 512,
+      content: { parts: [{ text: 'title: none | text: ' + text }] },
+    })),
+  });
+
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':batchEmbedContents', {
-      method: 'POST', body, signal: AbortSignal.timeout(30000),
-      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-    }).catch(() => null);
+    const response = await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':batchEmbedContents',
+      {
+        method: 'POST',
+        body,
+        signal: AbortSignal.timeout(25_000),
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+      },
+    ).catch(() => null);
+
     if (response?.ok) {
       const rows = (await response.json()).embeddings;
-      if (!Array.isArray(rows) || rows.length !== texts.length) throw new Error('Incomplete Gemini batch');
-      return rows.map(row => validated(row.values));
+      if (!Array.isArray(rows) || rows.length !== texts.length) {
+        throw new Error('Incomplete Gemini batch');
+      }
+      return rows.map((row) => validated(row.values));
     }
+
     const status = response?.status ?? 503;
-    if (attempt >= 2 || (status < 500 && status !== 429 && status !== 408)) throw new Error('Gemini HTTP ' + status);
-    const delay = Number(response?.headers.get('retry-after')) || (status === 429 ? 62 : 2 ** attempt);
-    await new Promise(resolve => setTimeout(resolve, Math.min(90, delay) * 1000));
+    if (attempt >= 3 || (status < 500 && status !== 429 && status !== 408)) {
+      throw new Error('Gemini HTTP ' + status);
+    }
+    const retryAfter = Number(response?.headers.get('retry-after'));
+    const backoffSec =
+      Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(20, retryAfter)
+        : Math.min(12, 1.5 * 2 ** attempt + Math.random());
+    await new Promise((resolve) => setTimeout(resolve, backoffSec * 1000));
   }
 }
