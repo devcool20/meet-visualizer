@@ -45,8 +45,20 @@ describe('universal data-engine', () => {
     const result = buildChartFromFigure(figure, 'Compare 2025 vs 2026 model accuracy', 'auto', undefined, 'Paper.pdf');
     expect(result).not.toBeNull();
     expect(result?.visualization.seriesGroups).toHaveLength(2);
-    expect(result?.companion?.series).toHaveLength(3);
+    expect(result?.companion).toBeUndefined();
     expect(result?.visualization.insight?.headline).toContain('Largest gap');
+
+    const mixedUnits: FigureArtifact = {
+      ...figure,
+      figureId: 'Figure 2B',
+      unit: undefined,
+      series: [
+        { ...figure.series[0], name: 'Revenue', unit: '$' },
+        { ...figure.series[1], name: 'Margin', unit: '%' },
+      ],
+    };
+    const dual = buildChartFromFigure(mixedUnits, 'Compare revenue vs margin', 'auto', undefined, 'Paper.pdf');
+    expect(dual?.companion?.series).toHaveLength(3);
   });
 
   it('respects valid 8-slice pie compositions totaling ~100%', () => {

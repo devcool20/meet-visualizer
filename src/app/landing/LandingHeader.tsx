@@ -13,12 +13,13 @@ import { Menu, Video, X } from "lucide-react";
 import { Action, Wordmark } from "@/app/components/primitives";
 import { cn } from "@/app/components/ui/utils";
 import { EASE, DURATION, useReducedMotion } from "@/app/motion";
-import { useAuth } from "@/app/auth/AuthContext";
+import { readSignedInHint, useAuth } from "@/app/auth/AuthContext";
 import { NAV_SECTIONS } from "./content";
 
 export function LandingHeader() {
   const reduced = useReducedMotion();
   const { status } = useAuth();
+  const showDashboard = status === "signed-in" || (status === "loading" && readSignedInHint());
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -152,12 +153,12 @@ export function LandingHeader() {
               Join Meet
             </Link>
             <Action
-              to={status === "signed-in" ? "/dashboard" : "/signup"}
+              to={showDashboard ? "/dashboard" : "/signup"}
               size="sm"
               variant={scrolled ? "primary" : "brand"}
               className="hidden sm:inline-flex"
             >
-              {status === "signed-in" ? "Dashboard" : "Get started"}
+              {showDashboard ? "Dashboard" : "Get started"}
             </Action>
 
             <button
@@ -229,13 +230,13 @@ export function LandingHeader() {
                   Join Meet
                 </Link>
                 <Action
-                  to={status === "signed-in" ? "/dashboard" : "/signup"}
+                  to={showDashboard ? "/dashboard" : "/signup"}
                   variant="primary"
                   size="lg"
                   className="w-full"
                   onClick={() => setOpen(false)}
                 >
-                  {status === "signed-in" ? "Go to Dashboard" : "Get started free"}
+                  {showDashboard ? "Go to Dashboard" : "Get started free"}
                 </Action>
               </div>
             </motion.div>

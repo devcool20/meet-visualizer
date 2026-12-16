@@ -30,6 +30,7 @@ import {
   type RtcConfig,
   type SignalPayload,
 } from '@stash/meeting-spec';
+import type { VaultChart } from '@stash/card-spec';
 import { meetingWsUrl } from '../lib/meeting-url';
 
 export type SocketStatus = 'idle' | 'connecting' | 'open' | 'waiting' | 'ended' | 'error';
@@ -58,6 +59,8 @@ export interface RoomCardEntry {
   /** A `CardSpec`, but re-validated by the consumer before it is rendered. */
   card: unknown;
   topic?: string;
+  visualization?: VaultChart;
+  companion?: VaultChart;
   at: number;
 }
 
@@ -302,9 +305,19 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         return;
       case 'card':
         setCards((prev) =>
-          [...prev.filter(entry=>entry.id!==msg.id), { key: nextKey(), id: msg.id, name: msg.name, card: msg.card, topic: msg.topic, at: msg.at }].slice(
-            -MAX_CARDS,
-          ),
+          [
+            ...prev.filter((entry) => entry.id !== msg.id),
+            {
+              key: nextKey(),
+              id: msg.id,
+              name: msg.name,
+              card: msg.card,
+              topic: msg.topic,
+              ...(msg.visualization ? { visualization: msg.visualization } : {}),
+              ...(msg.companion ? { companion: msg.companion } : {}),
+              at: msg.at,
+            },
+          ].slice(-MAX_CARDS),
         );
         return;
       case 'card-cleared':

@@ -14,6 +14,26 @@ import { clearDashboardCaches } from '@/lib/dashboard-cache';
 import { clearVaultSessionCaches } from '@/lib/vaults';
 import { isAccountAuthEnabled } from '@/lib/env';
 
+const SESSION_HINT_KEY = 'orumi:signed-in';
+
+export function readSignedInHint(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeSignedInHint(signedIn: boolean): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (signedIn) localStorage.setItem(SESSION_HINT_KEY, '1');
+    else localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    /* ignore storage errors in restricted environments */
+  }
+}
+
 export type AuthStatus = 'loading' | 'signed-out' | 'signed-in';
 
 export interface AuthContextValue {
@@ -41,11 +61,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
       setSession(s);
       setStatus(s ? 'signed-in' : 'signed-out');
+      writeSignedInHint(Boolean(s));
     });
     unsubscribe = client.onChange((s) => {
       if (cancelled) return;
       setSession(s);
       setStatus(s ? 'signed-in' : 'signed-out');
+      writeSignedInHint(Boolean(s));
     });
     }).catch(() => { if (!cancelled) setStatus('signed-out'); });
     return () => {

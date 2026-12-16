@@ -76,3 +76,31 @@ it('keeps both signed plots on the first card and explains their contrast on the
   expect(cards[1].textContent).toContain('31.6% above');
   expect(el.querySelector('img')).toBeNull();
 });
+
+it('renders up to 12 horizontal categories cleanly without 1-3 pagination arrows and renders compact bullet insights', async () => {
+  const series = Array.from({ length: 10 }, (_, idx) => ({
+    label: `Scientific Field Category Number ${idx + 1} with Long Description`,
+    value: Number((31.8 - idx * 2.5).toFixed(1)),
+  }));
+  const response = answer();
+  response.card.blocks = [{ kind: 'bar_chart', series, unit: '%' }];
+  response.visualization = {
+    type: 'horizontal',
+    measure: 'Top 10 OpenAlex Fields',
+    series,
+    unit: '%',
+    composition: false,
+    chronological: false,
+    insight: {
+      headline: 'Field 1 leads at 31.8%',
+      summary: 'Top three fields hold over half of specialized models.',
+      bullets: ['Field 1: 31.8%', 'Field 2: 29.3%'],
+      caveat: '2,690 post-2012 models',
+    },
+  };
+  const el = document.createElement('div');
+  const root = createRoot(el); roots.push(root);
+  await act(async () => { root.render(<VaultAnswerView answer={response} compact />); });
+  expect(el.querySelectorAll('.figure-row')).toHaveLength(10);
+  expect(el.querySelector('.plot-pager')).toBeNull();
+});

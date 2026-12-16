@@ -3,7 +3,7 @@ import { useAuth as useClerkAuth, useClerk, useUser } from '@clerk/react';
 import type { AuthSession } from '@/lib/auth';
 import { clearDashboardCaches } from '@/lib/dashboard-cache';
 import { clearVaultSessionCaches } from '@/lib/vaults';
-import { AuthContext, type AuthContextValue, type AuthStatus } from './AuthContext';
+import { AuthContext, writeSignedInHint, type AuthContextValue, type AuthStatus } from './AuthContext';
 
 export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   const clerkAuth = useClerkAuth();
@@ -89,6 +89,10 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   }, [signedIn, userId, primaryEmail, fullName, createdAt, provider]);
 
   const status: AuthStatus = !loaded ? 'loading' : session ? 'signed-in' : 'signed-out';
+
+  useEffect(() => {
+    if (loaded) writeSignedInHint(Boolean(session));
+  }, [loaded, session]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

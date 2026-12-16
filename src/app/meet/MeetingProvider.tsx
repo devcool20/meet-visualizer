@@ -323,6 +323,37 @@ const joinIntent = useMemo<JoinIntent>(() => {
     }
   }, [socket.selfId, socket.send]);
 
+  // Share Vault charts, tables, and grounded answers with the meeting room (keep private greetings/clarifications local).
+  const vaultRoomSentRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!socket.selfId) return;
+    const answer = vault.answer;
+    if (answer && answer.card.visibility !== 'private') {
+      const signature = JSON.stringify([
+        answer.card.id,
+        answer.card.revision,
+        answer.card.roomPlacement,
+        answer.card.roomPresentation,
+        answer.card.roomScale,
+      ]);
+      if (vaultRoomSentRef.current !== signature) {
+        vaultRoomSentRef.current = signature;
+        socket.send({
+          t: 'card',
+          card: answer.card,
+          topic: vault.question ?? answer.card.title,
+          ...(answer.visualization ? { visualization: answer.visualization } : {}),
+          ...(answer.companion ? { companion: answer.companion } : {}),
+        });
+      }
+      return;
+    }
+    if (!answer && vaultRoomSentRef.current) {
+      vaultRoomSentRef.current = null;
+      socket.send({ t: 'card-cleared' });
+    }
+  }, [socket.selfId, socket.send, vault.answer, vault.question]);
+
   /* ------------------------------------------------------------------ */
   /* Orumi -> outbound track arbitration                           */
   /* ------------------------------------------------------------------ */

@@ -11,8 +11,37 @@ export function NativeCardLayer({ drawingDock }: { drawingDock: HTMLDivElement |
     for (const entry of ctx.roomCards) {
       if (entry.id === ctx.selfId) continue;
       const parsed = parseCardSpec(entry.card);
-      if (parsed.ok)
-        latest.set(entry.id, { card: parsed.value, ownerId: entry.id, ownerName: entry.name, prompt: entry.topic, isSelf: false });
+      if (parsed.ok) {
+        const viz = entry.visualization;
+        latest.set(entry.id, {
+          card: parsed.value,
+          ...(viz ? { visualization: viz } : {}),
+          ...(entry.companion ? { companion: entry.companion } : {}),
+          ownerId: entry.id,
+          ownerName: entry.name,
+          prompt: entry.topic,
+          isSelf: false,
+          ...(viz
+            ? {
+                renderContent: (collapsed) => (
+                  <VaultAnswerView
+                    question={entry.topic}
+                    answer={{
+                      card: parsed.value,
+                      visualization: viz,
+                      companion: entry.companion,
+                      sources: [],
+                      retrievalMs: 0,
+                      answerMs: 0,
+                    }}
+                    compact
+                    collapsed={collapsed}
+                  />
+                ),
+              }
+            : {}),
+        });
+      }
     }
     if (ctx.vault.answer) {
       const answer = ctx.vault.answer;

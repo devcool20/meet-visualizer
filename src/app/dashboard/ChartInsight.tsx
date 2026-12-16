@@ -30,16 +30,21 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
     </article>;
   }
   if (chart.insight && !companion) {
+    const hasBullets = !!chart.insight.bullets?.length;
+    const summaryText = chart.insight.summary?.trim();
+    const compactNotes = !hasBullets && summaryText ? [summaryText] : [];
     return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">
       <h3>{chart.measure}{collapsed ? ' · ' + chart.insight.headline : ''}</h3>
       {!collapsed && <>
         <strong>{chart.insight.headline}</strong>
-        <p>{chart.insight.summary}</p>
-        {chart.insight.bullets && chart.insight.bullets.length > 0 && (
-          <ul>{chart.insight.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>
+        {hasBullets && (
+          <ul className="stage-answer" style={{ marginTop: 8, paddingLeft: 14, display: 'grid', gap: 5, fontSize: compact ? 12 : 14, lineHeight: 1.35 }}>
+            {chart.insight.bullets!.slice(0, 3).map((b, i) => <li key={i}>{b}</li>)}
+          </ul>
         )}
-        {(chart.insight.caveat || notes.length > 0) && (
-          <div className="chart-context">{[chart.insight.caveat, ...notes.filter(n => n !== chart.insight!.summary)].filter(Boolean).join(' ')}</div>
+        {(!compact || compactNotes.length > 0) && summaryText && (!hasBullets || !compact) && <p>{summaryText}</p>}
+        {chart.insight.caveat && (
+          <div className="chart-context">{chart.insight.caveat}</div>
         )}
       </>}
     </article>;

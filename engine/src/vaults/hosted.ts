@@ -14,9 +14,18 @@ export function fastVisionModel(): string {
   return process.env.STASH_GEMINI_VISION_MODEL?.trim() || 'gemini-2.5-flash-lite';
 }
 
+const geminiCooldownUntil = new Map<string, number>();
+
+function candidateGeminiModels(preferred: string): string[] {
+  const pool = [...new Set([preferred, 'gemini-3.5-flash-lite', 'gemini-2.5-flash'])];
+  const now = Date.now();
+  const ready = pool.filter((m) => (geminiCooldownUntil.get(m) ?? 0) <= now);
+  return ready.length ? ready : pool;
+}
+
 /**
- * Call Gemini 2.5 Flash-Lite (or configured fast Gemini model) with strict JSON
- * output. Supports both text-only structured generation and multimodal images.
+ * Call Gemini 2.5 Flash-Lite (with automatic failover across Flash-Lite 3.5 / 2.5 Flash
+ * when one model hits free-tier RPM/RPD limits) for strict JSON or multimodal Vision output.
  */
 export async function callGeminiFlashLite(opts: {
   model?: string;
@@ -28,43 +37,59 @@ export async function callGeminiFlashLite(opts: {
 }): Promise<{ text: string; json: unknown; model: string }> {
   const key = geminiApiKey();
   if (!key) throw new Error('Gemini key not configured');
-  const model = opts.model || fastGeminiModel();
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...(opts.system ? { systemInstruction: { parts: [{ text: opts.system }] } } : {}),
-        contents: [{ parts: opts.parts }],
-        generationConfig: {
-          temperature: opts.temperature ?? 0.1,
-          maxOutputTokens: opts.maxOutputTokens ?? 1600,
-          responseMimeType: 'application/json',
+  const preferred = opts.model || fastGeminiModel();
+  const candidates = candidateGeminiModels(preferred);
+  let lastError: Error | null = null;
+
+  for (const model of candidates) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...(opts.system ? { systemInstruction: { parts: [{ text: opts.system }] } } : {}),
+            contents: [{ parts: opts.parts }],
+            generationConfig: {
+              temperature: opts.temperature ?? 0.1,
+              maxOutputTokens: opts.maxOutputTokens ?? 1600,
+              responseMimeType: 'application/json',
+            },
+          }),
+          signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
         },
-      }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
-    },
-  );
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 160)}`);
+      );
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        if (res.status === 429 || res.status === 503) {
+          geminiCooldownUntil.set(model, Date.now() + 60_000);
+          lastError = new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 160)}`);
+          continue;
+        }
+        throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 160)}`);
+      }
+      const payload = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const raw = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? '';
+      if (!raw) throw new Error('Empty Gemini response');
+      const cleaned = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '');
+      let json: unknown;
+      try {
+        json = JSON.parse(cleaned);
+      } catch {
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        if (!match) throw new Error('Invalid Gemini JSON');
+        json = JSON.parse(match[0]);
+      }
+      return { text: raw, json, model };
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error('Gemini request failed');
+      if (!/429|503/.test(lastError.message)) break;
+    }
   }
-  const payload = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const raw = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? '';
-  if (!raw) throw new Error('Empty Gemini response');
-  const cleaned = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '');
-  let json: unknown;
-  try {
-    json = JSON.parse(cleaned);
-  } catch {
-    const match = cleaned.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('Invalid Gemini JSON');
-    json = JSON.parse(match[0]);
-  }
-  return { text: raw, json, model };
+  throw lastError ?? new Error('Gemini request failed');
 }
 
 export class GeminiFlashGenerationProvider implements GenerationProvider {

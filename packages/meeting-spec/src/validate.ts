@@ -11,7 +11,7 @@
  * on what a legal card is.
  */
 import { z } from 'zod';
-import { parseCardSpec } from '@stash/card-spec';
+import { parseCardSpec, vaultChartSchema } from '@stash/card-spec';
 import { MEETING_REACTIONS, MEETING_LIMITS, DEFAULT_PARTICIPANT_STATE } from './types.js';
 import type {
   MeetingClientMsg,
@@ -127,6 +127,8 @@ export const meetingClientMsgSchema = z.discriminatedUnion('t', [
     t: z.literal('card'),
     card: z.unknown(),
     topic: z.string().max(MEETING_LIMITS.captionMax * 2).optional(),
+    visualization: vaultChartSchema.optional(),
+    companion: vaultChartSchema.optional(),
   }),
   z.object({ t: z.literal('sketch'), sketch: meetingSketchSchema.nullable() }),
   z.object({ t: z.literal('card-cleared') }),
@@ -188,7 +190,16 @@ export const meetingServerMsgSchema = z.discriminatedUnion('t', [
     emoji: z.enum(MEETING_REACTIONS),
     at: z.number(),
   }),
-  z.object({ t: z.literal('card'), id: z.string().min(1).max(64), name: z.string(), card: z.unknown(), topic: z.string().optional(), at: z.number() }),
+  z.object({
+    t: z.literal('card'),
+    id: z.string().min(1).max(64),
+    name: z.string(),
+    card: z.unknown(),
+    topic: z.string().optional(),
+    visualization: vaultChartSchema.optional(),
+    companion: vaultChartSchema.optional(),
+    at: z.number(),
+  }),
   z.object({ t: z.literal('sketch'), id: z.string().min(1).max(64), sketch: meetingSketchSchema.nullable() }),
   z.object({ t: z.literal('card-cleared'), id: z.string().min(1).max(64) }),
   z.object({ t: z.literal('admit-request'), request: z.object({ id: z.string(), name: z.string() }) }),

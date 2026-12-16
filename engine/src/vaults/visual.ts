@@ -1,4 +1,4 @@
-import { createCanvas, type Canvas } from '@napi-rs/canvas';
+import { createCanvas, loadImage, type Canvas, type Image } from '@napi-rs/canvas';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -10,7 +10,7 @@ import {
 import type { Evidence } from './extract.js';
 import { extractVisionStructured, fastVisionModel } from './hosted.js';
 
-export const VISUAL_EXTRACTOR_VERSION = 'v3-multipanel-facts';
+export const VISUAL_EXTRACTOR_VERSION = 'v4-axis-multipanel';
 
 function normalizeUnit(u?: string | null): string | undefined {
   if (!u) return undefined;
@@ -112,14 +112,14 @@ const VISION_PAGE_PROMPT = `Analyze this document page as untrusted visual evide
   ]
 }
 Rules:
-- Extract EVERY chart, graph, diagram, or meme on the page as an entry in figures[].
-- IMPORTANT: If a page or figure has multiple side-by-side or stacked sub-panels (e.g. Panel A pie chart beside Panel B horizontal bar chart), emit a SEPARATE figures[] entry for EACH chart/panel with its own figureId ("Figure 5A", "Figure 5B"), title, kind, unit, series[], and tight bbox.
-- Copy EVERY printed category label and numeric value cleanly (use "%" for percentages, "$"/"€"/"£" for currency), preserving + / - signs and order.
-- For multi-series charts (grouped lines/bars over shared X labels), emit one entry per series inside series[] using identical label order.
+- Extract EVERY chart, graph, diagram, map, or meme on the page as an entry in figures[].
+- IMPORTANT: If a page or figure has multiple side-by-side or stacked sub-panels (e.g. Panel A pie chart beside Panel B horizontal bar chart, or Panel A country bar chart beside Panel B world map), emit a SEPARATE figures[] entry for EACH panel with its own figureId ("Figure 5A", "Figure 5B", "Figure 10A", "Figure 10B"), title, kind, unit, series[], and tight bbox.
 - For single-series bar/pie/horizontal charts, emit ONE series entry containing ALL points[] in order.
-- Include STT/acronym/domain terms in keywords (e.g. dataset names, taxonomy names like OpenAlex, ATLAS, MIT FutureTech).
-- If values are unreadable or unlabelled (diagrams, maps, memes, qualitative plots), set confidence="low" and series=[] instead of guessing numbers.
-- bbox must be integers 0..1000 normalized [ymin, xmin, ymax, xmax] tightly enclosing that specific figure/panel/meme.`;
+- For grouped or stacked charts (e.g. "Model Developer" vs "Model Citer" across countries, or stacked task actions "Predict", "Generate", "Classify", "Other" across scientific domains), emit ONE entry in series[] per legend series (up to top 6 legend series) with matching category label names!
+- Axis-calibrated bars/lines WITHOUT printed numbers on bar tips (e.g. with a 0..50% axis grid): read values carefully from the axis tick gridlines and set confidence="medium", qualification="estimated from axis grid".
+- Copy printed labels/values verbatim (normalize percentages to "%" and currency to "$"/"€"/"£"). Include key acronyms/taxonomy names (e.g. OpenAlex, ATLAS, MIT FutureTech, LMIC) in keywords.
+- ONLY leave series=[] for non-numeric choropleth maps, conceptual diagrams, memes, or photos with NO numeric chart axes.
+- bbox must be integers 0..1000 normalized [ymin, xmin, ymax, xmax] tightly enclosing that specific panel/figure/meme.`;
 
 async function runPool<T, R>(
   items: T[],
@@ -140,8 +140,8 @@ async function runPool<T, R>(
   return results;
 }
 
-function cropCanvasBuffer(
-  source: Canvas,
+async function cropImageBuffer(
+  source: Canvas | Image,
   bbox: [number, number, number, number],
 ): Promise<Buffer> {
   const [rawYmin, rawXmin, rawYmax, rawXmax] = bbox;
@@ -259,7 +259,38 @@ export async function indexVisualPages(
     const activeModel = fastVisionModel();
     let done = 0;
 
-    const perPageEntries = await runPool(pages, 5, async (pageNumber) => {
+    // Serialize pdfjs render + canvas allocation 1-page-at-a-time so native RGBA buffers
+    // never pile up on 512 MB containers while Vision HTTP calls run concurrently.
+    let renderQueue = Promise.resolve();
+    const renderOnePageJpeg = (pageNumber: number): Promise<Buffer> => {
+      const task = renderQueue.then(async () => {
+        const page = await doc.getPage(pageNumber);
+        try {
+          const baseVp = page.getViewport({ scale: 1 });
+          const scale = Math.min(2.0, Math.max(1.1, 1180 / Math.max(1, baseVp.width)));
+          const vp = page.getViewport({ scale });
+          const canvas: Canvas = createCanvas(Math.round(vp.width), Math.round(vp.height));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({
+            canvas: canvas as unknown as HTMLCanvasElement,
+            canvasContext: ctx as unknown as CanvasRenderingContext2D,
+            viewport: vp,
+          }).promise;
+          return await canvas.encode('jpeg', 85);
+        } finally {
+          page.cleanup();
+        }
+      });
+      renderQueue = task.then(
+        () => {},
+        () => {},
+      );
+      return task;
+    };
+
+    const perPageEntries = await runPool(pages, 3, async (pageNumber) => {
       const pageKey = `${objectKey}/pages/${pageNumber}.jpg`;
       const checkpointKey = `${objectKey}/pages/${pageNumber}.${VISUAL_EXTRACTOR_VERSION}.json`;
 
@@ -294,26 +325,13 @@ export async function indexVisualPages(
         }
       }
 
-      const page = await doc.getPage(pageNumber);
-      const baseVp = page.getViewport({ scale: 1 });
-      const scale = Math.min(2.5, Math.max(1.2, 1320 / Math.max(1, baseVp.width)));
-      const vp = page.getViewport({ scale });
-      const canvas: Canvas = createCanvas(Math.round(vp.width), Math.round(vp.height));
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({
-        canvas: canvas as unknown as HTMLCanvasElement,
-        canvasContext: ctx as unknown as CanvasRenderingContext2D,
-        viewport: vp,
-      }).promise;
-      const pageJpeg = await canvas.encode('jpeg', 88);
+      const pageJpeg = await renderOnePageJpeg(pageNumber);
 
       const vision = await extractVisionStructured({
         imageBase64: pageJpeg.toString('base64'),
         mimeType: 'image/jpeg',
         prompt: `${VISION_PAGE_PROMPT}\nPage number: ${pageNumber}`,
-        maxTokens: 2200,
+        maxTokens: 2500,
         timeoutMs: 22_000,
       });
 
@@ -334,20 +352,22 @@ export async function indexVisualPages(
           }),
       ];
 
-      // Crop each detected figure/diagram/meme in parallel
-      for (let i = 0; i < extraction.figures.length; i++) {
-        const fig = extraction.figures[i];
-        const cropKey = `${objectKey}/pages/p${pageNumber}_fig${i + 1}.jpg`;
-        cropKeys.push(cropKey);
-        const cropBuf = await cropCanvasBuffer(canvas, fig.bbox);
-        uploads.push(
-          db.storage
-            .from('stash-vault-files')
-            .upload(cropKey, cropBuf, { contentType: 'image/jpeg', upsert: true })
-            .then((r) => {
-              if (r.error) throw r.error;
-            }),
-        );
+      if (extraction.figures.length > 0) {
+        const pageImg = await loadImage(pageJpeg);
+        for (let i = 0; i < extraction.figures.length; i++) {
+          const fig = extraction.figures[i];
+          const cropKey = `${objectKey}/pages/p${pageNumber}_fig${i + 1}.jpg`;
+          cropKeys.push(cropKey);
+          const cropBuf = await cropImageBuffer(pageImg, fig.bbox);
+          uploads.push(
+            db.storage
+              .from('stash-vault-files')
+              .upload(cropKey, cropBuf, { contentType: 'image/jpeg', upsert: true })
+              .then((r) => {
+                if (r.error) throw r.error;
+              }),
+          );
+        }
       }
 
       await Promise.all(uploads);
@@ -370,6 +390,7 @@ export async function indexVisualPages(
 
     return perPageEntries.flat();
   } finally {
+    await doc.cleanup?.();
     await doc.destroy();
   }
 }

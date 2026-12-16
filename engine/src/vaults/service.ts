@@ -48,7 +48,10 @@ type EmbedText = (text: string, timeout: number, query?: boolean) => Promise<num
 export type DocProgress = { stage: string; done: number; total: number };
 
 const liveProgress = new Map<string, DocProgress>();
-const dedupeCache = new LRUCache<string, { entries: Evidence[]; vectors: number[][] }>({ max: 64 });
+const dedupeCache = new LRUCache<string, { entries: Evidence[]; vectors: number[][] }>({
+  max: 4,
+  ttl: 120_000,
+});
 
 class HttpError extends Error {
   constructor(readonly status: number, message: string) {
@@ -73,7 +76,7 @@ function extractInWorker(
   );
   return new Promise((resolve, reject) => {
     const worker = fork(path, {
-      execArgv: ['--max-old-space-size=384', ...(development ? ['--import', 'tsx'] : [])],
+      execArgv: ['--max-old-space-size=192', ...(development ? ['--import', 'tsx'] : [])],
       serialization: 'advanced',
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
     });
@@ -147,29 +150,33 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
       entries = [...extracted.entries];
 
       const needsVision = format === 'pdf' && extracted.visualPages.length && hasVisionProvider();
-      if (needsVision) setProgress('vision', 0, extracted.visualPages.length);
+      let visualEntries: Evidence[] = [];
+      if (needsVision) {
+        setProgress('vision', 0, extracted.visualPages.length);
+        try {
+          visualEntries = await indexVisualPages(
+            bytes,
+            job.object_key,
+            db,
+            extracted.visualPages,
+            (done, total) => setProgress('vision', done, total),
+          );
+        } catch (err) {
+          console.warn(
+            '[vaults] Visual indexing failed:',
+            err instanceof Error ? err.message.slice(0, 180) : 'unknown',
+          );
+          throw new DocumentError(
+            'Visual indexing did not finish completely. Retry to resume from cached pages.',
+          );
+        }
+      }
 
-      // Run visual extraction (parallel concurrency-5) AND batched atomic facts extraction simultaneously
-      const [visualEntries, factEntries] = await Promise.all([
-        needsVision
-          ? indexVisualPages(
-              bytes,
-              job.object_key,
-              db,
-              extracted.visualPages,
-              (done, total) => setProgress('vision', done, total),
-            ).catch((err) => {
-              console.warn(
-                '[vaults] Visual indexing failed:',
-                err instanceof Error ? err.message.slice(0, 180) : 'unknown',
-              );
-              throw new DocumentError(
-                'Visual indexing did not finish completely. Retry to resume from cached pages.',
-              );
-            })
-          : Promise.resolve([] as Evidence[]),
-        extractDocumentFacts(extracted.pageSections ?? []).catch(() => [] as Evidence[]),
-      ]);
+      // Extract atomic facts after visual pass to prevent concurrent RPM bursts and keep heap minimal
+      setProgress('facts', 0, 1);
+      const factEntries = await extractDocumentFacts(extracted.pageSections ?? []).catch(
+        () => [] as Evidence[],
+      );
       entries.push(...visualEntries, ...factEntries);
 
       // Group structured table rows together while embedding all passages, overviews, and figures
@@ -964,7 +971,7 @@ export function createVaultService(
         return () => {};
       }
       let active = 0;
-      const maxConcurrent = 2;
+      const maxConcurrent = Math.max(1, Math.min(2, Number(process.env.STASH_VAULT_CONCURRENCY || 1)));
       const pump = () => {
         while (active < maxConcurrent) {
           active++;

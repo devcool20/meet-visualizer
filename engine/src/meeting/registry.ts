@@ -729,12 +729,23 @@ this.detach(room, targetId);
           byName: entry.participant.name,
           card: parsed.value,
           topic: typeof frame.topic === 'string' ? frame.topic.slice(0, 400) : undefined,
+          ...(frame.visualization ? { visualization: frame.visualization } : {}),
+          ...(frame.companion ? { companion: frame.companion } : {}),
           at: this.now(),
         };
         room.cards = room.cards.filter(card => card.byId !== connId);
         room.cards.push(rec);
         if (room.cards.length > MEETING_LIMITS.cardBuffer) room.cards.shift();
-        return [{ t: 'card', id: connId, name: rec.byName, card: rec.card, topic: rec.topic, at: rec.at }];
+        return [{
+          t: 'card',
+          id: connId,
+          name: rec.byName,
+          card: rec.card,
+          topic: rec.topic,
+          ...(rec.visualization ? { visualization: rec.visualization } : {}),
+          ...(rec.companion ? { companion: rec.companion } : {}),
+          at: rec.at,
+        }];
       }
       case 'card-cleared': {
         room.cards = room.cards.filter(card => card.byId !== connId);
@@ -823,7 +834,13 @@ export type ParticipantFrame =
   | { t: 'caption'; text: string; final: boolean }
   | { t: 'reaction'; emoji: string }
   | { t: 'sketch'; sketch: import('@stash/meeting-spec').MeetingSketch | null }
-  | { t: 'card'; card: unknown; topic?: string }
+  | {
+      t: 'card';
+      card: unknown;
+      topic?: string;
+      visualization?: import('@stash/card-spec').VaultChart;
+      companion?: import('@stash/card-spec').VaultChart;
+    }
   | { t: 'card-cleared' }
   | { t: 'ping' }
   | { t: 'leave' };

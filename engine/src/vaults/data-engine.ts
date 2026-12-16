@@ -210,19 +210,27 @@ export function buildChartFromFigure(
 
   let companion: VaultChart | undefined;
   if (validSeries.length >= 2) {
+    const groups: ChartSeriesGroup[] = validSeries.slice(0, 6).map((s) => {
+      const byLabel = new Map(s.points.map((p) => [p.label.toLowerCase(), p.value]));
+      return {
+        name: s.name.slice(0, 64),
+        ...(s.unit || fig.unit ? { unit: (s.unit || fig.unit)?.slice(0, 12) } : {}),
+        points: primary.points.slice(0, 40).map((p) => ({
+          label: p.label,
+          value: byLabel.get(p.label.toLowerCase()) ?? s.points.find((sp) => sp.label === p.label)?.value ?? 0,
+        })),
+      };
+    });
+    visualization.seriesGroups = groups;
+
     const second = validSeries[1];
+    const unitA = primary.unit || fig.unit || '';
+    const unitB = second.unit || fig.unit || '';
     const aligned =
       second.points.length === primary.points.length &&
       second.points.every((p, idx) => p.label === primary.points[idx].label);
-
-    const groups: ChartSeriesGroup[] = validSeries.slice(0, 5).map((s) => ({
-      name: s.name.slice(0, 64),
-      ...(s.unit || fig.unit ? { unit: (s.unit || fig.unit)?.slice(0, 12) } : {}),
-      points: s.points.slice(0, 40),
-    }));
-    visualization.seriesGroups = groups;
-
-    if (aligned && validSeries.length === 2) {
+    // Keep same-unit grouped/stacked comparisons inside ONE unified chart; only split companion when units differ.
+    if (aligned && validSeries.length === 2 && unitA !== unitB) {
       companion = chooseVaultChart(
         second.points.slice(0, 40),
         second.name.slice(0, 115),

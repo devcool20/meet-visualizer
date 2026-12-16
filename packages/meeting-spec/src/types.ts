@@ -18,7 +18,7 @@
  * The relay is a mesh rendezvous point, not an SFU: audio/video never touch
  * this socket. That is why there is no media plumbing here at all.
  */
-import type { CardSpec } from '@stash/card-spec';
+import type { CardSpec, VaultChart } from '@stash/card-spec';
 
 /* ------------------------------------------------------------------ */
 /* Participants                                                        */
@@ -113,6 +113,8 @@ export interface MeetingCardFrame {
   card: CardSpec;
   /** The utterance or prompt that produced it, for the room's card rail. */
   topic?: string;
+  visualization?: VaultChart;
+  companion?: VaultChart;
   at: number;
 }
 
@@ -135,7 +137,7 @@ export type MeetingClientMsg =
   | { t: 'chat'; text: string }
   | { t: 'caption'; text: string; final: boolean }
   | { t: 'reaction'; emoji: string }
-  | { t: 'card'; card: unknown; topic?: string }
+  | { t: 'card'; card: unknown; topic?: string; visualization?: VaultChart; companion?: VaultChart }
   | { t: 'sketch'; sketch: MeetingSketch | null }
   | { t: 'card-cleared' }
   | { t: 'moderate'; action: 'admit' | 'deny' | 'remove' | 'mute-request'; id: string }

@@ -8,7 +8,7 @@ import { HeroFriend } from "./landing/HeroFriend";
 import { MeadowWalk, grassPath } from "./landing/MeadowWalk";
 import { useSceneActive } from "./landing/useSceneActive";
 import { ThemeToggle } from "./components/Appearance";
-import { useAuth } from "./auth/AuthContext";
+import { readSignedInHint, useAuth } from "./auth/AuthContext";
 import { isAccountAuthEnabled } from "@/lib/env";
 import { isDemoSession } from "@/lib/demo-session";
 import { trackEvent } from "@/lib/analytics";
@@ -123,7 +123,8 @@ function useEntrances() {
 export default function App() {
   useEntrances();
   const {status,session}=useAuth();
-  const workspace=!isAccountAuthEnabled() || (status==="signed-in" && !isDemoSession(session));
+  const hintedSignedIn = status === "loading" && readSignedInHint();
+  const workspace=!isAccountAuthEnabled() || hintedSignedIn || (status==="signed-in" && !isDemoSession(session));
   return <div className="signal-home sky-home">
     <a className="sr-skip" href="#main">Skip to content</a>
     <Header workspace={workspace}/>
