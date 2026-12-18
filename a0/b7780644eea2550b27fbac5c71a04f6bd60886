@@ -1,0 +1,29 @@
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_5bc2337c34ad63 327,329,336,341-345,355,365-367,372,382-417,424-426,428-444,452-454,456-459,466-469,473,475,478-479,481,486-488,490,497-499,501,507-510,512-547,549-569,574-583,586-587,589-590,610,627-631,634,640
+src/app/auth/EmailAccount.tsx
+  s_28c65ddc7927ba::t_bef589369d9f47 43-44,56,165,168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a0b7780644eea2550b27fbac5c71a04f6bd60886",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
