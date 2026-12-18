@@ -1,0 +1,30 @@
+src/app/dashboard/VaultMiniChart.tsx
+  s_e3147c3b8969b5::t_18b538052e0dfa 98-108
+  s_e3147c3b8969b5::t_c85fed0a3ddb7f 29,70,138
+  s_e3147c3b8969b5::t_c7c45d1cb6ce78 109-113,142
+  s_e3147c3b8969b5::t_1ea240df21f829 11-12,97,114-137
+engine/src/vaults/data-engine.ts
+  s_e3147c3b8969b5::t_bd2d32fe0efc30 68-69,98-110
+src/app/dashboard/VaultAnswerView.tsx
+  s_e3147c3b8969b5::t_3ffed6b72cc602 32
+src/app/dashboard/vaults.css
+  s_e3147c3b8969b5::t_36cf105e063e22 315-327
+src/app/meet/components/CardLayer.tsx
+  s_e3147c3b8969b5::t_0f00e7e73d0584 576
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aabaaa131347fade8bfa708bf0f775eccf525451",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
