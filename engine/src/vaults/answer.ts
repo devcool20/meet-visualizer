@@ -1,4 +1,4 @@
-import { resolveClaims, approx, precision, exactObservation, chartFromQuotes, allowSeries, automaticChart, originalRequested, overlap, supportedNumbers, usableFigure } from './intelligence.js';
+import { estimateQuote, resolveClaims, approx, precision, exactObservation, chartFromQuotes, allowSeries, automaticChart, originalRequested, overlap, supportedNumbers, usableFigure } from './intelligence.js';
 import { randomUUID } from 'node:crypto';
 import {
   parseCardSpec,
@@ -268,6 +268,16 @@ function scoreFigureCandidate(
  * Universal, document-agnostic Vault QA & Visualization Engine.
  * Works across any PDF, CSV, XLSX, DOCX without document-specific regexes.
  */
+export function answerEstimate(rows: Source[], question: string): VaultAnswerResult | undefined {
+  const match = estimateQuote(rows,question);
+  if (!match) return;
+  const {row,quote} = match;
+  return {
+    card: makeCard('Estimate only', [{kind:'text',paragraphs:[quote,'This passage gives no exact amount.']}]),
+    sources:[{name:row.name,location:row.location,excerpt:quote}],
+  };
+}
+
 export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<VaultAnswerResult> {
   const { provider, question, chartPreference = 'auto', sessionContext, signUrl, rereadCroppedFigure } = opts;
   const {rows,conflicts} = resolveClaims(opts.candidates ?? opts.evidence,question);
@@ -289,6 +299,8 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
 
   const automatic = automaticChart(rows, question, chartPreference);
   if (automatic) return automatic;
+  const estimate = answerEstimate(rows, question);
+  if (estimate) return estimate;
   const hit = chartPreference === 'auto' && exactObservation(rows,question);
   if (hit) {
     const unit = hit.unit;

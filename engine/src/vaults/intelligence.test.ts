@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import { answerFromVault, type Source } from './answer.js';
+import { answerEstimate, answerFromVault, type Source } from './answer.js';
 import { factToEvidence, tableToEvidence } from './artifacts.js';
 import { automaticChart, chartFromQuotes, resolveTurn, supportedNumbers, rankEvidence } from './intelligence.js';
 import { BM25Index,dedupeEvidence } from './search.js';
@@ -120,4 +120,17 @@ it('distinguishes implicit row multipliers from values already scaled during ext
     {id:1,name:'Ledger',...tableToEvidence(data)}],'Quarterly expenses','auto')?.visualization?.series.map(p=>p.value);
   expect(result(table)).toEqual([-5000,10000]);
   expect(result({...table,cellUnits:[{Q1:'$',Q2:'$'}]})).toEqual([-5,10]);
+});
+
+it('quotes approximate amounts without pretending to know a precise value',()=>{
+  const row={id:4,name:'Atlas Plan.pdf',location:'Page 3',content:'Estimated costs around $2 million.'};
+  expect(answerEstimate([row],'What was Atlas spending?')?.sources[0].excerpt).toBe(row.content);
+  expect(answerEstimate([row],'What was Atlas revenue?')).toBeUndefined();
+  expect(answerEstimate([row,{...row,content:'Costs were $4 million.'}],'Atlas costs')).toBeUndefined();
+});
+
+it('merges repeated estimate clauses from captions and body text',()=>{
+  const a={id:1,name:'CargoPlan.pdf',location:'Slide 3',content:'Buy equipment, hire engineers Raise a few million, launch trials'};
+  const b={...a,id:2,content:'Next steps: hire staff, raise a few million, test the product.'};
+  expect(answerEstimate([a,b],'What funding did Cargo require?')?.sources[0].excerpt).toBe('Raise a few million');
 });

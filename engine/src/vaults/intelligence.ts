@@ -161,11 +161,12 @@ export function automaticChart(rows: Source[], question: string, pref: VaultChar
 function compileChart(data: Observation[], question: string, pref: VaultChartPreference): VaultAnswerResult | undefined {
   if (!allowSeries(question) || pref === 'table' || /\b(total|average|mean|difference|change|growth|sum|top|bottom|highest|lowest|ratio|versus prior|why|how much|how many)\b/i.test(question)) return;
   const queryTerms = new Set(terms(question));
+  const matchesGrain = (t:string) => t === 'monthly' && /\bquarter/i.test(question);
   const groups = new Map<string, Observation[]>();
   for (const obs of data) {
     const row = obs.source;
     const measureTerms = terms(obs.metric);
-    if (!measureTerms.length || !measureTerms.every(t => queryTerms.has(t))) continue;
+    if (!measureTerms.length || !measureTerms.every(t => queryTerms.has(t) || matchesGrain(t))) continue;
     const key = JSON.stringify([clean(obs.metric),obs.unit,/\b(forecast|projected|budget|estimate)\b/i.test(row.content)]);
     const group = groups.get(key) ?? [];
     group.push(obs);
@@ -182,8 +183,8 @@ function compileChart(data: Observation[], question: string, pref: VaultChartPre
   const grain = (period:string) => /^Q[1-4]\b/i.test(period) ? 'quarter' :
     /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(period) ? 'month' : 'other';
   if (new Set(group.map(o => grain(o.period))).size > 1) {
-    const requested = /\b(months?|monthly)\b/i.test(question) ? 'month' :
-      /\b(quarters?|quarterly|Q[1-4])\b/i.test(question) ? 'quarter' : undefined;
+    const requested = /\b(quarters?|quarterly|Q[1-4])\b/i.test(question) ? 'quarter' :
+      /\b(months?|monthly)\b/i.test(question) ? 'month' : undefined;
     if (!requested) return;
     group = group.filter(o => grain(o.period) === requested);
     if (!group.length) return;
@@ -313,4 +314,38 @@ export function resolveClaims(rows: Source[], question: string) {
     else for (const o of bucket.slice(1)) skip.add(o.source);
   }
   return {rows:rows.filter(row => !skip.has(row)),conflicts};
+}
+
+// Extractive answers keep ranges and qualifiers intact. Only use a single
+// short matching sentence from the named document, never generated numbers.
+export function estimateQuote(rows:Source[],question:string) {
+  if (originalRequested(question) || /\b(compare|difference|why|explain|trend|chart|versus)\b/i.test(question)) return;
+  const topic = question.split(' | Follow-up: ')[0];
+  const normalize = (s:string) => s.toLowerCase()
+    .replace(/\b(raise[ds]?|raising|funding|fundraise|fundraising|financing)\b/g,'funding')
+    .replace(/\b(costs?|expenses?|spending)\b/g,'cost')
+    .replace(/\b(revenues?|sales)\b/g,'sales');
+  const targets = terms(normalize(topic)).filter(t => !/^(required|needed|amount|initially|initial|estimated|estimate|actual|approximate|planned|plan|did|does|require|need)$/.test(t));
+  const matches = new Map<string,{quote:string;row:Source}>();
+  for (const row of rows) {
+    if (parseArtifactType(row.cells) !== 'text_passage') continue;
+    const name = row.name.toLowerCase().replace(/\.[^.]*$/,'');
+    const subject = targets.filter(t => t.length >= 3 && name.includes(t));
+    const metric = targets.filter(t => !subject.includes(t));
+    if (!subject.length || !metric.length) continue;
+    for (const raw of row.content.split(/\n|[\u2022\u25cf\ufffd]|(?<=[.!?])\s+/)) {
+      const clause = raw.trim();
+      const amount = /\b(?:a few|several|about|around|roughly|approximately|nearly|at least|up to)\s+(?:[$\u20ac\u00a3]?\d[\d,.]*\s*)?(?:hundred|thousand|million|billion|trillion)\b(?:\s+(?:USD|EUR|dollars|pounds|euros))?/i.exec(clause);
+      const quote = amount && (clause.length > 60 || clause.includes(',')) && metric.every(t => searchTerms(normalize(clause.slice(Math.max(0,amount.index-32),amount.index))).includes(t))
+        ? clause.slice(Math.max(0,amount.index-32),amount.index+amount[0].length).replace(/^.*?(?=\b[\w-]+\s+(?:a few|several|about|around|roughly|approximately|nearly|at least|up to)\b)/i,'')
+        : clause;
+      if (!quote || quote.length > 180 || !metric.every(t => searchTerms(normalize(quote)).includes(t))) continue;
+      if (!/\d|\b(thousand|million|billion|hundred)\b/i.test(quote)) continue;
+      const key = row.name + quote.toLowerCase();
+      if (!matches.has(key)) matches.set(key,{quote,row});
+    }
+  }
+  if (matches.size !== 1) return;
+  const match = [...matches.values()][0];
+  if (approx.test(match.quote) || /\bseveral\b/i.test(match.quote)) return match;
 }

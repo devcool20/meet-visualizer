@@ -24,7 +24,7 @@ import {
 import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
 import { automaticChart, dependsOnPrior, rankEvidence, resolveTurn } from './intelligence.js';
-import { answerFromVault, clarificationCard, type VaultAnswerResult, type Source } from './answer.js';
+import { answerEstimate, answerFromVault, clarificationCard, type VaultAnswerResult, type Source } from './answer.js';
 import { figureToEvidence, parseArtifactType, type FigureArtifact } from './artifacts.js';
 import {
   DocumentError,
@@ -368,7 +368,20 @@ export function createVaultService(
         if (!doc || !row.location.endsWith(marker)) return;
         rows.push({...row,name:doc.name,location:row.location.replace(marker,'')});
       }
+      // Bound the optional prose lookup separately so dense files cannot
+      // evict tables or cause an unbounded read on the meeting path.
       tables.set(key,{revision,rows});
+      const prose = await db.from('vault_evidence').select('id,document_id,location,content')
+        .eq('vault_id',vault).eq('owner_id',owner).eq('doc_status','ready')
+        .eq('artifact_type','text_passage').limit(81);
+      if (prose.error || !prose.data || prose.data.length > 80) return;
+      const passages:Source[] = [];
+      for (const row of prose.data) {
+        const doc = docs.find(d => d.id === row.document_id && d.status === 'ready');
+        if (!doc || !row.location.endsWith(marker)) return;
+        passages.push({...row,name:doc.name,location:row.location.replace(marker,'')});
+      }
+      tables.set(key,{revision,rows:[...rows,...passages]});
     } finally { warming.delete(key); }
   }
   const queryVectors = new LRUCache<string, number[]>({ max: 256, ttl: 10 * 60_000 });
@@ -645,7 +658,8 @@ export function createVaultService(
     const ansCacheKey = `vault:${owner}:ans:v5:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const direct = warmData?.revision === docsRevision && warmData.rows.length
-      ? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) : undefined;
+      ? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)
+      : undefined;
     let cached: VaultAnswerResult | undefined = direct;
     if (!direct && !hasPronounFollowUp && !ctx.clarificationPending) {
       const raw = await cacheService.get(ansCacheKey).catch(() => null);
