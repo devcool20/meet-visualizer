@@ -1,0 +1,52 @@
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_836d954caa8173 1,17-18,129,164-171,242-247,259
+  s_a6cd64d1999b29::t_4e750b8baab81d 303-312,318-329,364-371
+engine/src/vaults/answer.ts
+  s_a6cd64d1999b29::t_836d954caa8173 1,130,132-143,146-148,150-154,160,164,175-178,189
+  s_a6cd64d1999b29::t_a8a4bdc0cefc3d 113,149,155,173,186-188
+src/app/dashboard/ChartInsight.tsx
+  s_a6cd64d1999b29::t_836d954caa8173 32,35-36
+engine/src/vaults/figure.ts
+  s_a6cd64d1999b29::t_11642aab54b583 46
+engine/src/vaults/visual.ts
+  s_a6cd64d1999b29::t_a8a4bdc0cefc3d 30
+engine/src/vaults/chart-data.ts
+  s_a6cd64d1999b29::t_11642aab54b583 1-60
+engine/src/vaults/chart-data.test.ts
+  s_a6cd64d1999b29::t_a8a4bdc0cefc3d 1-33
+src/app/dashboard/vaults.css
+  s_a6cd64d1999b29::t_a8a4bdc0cefc3d 175-179
+  s_a6cd64d1999b29::t_2349fcab6028e5 180-182
+src/app/dashboard/VaultMiniChart.tsx
+  s_a6cd64d1999b29::t_a8a4bdc0cefc3d 26-34,66-67,69,75,78
+packages/card-spec/src/vault-chart.ts
+  s_a6cd64d1999b29::t_11642aab54b583 13
+src/app/auth/useVaultIdentity.ts
+  s_6b6c307a1ff96a::t_50cca2a5e0a2a3 34
+src/app/landing/ListeningHero.tsx
+  s_6b6c307a1ff96a::t_7fc92235442d97 9,71,80,96,101-104,139,207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f67af1f2a28630446d11f80a4d39865c698026d",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
