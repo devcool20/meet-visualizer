@@ -1,0 +1,37 @@
+src/app/dashboard/vaults.css
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 281-314
+src/app/dashboard/VaultAnswerView.tsx
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 17-25,30,52
+engine/src/vaults/vaults.test.ts
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 411-424
+packages/card-spec/src/vault-chart.ts
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 12
+engine/src/vaults/service.ts
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 589
+src/app/meet/components/RoomCard.tsx
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 195
+src/app/dashboard/ChartInsight.tsx
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 41-42
+src/app/meet/components/NativeCardLayer.tsx
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 24
+packages/card-spec/src/validate.ts
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 75,78
+engine/src/vaults/answer.ts
+  s_e3147c3b8969b5::t_0e4a6761c6cf20 350,391,527,530
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0b8478277e30c99b73b232d3550fcaf1e913bdc",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
