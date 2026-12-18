@@ -559,7 +559,7 @@ export function createVaultService(
       .update(`${vaultId}:${docsRevision}:${effectiveQuestion.toLowerCase()}:${chartPreference.data}`)
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:${ansHash}`;
+    const ansCacheKey = `vault:${owner}:ans:v2:${ansHash}`;
     const hasPronounFollowUp = /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     if (!hasPronounFollowUp && !ctx.clarificationPending) {
       const cachedRaw = await cacheService.get(ansCacheKey).catch(() => null);

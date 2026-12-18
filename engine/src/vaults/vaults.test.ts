@@ -178,10 +178,26 @@ Prose about 3 periods and 4 results`,
     });
 
     expect(response.visualization?.type).toBe('horizontal');
+    const misrouted = await answerFromVault({
+      provider: mockAnswer({answerKind:'cropped_figure', artifactId:14, sourceIds:[14]}),
+      question:'Draw a bar graph of task representation', evidence:[ev],
+      signUrl:async()=> 'https://signed.example/image',
+    });
+    expect(misrouted.visualization?.series).toHaveLength(12);
     expect(response.visualization?.series).toHaveLength(12);
     expect(response.visualization?.series[0].label).toBe(categories[0]);
     expect(response.visualization?.insight?.headline).toBe('Software & core sciences lead usage');
     expect(response.card.blocks.every((b) => b.kind !== 'image')).toBe(true);
+  });
+
+  it.each(['cropped_figure','clarify','text'])('recovers a legacy graph despite a %s decision', async answerKind => {
+    const result = await answerFromVault({
+      provider: mockAnswer({answerKind, title:'Fleet', artifactId:8, sourceIds:[8], answerText:'See the original.'}),
+      question:'Draw the bar graph of fleet capacity',
+      evidence:[{id:8, name:'Fleet.pdf', location:'Page 7', cells:[{heading:'__vault_image',text:'page.png'}],
+        content:'Figure 3: Fleet capacity\n- North harbour and surrounding districts: 1,200\n- East: 800\n- South: 520\n\nTable 1: 99'}],
+    });
+    expect(result.visualization?.series.map(p=>p.value)).toEqual([1200,800,520]);
   });
 
   it('serves cropped figure images for unplottable diagrams or memes alongside original page URL', async () => {

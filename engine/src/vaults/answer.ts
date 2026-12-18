@@ -405,15 +405,16 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
       scoreFigureCandidate(a[1], question, requestedChartFormat),
   );
 
-  // If LLM asked to clarify while a matching chart figure actually exists (or user didn't want clarifying text), build best chart instead
-  if (kind === 'clarify') {
-    if (effectiveChartIntent && sortedFigures.length) {
-      const [bestId, bestFig] = sortedFigures[0];
-      const row = byId.get(bestId)!;
-      const built = buildChartFromFigure(bestFig, question, chartPreference, insight, row.name);
-      if (built) return built;
-    }
-    if (answerText) return clarificationCard(answerText);
+  if (kind === 'clarify' && answerText && !effectiveChartIntent) return clarificationCard(answerText);
+  const tried = new Set<number>();
+  async function plot(id: number, fig: FigureArtifact) {
+    const row = byId.get(id);
+    if (!row || tried.has(id)) return;
+    tried.add(id);
+    const built = buildChartFromFigure(fig, question, chartPreference, insight, row.name);
+    if (built || !rereadCroppedFigure) return built;
+    const upgraded = await rereadCroppedFigure(fig, row).catch(() => null);
+    if (upgraded) return buildChartFromFigure(upgraded, question, chartPreference, insight, row.name);
   }
 
   // 1. Pre-extracted figure chart (respect requested chart style over wrong-panel picks)
@@ -430,12 +431,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
       fig = sortedFigures[0][1];
     }
     const row = byId.get(chosenId)!;
-    const hasUsablePoints = fig.series.some((s) => s.points.length >= 2) || fig.series.length >= 2;
-    if (!hasUsablePoints && rereadCroppedFigure) {
-      const upgraded = await rereadCroppedFigure(fig, row).catch(() => null);
-      if (upgraded && upgraded.series.length) fig = upgraded;
-    }
-    const built = buildChartFromFigure(fig, question, chartPreference, insight, row.name);
+    const built = await plot(chosenId, fig);
     if (built) return built;
     if (!effectiveChartIntent) {
       return renderCroppedFigureCard(fig, row, title, answerText || fig.caption, signUrl);
@@ -443,7 +439,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
   }
 
   // 2. Cropped figure / diagram / meme card
-  if (kind === 'cropped_figure' && artifactId !== null && byId.has(artifactId)) {
+  if (!effectiveChartIntent && kind === 'cropped_figure' && artifactId !== null && byId.has(artifactId)) {
     const row = byId.get(artifactId)!;
     const fig = figureMap.get(artifactId);
     if (fig) {
@@ -487,22 +483,18 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
   // score matching extracted_figure panels OR synthesize inline category percentages before falling back to text/image.
   if (effectiveChartIntent) {
     for (const [id, origFig] of sortedFigures) {
-      const row = byId.get(id);
-      if (!row) continue;
-      let fig = origFig;
-      if (!fig.series.length && rereadCroppedFigure) {
-        const upgraded = await rereadCroppedFigure(fig, row).catch(() => null);
-        if (upgraded && upgraded.series.length) fig = upgraded;
-      }
-      const built = buildChartFromFigure(fig, question, chartPreference, insight, row.name);
+      const requested = /\bfig(?:ure)?\.?\s*(\d+[a-z]?)\b/i.exec(question)?.[1]?.toLowerCase();
+      const number = /\d+[a-z]?/i.exec(origFig.figureId)?.[0]?.toLowerCase();
+      if (requested && number !== requested && number?.replace(/[a-z]$/, '') !== requested) continue;
+      const built = await plot(id, origFig);
       if (built) return built;
     }
-    // Check cited/top passages and answerText for inline quantitative lists (e.g. "Computer Science (31.8%), Medicine (13.3%)...")
-    const candidateSources = [
-      ...effectiveIds.map((id) => byId.get(id)).filter((r): r is Source => !!r),
-      ...evidence,
-    ];
+    // Check cited passages for inline quantitative lists (e.g. "Computer Science (31.8%), Medicine (13.3%)...")
+    const candidateSources = effectiveIds.length
+      ? effectiveIds.map((id) => byId.get(id)).filter((r): r is Source => !!r)
+      : evidence.slice(0, 1);
     for (const src of candidateSources) {
+      if (figureMap.has(src.id)) continue;
       const built = buildChartFromProseText(
         src.content,
         question,
@@ -514,19 +506,8 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
       );
       if (built) return built;
     }
-    if (answerText) {
-      const refSrc = candidateSources[0];
-      const built = buildChartFromProseText(
-        answerText,
-        question,
-        chartPreference,
-        title !== 'Vault answer' ? title : question,
-        refSrc?.name ?? 'Document',
-        refSrc?.location ?? 'Document excerpt',
-        insight,
-      );
-      if (built) return built;
-    }
+    // Never use generated prose as evidence for a graph.
+    if (kind === 'clarify' && answerText) return clarificationCard(answerText);
     if (kind === 'missing') return noEvidence();
   }
 

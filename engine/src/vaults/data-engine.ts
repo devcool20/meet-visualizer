@@ -121,7 +121,7 @@ function buildFallbackInsight(
   const gap = high.value - low.value;
   return {
     headline: `Highest: ${high.label} (${formatAmount(high.value, unit)})`,
-    summary: `${high.label} leads ${chart.measure} at ${formatAmount(high.value, unit)}, exceeding ${low.label} (${formatAmount(low.value, unit)}) by ${formatAmount(gap, unit)}.`,
+    summary: `${high.label} leads ${chart.measure} at ${formatAmount(high.value, unit)}, exceeding ${low.label} (${formatAmount(low.value, unit)}) by ${unit === '%' ? Number(gap.toFixed(4)) + ' percentage points' : formatAmount(gap, unit)}.`,
   };
 }
 
@@ -607,13 +607,29 @@ export function buildChartFromProseText(
   visualization: VaultChart;
   sources: Array<{ name: string; location: string; excerpt: string }>;
 } | null {
+  // Legacy visual indexes store one bullet per category. Isolate the list from axes and tables.
+  const lists = text.match(/(?:^[ \t]*[-*•][ \t]+[^\n]+(?:\n|$)){2,}/gm) ?? [];
+  if (lists.length > 1) return null;
+  const list = lists[0]?.trim().split('\n');
   const pairRe =
     /(?:^|[•;\n,]|\band\b|\binclude\b|\bare\b)\s*([A-Z][A-Za-z0-9,&'/\-\s]{2,70}?)\s*(?:\(|:\s*)\s*(-?\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*(%|\$|€|£)?\s*\)?/g;
   const points: Array<{ label: string; value: number }> = [];
   const seen = new Set<string>();
   let detectedUnit: string | undefined;
 
-  for (const m of text.matchAll(pairRe)) {
+  if (list) {
+    for (const line of list) {
+      const match = /^\s*[-*•]\s+(.+?)\s*:\s*([$€£]?)([+−-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(%|[a-zA-Z]{1,6})?\.?\s*$/.exec(line);
+      if (!match) return null;
+      const label = match[1].trim();
+      const unit = match[2] + (match[4] ?? '');
+      const value = Number(match[3].replaceAll(',', '').replace('−', '-'));
+      if (!Number.isFinite(value) || seen.has(label.toLowerCase()) || (detectedUnit !== undefined && unit !== detectedUnit)) return null;
+      seen.add(label.toLowerCase());
+      detectedUnit = unit;
+      points.push({ label, value });
+    }
+  } else for (const m of text.matchAll(pairRe)) {
     const label = m[1]
       .replace(/^(?:and|or|with|for|the|in|by|include|including)\s+/i, '')
       .trim()
@@ -628,7 +644,7 @@ export function buildChartFromProseText(
     points.push({ label, value: val });
   }
 
-  if (points.length < 3) return null;
+  if (points.length < (list ? 2 : 3)) return null;
 
   const syntheticFigure: FigureArtifact = {
     figureId: 'Data Breakdown',
