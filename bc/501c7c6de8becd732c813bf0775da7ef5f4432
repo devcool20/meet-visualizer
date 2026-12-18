@@ -1,0 +1,25 @@
+engine/src/vaults/service.ts
+  s_e3147c3b8969b5::t_12d2d2d6f5f147 27,363-364,568,661,712
+engine/src/vaults/answer.ts
+  s_e3147c3b8969b5::t_12d2d2d6f5f147 271-293,323
+src/app/meet/hooks/useStashLiveCards.ts
+  s_e3147c3b8969b5::t_12d2d2d6f5f147 339
+engine/src/vaults/pdf-geometry.ts
+  s_e3147c3b8969b5::t_5f82408309b273 367-375
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bc501c7c6de8becd732c813bf0775da7ef5f4432",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
