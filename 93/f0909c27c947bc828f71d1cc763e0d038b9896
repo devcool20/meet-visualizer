@@ -1,0 +1,39 @@
+src/app/meet/components/RoomBrand.tsx
+  s_6b6c307a1ff96a::t_92e8c5df36a088 4
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_76b72611c0d5fb 64,67,325-343,345-347,349-350,357,367,370-374,379,382-384,386-401,403,406,408,410,412-413,415-419,421-422,424,426-428,432,435-436,438-447,449,451-468,470-471,473-478,481-482,484,488-492,501-509,523-533
+src/app/auth/EmailAccount.tsx
+  s_28c65ddc7927ba::t_0415f61bddc376 8,38-41,43-47,49-53,55-56,62-67,70,74,82,192,201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "93f0909c27c947bc828f71d1cc763e0d038b9896",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
