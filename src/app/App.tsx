@@ -1,6 +1,6 @@
 import { SpringRail } from '@/app/components/SpringRail';
 import { InkHeading } from "./landing/InkHeading";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { ArrowUp, ArrowUpRight, ChevronDown, Menu, Play, X } from "lucide-react";
 import { Video } from "./components/InkIcons";
@@ -51,8 +51,34 @@ function Header({workspace}:{workspace:boolean}) {
   </header>
 }
 
+const METEORS = [
+  { len: "320px", travel: "max(74vw, 64vh)", dur: "8.6s", delay: "0.4s", tilt: "120deg", blaze: true },
+  { len: "170px", travel: "max(50vw, 46vh)", dur: "10.4s", delay: "3.4s", tilt: "118deg" },
+  { len: "260px", travel: "max(66vw, 58vh)", dur: "9.2s", delay: "5.8s", tilt: "122deg", blaze: true },
+  { len: "130px", travel: "max(42vw, 40vh)", dur: "11.8s", delay: "7.6s", tilt: "117deg" },
+  { len: "150px", travel: "max(44vw, 40vh)", dur: "12.4s", delay: "2.1s", tilt: "121deg" },
+];
+
 function Sky() {
-  return <div className="sky-weather" aria-hidden="true">
+  const sky = useSceneActive<HTMLDivElement>();
+  return <div ref={sky.ref} className="sky-weather" data-active={sky.active ? "true" : "false"} aria-hidden="true">
+    <div className="sky-meteors">
+      {METEORS.map((meteor, index) => <span
+        key={index}
+        className="meteor"
+        style={{ "--tilt": meteor.tilt } as CSSProperties}
+      >
+        <span
+          className={meteor.blaze ? "meteor-body meteor-blaze" : "meteor-body"}
+          style={{
+            "--len": meteor.len,
+            "--travel": meteor.travel,
+            "--dur": meteor.dur,
+            "--delay": meteor.delay,
+          } as CSSProperties}
+        />
+      </span>)}
+    </div>
     {[0,1,2,3].map(i=><svg key={i} viewBox="0 0 268 100">
       <path d="M19 92C-7 92 1 63 27 60Q26 38 57 41C66 -6 147 -11 164 39Q201 23 213 58Q253 54 263 78Q269 94 244 94Z"/>
       <path opacity=".42" fill="currentColor" d="M3 81Q6 97 37 91L238 94Q274 94 258 70Q244 85 208 75Q195 89 156 77Q108 89 73 74Q54 88 3 81"/>

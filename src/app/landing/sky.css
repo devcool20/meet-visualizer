@@ -16,7 +16,34 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 #root .sky-nav .ink-button{font-size:14px;min-height:38px;padding:0 16px}
 .sky-menu{display:none}
 .sky-hero{position:relative;padding:clamp(109px,14vh,168px) 10px 0;text-align:center;isolation:isolate}
-.sky-weather{position:absolute;inset:0 0 -180px;z-index:-1;pointer-events:none}
+.sky-weather{position:absolute;inset:0 0 -180px;z-index:-1;pointer-events:none;overflow:hidden}
+.sky-meteors{position:absolute;inset:0;pointer-events:none}
+.meteor{position:absolute;width:0;height:0;transform:rotate(var(--tilt,120deg))}
+.sky-meteors .meteor:nth-child(1){top:-8%;right:11%}
+.sky-meteors .meteor:nth-child(2){top:2%;right:2%}
+.sky-meteors .meteor:nth-child(3){top:-16%;right:22%}
+.sky-meteors .meteor:nth-child(4){top:14%;right:7%}
+.sky-meteors .meteor:nth-child(5){top:-4%;right:16%}
+.meteor-body{
+  position:absolute;top:0;right:0;width:var(--len,140px);height:2px;border-radius:999px;
+  transform-origin:100% 50%;opacity:0;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.16) 22%,rgba(226,238,255,.82) 58%,#fff 100%);
+  filter:drop-shadow(0 0 6px rgba(255,255,255,.95));
+}
+.meteor-body::before,.meteor-body::after{content:"";position:absolute;top:50%}
+.meteor-body::before{
+  right:0;width:145%;height:1px;transform:translateY(-50%);
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.2) 34%,rgba(255,255,255,.72) 78%,#fff);
+}
+.meteor-body::after{
+  right:-2px;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#fff;
+  box-shadow:0 0 6px 1px #fff,0 0 14px 3px #d5e7ff;
+}
+.meteor-blaze{height:2.5px;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.12) 8%,rgba(214,230,255,.8) 36%,#fff 100%)}
+.meteor-blaze::before{width:210%;height:1.5px}
+.meteor-blaze::after{width:6px;height:6px;margin-top:-3px;box-shadow:0 0 8px 2px #fff,0 0 20px 5px #eaf3ff,0 0 36px 8px rgba(168,204,255,.8)}
+.dark .meteor-body{background:linear-gradient(90deg,transparent 0%,rgba(186,208,255,.08) 20%,rgba(226,236,255,.7) 72%,#fff 100%)}
+.dark .meteor-blaze{background:linear-gradient(90deg,transparent 0%,rgba(186,208,255,.1) 10%,#fff 100%)}
 .sky-weather svg{position:absolute;width:clamp(120px,18vw,340px);fill:var(--cloud);color:#c0dafc;filter:drop-shadow(0 6px 8px #3972ae0d)}
 .dark .sky-weather svg{color:#172750}
 .sky-weather svg:first-child{left:3%;top:30%}
@@ -136,7 +163,12 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
   .sky-logo{font-size:16px;gap:4px}
   .sky-logo .ell{width:28px}
   #root .sky-nav .ink-button{font-size:12px;padding:0 11px;min-height:34px}
-  #root .sky-nav .ink-button svg,.try-hint,.sky-weather i:nth-of-type(4){display:none}
+  #root .sky-nav .ink-button svg,.try-hint,.sky-weather i:nth-of-type(4),.sky-meteors .meteor:nth-child(n+4){display:none}
+  .sky-meteors .meteor:nth-child(1){top:10%;right:4%}
+  .sky-meteors .meteor:nth-child(2){top:24%;right:-2%}
+  .sky-meteors .meteor:nth-child(3){top:6%;right:12%}
+  .meteor-body{width:120px}
+  .meteor-blaze{width:188px}
   .sky-weather svg:first-child{width:25%;top:24%}
   .sky-weather svg:nth-child(3){top:76%}
   .sky-home .sky-hero h1{font-size:17vw}
@@ -173,11 +205,20 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .voice-answer .stage-fact-live{padding:13px;overflow-wrap:anywhere}
 .voice-answer .stage-fact-image{max-height:132px;object-fit:contain}
 @container (max-width:300px){.voice-answer .stage-fact-live{padding:10px;font-size:12px}.voice-answer .stage-fact-image{max-height:104px}}
+html[data-motion=full] .sky-weather[data-active=true] .meteor-body{animation:meteor-streak var(--dur,12s) var(--delay,0s) linear infinite}
 html[data-motion=full] .sky-weather i{animation:sky-pulse 3.4s ease-in-out infinite}
 html[data-motion=full] .sky-weather i:nth-of-type(even){animation-delay:-1.6s}
 html[data-motion=full] .sky-weather i:nth-of-type(3n){animation-delay:-.85s}
 html[data-motion=full] .sky-weather svg{animation:cloud-glide 19s ease-in-out infinite alternate}
 html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;animation-delay:-16s}
+@keyframes meteor-streak{
+  0%{opacity:0;transform:translate3d(0,0,0) scaleX(.4)}
+  1.2%{opacity:1}
+  4%{opacity:1;transform:translate3d(calc(var(--travel) * .18),0,0) scaleX(1)}
+  14%{opacity:.95;transform:translate3d(calc(var(--travel) * .78),0,0) scaleX(1)}
+  18%{opacity:0;transform:translate3d(var(--travel),0,0) scaleX(.8)}
+  100%{opacity:0;transform:translate3d(var(--travel),0,0) scaleX(.8)}
+}
 @keyframes sky-pulse{0%,100%{transform:scale(.52);opacity:.55}50%{transform:scale(1.23);opacity:1}}
 @keyframes cloud-glide{from{translate:-12% 0}to{translate:12% 0}}
 .listening-hero[data-active=true] .voice-answer{animation:present-answer .46s .33s cubic-bezier(.18,.88,.24,1.16) backwards;transform-origin:left center}
