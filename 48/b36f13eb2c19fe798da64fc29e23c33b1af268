@@ -1,0 +1,14 @@
+src/main.tsx
+  h_19ce13e54ae879 9-14,26,157,160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "48b36f13eb2c19fe798da64fc29e23c33b1af268",
+  "prompts": {},
+  "humans": {
+    "h_19ce13e54ae879": {
+      "author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
