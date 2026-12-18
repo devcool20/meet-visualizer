@@ -1,0 +1,25 @@
+engine/src/vaults/intelligence.test.ts
+  s_e3147c3b8969b5::t_85e75a0ccbf3a3 115-123
+engine/src/vaults/artifacts.ts
+  s_e3147c3b8969b5::t_85e75a0ccbf3a3 105
+engine/src/vaults/data-engine.ts
+  s_e3147c3b8969b5::t_addfa858948091 114,118
+engine/src/vaults/intelligence.ts
+  s_e3147c3b8969b5::t_85e75a0ccbf3a3 91-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e6c40d44452f3f498daf2185b867e3aea0e722a",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
