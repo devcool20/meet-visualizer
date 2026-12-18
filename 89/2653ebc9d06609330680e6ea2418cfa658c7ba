@@ -1,0 +1,57 @@
+src/app/dashboard/VaultAnswerView.test.tsx
+  s_a6cd64d1999b29::t_8b361103d879dd 107-149
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_7d64766f839a88 95,106,135,143-148,151-153,295-297,556,591-593
+src/app/meet/components/NativeCardLayer.tsx
+  s_6b6c307a1ff96a::t_d6c4e5e889c25a 71
+src/app/meet/components/room-card.css
+  s_6b6c307a1ff96a::t_038f732554b9c0 204-205,207-208,210-211,213
+src/app/meet/lib/card-layout.ts
+  s_6b6c307a1ff96a::t_e2860d6c00d3ea 4-14
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_f6912c5d0ca04c 72-93,97,149,152-162,170-178,192
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_a41b8e5e83e4f3 132-135
+packages/meeting-spec/src/transcript.ts
+  s_a6cd64d1999b29::t_b60dfc01684627 14-20,29
+src/app/dashboard/VaultChartCard.tsx
+  s_28c65ddc7927ba::t_f0a5421dd72e57 13-15
+src/app/dashboard/VaultMiniChart.tsx
+  s_a6cd64d1999b29::t_34a256ce3d5515 5-22,89,95,100-112,114,116-131,145-147,168-192,194-200,206-209
+src/app/dashboard/vaults.css
+  s_28c65ddc7927ba::t_681a862b2052e5 95-96,106,135-136,174-179
+src/app/meet/hooks/useMeetingVault.ts
+  s_28c65ddc7927ba::t_ebc093efe6c021 133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "892653ebc9d06609330680e6ea2418cfa658c7ba",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
