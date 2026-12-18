@@ -364,7 +364,15 @@ export async function extractPdfGeometry(data: Uint8Array): Promise<PdfGeometryR
 
       const heights = rawRuns.map((r) => r.height).filter((h) => h > 4).sort((a, b) => a - b);
       const medianH = heights[Math.floor(heights.length / 2)] || 10;
-      const ordered = orderReadingRuns(rawRuns, vp.width);
+      // A whitespace gutter can separate numeric columns in a wide table.
+      // Recognize repeated aligned measurements before splitting prose columns.
+      const physical = clusterLines(rawRuns, Math.max(2.5, medianH * 0.45));
+      const spansPage = physical.filter(line => {
+        const numbers = line.runs.filter(r => parseNumericText(r.text).value !== undefined);
+        return numbers.length >= 3 && numbers.some(r => r.x < vp.width * .5) &&
+          numbers.some(r => r.x > vp.width * .5);
+      }).length >= 2;
+      const ordered = spansPage ? rawRuns : orderReadingRuns(rawRuns, vp.width);
       const lines = clusterLines(ordered, Math.max(2.5, medianH * 0.45));
 
       const isSectionHeadingLine = (l: TextLine): boolean => {

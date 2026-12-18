@@ -336,7 +336,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         request.abort();
         setPhase('failed');
         setError({ code: 'timeout', message: 'That took too long to put together. Try again.' });
-      }, opts.privateAsk ? 2000 : GENERATE_TIMEOUT_MS);
+      }, opts.privateAsk ? 30000 : GENERATE_TIMEOUT_MS);
 
       try {
         if (opts.privateAsk) {

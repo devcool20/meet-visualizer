@@ -24,7 +24,7 @@ import {
 import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
 import { automaticChart, dependsOnPrior, rankEvidence, resolveTurn } from './intelligence.js';
-import { answerEstimate, answerFromVault, clarificationCard, type VaultAnswerResult, type Source } from './answer.js';
+import { directFigure, answerEstimate, answerFromVault, clarificationCard, type VaultAnswerResult, type Source } from './answer.js';
 import { figureToEvidence, parseArtifactType, type FigureArtifact } from './artifacts.js';
 import {
   DocumentError,
@@ -360,8 +360,8 @@ export function createVaultService(
     try {
       const {data,error} = await db.from('vault_evidence')
         .select('id,document_id,location,content,cells').eq('vault_id',vault).eq('owner_id',owner)
-        .eq('doc_status','ready').eq('artifact_type','structured_table').limit(49);
-      if (error || !data || data.length > 48) return;
+        .eq('doc_status','ready').in('artifact_type',['structured_table','extracted_figure']).limit(81);
+      if (error || !data || data.length > 80) return;
       const rows: Source[] = [];
       for (const row of data) {
         const doc = docs.find(d => d.id === row.document_id && d.status === 'ready');
@@ -565,7 +565,7 @@ export function createVaultService(
 
     // Load & enrich unified MeetingSessionContext with vault manifest
     const meeting = clientCtx?.mode === 'meeting';
-    const deadline = meeting ? start + 1650 : undefined;
+    const deadline = meeting ? start + 25_000 : undefined;
     const vectorFor = async (text: string) => {
       const key = owner + ':' + text;
       const cachedVector = queryVectors.get(key);
@@ -658,7 +658,7 @@ export function createVaultService(
     const ansCacheKey = `vault:${owner}:ans:v5:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const direct = warmData?.revision === docsRevision && warmData.rows.length
-      ? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)
+      ? directFigure(warmData.rows,effectiveQuestion,chartPreference.data) ?? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)
       : undefined;
     let cached: VaultAnswerResult | undefined = direct;
     if (!direct && !hasPronounFollowUp && !ctx.clarificationPending) {
@@ -709,7 +709,7 @@ export function createVaultService(
         chartPreference: chartPreference.data,
         sessionContext: ctx,
         signUrl: (key) => signStorageKey(owner, vaultId, key),
-        rereadCroppedFigure: meeting ? undefined : (fig, row) => rereadCroppedFigure(owner, vaultId, fig, row),
+        rereadCroppedFigure: (fig, row) => rereadCroppedFigure(owner, vaultId, fig, row),
       });
 
     };

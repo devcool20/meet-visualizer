@@ -268,6 +268,29 @@ function scoreFigureCandidate(
  * Universal, document-agnostic Vault QA & Visualization Engine.
  * Works across any PDF, CSV, XLSX, DOCX without document-specific regexes.
  */
+export function directFigure(rows: Source[], question: string, preference: VaultChartPreference) {
+  if (!allowSeries(question) || /\b(top|highest|lowest|only|difference|growth|average)\b/i.test(question)) return;
+  const normalized = (text:string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const query = normalized(question);
+  const matches = rows.flatMap(row => {
+    if (parseArtifactType(row.cells) !== 'extracted_figure') return [];
+    const fig = parseArtifactPayload<FigureArtifact>(row.cells);
+    if (!fig || !usableFigure(fig,question)) return [];
+    const title = normalized(fig.title.split('(')[0]);
+    if (title.length < 8 || !query.includes(title)) return [];
+    const years = [...question.matchAll(/(?:FY)?((?:19|20)\d{2})/gi)].map(m=>m[1]);
+    const labels = fig.series.flatMap(s=>s.points.map(p=>p.label));
+    if (years.some(year=>!labels.some(label=>label.includes(year)))) return [];
+    if (years.length === 1 && !/\b(all|three years|across years)\b/i.test(question) && labels.some(label=>!label.includes(years[0]))) return [];
+    return [{fig,row}];
+  });
+  if(matches.length !== 1) return;
+  const {fig,row} = matches[0];
+  const style = preference === 'auto' && fig.kind === 'stacked_bar' ? 'horizontal' : preference;
+  const built = buildChartFromFigure(fig,question,style,undefined,row.name);
+  if (built) return {...built,sources:[{name:row.name,location:row.location,excerpt:row.content.slice(0,400)}]};
+}
+
 export function answerEstimate(rows: Source[], question: string): VaultAnswerResult | undefined {
   const match = estimateQuote(rows,question);
   if (!match) return;
@@ -297,7 +320,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
   const evidence = opts.evidence.filter(row => allowed.has(row.id));
   if (!evidence.length) return noEvidence();
 
-  const automatic = automaticChart(rows, question, chartPreference);
+  const automatic = directFigure(rows, question, chartPreference) ?? automaticChart(rows, question, chartPreference);
   if (automatic) return automatic;
   const estimate = answerEstimate(rows, question);
   if (estimate) return estimate;
