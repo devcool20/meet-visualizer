@@ -23,7 +23,7 @@ import {
 } from '../context/session-context.js';
 import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
-import { dependsOnPrior, rankEvidence, resolveTurn } from './intelligence.js';
+import { automaticChart, dependsOnPrior, rankEvidence, resolveTurn } from './intelligence.js';
 import { answerFromVault, clarificationCard, type VaultAnswerResult, type Source } from './answer.js';
 import { figureToEvidence, parseArtifactType, type FigureArtifact } from './artifacts.js';
 import {
@@ -342,6 +342,35 @@ export function createVaultService(
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const search = new VaultSearch(db);
+  // Preload only complete, bounded sets of structured tables. The normal
+  // owner-scoped search handles larger vaults and ambiguous requests.
+  const tables = new LRUCache<string,{revision:string;rows:Source[]}>({
+    maxSize: 8 * 1024 * 1024, sizeCalculation: value => Buffer.byteLength(JSON.stringify(value)),
+    ttl: 10 * 60_000,
+  });
+  type Manifest = Awaited<ReturnType<typeof search.manifest>>;
+  const revisionOf = (docs:Manifest) => JSON.stringify(docs.map(d =>
+    [d.id,d.name,d.updated_at,d.status,d.effective_date,d.source_priority]));
+  const warming = new Set<string>();
+  async function warm(owner:string,vault:string,docs:Manifest) {
+    const key = owner + ':' + vault;
+    const revision = revisionOf(docs);
+    if (warming.has(key) || tables.get(key)?.revision === revision) return;
+    warming.add(key);
+    try {
+      const {data,error} = await db.from('vault_evidence')
+        .select('id,document_id,location,content,cells').eq('vault_id',vault).eq('owner_id',owner)
+        .eq('doc_status','ready').eq('artifact_type','structured_table').limit(49);
+      if (error || !data || data.length > 48) return;
+      const rows: Source[] = [];
+      for (const row of data) {
+        const doc = docs.find(d => d.id === row.document_id && d.status === 'ready');
+        if (!doc || !row.location.endsWith(marker)) return;
+        rows.push({...row,name:doc.name,location:row.location.replace(marker,'')});
+      }
+      tables.set(key,{revision,rows});
+    } finally { warming.delete(key); }
+  }
   const queryVectors = new LRUCache<string, number[]>({ max: 256, ttl: 10 * 60_000 });
   let retryEmbeddingsAt = 0;
 
@@ -507,6 +536,7 @@ export function createVaultService(
     preference: unknown,
     scopeKey: string,
     clientCtx?: ClientContextInput,
+    manifest?: Manifest,
   ) {
     if (typeof question !== 'string' || question.trim().length < 2 || question.length > 320) {
       throw new HttpError(400, 'Enter a question between 2 and 320 characters.');
@@ -534,8 +564,10 @@ export function createVaultService(
     // Overlap the independent embedding with the owner-scoped manifest lookup.
     const pendingVector = meeting && !dependsOnPrior(cleanQuestion)
       ? vectorFor(cleanQuestion) : undefined;
-    const docsManifest = await search.manifest(owner, vaultId);
-    const docsRevision = JSON.stringify(docsManifest.map(d => [d.id,d.name,d.updated_at,d.status,d.effective_date,d.source_priority]));
+    const docsManifest = manifest ?? await search.manifest(owner, vaultId);
+    const docsRevision = revisionOf(docsManifest);
+    const warmData = tables.get(owner + ':' + vaultId);
+    if (meeting && warmData?.revision !== docsRevision) void warm(owner,vaultId,docsManifest).catch(()=>{});
     const scope = createHash('sha256').update(JSON.stringify([scopeKey,vaultId,docsRevision])).digest('hex');
     let ctx: MeetingSessionContext = await loadSessionContext(cacheService, owner, scope);
     ctx = mergeClientContext(ctx, owner, {
@@ -612,8 +644,10 @@ export function createVaultService(
       .slice(0, 32);
     const ansCacheKey = `vault:${owner}:ans:v5:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
-    let cached: VaultAnswerResult | undefined;
-    if (!hasPronounFollowUp && !ctx.clarificationPending) {
+    const direct = warmData?.revision === docsRevision && warmData.rows.length
+      ? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) : undefined;
+    let cached: VaultAnswerResult | undefined = direct;
+    if (!direct && !hasPronounFollowUp && !ctx.clarificationPending) {
       const raw = await cacheService.get(ansCacheKey).catch(() => null);
       if (raw) {
         try {
@@ -765,7 +799,10 @@ export function createVaultService(
       const seat = hostSeat(req, owner);
       const vault = req.body?.vaultId === null ? null : await ownVault(owner, req.body?.vaultId);
       hostSeat(req, owner);
-      if (vault) selectionBySeat.set(seat, { owner, vault: vault.id, revision: 0 });
+      if (vault) {
+        selectionBySeat.set(seat, { owner, vault: vault.id, revision: 0 });
+        void search.manifest(owner,vault.id).then(docs => warm(owner,vault.id,docs)).catch(()=>{});
+      }
       else selectionBySeat.delete(seat);
       res.json(vault);
     }),
@@ -785,8 +822,10 @@ export function createVaultService(
       if (!selection || selection.owner !== owner || selection.vault !== req.body?.vaultId) {
         throw new HttpError(409, 'Select your vault again before asking a private question.');
       }
-      const vault = await ownVault(owner, selection.vault);
       const revision = ++selection.revision;
+      const [vault,manifest] = await Promise.all([
+        ownVault(owner, selection.vault),search.manifest(owner,selection.vault),
+      ]);
       const clientCtx = (req.body?.context as ClientContextInput | undefined) ?? undefined;
       const scopeKey = clientCtx?.roomCode || seat;
       const result = await answer(
@@ -797,6 +836,7 @@ export function createVaultService(
         req.body?.chartPreference,
         scopeKey,
         { ...clientCtx, mode: 'meeting' },
+        manifest,
       );
       if (res.destroyed) return;
       if (!isHost(seat) || selectionBySeat.get(seat) !== selection || selection.revision !== revision) {
