@@ -192,7 +192,7 @@ export function MovableRoomCard({
       onBlur={e => { delete e.currentTarget.dataset.pointerFocus; }}
       onPointerDown={(e) => {
         if (!editable || e.button !== 0) return;
-        const target = (e.target as Element).closest<HTMLElement>(".vault-answer-compact");
+        const target = (e.target as Element).closest<HTMLElement>(".vault-answer-compact, .chart-insight");
         if (e.pointerType === "touch" && target && target.scrollHeight > target.clientHeight &&
           !(e.target as Element).closest("h3")) return;
         e.preventDefault();

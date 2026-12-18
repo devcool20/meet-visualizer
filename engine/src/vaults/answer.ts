@@ -347,7 +347,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
     '- "table_chart": when structured_table rows/columns should be plotted as a chart (set artifactId and tablePlan). For wide financial/monthly tables (where columns are periods like Jul 2021, Aug 2021, Sep 2021 and rows are metrics like Revenue, Operating Profit), use orientation="columns", labelColumn=first column name, filters=[{column, match}], valueColumns=[matching period columns]. For tall category tables, use orientation="rows".',
     '- NEVER choose chartType="table" when effectiveChartIntent=true or when the user asks for graphical, graph, visual, bar, pie, or line output; always choose the best visual chartType ("horizontal", "bar", "pie", "donut", "line", or "area") suited to the data.',
     '- "metric": for a single number or computed total/average/difference/percent_change from atomic_facts or a structured_table.',
-    '- "text" or "bullets": for narrative explanations, summaries, exact numerical facts, or comparisons. Never echo the user question back. Keep crisp, complete, and grounded.',
+    '- "text" or "bullets": for narrative explanations, summaries, exact numerical facts, or comparisons. Never echo the user question back. Keep crisp, complete, and grounded. Use a short summary and at most six complete bullets. For comparisons use "Short label: one complete fact" per source. Keep filenames out of prose and cite via sourceIds. Never end mid-sentence.',
     '- "clarify": ONLY if zero figures/tables match AND genuinely conflicting documents/years exist. NEVER ask "which type of graph?" when a matching bar/pie/line chart exists.',
     '- "missing": ONLY if retrieved evidence has zero relevant information for the question.',
     'INSIGHT CARD STYLE (CRITICAL): When returning figure_chart or table_chart, write insight for a presenter glancing during a live call — ZERO filler like "The graph illustrates..." or "This visualization is crucial...". Keep insight.headline <= 55 chars with a concrete takeaway/number (e.g. "US builds 44% of models; China drives 40% of cites"), insight.summary <= 115 chars (1 crisp sentence on why/what matters), insight.bullets = 2-3 punchy numeric bullets <= 85 chars each, and insight.caveat <= 75 chars (scope only if needed).',
@@ -388,7 +388,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
                 bullets: rawInsight.bullets
                   .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
                   .slice(0, 3)
-                  .map((b) => b.trim().slice(0, 100)),
+                  .map((b) => b.trim()),
               }
             : {}),
           ...(typeof rawInsight.caveat === 'string' && rawInsight.caveat.trim()
@@ -524,10 +524,10 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
     ? draft.bullets
         .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
         .slice(0, 6)
-        .map((b) => b.trim().slice(0, 195))
+        .map((b) => b.trim())
     : [];
   const blocks: CardBlock[] = [];
-  if (answerText) blocks.push({ kind: 'text', paragraphs: [answerText.slice(0, 460)] });
+  if (answerText) blocks.push({ kind: 'text', paragraphs: [answerText] });
   if (bullets.length) blocks.push({ kind: 'bullets', items: bullets });
   if (!blocks.length) return noEvidence();
 

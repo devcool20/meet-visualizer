@@ -21,7 +21,7 @@ export function NativeCardLayer({ drawingDock }: { drawingDock: HTMLDivElement |
           ownerName: entry.name,
           prompt: entry.topic,
           isSelf: false,
-          ...(viz
+          ...(viz || parsed.value.blocks.some(block => block.kind === 'bullets')
             ? {
                 renderContent: (collapsed) => (
                   <VaultAnswerView

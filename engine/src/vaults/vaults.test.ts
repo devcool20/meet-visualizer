@@ -408,3 +408,17 @@ Revenue $181,440 $174,182`,
     await expect(extractEvidence('xlsx', Buffer.from('invalid archive'))).rejects.toThrow('Office file');
   });
 });
+
+it('preserves the complete comparison and its final number beyond the old character limits', async () => {
+  const summary = 'Quarterly results. '.repeat(28).trim();
+  const point = 'Forecast: ' + 'Additional context. '.repeat(13) + 'Ending ARR reached $19.80M.';
+  const result = await answerFromVault({
+    question: 'Compare the two reports',
+    evidence: [{ id: 1, name: 'Report.pdf', location: 'Page 4', content: point }],
+    provider: mockAnswer({ answerKind: 'bullets', answerText: summary, bullets: [point], sourceIds: [1] }),
+  });
+  expect(result.card.blocks).toEqual([
+    { kind: 'text', paragraphs: [summary] },
+    { kind: 'bullets', items: [point] },
+  ]);
+});

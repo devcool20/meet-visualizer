@@ -9,7 +9,7 @@ export type VaultChartType = typeof vaultChartTypes[number];
 export const vaultChartInsightSchema = z.object({
   headline: z.string().trim().min(1).max(120),
   summary: z.string().trim().min(1).max(480),
-  bullets: z.array(z.string().trim().min(1).max(200)).max(4).optional(),
+  bullets: z.array(z.string().trim().min(1).max(8192)).max(4).optional(),
   caveat: z.string().trim().max(220).optional(),
 });
 

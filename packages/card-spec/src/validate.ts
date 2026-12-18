@@ -72,10 +72,10 @@ export const cardBlockSchema = z.discriminatedUnion('kind', [
     rows: z.array(statusRowSchema).min(1).max(8),
     monospace: z.boolean().optional(),
   }),
-  z.object({ kind: z.literal('bullets'), items: z.array(z.string().min(1).max(200)).min(1).max(6) }),
+  z.object({ kind: z.literal('bullets'), items: z.array(z.string().min(1).max(8192)).min(1).max(6) }),
   z.object({
     kind: z.literal('text'),
-    paragraphs: z.array(z.string().min(1).max(480)).min(1).max(4),
+    paragraphs: z.array(z.string().min(1).max(8192)).min(1).max(4),
   }),
   z.object({
     // Only https or http://localhost (for local testing). A remote http:// image would

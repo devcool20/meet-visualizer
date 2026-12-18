@@ -38,8 +38,8 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
       {!collapsed && <>
         <strong>{chart.insight.headline}</strong>
         {hasBullets && (
-          <ul className="stage-answer" style={{ marginTop: 8, paddingLeft: 14, display: 'grid', gap: 5, fontSize: compact ? 12 : 14, lineHeight: 1.35 }}>
-            {chart.insight.bullets!.slice(0, 3).map((b, i) => <li key={i}>{b}</li>)}
+          <ul className="vault-points">
+            {chart.insight.bullets!.map((b, i) => <li key={i}>{b}</li>)}
           </ul>
         )}
         {(!compact || compactNotes.length > 0) && summaryText && (!hasBullets || !compact) && <p>{summaryText}</p>}
