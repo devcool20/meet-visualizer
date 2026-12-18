@@ -41,7 +41,7 @@ export async function callGeminiFlashLite(opts: {
   const candidates = candidateGeminiModels(preferred);
   let lastError: Error | null = null;
 
-  for (const model of candidates) {
+  for (const model of opts.timeoutMs && opts.timeoutMs < 2000 ? candidates.slice(0, 1) : candidates) {
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -145,6 +145,7 @@ export function fastVaultGenerator(): GenerationProvider {
       try {
         return await primary.generateStructured(req);
       } catch (err) {
+        if (req.timeoutMs && req.timeoutMs < 2000) throw err;
         if (process.env.AWS_BEARER_TOKEN_BEDROCK || process.env.AWS_ACCESS_KEY_ID) {
           console.warn(
             '[vaults] Fast Gemini failed, falling back to Bedrock:',

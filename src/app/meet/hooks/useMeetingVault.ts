@@ -1,5 +1,6 @@
+import { expandQuestion } from '@/lib/vaultGlossary';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { VaultChartPreference } from '@stash/card-spec';
+import { useVaultChartPreference } from '@/lib/useVaultChartPreference';
 import type { CardUpdate } from '../lib/card-layout';
 import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultClientContext } from '@/lib/vaults';
 
@@ -35,7 +36,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const [target,setTarget] = useState<string | null>(null);
   const identity = seat && owner ? seat + ':' + owner : null;
   const [state, setState] = useState<{ identity: string; vault: Vault | null; question?: string; answer?: VaultAnswer }>();
-  const [chartPreference, setChartPreference] = useState<VaultChartPreference>('auto');
+  const [chartPreference,setChartPreference] = useVaultChartPreference(owner);
   const chartPreferenceRef = useRef(chartPreference);
   chartPreferenceRef.current = chartPreference;
   const [vocabulary, setVocabulary] = useState<{ scope: string; terms: string[] }>();
@@ -95,10 +96,26 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   useEffect(()=>{lastPlacement.current=undefined;},[identity]);
   const sessionContextRef = useRef(sessionContext);
   sessionContextRef.current = sessionContext;
+  const pendingPaint = useRef<{id:string;start:number}>();
+  useEffect(() => {
+    const timing = pendingPaint.current;
+    if (!timing || answer?.card.id !== timing.id || typeof requestAnimationFrame !== 'function') return;
+    const frame = requestAnimationFrame(() => {
+      if (pendingPaint.current !== timing) return;
+      pendingPaint.current = undefined;
+      const outcome = answer.card.kindHint === 'clarify' ? 'clarification' :
+        answer.sources.length ? 'answer' : 'unverified';
+      performance.measure('orumi.vault.' + outcome, {start:timing.start,detail:{
+        retrievalMs:answer.retrievalMs,engineMs:answer.answerMs,chart:!!answer.visualization,
+      }});
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [answer]);
   const privateAsk = useMemo(() => requested || selected || changing ? async (text: string, signal: AbortSignal) => {
     if (!seat || !identity || !selected || selected.id !== requested || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
     const revision = generation.current;
-    const ask = () => askVault(token, selected.id, text, {
+    const start = performance.now();
+    const ask = () => askVault(token, selected.id, expandQuestion(owner,selected.id,text), {
       seat,
       signal,
       chartPreference: chartPreferenceRef.current,
@@ -113,16 +130,17 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
           method:"PUT", signal, headers:{"x-stash-vault-seat":seat}, body:JSON.stringify({vaultId:selected.id}),
         });
         if (restored?.id !== selected.id) throw err;
-      } else if ([502,503,504].includes(err.status)) {
-        await new Promise(resolve => setTimeout(resolve, 550));
+      } else if ([502,503,504].includes(err.status) && performance.now() - start < 700) {
+        await new Promise(resolve => setTimeout(resolve, 120));
       } else throw err;
       if (!current()) throw err;
       return ask();
     });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
+      pendingPaint.current = { id:result.card.id,start };
       setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: result.companion ? { x: .03, y: .08 } : lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
-  } : undefined, [requested, selected, changing, token, seat, identity]);
+  } : undefined, [requested, selected, changing, token, seat, identity, owner]);
 
   return {
     listing, refresh: () => setReload(n=>n+1), target,

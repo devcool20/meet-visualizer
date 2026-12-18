@@ -1,3 +1,4 @@
+import { glossaryKey, expandQuestion } from '@/lib/vaultGlossary';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Pencil, RefreshCw, Trash2 } from 'lucide-react';
@@ -25,7 +26,7 @@ import {
   type VaultAnswer,
   type VaultDocument,
 } from '@/lib/vaults';
-import type { VaultChartPreference } from '@stash/card-spec';
+import { useVaultChartPreference } from '@/lib/useVaultChartPreference';
 import { VaultChartSelect } from './VaultChartSelect';
 import { VaultAnswerView } from './VaultAnswerView';
 import './vaults.css';
@@ -241,8 +242,13 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
   const [docs, setDocs] = useState<VaultDocument[]>(initialDocs ?? []);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const key = glossaryKey(owner,vault.id);
+  const [glossary,setGlossary] = useState(() => {
+    try { return localStorage.getItem(key) || ''; } catch { return ''; }
+  });
+  const [saved,setSaved] = useState(false);
   const [question, setQuestion] = useState('');
-  const [chartPreference, setChartPreference] = useState<VaultChartPreference>('auto');
+  const [chartPreference, setChartPreference] = useVaultChartPreference(owner);
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState<VaultAnswer>();
   const [revision, setRevision] = useState(0);
@@ -320,7 +326,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     setAnswer(undefined);
     setError('');
     try {
-      const result = await askVault(token, vault.id, question.trim(), { chartPreference, history: history.current });
+      const result = await askVault(token, vault.id, expandQuestion(owner,vault.id,question.trim()), { chartPreference, history: history.current });
       setAnswer(result);
       history.current = [question.trim() + ' | ' + result.card.title + (result.visualization ? ' | ' + result.visualization.measure + ' | ' + result.visualization.series.map(point => point.label).join(', ') : '')];
     }
@@ -397,6 +403,24 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
       </button>
     </form>}
     {error && <p role="alert">{error}</p>}
+    <details className="mt-4 text-sm">
+      <summary className="cursor-pointer">My vocabulary</summary>
+      <p className="my-2">One shortcut per line, up to 30. Applies to this vault in previews and meetings on this device.</p>
+      <textarea className="w-full rounded-xl bg-secondary p-3" aria-label="Vault vocabulary" rows={3}
+        placeholder="ARR = annual recurring revenue" value={glossary} maxLength={1800}
+        onChange={e=>{setGlossary(e.target.value);setSaved(false);}} />
+      <button type="button" className="vault-primary" onClick={()=>{
+        const lines = glossary.split('\n').filter(line => line.trim());
+        if (lines.length > 30 || lines.some(line => !/^\s*[\p{L}\p{N}_-]+\s*=\s*[^=\s][^=]*$/u.test(line))) {
+          setError('Use one word per shortcut, followed by = and its meaning.');return;
+        }
+        try {
+          if (lines.length) localStorage.setItem(key,lines.join('\n'));
+          else localStorage.removeItem(key);
+          setSaved(true); setError('');
+        } catch { setError('This browser could not save your vocabulary.'); }
+      }}>{saved ? 'Saved' : 'Save vocabulary'}</button>
+    </details>
     {answer && <VaultAnswerView answer={answer} />}
   </section>;
 }

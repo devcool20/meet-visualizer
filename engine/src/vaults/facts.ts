@@ -51,6 +51,7 @@ const FACT_PROMPT = [
   'Focus on exact numbers, survey percentages, hours/time saved, sample sizes, dataset counts, financial figures, years, rankings, and named benchmarks.',
   'Include brief verbatim evidence in sourceSpan (max 160 chars) so a citation card can quote it cleanly.',
   'Do NOT extract bibliographic reference years or footnote citation numbers.',
+  'Extract each comparable observation in prose as a separate fact. Use the same metric name for the series, the category in entity, the time in period, and a consistent unit. Copy valueText and sourceSpan exactly. Keep forecasts distinct. Do not convert approximations into exact numbers or extract identifiers as measurements.',
   'Return JSON ONLY: { "facts": [{ metric, valueNum, valueText, unit, period, entity, sectionPath, pageNumber, sourceSpan }] }.',
 ].join(' ');
 
@@ -113,14 +114,16 @@ export async function extractDocumentFacts(
   let cur: typeof pages = [];
   let curChars = 0;
   for (const p of pages) {
-    const clipped = p.text.slice(0, 3200);
-    if (cur.length >= 10 || (cur.length > 0 && curChars + clipped.length > 20_000)) {
-      batches.push(cur);
-      cur = [];
-      curChars = 0;
+    for (let offset = 0; offset < p.text.length; offset += 3100) {
+      const clipped = p.text.slice(offset, offset + 3200);
+      if (cur.length >= 10 || (cur.length > 0 && curChars + clipped.length > 20_000)) {
+        batches.push(cur);
+        cur = [];
+        curChars = 0;
+      }
+      cur.push({ ...p, text: clipped });
+      curChars += clipped.length;
     }
-    cur.push({ ...p, text: clipped });
-    curChars += clipped.length;
   }
   if (cur.length) batches.push(cur);
 
@@ -149,8 +152,15 @@ export async function extractDocumentFacts(
         });
         const rawObj = Array.isArray(res.json) ? res.json[0] : res.json;
         const parsed = batchFactsSchema.safeParse(rawObj);
-        if (!parsed.success) continue;
+        if (!parsed.success) {
+          collected.push(...extractDeterministicFacts(batch));
+          continue;
+        }
         for (const f of parsed.data.facts) {
+          const normalize = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+          if (!batch.some(page => page.pageNumber === f.pageNumber &&
+              normalize(page.text).includes(normalize(f.sourceSpan)))) continue;
+          if (!normalize(f.sourceSpan).includes(normalize(f.valueText))) continue;
           collected.push({
             metric: f.metric,
             ...(typeof f.valueNum === 'number' ? { valueNum: f.valueNum } : {}),
@@ -176,7 +186,8 @@ export async function extractDocumentFacts(
 
   const deduped = new Map<string, FactRecord>();
   for (const fact of collected) {
-    const k = `${fact.pageNumber}::${fact.metric.toLowerCase()}::${fact.valueText.toLowerCase()}`;
+    const k = JSON.stringify([fact.pageNumber, fact.metric, fact.entity, fact.period, fact.unit,
+      fact.valueText, fact.sourceSpan]).toLowerCase();
     if (!deduped.has(k)) deduped.set(k, fact);
   }
   return [...deduped.values()].slice(0, 180).map(factToEvidence);

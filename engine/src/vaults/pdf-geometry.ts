@@ -192,9 +192,14 @@ function buildTableFromBlock(
     if (existing === undefined) anchors.push(x);
   }
   anchors.sort((a, b) => a - b);
-  if (anchors.length < 2 || anchors.length > 24) return null;
+  // Right-aligned amounts shift their left edges as digit counts change. When
+  // every line has the same cell count, order is more reliable than x0.
+  const columns = block[0]?.cells.length ?? 0;
+  const rectangular = columns >= 2 && columns <= 24 && block.every(b => b.cells.length === columns);
+  if (!rectangular && (anchors.length < 2 || anchors.length > 24)) return null;
 
   const grid: string[][] = block.map(({ cells }) => {
+    if (rectangular) return cells.map(c => c.text);
     const row = Array.from({ length: anchors.length }, () => '');
     for (const c of cells) {
       let best = 0;
@@ -228,7 +233,7 @@ function buildTableFromBlock(
   const hasExplicitHeader = firstNumericIdx > 0;
   const rawHeaders = hasExplicitHeader
     ? grid[firstNumericIdx - 1]
-    : Array.from({ length: anchors.length }, (_, i) => (i === 0 ? 'Item' : i === 1 ? 'Value' : `Column ${i + 1}`));
+    : Array.from({ length: grid[0].length }, (_, i) => (i === 0 ? 'Item' : i === 1 ? 'Value' : `Column ${i + 1}`));
   const dataRows = grid.slice(hasExplicitHeader ? firstNumericIdx : 0).filter((r) => r.some(Boolean));
   if (!dataRows.length) return null;
 
@@ -255,9 +260,11 @@ function buildTableFromBlock(
   });
 
   const units: Record<string, string> = {};
+  const cellUnits: Record<string, string>[] = [];
   const rows: Array<Record<string, string | number>> = [];
   for (const raw of dataRows) {
     const record: Record<string, string | number> = {};
+    const rowUnits: Record<string,string> = {};
     let hasValue = false;
     for (let i = 0; i < uniqueHeaders.length; i++) {
       const text = (raw[i] ?? '').trim();
@@ -266,14 +273,22 @@ function buildTableFromBlock(
       const parsed = parseNumericText(text);
       if (parsed.value !== undefined) {
         record[uniqueHeaders[i]] = parsed.value;
-        if (parsed.unit && !units[uniqueHeaders[i]]) units[uniqueHeaders[i]] = parsed.unit;
+        if (parsed.unit) rowUnits[uniqueHeaders[i]] = parsed.unit;
       } else {
         record[uniqueHeaders[i]] = text;
       }
     }
-    if (hasValue) rows.push(record);
+    if (hasValue) {
+      rows.push(record);
+      cellUnits.push(rowUnits);
+    }
   }
   if (rows.length < 2) return null;
+
+  for (const column of uniqueHeaders) {
+    const observed = new Set(cellUnits.map(row => row[column]).filter(Boolean));
+    if (observed.size === 1) units[column] = [...observed][0];
+  }
 
   const contextText = precedingLines.map((l) => l.text).join(' · ');
   const qualMatch = contextText.match(/\b(forecast(?:ed)?|budget(?:ed)?|projected|actuals?|target)\b/i);
@@ -284,6 +299,7 @@ function buildTableFromBlock(
     title,
     headers: uniqueHeaders,
     rows,
+    cellUnits,
     ...(Object.keys(units).length ? { units } : {}),
     ...(qualMatch ? { qualification: contextText.slice(0, 140) } : {}),
     pageNumber,

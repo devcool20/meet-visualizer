@@ -24,6 +24,7 @@ export interface TableSchema {
   headers: string[];
   rows: Array<Record<string, string | number>>;
   units?: Record<string, string>;
+  cellUnits?: Array<Record<string,string>>;
   qualification?: string;
   pageNumber?: number;
   location: string;
@@ -95,6 +96,14 @@ export function overviewToEvidence(overview: DocOverview): Evidence {
       { heading: PAYLOAD_HEADING, text: JSON.stringify(overview).slice(0, 12000) },
     ],
   };
+}
+
+export function tableUnit(table: TableSchema, row: TableSchema['rows'][number], column: string) {
+  const explicit = table.cellUnits?.[table.rows.indexOf(row)]?.[column];
+  if (explicit) return explicit;
+  const label = String(row[table.headers[0]] ?? '');
+  const rowUnit = /\(\s*([$%\u20ac\u00a3\u20b9])[KMB]?\s*\)/i.exec(label)?.[1];
+  return rowUnit ?? table.units?.[column];
 }
 
 export function tableToEvidence(table: TableSchema): Evidence {

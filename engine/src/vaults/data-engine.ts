@@ -1,3 +1,4 @@
+import { tableUnit } from './artifacts.js';
 import { randomUUID } from 'node:crypto';
 import {
   chooseVaultChart,
@@ -155,6 +156,7 @@ function normalizeFigureUnit(u?: string): string | undefined {
 function normalizeFigureSeries(fig: FigureArtifact) {
   const nonEmpty = fig.series.filter((s) => s.points.length > 0);
   if (nonEmpty.length >= 2 && nonEmpty.every((s) => s.points.length === 1)) {
+    if (new Set(nonEmpty.map(s => normalizeFigureUnit(s.unit ?? fig.unit))).size !== 1) return [];
     return [
       {
         name: (fig.title || fig.figureId || 'Values').slice(0, 100),
@@ -190,6 +192,9 @@ export function buildChartFromFigure(
   if (!validSeries.length) return null;
 
   const primary = validSeries[0];
+  // Never silently turn gaps into measured zeroes.
+  if (validSeries.some(series => series.points.length !== primary.points.length ||
+    primary.points.some(point => !series.points.some(p => p.label.toLowerCase() === point.label.toLowerCase())))) return null;
   const requestedPref = inferChartPreferenceFromQuestion(question, preference, primary.points);
   const unit = normalizeFigureUnit(primary.unit || fig.unit);
   const rawRec = mapFigureKind(fig.kind);
@@ -223,9 +228,9 @@ export function buildChartFromFigure(
       return {
         name: s.name.slice(0, 64),
         ...(s.unit || fig.unit ? { unit: (s.unit || fig.unit)?.slice(0, 12) } : {}),
-        points: primary.points.slice(0, 40).map((p) => ({
+        points: visualization.series.map((p) => ({
           label: p.label,
-          value: byLabel.get(p.label.toLowerCase()) ?? s.points.find((sp) => sp.label === p.label)?.value ?? 0,
+          value: byLabel.get(p.label.toLowerCase())!,
         })),
       };
     });
@@ -234,11 +239,11 @@ export function buildChartFromFigure(
     const second = validSeries[1];
     const unitA = primary.unit || fig.unit || '';
     const unitB = second.unit || fig.unit || '';
-    const aligned =
-      second.points.length === primary.points.length &&
-      second.points.every((p, idx) => p.label === primary.points[idx].label);
     // Keep same-unit grouped/stacked comparisons inside ONE unified chart; only split companion when units differ.
-    if (aligned && validSeries.length === 2 && unitA !== unitB) {
+    if (new Set(groups.map(g => g.unit)).size > 1 && validSeries.length > 2) return null;
+    if (validSeries.length === 2 && unitA !== unitB) {
+      delete visualization.seriesGroups;
+      visualization.measure = primary.name;
       companion = chooseVaultChart(
         second.points.slice(0, 40),
         second.name.slice(0, 115),
@@ -325,14 +330,15 @@ export function executeTableQuery(
       const col =
         table.headers.find((h) => h.toLowerCase() === f.column.toLowerCase()) ??
         table.headers.find((h) => h.toLowerCase().includes(f.column.toLowerCase()));
-      if (!col) continue;
+      if (!col || !f.match.trim()) return null;
       const needle = f.match.toLowerCase().trim();
       const filtered = rows.filter((r) =>
         String(r[col] ?? '')
           .toLowerCase()
           .includes(needle),
       );
-      if (filtered.length) rows = filtered;
+      if (!filtered.length) return null;
+      rows = filtered;
     }
   }
 
@@ -353,17 +359,20 @@ export function executeTableQuery(
 
     for (const row of rows.slice(0, 5)) {
       const pts: Array<{ label: string; value: number }> = [];
+      const units = new Set(cols.map(col => tableUnit(table,row,col)).filter(Boolean));
+      if (units.size > 1) return null;
+      const rowUnit = [...units][0];
       for (const col of cols) {
         const val = row[col];
         if (typeof val === 'number' && Number.isFinite(val)) {
           pts.push({ label: col, value: val });
-          if (!primaryUnit && table.units?.[col]) primaryUnit = table.units[col];
+          if (!primaryUnit && rowUnit) primaryUnit = rowUnit;
         }
       }
       if (pts.length) {
         seriesGroups.push({
           name: String(row[labelCol] ?? table.title).slice(0, 64),
-          ...(primaryUnit ? { unit: primaryUnit } : {}),
+          ...(rowUnit ? { unit: rowUnit } : {}),
           points: pts,
         });
       }
@@ -388,8 +397,10 @@ export function executeTableQuery(
           pts.push({ label: lbl.slice(0, 120), value: val });
         }
       }
-      if (pts.length && pts.some((p) => p.value !== 0)) {
-        const unit = table.units?.[col];
+      if (pts.length) {
+        const units = new Set(rows.map(row => tableUnit(table,row,col)).filter(Boolean));
+        if (units.size > 1) return null;
+        const unit = [...units][0];
         if (!primaryUnit && unit) primaryUnit = unit;
         seriesGroups.push({
           name: col.slice(0, 64),
@@ -398,33 +409,23 @@ export function executeTableQuery(
         });
       }
     }
-    if (seriesGroups.length > 1) {
-      // Align all series on the union of non-zero rows and drop rows that are 0 in every series
-      const allLabels = Array.from(
-        new Set(seriesGroups.flatMap((g) => g.points.map((p) => p.label))),
-      );
-      const nonZeroLabels = allLabels.filter((lbl) =>
-        seriesGroups.some((g) => {
-          const v = g.points.find((p) => p.label === lbl)?.value ?? 0;
-          return v !== 0;
-        }),
-      );
-      seriesGroups = seriesGroups.map((g) => ({
-        ...g,
-        points: nonZeroLabels.map((lbl) => ({
-          label: lbl,
-          value: g.points.find((p) => p.label === lbl)?.value ?? 0,
-        })),
-      }));
-    }
-    if (seriesGroups[0]) measureName = seriesGroups[0].name;
   }
 
   if (!seriesGroups.length || !seriesGroups[0].points.length) return null;
+  if (new Set(seriesGroups.map(g => g.unit)).size > 1) return null;
 
   // Apply operation (sum / avg / difference / percent_change) if explicitly requested
   const op = plan.operation ?? 'raw';
+  if (!['raw','sum','avg','difference','percent_change'].includes(op)) return null;
+  if (op === 'raw' && seriesGroups.some(g => {
+    const labels = new Set(g.points.map(p => p.label));
+    return labels.size !== g.points.length || labels.size !== seriesGroups[0].points.length ||
+      seriesGroups[0].points.some(p => !labels.has(p.label));
+  })) return null;
   if (op !== 'raw') {
+    if (seriesGroups.some(g =>
+      ((op === 'difference' || op === 'percent_change') && g.points.length < 2) ||
+      (op === 'percent_change' && g.points[0].value === 0))) return null;
     const items = seriesGroups.slice(0, 3).map((group) => {
       const vals = group.points.map((p) => p.value);
       let computed = vals[0];
@@ -513,7 +514,10 @@ export function executeTableQuery(
     visualization.series = [...visualization.series].sort((a, b) => a.value - b.value);
   }
   if (seriesGroups.length > 1) {
-    visualization.seriesGroups = seriesGroups;
+    visualization.seriesGroups = seriesGroups.map(group => ({
+      ...group,
+      points: visualization.series.map(p => group.points.find(pt => pt.label === p.label)!),
+    }));
   }
 
   const insight = aiInsight ?? buildFallbackInsight(visualization, table.qualification);
@@ -539,7 +543,7 @@ export function executeTableQuery(
       if (col && typeof row[col] === 'number') {
         metricItems.push({
           label: `${String(row[labelCol]).slice(0, 28)} · ${col}`.slice(0, 48),
-          value: formatAmount(row[col] as number, table.units?.[col] ?? primaryUnit).slice(0, 32),
+          value: formatAmount(row[col] as number, tableUnit(table,row,col) ?? primaryUnit).slice(0, 32),
         });
       }
     }
@@ -612,7 +616,7 @@ export function buildChartFromProseText(
   if (lists.length > 1) return null;
   const list = lists[0]?.trim().split('\n');
   const pairRe =
-    /(?:^|[•;\n,]|\band\b|\binclude\b|\bare\b)\s*([A-Z][A-Za-z0-9,&'/\-\s]{2,70}?)\s*(?:\(|:\s*)\s*(-?\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s*(%|\$|€|£)?\s*\)?/g;
+    /(?:^|[•;\n,]|\band\b|\binclude\b|\bare\b)\s*([A-Z][A-Za-z0-9,&'/\-\s]{2,70}?)\s*(?:\(|:\s*)\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(%|\$|€|£)?(?![\w]|\.\d)\s*\)?/g;
   const points: Array<{ label: string; value: number }> = [];
   const seen = new Set<string>();
   let detectedUnit: string | undefined;
@@ -640,11 +644,13 @@ export function buildChartFromProseText(
     const key = label.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    if (m[3] && !detectedUnit) detectedUnit = m[3];
+    if (detectedUnit !== undefined && detectedUnit !== (m[3] || '')) return null;
+    detectedUnit = m[3] || '';
     points.push({ label, value: val });
   }
 
-  if (points.length < (list ? 2 : 3)) return null;
+  if (points.length < 2 || points.length > 40 || (!list && !detectedUnit)) return null;
+  if (points.some(p => /^(?:[\d.,-]+|[A-Z]*\d+[A-Z]+\d+)$/i.test(p.label))) return null;
 
   const syntheticFigure: FigureArtifact = {
     figureId: 'Data Breakdown',

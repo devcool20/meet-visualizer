@@ -23,7 +23,8 @@ import {
 } from '../context/session-context.js';
 import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
-import { answerFromVault, type Source } from './answer.js';
+import { dependsOnPrior, rankEvidence, resolveTurn } from './intelligence.js';
+import { answerFromVault, clarificationCard, type VaultAnswerResult, type Source } from './answer.js';
 import { figureToEvidence, parseArtifactType, type FigureArtifact } from './artifacts.js';
 import {
   DocumentError,
@@ -137,10 +138,18 @@ export function indexingFailure(error: unknown, stage: string) {
   return step + ' failed' + (code === 'unknown' ? '' : ' (' + code + ')') + '. Please retry.';
 }
 
+let nextRefreshPoll = 0;
 export async function indexNext(db: SupabaseClient): Promise<boolean> {
   const { data, error } = await db.rpc('claim_vault_document');
   if (error) throw error;
-  const job = (data as Job[] | undefined)?.[0];
+  let job = (data as Job[] | undefined)?.[0];
+  const refresh = !job;
+  if (refresh && process.env.STASH_INDEX_REFRESH !== '0' && Date.now() >= nextRefreshPoll) {
+    nextRefreshPoll = Date.now() + 30000;
+    const pending = await db.rpc('claim_refresh_v1');
+    if (pending.error && pending.error.code !== 'PGRST202') throw pending.error;
+    job = (pending.data as Job[] | undefined)?.[0];
+  }
   if (!job) return false;
 
   const heartbeat = setInterval(() => {
@@ -265,9 +274,13 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
     // A statement timeout rolls back the transaction. Reuse the same
     // lease and vectors so retries never repeat extraction or model calls.
     for (let attempt = 0; ; attempt++) {
-      const completed = await db.rpc('finish_vault_document', {
+      const args = {
         document_key: job.id, job_lease: job.lease, entries, vectors,
-      });
+      };
+      let completed = await db.rpc('finish_index_v1', args);
+      if (!refresh && completed.error?.code === 'PGRST202') {
+        completed = await db.rpc('finish_vault_document', args);
+      }
       if (!completed.error) {
         if (completed.data === false) return true; // lease revoked or already committed
         break;
@@ -284,6 +297,12 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
     const stage = liveProgress.get(job.id)?.stage ?? 'indexing';
     const message = indexingFailure(error, stage);
     console.warn('[vaults] Indexing failed', { documentId: job.id, stage, code: failureCode(error), message });
+    if (refresh) {
+      const release = await db.from('vault_documents').update({ lease:null,updated_at:new Date().toISOString() })
+        .eq('id',job.id).eq('lease',job.lease).eq('status','ready');
+      if (release.error) throw release.error;
+      return true;
+    }
     const failed = await db
       .from('vault_documents')
       .update({
@@ -336,7 +355,7 @@ export function createVaultService(
           ? error.message
           : 'request failed';
       console.warn('[vaults] Gemini embeddings unavailable:', status);
-      retryEmbeddingsAt = Date.now() + (/40[13]|429/.test(status) ? 20_000 : 8_000);
+      if (!query || timeout >= 1000 || /40[13]|429/.test(status)) retryEmbeddingsAt = Date.now() + (/40[13]|429/.test(status) ? 20_000 : 8_000);
       return null;
     }
   };
@@ -502,8 +521,23 @@ export function createVaultService(
     const cleanQuestion = normalizeVaultQuestion(question);
 
     // Load & enrich unified MeetingSessionContext with vault manifest
-    let ctx: MeetingSessionContext = await loadSessionContext(cacheService, owner, scopeKey);
-    const docsManifest = await search.manifest(owner, vaultId).catch(() => []);
+    const meeting = clientCtx?.mode === 'meeting';
+    const deadline = meeting ? start + 1650 : undefined;
+    const vectorFor = async (text: string) => {
+      const key = owner + ':' + text;
+      const cachedVector = queryVectors.get(key);
+      if (cachedVector) return cachedVector;
+      const vector = await embedText(text, meeting ? 350 : 3000, true);
+      if (vector) queryVectors.set(key, vector);
+      return vector;
+    };
+    // Overlap the independent embedding with the owner-scoped manifest lookup.
+    const pendingVector = meeting && !dependsOnPrior(cleanQuestion)
+      ? vectorFor(cleanQuestion) : undefined;
+    const docsManifest = await search.manifest(owner, vaultId);
+    const docsRevision = JSON.stringify(docsManifest.map(d => [d.id,d.name,d.updated_at,d.status,d.effective_date,d.source_priority]));
+    const scope = createHash('sha256').update(JSON.stringify([scopeKey,vaultId,docsRevision])).digest('hex');
+    let ctx: MeetingSessionContext = await loadSessionContext(cacheService, owner, scope);
     ctx = mergeClientContext(ctx, owner, {
       ...clientCtx,
       vaultId,
@@ -536,7 +570,7 @@ export function createVaultService(
           ctx = appendCardToContext(ctx, {
             cardId: transformed.card.id,
             sourceMode: 'vault',
-            question: cleanQuestion,
+            question: lastChart.question,
             title: transformed.card.title,
             keyFacts: extractCardFacts(transformed.card, transformed.visualization),
             chartSnapshot: {
@@ -567,94 +601,81 @@ export function createVaultService(
       }
     }
 
-    const isShortFollowUp =
-      cleanQuestion.split(/\s+/).length <= 8 &&
-      /\b(model|models|percentage|percent|bar|bars|pie|line|sphere|field|fields|more|instead|graphical|graphic|graph|chart|visual|visualize|form|format|it)\b/i.test(cleanQuestion) &&
-      ctx.cardLedger.slice(-2).some((c) => c.sourceMode === 'vault');
-    const prevVaultQ = ctx.cardLedger.slice(-2).reverse().find((c) => c.sourceMode === 'vault')?.question;
-
+    const prevVaultQ = ctx.cardLedger.slice(-2).reverse().find(c => c.sourceMode === 'vault')?.question;
     const effectiveQuestion =
       intent.kind === 'knowledge' && intent.isClarificationReply && ctx.clarificationPending
-        ? `${ctx.clarificationPending.originalQuestion} (${cleanQuestion})`
-        : isShortFollowUp && prevVaultQ
-          ? `${prevVaultQ} — ${cleanQuestion}`
-          : cleanQuestion;
-
-    // Check short distributed answer cache for standalone queries (invalidated cleanly when vault docs change)
-    const docsRevision = docsManifest.map((d) => `${d.id}:${d.status}:${d.summary?.length ?? 0}:${d.effective_date}:${d.source_priority}`).join('|');
+        ? resolveTurn('Instead ' + cleanQuestion, ctx.clarificationPending.originalQuestion)
+        : resolveTurn(cleanQuestion, prevVaultQ);
     const ansHash = createHash('sha256')
-      .update(`${vaultId}:${docsRevision}:${effectiveQuestion.toLowerCase()}:${chartPreference.data}`)
+      .update(scope).update(`${vaultId}:${docsRevision}:${effectiveQuestion.toLowerCase()}:${chartPreference.data}`)
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:v3:${ansHash}`;
-    const hasPronounFollowUp = /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
+    const ansCacheKey = `vault:${owner}:ans:v5:${ansHash}`;
+    const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
+    let cached: VaultAnswerResult | undefined;
     if (!hasPronounFollowUp && !ctx.clarificationPending) {
-      const cachedRaw = await cacheService.get(ansCacheKey).catch(() => null);
-      if (cachedRaw) {
+      const raw = await cacheService.get(ansCacheKey).catch(() => null);
+      if (raw) {
         try {
-          const cached = JSON.parse(cachedRaw) as {
-            card: unknown;
-            visualization?: unknown;
-            companion?: unknown;
-            sources: Array<{ name: string; location: string; excerpt: string }>;
-          };
-          if (cached?.card && Array.isArray(cached.sources)) {
-            return {
-              ...cached,
-              retrievalMs: 0,
-              answerMs: Math.round(performance.now() - start),
-            };
-          }
-        } catch {
-          /* ignore malformed cache */
-        }
+          const parsed = JSON.parse(raw);
+          if (parsed?.card && Array.isArray(parsed.sources)) cached = parsed;
+        } catch { /* malformed entry, recompute */ }
       }
     }
+    let retrievalMs = 0;
+    const retrieve = async (): Promise<VaultAnswerResult> => {
+      // 2. Unified Postgres Hybrid Retrieval (Partial HNSW + Dual English/Simple FTS + Vault Facts + Figure boosts)
+      //    Single SQL round-trip — eliminates Node-RAM BM25 full-vault scans and double RRF.
+      const vector = await (pendingVector && effectiveQuestion === cleanQuestion
+        ? pendingVector : vectorFor(effectiveQuestion));
+      if (deadline && performance.now() >= deadline) return timeoutCard;
+      let retrieved: Source[] = [];
+      const rpcResult = await db.rpc('search_vault', {
+        owner_key: owner,
+        vault_key: vaultId,
+        question: effectiveQuestion,
+        query_vector: vector ? JSON.stringify(vector) : null,
+        take_count: 48,
+      });
+      if (!rpcResult.error) {
+        retrieved = ((rpcResult.data ?? []) as Source[]).filter(
+          (row) => row.id < 0 || row.location.endsWith(marker),
+        );
+      } else {
+        console.warn('[vaults] search_vault failed', rpcResult.error.code);
+        return clarificationCard('I could not search this vault. Please try again.');
+      }
+      retrievalMs = Math.round(performance.now() - start);
+      const candidates = rankEvidence(retrieved, effectiveQuestion).map((row) => ({
+        ...row,
+        location: row.location.replace(marker, ''),
+      }));
 
-    // 2. Unified Postgres Hybrid Retrieval (Partial HNSW + Dual English/Simple FTS + Vault Facts + Figure boosts)
-    //    Single SQL round-trip — eliminates Node-RAM BM25 full-vault scans and double RRF.
-    const vectorKey = `${owner}:${effectiveQuestion}`;
-    const vector = queryVectors.get(vectorKey)
-      ? queryVectors.get(vectorKey)!
-      : await embedText(effectiveQuestion, 3000, true).then((value) => {
-          if (value) queryVectors.set(vectorKey, value);
-          return value;
-        });
+      // 3. Single grounded universal synthesis + deterministic chart/table execution
+      return answerFromVault({
+        deadline,
+        candidates,
+        provider: generator,
+        question: effectiveQuestion,
+        evidence: dedupeEvidence(candidates, 14),
+        chartPreference: chartPreference.data,
+        sessionContext: ctx,
+        signUrl: (key) => signStorageKey(owner, vaultId, key),
+        rereadCroppedFigure: meeting ? undefined : (fig, row) => rereadCroppedFigure(owner, vaultId, fig, row),
+      });
 
-    let retrieved: Source[] = [];
-    const rpcResult = await db.rpc('search_vault', {
-      owner_key: owner,
-      vault_key: vaultId,
-      question: effectiveQuestion,
-      query_vector: vector ? JSON.stringify(vector) : null,
-      take_count: 48,
-    });
-    if (!rpcResult.error) {
-      retrieved = ((rpcResult.data ?? []) as Source[]).filter(
-        (row) => row.id < 0 || row.location.endsWith(marker),
-      );
-    } else {
-      console.warn('[vaults] search_vault RPC error; falling back to keyword search:', rpcResult.error.message);
-      retrieved = await search.keyword(owner, vaultId, effectiveQuestion);
-    }
-
-    const retrievalMs = Math.round(performance.now() - start);
-    const evidence = dedupeEvidence(retrieved, 14).map((row) => ({
-      ...row,
-      location: row.location.replace(marker, ''),
-    }));
-
-    // 3. Single grounded universal synthesis + deterministic chart/table execution
-    const result = await answerFromVault({
-      provider: generator,
-      question: effectiveQuestion,
-      evidence,
-      chartPreference: chartPreference.data,
-      sessionContext: ctx,
-      signUrl: (key) => signStorageKey(owner, vaultId, key),
-      rereadCroppedFigure: (fig, row) => rereadCroppedFigure(owner, vaultId, fig, row),
-    });
-
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutCard = clarificationCard('I could not verify an answer in time. Please try again.');
+    const result = cached ?? (deadline
+      ? await Promise.race([retrieve().catch(error => {
+          if (performance.now() >= deadline - 10 || error?.name === 'TimeoutError') return timeoutCard;
+          throw error;
+        }), new Promise<VaultAnswerResult>(resolve => {
+          timer = setTimeout(() => resolve(timeoutCard), Math.max(0, deadline - performance.now()));
+        })]).finally(() => clearTimeout(timer))
+      : await retrieve());
+    if (result === timeoutCard) return { ...result, retrievalMs, answerMs: Math.round(performance.now() - start) };
     if (result.card.kindHint === 'clarify') {
       ctx.clarificationPending = {
         originalQuestion: effectiveQuestion,
@@ -665,7 +686,7 @@ export function createVaultService(
       ctx = appendCardToContext(ctx, {
         cardId: result.card.id,
         sourceMode: 'vault',
-        question: cleanQuestion,
+        question: effectiveQuestion,
         title: result.card.title,
         keyFacts: extractCardFacts(result.card, result.visualization),
         ...(result.visualization
@@ -683,7 +704,7 @@ export function createVaultService(
           : {}),
         sourceNames: [...new Set(result.sources.map((s) => s.name))],
       });
-      if (result.sources.length > 0 && !hasPronounFollowUp) {
+      if (!cached && result.sources.length > 0 && !hasPronounFollowUp && !ctx.clarificationPending) {
         void cacheService
           .set(
             ansCacheKey,

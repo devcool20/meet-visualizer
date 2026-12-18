@@ -327,14 +327,16 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         if (captureRef.current === capture) setPhase('generating');
       }, PLACEHOLDER_DELAY_MS);
 
+      const requestStart = performance.now();
       timeoutRef.current = setTimeout(() => {
         timeoutRef.current = null;
         if (captureRef.current !== capture) return;
+        if (opts.privateAsk) performance.measure('orumi.vault.timeout', {start:requestStart});
         captureRef.current++;
         request.abort();
         setPhase('failed');
         setError({ code: 'timeout', message: 'That took too long to put together. Try again.' });
-      }, opts.privateAsk ? 42000 : GENERATE_TIMEOUT_MS);
+      }, opts.privateAsk ? 2000 : GENERATE_TIMEOUT_MS);
 
       try {
         if (opts.privateAsk) {

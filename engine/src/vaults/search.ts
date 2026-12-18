@@ -307,7 +307,8 @@ export class VaultSearch {
       .eq('vault_id', vault)
       .eq('knowledge_vaults.owner_id', owner)
       .order('created_at', { ascending: false });
-    if (docs.error || !docs.data?.length) return [];
+    if (docs.error) throw docs.error;
+    if (!docs.data?.length) return [];
 
     const revision = JSON.stringify(docs.data.map((d) => [d.id, d.status, d.updated_at, d.effective_date, d.source_priority]));
     const key = owner + ':' + vault;
@@ -332,6 +333,7 @@ export class VaultSearch {
       const ov = overviews.get(d.id);
       return {
         id: d.id,
+        updated_at: d.updated_at,
         name: d.name,
         status: d.status,
         effective_date: d.effective_date,

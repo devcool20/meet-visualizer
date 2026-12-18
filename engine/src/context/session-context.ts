@@ -8,6 +8,7 @@ export interface ContextParticipant {
 }
 
 export interface ContextVaultDoc {
+  updated_at?: string;
   effective_date?: string | null;
   source_priority?: number;
   id: string;
@@ -249,7 +250,8 @@ export function appendCardToContext(
   };
 }
 
-export function compactPromptContext(ctx: MeetingSessionContext) {
+export function compactPromptContext(ctx: MeetingSessionContext, sources: string[] = []) {
+  const rank = (name:string) => sources.includes(name) ? sources.indexOf(name) : sources.length;
   return {
     assistant: ctx.identity.name,
     speaker: `${ctx.speaker.name} (${ctx.speaker.role})`,
@@ -258,7 +260,7 @@ export function compactPromptContext(ctx: MeetingSessionContext) {
     activeVault: ctx.activeVault
       ? {
           name: ctx.activeVault.name,
-          documents: ctx.activeVault.documents.slice(0, 10).map((d) => ({
+          documents: [...ctx.activeVault.documents].sort((a,b) => rank(a.name)-rank(b.name)).slice(0, 10).map((d) => ({
             name: d.name,
             status: d.status,
             summary: d.summary?.slice(0, 200),

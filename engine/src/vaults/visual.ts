@@ -128,7 +128,7 @@ Rules:
 - For grouped or stacked charts (e.g. "Model Developer" vs "Model Citer" across countries, or stacked task actions "Predict", "Generate", "Classify", "Other" across scientific domains), emit ONE entry in series[] per legend series (up to top 6 legend series) with matching category label names!
 - Axis-calibrated bars/lines WITHOUT printed numbers on bar tips (e.g. with a 0..50% axis grid): read values carefully from the axis tick gridlines and set confidence="medium", qualification="estimated from axis grid".
 - Copy printed labels/values verbatim (normalize percentages to "%" and currency to "$"/"€"/"£"). Include key acronyms/taxonomy names (e.g. OpenAlex, ATLAS, MIT FutureTech, LMIC) in keywords.
-- ONLY leave series=[] for non-numeric choropleth maps, conceptual diagrams, memes, or photos with NO numeric chart axes.
+- For photos, memes, diagrams, logos and maps without measured data set series=[]. Never plot text printed on objects, identifiers, labels or page numbers. Record observations in caption instead.
 - bbox must be integers 0..1000 normalized [ymin, xmin, ymax, xmax] tightly enclosing that specific panel/figure/meme.`;
 
 async function runPool<T, R>(
@@ -190,7 +190,7 @@ function buildEntriesFromExtraction(
   const out: Evidence[] = [];
   extraction.figures.forEach((fig, idx) => {
     // Collapse Vision outputs that emit one singleton series per bar into one unified series
-    const rawSeries = fig.series.filter((s) => s.points.length > 0);
+    const rawSeries = ['photo', 'meme', 'diagram'].includes(fig.kind) ? [] : fig.series.filter((s) => s.points.length > 0);
     const normalizedSeries =
       rawSeries.length >= 2 && rawSeries.every((s) => s.points.length === 1)
         ? [
