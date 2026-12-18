@@ -1,0 +1,21 @@
+src/app/dashboard/VaultsPage.cache.test.tsx
+  s_e3147c3b8969b5::t_810c311308af88 148
+src/app/dashboard/VaultsPage.tsx
+  s_e3147c3b8969b5::t_478824901b55a4 36,179,213,223,359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a834de1b39703d261b084ca1290d3d1f7898a752",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
