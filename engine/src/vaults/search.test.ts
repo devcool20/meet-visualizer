@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BM25Index, dedupeEvidence, fuseResults, searchTerms, VaultSearch } from './search.js';
 import { factToEvidence } from './artifacts.js';
 import { extractTextTables } from './extract.js';
-import type { Source } from './answer.js';
+import { answerFromVault, type Source } from './answer.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const table = `Forecasted Financials
@@ -94,5 +94,53 @@ describe('BM25 retrieval', () => {
     };
     const deduped = dedupeEvidence([fact, overlapA, overlapB], 14);
     expect(deduped.map((d) => d.id)).toEqual([-10, 1]);
+  });
+});
+
+describe('multi-document retrieval', () => {
+  const row = (id: number, document_id: string, content = 'price ' + id): Source =>
+    ({ id, document_id, name: 'report.pdf', location: 'p1', content });
+
+  it('reserves top slots before truncating even with identical filenames', () => {
+    const pdf = Array.from({ length: 90 }, (_, i) => row(i, 'pdf'));
+    const hits = fuseResults([...pdf, row(91, 'csv'), row(92, 'deck')], pdf, 14);
+    expect(hits.slice(0, 3).map(r => r.document_id)).toEqual(['pdf', 'csv', 'deck']);
+    expect(hits.filter(r => r.document_id === 'pdf')).toHaveLength(7);
+    expect(fuseResults(pdf, [], 14)).toHaveLength(14);
+  });
+
+  it('keeps differing numbers and independent sources while collapsing repeated passages', () => {
+    const price = 'Annual subscription price for all our enterprise accounts is $100 per seat';
+    const hits = fuseResults([row(1, 'a', price), row(2, 'a', price + ' today'),
+      row(3, 'a', price.replace('100', '120')), row(4, 'b', price)], []);
+    expect(hits.map(r => r.id)).toEqual([1, 4, 3]);
+  });
+
+  it('ranks matching facts by authority then date and sends dated versions to synthesis', async () => {
+    const price = (id: number, source_priority: number, effective_date: string): Source => ({
+      ...row(id, String(id)),
+      ...factToEvidence({ metric: 'Price', valueText: String(-id), unit: 'USD',
+        pageNumber: 1, sourceSpan: 'Price in USD' }),
+      source_priority, effective_date,
+    });
+    const evidence = dedupeEvidence([price(-10, 0, '2026-12-01'), price(-20, 1, '2026-01-01'),
+      price(-30, 1, '2026-06-01')]);
+    expect(evidence.map(r => r.id)).toEqual([-30, -20, -10]);
+    const result = await answerFromVault({
+      question: 'Compare price versions',
+      evidence,
+      provider: {
+        id: 'bedrock', model: 'test',
+        async generateStructured({ user }) {
+          expect(JSON.parse(user).evidence[0]).toMatchObject({
+            id: -30, sourcePriority: 1, effectiveDate: '2026-06-01',
+          });
+          return { json: { answerKind: 'text', answerText: '30 vs 20 USD', sourceIds: [-30, -20] },
+            raw: '', provider: 'bedrock', model: 'test' };
+        },
+      },
+    });
+    expect(result.sources[0].location).toContain('2026-06-01');
+    expect(result.sources[1].location).toContain('2026-01-01');
   });
 });

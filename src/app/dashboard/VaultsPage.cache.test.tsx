@@ -7,6 +7,9 @@ import { __setTestEnv } from '@/lib/env';
 import { clearDashboardCaches } from '@/lib/dashboard-cache';
 import {
   clearVaultSessionCaches,
+  getVaultDirectoryCache,
+  setCachedVaultDocuments,
+  setVaultDirectoryCache,
   preloadVaultsAndFirstDocs,
   renameVaultInCache,
 } from '@/lib/vaults';
@@ -139,6 +142,71 @@ describe('VaultsPage caching and DashboardShell setup cleanup', () => {
       );
     });
   }
+
+  it('centers loading copy under Ellie and keeps vault creation in a dialog', async () => {
+    renderVaults();
+    expect(container!.querySelector('.vault-loading .ell + span')?.textContent).toBe('Getting your vaults ready…');
+    await flush();
+    expect(container!.querySelector('.vault-loading')).toBeNull();
+    expect(container!.querySelector('.vault-create')).toBeNull();
+    await act(async () => { container!.querySelector<HTMLButtonElement>('.vault-hero button')!.click(); });
+    const input = document.querySelector<HTMLInputElement>('[role=dialog] input')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Team');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => { input.form!.requestSubmit(); });
+    await flush();
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(container!.querySelector('.vault-doc-header h2')?.textContent).toBe('Team');
+  });
+
+  it('shows a separate failure explanation and retries the failed file', async () => {
+    setVaultDirectoryCache('user_cache_test', [{ id: 'vault-1', name: 'Research' }]);
+    setCachedVaultDocuments('user_cache_test', 'vault-1', [{
+      id: 'doc-1', name: 'Q3.pdf', status: 'failed', error: 'Search indexing hit a rate limit.',
+    }]);
+    renderVaults();
+    await flush();
+    expect(container!.querySelector('.vault-doc-error')?.textContent).toContain('rate limit');
+    await act(async () => { container!.querySelector<HTMLButtonElement>('.vault-doc-state button')!.click(); });
+    await flush();
+    expect(fetchSpy.mock.calls.some(([url, init]) =>
+      String(url).endsWith('/vault-1/documents/doc-1/retry') && init?.method === 'POST')).toBe(true);
+    expect(container!.querySelector('.vault-doc-error')).toBeNull();
+  });
+
+  it('renames and deletes a vault through the three-dot menu with confirmation', async () => {
+    renderVaults();
+    await flush();
+    async function choose(label: string) {
+      const trigger = container!.querySelector<HTMLButtonElement>('[aria-label^="Vault actions"]')!;
+      await act(async () => { trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+      await flush();
+      const item = Array.from(document.querySelectorAll<HTMLElement>('[role=menuitem]')).find(el => el.textContent === label);
+      expect(item).toBeTruthy();
+      await act(async () => { item!.click(); });
+      await flush();
+    }
+    await choose('Rename vault');
+    const input = document.querySelector<HTMLInputElement>('[aria-label="Vault name"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Plans');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ id: 'vault-1', name: 'Plans' })));
+    await act(async () => { input.form!.requestSubmit(); });
+    await flush();
+    expect(getVaultDirectoryCache('user_cache_test').vaults[0].name).toBe('Plans');
+    await choose('Delete vault');
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('Plans');
+    expect(fetchSpy.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+    fetchSpy.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await act(async () => { document.querySelector<HTMLFormElement>('[role=dialog] form')!.requestSubmit(); });
+    await flush();
+    expect(getVaultDirectoryCache('user_cache_test').vaults).toEqual([]);
+    expect(container!.textContent).toContain('Start with one vault');
+  });
 
   it('loads vaults and documents only once per owner session and updates cleanly when state changes', async () => {
     renderVaults();

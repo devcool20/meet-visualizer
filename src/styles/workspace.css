@@ -643,3 +643,23 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
     padding: 24px;
   }
 }
+
+
+/* Text fields use a change in fill for focus, including keyboard navigation. */
+#root :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=submit],[type=button]),textarea,select,.choice,.cl-formFieldInputGroup),
+.vault-edit-dialog input {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+#root :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=submit],[type=button]),textarea,select,.choice):focus,
+#root .cl-formFieldInputGroup:focus-within,
+.vault-edit-dialog input:focus {
+  background-color: color-mix(in srgb,var(--accent-brand) 14%,var(--background)) !important;
+  caret-color: var(--signal-violet);
+}
+@media (forced-colors: active) {
+  #root :is(input,textarea,select,.choice):focus-visible,.vault-edit-dialog input:focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}

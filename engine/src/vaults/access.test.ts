@@ -2,8 +2,9 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { expect, it, vi } from 'vitest';
+import { pageExtractionSchema } from './visual.js';
 import { config } from '../config.js';
-import { createVaultService } from './service.js';
+import { createVaultService, indexingFailure } from './service.js';
 
 const fixture = vi.hoisted(() => ({ vaults: [] as { id: string; owner_id: string; name: string }[] }));
 vi.mock('@supabase/supabase-js', () => ({
@@ -15,11 +16,27 @@ vi.mock('@supabase/supabase-js', () => ({
       return { data: { user }, error: null };
     } },
     from(table: string) {
+      if (table === 'vault_documents') return {
+        select() { return this; }, eq() { return this; }, in() { return this; },
+        async limit() { return { data: [], error: null }; },
+      };
       if (table !== 'knowledge_vaults') throw new Error('Unexpected access to ' + table);
       let rows = fixture.vaults;
+      let update: { name: string } | undefined;
+      let deleting = false;
       return {
         select() { return this; },
         eq(field: 'id' | 'owner_id', value: string) { rows = rows.filter(row => row[field] === value); return this; },
+        update(value: { name: string }) { update = value; return this; },
+        delete() { deleting = true; return this; },
+        then(resolve: (result: object) => void) {
+          if (deleting) fixture.vaults = fixture.vaults.filter(v => !rows.includes(v));
+          resolve({ error: null });
+        },
+        async single() {
+          if (update) Object.assign(rows[0], update);
+          return { data: rows[0], error: null };
+        },
         async maybeSingle() { return { data: rows[0] ?? null, error: null }; },
         async order() { return { data: rows, error: null }; },
       };
@@ -64,6 +81,13 @@ it('uses verified identities and isolates anonymous workspaces and rejects cross
     expect((await request('/meeting/selection', 'account-a', host, { vaultId: owned })).status).toBe(200);
     expect((await request('/meeting/selection', 'account-b', host, { vaultId: privateOther })).status).toBe(403);
     expect((await request('/meeting/answer', 'account-a', host, { vaultId: privateOther, question: 'Q3?' }, 'POST')).status).toBe(409);
+    expect((await request('/' + privateOther, 'account-a', undefined, { name: 'Mine' }, 'PATCH')).status).toBe(404);
+    expect((await request('/' + privateOther, 'account-a', undefined, undefined, 'DELETE')).status).toBe(404);
+    expect((await request('/' + owned, 'account-a', undefined, { name: '  ' }, 'PATCH')).status).toBe(400);
+    const renamed = await request('/' + owned, 'account-a', undefined, { name: '  Reports  ' }, 'PATCH');
+    expect((await renamed.json()).name).toBe('Reports');
+    expect((await request('/' + owned, 'account-a', undefined, undefined, 'DELETE')).status).toBe(204);
+    expect(fixture.vaults.map(v => v.id)).toEqual([privateOther]);
     seated = false;
     expect((await request('/meeting/answer', 'account-a', host, { vaultId: owned, question: 'Q3?' }, 'POST')).status).toBe(403);
   } finally {
@@ -71,4 +95,24 @@ it('uses verified identities and isolates anonymous workspaces and rejects cross
     [config.supabaseUrl, config.supabaseServiceRoleKey] = prior;
     vi.unstubAllEnvs();
   }
+});
+
+it('identifies indexing failures without exposing provider messages or SQL details', () => {
+  expect(indexingFailure(new Error('Gemini HTTP 429: private data'), 'embedding')).toContain('rate limit (429)');
+  expect(indexingFailure({ code: '57014', message: 'private data' }, 'saving')).toBe('Saving the index timed out. Retry to resume.');
+  expect(indexingFailure(new Error('Invalid vision extraction on page 4'), 'vision')).toContain('page 4');
+  expect(indexingFailure(new Error('private data'), 'downloading')).not.toContain('private data');
+});
+
+it('preserves reported chart values while skipping gaps between actuals and forecasts', () => {
+  const page = pageExtractionSchema.parse({ figures: [{ series: [
+    { name: 'Actual', points: [{ label: 'Q3', value: '4.25' }, { label: 'Q4', value: null }] },
+    { name: 'Forecast', points: [{ label: 'Q3' }, { label: 'Q4', value: 0 }] },
+  ] }] });
+  expect(page.figures[0].series.map(s => s.points)).toEqual([
+    [{ label: 'Q3', value: 4.25 }], [{ label: 'Q4', value: 0 }],
+  ]);
+  expect(pageExtractionSchema.safeParse({ figures: [{ series: [
+    { name: 'Actual', points: [{ label: 'Q3', value: 'unknown' }] },
+  ] }] }).success).toBe(false);
 });

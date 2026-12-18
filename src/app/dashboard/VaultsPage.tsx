@@ -1,5 +1,6 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { RefreshCw, Trash2 } from 'lucide-react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { Elephant } from "../components/Elephant";
 import { useEffect, useState, useRef, type FormEvent } from 'react';
 import { Archive, FileText } from "@/app/components/InkIcons";
@@ -16,6 +17,7 @@ import {
   hasPendingVaultDocuments,
   invalidateVaultDocumentsCache,
   setCachedVaultDocuments,
+  setVaultDirectoryCache,
   setSelectedVaultInCache,
   vaultRequest,
   type AccessToken,
@@ -27,6 +29,13 @@ import type { VaultChartPreference } from '@stash/card-spec';
 import { VaultChartSelect } from './VaultChartSelect';
 import { VaultAnswerView } from './VaultAnswerView';
 import './vaults.css';
+
+function VaultLoading({ documents = false }: { documents?: boolean }) {
+  return <div className="vault-loading" role="status">
+    <Elephant />
+    <span>{documents ? 'Opening your documents…' : 'Getting your vaults ready…'}</span>
+  </div>;
+}
 
 export default function VaultsPage() {
   const { token, owner, error, retry } = useVaultIdentity(true);
@@ -45,6 +54,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
   const [selected, setSelected] = useState<string | undefined>(initial.selectedId ?? initial.vaults[0]?.id);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [newOpen, setNewOpen] = useState(false);
   const [creating, setCreating] = useState(false);
 
   function select(next: string | undefined | ((prev: string | undefined) => string | undefined)) {
@@ -99,41 +109,135 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
       setVaults((rows) => [vault, ...rows.filter((item) => item.id !== vault.id)]);
       select(vault.id);
       setName('');
+      setNewOpen(false);
     } catch (err) { setError((err as Error).message); }
     finally { setCreating(false); }
   }
 
+  const [edit, setEdit] = useState<{ vault: Vault; mode: 'rename' | 'delete' }>();
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState('');
+  function openEdit(vault: Vault, mode: 'rename' | 'delete') {
+    setEditError('');
+    setDraft(vault.name);
+    setEdit({ vault, mode });
+  }
+  async function saveEdit(event: FormEvent) {
+    event.preventDefault();
+    if (!edit || saving) return;
+    const id = edit.vault.id;
+    setSaving(true);
+    setEditError('');
+    try {
+      let rows: Vault[];
+      if (edit.mode === 'rename') {
+        const updated = await vaultRequest<Vault>(token, '/' + id, {
+          method: 'PATCH', body: JSON.stringify({ name: draft.trim() }),
+        });
+        rows = vaults.map(item => item.id === id ? updated : item);
+      } else {
+        await vaultRequest(token, '/' + id, { method: 'DELETE' });
+        invalidateVaultDocumentsCache(owner, id);
+        rows = vaults.filter(item => item.id !== id);
+      }
+      const next = rows.some(item => item.id === selected) ? selected : rows[0]?.id;
+      setVaultDirectoryCache(owner, rows, next);
+      setVaults(rows);
+      select(next);
+      setEdit(undefined);
+    } catch (err) {
+      setEditError((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const vault = vaults.find(item => item.id === selected);
+  if (loading && !vaults.length) return <VaultLoading />;
   return <section className="vault-workspace">
     <header className="vault-hero">
-      <div><h1>Your workspace</h1><p>Keep your documents ready for questions during a call.</p></div>
-
+      <div><h1>Document vaults</h1><p>Choose the files Orumi can use to answer questions in a meeting.</p></div>
+      <Dialog.Root open={newOpen} onOpenChange={open => {
+        if (creating) return;
+        setNewOpen(open);
+        setError('');
+        setName('');
+      }}>
+        <Dialog.Trigger className="vault-primary"><Plus size={17}/>New vault</Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Overlay className="vault-edit-overlay"/>
+          <Dialog.Content className="vault-edit-dialog">
+            <Dialog.Title>New vault</Dialog.Title>
+            <Dialog.Description>Group documents for a project or meeting.</Dialog.Description>
+            <form onSubmit={create}>
+              <label>Vault name<input value={name} onChange={event => setName(event.target.value)}
+                placeholder="Quarterly review" maxLength={80} required /></label>
+              {error && <p role="alert">{error}</p>}
+              <footer>
+                <Dialog.Close type="button" disabled={creating}>Cancel</Dialog.Close>
+                <button className="vault-primary" disabled={creating || !name.trim()}>{creating ? 'Creating…' : 'Create vault'}</button>
+              </footer>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </header>
+    {error && !newOpen && <p role="alert">{error}</p>}
     <div className="vault-grid">
       <aside className="vault-section">
-        <h2>Your vaults</h2>
+        <h2>Vaults <span>{vaults.length}</span></h2>
         {isGuestVaultEnabled() && <p>Use this browser to return to your vaults. Clearing site data removes access.</p>}
-        <form onSubmit={create} className="vault-create">
-          <label>New vault name<input value={name} onChange={event => setName(event.target.value)} placeholder="Company performance" maxLength={80} required /></label>
-          <button className="vault-primary" disabled={creating || (loading && vaults.length === 0)}><Plus size={16} /> Create vault</button>
-        </form>
-        {error && <p role="alert">{error}</p>}
-        {loading && vaults.length === 0 && <p role="status">Loading vaultsâ€¦</p>}
         <nav aria-label="Your vaults">
-          {vaults.map(item => <button key={item.id} type="button" aria-pressed={item.id === selected} onClick={() => select(item.id)}>
-            <Archive size={16} /> <span>{item.name}</span>
-          </button>)}
+          {vaults.map(item => <div key={item.id} className="vault-nav-row" data-active={item.id === selected}>
+            <button type="button" aria-pressed={item.id === selected} onClick={() => select(item.id)}>
+              <Archive size={16} /> <span>{item.name}</span>
+            </button>
+            <Menu.Root>
+              <Menu.Trigger disabled={creating} aria-label={'Vault actions for ' + item.name}><Ellipsis size={18}/></Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Content className="choice-list document-menu" sideOffset={5} align="end" collisionPadding={12}>
+                  <Menu.Item className="choice-row" onSelect={() => openEdit(item, 'rename')}><Pencil size={16}/>Rename vault</Menu.Item>
+                  <Menu.Item className="choice-row vault-danger" onSelect={() => openEdit(item, 'delete')}><Trash2 size={16}/>Delete vault</Menu.Item>
+                </Menu.Content>
+              </Menu.Portal>
+            </Menu.Root>
+          </div>)}
         </nav>
+        <Dialog.Root open={!!edit} onOpenChange={open => { if (!open && !saving) setEdit(undefined); }}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="vault-edit-overlay"/>
+            <Dialog.Content className="vault-edit-dialog" onEscapeKeyDown={event => { if (saving) event.preventDefault(); }}>
+              <Dialog.Title>{edit?.mode === 'delete' ? 'Delete vault?' : 'Rename vault'}</Dialog.Title>
+              <Dialog.Description>{edit?.mode === 'delete'
+                ? 'This permanently deletes “' + edit.vault.name + '”, all its files and their search indexes.'
+                : 'Choose a new name for this vault.'}</Dialog.Description>
+              <form onSubmit={saveEdit}>
+                {edit?.mode === 'rename' && <input aria-label="Vault name" required maxLength={80} value={draft}
+                  onFocus={event => event.target.select()} onChange={event => setDraft(event.target.value)} />}
+                {editError && <p role="alert">{editError}</p>}
+                <footer>
+                  <Dialog.Close type="button" disabled={saving}>Cancel</Dialog.Close>
+                  <button className="vault-primary" data-danger={edit?.mode === 'delete'}
+                    disabled={saving || (edit?.mode === 'rename' && !draft.trim())}>
+                    {saving ? 'Working…' : edit?.mode === 'delete' ? 'Delete vault' : 'Save changes'}
+                  </button>
+                </footer>
+              </form>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       </aside>
       {vault ? <VaultPanel key={vault.id} owner={owner} vault={vault} token={token} />
-        : loading ? <section className="vault-section vault-empty" aria-busy="true"><Elephant /></section>
-        : <section className="vault-section vault-empty"><Elephant interactive/><h2>Start with one vault</h2><p>Give it a name, then add the source files you want to ask about.</p></section>}
+
+        : <section className="vault-section vault-empty"><Elephant interactive/><h2>Start with one vault</h2><p>Select New vault above to add your first documents.</p></section>}
     </div>
   </section>;
 }
 
 function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; token: AccessToken }) {
   const initialDocs = getCachedVaultDocuments(owner, vault.id);
+  const [opening, setOpening] = useState(initialDocs === undefined);
   const [docs, setDocs] = useState<VaultDocument[]>(initialDocs ?? []);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -178,7 +282,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
         setError((err as Error).message);
         if (++retries <= 3) timer = window.setTimeout(refresh, 2500 * retries);
       }
-      finally { pending = false; }
+      finally { pending = false; if (active) setOpening(false); }
     }
     void refresh();
     const resume = () => {
@@ -237,11 +341,12 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
       if (failures.length) throw new Error(failures.join(' '));
     });
   }
+  if (opening) return <section className="vault-section"><VaultLoading documents /></section>;
   return <section className="vault-section vault-files" data-dropping={dropping}
     onDragOver={event=>{event.preventDefault(); if(!busy) setDropping(true)}}
     onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDropping(false)}}
     onDrop={event=>{event.preventDefault();setDropping(false);if(!busy)upload(Array.from(event.dataTransfer.files))}}>
-    <div className="vault-doc-header"><div><h2>{vault.name}</h2><p>PDF, DOCX, CSV, and XLSX. Up to 12 MB per file.</p></div>
+    <div className="vault-doc-header"><div><h2>{vault.name}</h2><p>{docs.length ? docs.filter(doc => doc.status === 'ready').length + ' of ' + docs.length + ' ready for questions' : 'Add files to get started'}</p></div>
       <label className="vault-upload"><Upload size={16} /> {busy ? 'Workingâ€¦' : 'Upload documents'}
         <input type="file" accept=".pdf,.docx,.csv,.xlsx" multiple disabled={busy} onChange={event => {
           const files = [...(event.target.files ?? [])];
@@ -251,16 +356,24 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
       </label>
     </div>
     {busy && <progress aria-label="Updating documents"/>}
+    <div className="vault-file-label">Documents <span>PDF, DOCX, CSV, XLSX · 12 MB per file</span></div>
     <ul className="vault-document-list" aria-label="Documents">
       {docs.map(doc => <li key={doc.id}>{/\.(csv|xlsx)$/i.test(doc.name)?<FileSpreadsheet size={20}/>:<FileText size={20}/>}<div><strong>{doc.name}</strong>
-        <p><span className="vault-status" data-status={doc.status === 'ready' && doc.error ? 'partial' : doc.status}>
+        <p className="vault-doc-state"><span className="vault-status" data-status={doc.status === 'ready' && doc.error ? 'partial' : doc.status}>
           {doc.status === 'ready' && doc.error
             ? 'Partially indexed'
             : doc.status === 'indexing' && doc.progress?.stage
               ? doc.progress.total > 1
                 ? `${doc.progress.stage} (${doc.progress.done}/${doc.progress.total})`
                 : doc.progress.stage
-              : doc.status}</span>{doc.error && ' ' + doc.error}</p>
+              : doc.status === 'failed' ? 'Indexing failed' : doc.status}</span>
+          {doc.status === 'failed' && <button type="button" disabled={busy} onClick={() => {
+            setAnswer(undefined);
+            void action(() => vaultRequest(token, documentPath + '/' + doc.id + '/retry', { method: 'POST' }));
+          }}><RefreshCw size={13}/>Retry</button>}
+        </p>
+        {doc.error && <div className="vault-doc-error">{doc.error.startsWith('Could not complete indexing for this file')
+          ? 'Retry indexing to check what went wrong.' : doc.error}</div>}
       </div><Menu.Root>
         <Menu.Trigger className="document-trigger" aria-label={"Actions for " + doc.name}><Ellipsis size={18}/></Menu.Trigger>
         <Menu.Portal><Menu.Content className="choice-list document-menu" side="left" align="center" collisionPadding={12} sideOffset={6}>
@@ -274,15 +387,15 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
         </Menu.Content></Menu.Portal>
       </Menu.Root></li>)}
     </ul>
-    {!docs.length && <p className="vault-empty-note">Drop documents here or use Upload documents.</p>}
-    <form className="vault-preview" onSubmit={preview}>
-      <label>Try a question<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
+    {!docs.length && <p className="vault-empty-note">Drop files here or choose Upload documents above.</p>}
+    {!!docs.length && <form className="vault-preview" onSubmit={preview}>
+      <label>Ask this vault<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
         placeholder="How did Q3 revenue compare across years?" required /></label>
       <VaultChartSelect value={chartPreference} onChange={setChartPreference} />
       <button className="vault-primary" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
         {asking ? 'Searchingâ€¦' : 'Preview answer'} <ArrowRight size={16} />
       </button>
-    </form>
+    </form>}
     {error && <p role="alert">{error}</p>}
     {answer && <VaultAnswerView answer={answer} />}
   </section>;

@@ -56,7 +56,10 @@ export async function embedDocuments(texts: string[]): Promise<number[][]> {
         signal: AbortSignal.timeout(25_000),
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
       },
-    ).catch(() => null);
+    ).catch((error) => {
+      if (attempt >= 3) throw error;
+      return null;
+    });
 
     if (response?.ok) {
       const rows = (await response.json()).embeddings;
@@ -71,6 +74,17 @@ export async function embedDocuments(texts: string[]): Promise<number[][]> {
       throw new Error('Gemini HTTP ' + status);
     }
     const retryAfter = Number(response?.headers.get('retry-after'));
+    if (status === 429) {
+      // Batch limits can apply per input. Keep completed batches and the
+      // worker heartbeat alive across the provider's minute boundary.
+      const payload = await response?.json().catch(() => null);
+      const details = payload?.error?.details;
+      const delay = Array.isArray(details) ? details.find(d => d?.retryDelay)?.retryDelay : undefined;
+      const seconds = typeof delay === 'string' ? Number.parseFloat(delay) : 0;
+      const wait = Math.min(120, Math.max(1, retryAfter || seconds || 60));
+      await new Promise(resolve => setTimeout(resolve, (wait + 1) * 1000));
+      continue;
+    }
     const backoffSec =
       Number.isFinite(retryAfter) && retryAfter > 0
         ? Math.min(20, retryAfter)

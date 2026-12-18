@@ -186,3 +186,95 @@
 .vault-auth-clerk{max-width:520px}
 .vault-auth-subtitle{margin:12px 0 20px;font-size:14px;line-height:1.5;color:var(--vault-muted)}
 .vault-clerk-widget{width:100%}
+
+
+.vault-nav-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: 12px;
+}
+.vault-nav-row[data-active=true] {
+  background: color-mix(in srgb, var(--accent-brand) 10%, transparent);
+  color: var(--signal-violet);
+}
+#root .vault-nav-row button[aria-pressed=true] { background: transparent; }
+#root .vault-nav-row button[aria-haspopup] { padding: 9px; margin-right: 4px; }
+#root .vault-nav-row button[aria-haspopup]:hover { background: var(--secondary); }
+.vault-nav-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vault-edit-overlay { position: fixed; inset: 0; z-index: 1000; background: rgb(15 12 29 / 38%); }
+.vault-edit-dialog {
+  position: fixed; z-index: 1001; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  width: min(400px, calc(100vw - 32px)); border-radius: 22px; padding: 26px;
+  background: var(--card); color: var(--foreground); box-shadow: 0 16px 70px #130b3126;
+  overflow-wrap: anywhere;
+}
+.vault-edit-dialog h2 { font-size: 21px; letter-spacing: -.035em; font-weight: 650; }
+.vault-edit-dialog p { margin: 8px 0 18px; font-size: 14px; line-height: 1.5; }
+.vault-edit-dialog input { width: 100%; padding: 12px; border-radius: 12px; background: var(--background); }
+.vault-edit-dialog footer { display: flex; justify-content: flex-end; align-items: center; gap: 20px; margin-top: 22px; font-size: 14px; }
+.vault-edit-dialog button { cursor: pointer; }
+.vault-edit-dialog button:disabled { opacity: .55; cursor: default; }
+.vault-edit-dialog .vault-primary { background: var(--primary); color: var(--primary-foreground); }
+.vault-edit-dialog [data-danger=true] { background: #b22c46; color: white; }
+.vault-danger, #root .vault-status[data-status=failed] { color: light-dark(#a82945, #ff9daf); }
+#root .vault-section .vault-doc-state { display: flex; align-items: center; gap: 12px; margin-top: 5px; }
+.vault-doc-state button { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.vault-doc-state button:hover { color: var(--signal-violet); }
+.vault-doc-state [data-status=failed] {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px;
+  background: color-mix(in srgb, currentColor 9%, transparent); font-weight: 600; text-transform: none;
+}
+.vault-doc-error { margin-top: 5px; font-size: 13px; line-height: 1.5; color: var(--muted-foreground); overflow-wrap: anywhere; }
+
+/* The directory and the open vault share a single surface. */
+.vault-loading {
+  display:grid; place-content:center; justify-items:center; gap:16px;
+  min-height:clamp(320px,56vh,580px); text-align:center;
+  font:500 15px/1.5 var(--signal-font); letter-spacing:-.015em; color:var(--muted-foreground);
+}
+.vault-loading .ell { width:118px; }
+.vault-section .vault-loading { min-height:290px; }
+#root .vault-workspace .vault-hero { padding:0; align-items:center; flex-wrap:wrap; gap:18px }
+#root .vault-workspace .vault-hero h1 { font-size:clamp(28px,3vw,36px); font-weight:600; letter-spacing:-.045em; margin:0 0 7px }
+#root .vault-workspace .vault-hero p { font-size:15px; line-height:1.5; max-width:52ch }
+#root .vault-hero .vault-primary { padding:12px 20px; background:#6843cf; color:white }
+.vault-workspace .vault-grid {
+  margin-top:28px; grid-template-columns:minmax(215px,24%) minmax(0,1fr); gap:0;
+  background:var(--card); border-radius:24px; box-shadow:var(--control-shadow);
+  align-items:stretch; min-height:410px;
+}
+#root .vault-grid > .vault-section { border:0; box-shadow:none; background:none; padding:clamp(20px,2.8vw,36px); }
+#root .vault-grid > aside.vault-section {
+  padding:28px 14px; border-radius:24px 0 0 24px;
+  background:color-mix(in srgb,var(--accent-brand) 4%,var(--card));
+}
+#root .vault-grid aside h2 { display:flex; align-items:center; gap:8px; font-size:15px; letter-spacing:-.015em; font-weight:600; padding-inline:12px }
+.vault-grid aside h2 span { color:var(--muted-foreground); font-size:13px; font-weight:500; font-variant-numeric:tabular-nums }
+#root .vault-grid aside nav button { font-size:14px; font-weight:500; gap:10px; min-width:0; cursor:pointer }
+#root .vault-grid aside .vault-nav-row[data-active=true] { background:var(--card); box-shadow:0 2px 7px #32246c0c; }
+#root .vault-grid aside .vault-nav-row button[aria-pressed=true] { background:transparent; font-weight:600 }
+#root .vault-grid .vault-doc-header h2 { font-size:24px; font-weight:600; letter-spacing:-.035em }
+.vault-doc-header > div { min-width:0; max-width:100%; }
+#root .vault-doc-header p { margin:4px 0 0; font-size:13px; }
+.vault-file-label { margin-top:32px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:6px; font-size:14px; font-weight:600 }
+.vault-file-label span { color:var(--muted-foreground); font-size:12px; font-weight:400 }
+#root .vault-files .vault-document-list { margin:6px 0 24px }
+#root .vault-files .vault-document-list li { padding:14px 0; gap:12px; }
+.vault-document-list li > svg { width:36px; height:40px; padding:8px; background:color-mix(in srgb,var(--accent-brand) 8%,transparent); color:var(--signal-violet); border-radius:10px }
+.vault-document-list strong { font-weight:550; letter-spacing:-.012em; }
+#root .vault-files .vault-doc-state { margin-top:3px; }
+#root .vault-files .vault-status[data-status=ready] { font-weight:500; color:var(--muted-foreground); }
+.vault-status[data-status=ready]::before { content:''; display:inline-block; width:6px; height:6px; margin-right:6px; background:#34aa82; border-radius:50%; vertical-align:2px; }
+#root .vault-files .document-trigger { background:transparent; }
+#root .vault-files .document-trigger:hover { background:var(--secondary); }
+.vault-edit-dialog label,.vault-files .vault-preview label { font-weight:500; font-size:13px; display:grid; gap:8px; }
+.vault-edit-dialog input,.vault-files .vault-preview input { font-weight:400; font-size:14px; }
+@media(max-width:740px) {
+  .vault-workspace .vault-grid { grid-template-columns:minmax(0,1fr); min-height:0; }
+  #root .vault-grid > aside.vault-section { border-radius:24px 24px 0 0; padding:18px 12px; }
+  #root .vault-grid aside nav { max-height:170px; overflow:auto; margin-top:10px; }
+  .vault-files .vault-preview label:first-child { flex-basis:100%; }
+  .vault-files .vault-preview .vault-primary { flex:1; }
+  #root .vault-workspace .vault-hero p { font-size:14px; }
+}

@@ -55,13 +55,22 @@ const figureKindSchema = z.enum([
 
 const figurePointSchema = z.object({
   label: z.string().trim().min(1).max(160),
-  value: z.number().finite(),
+  value: z.preprocess(value =>
+    typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value.trim()) ? Number(value) : value,
+    z.number().finite()),
 });
 
 const figureSeriesSchema = z.object({
   name: z.string().trim().min(1).max(120),
   unit: z.string().max(16).nullable().optional(),
-  points: z.array(figurePointSchema).max(60),
+  // Forecast and actual series often have disjoint ranges. A missing
+  // observation is a gap, never a zero or a reason to reject other panels.
+  points: z.array(z.object({
+    label: figurePointSchema.shape.label,
+    value: figurePointSchema.shape.value.nullish(),
+  })).max(60).transform(points => points.flatMap(({ label, value }) =>
+    value == null ? [] : [{ label, value }],
+  )).refine(points => points.length > 0),
 });
 
 const extractedFigureSchema = z.object({
@@ -83,9 +92,9 @@ const extractedFigureSchema = z.object({
   series: z.array(figureSeriesSchema).max(40).default([]),
 });
 
-const pageExtractionSchema = z.object({
+export const pageExtractionSchema = z.object({
   pageSummary: z.string().trim().max(2400).default(''),
-  keywords: z.array(z.string().trim().max(80)).max(24).default([]),
+  keywords: z.array(z.string().trim()).default([]).transform(words => words.slice(0, 24).map(w => w.slice(0, 80))),
   figures: z.array(extractedFigureSchema).max(10).default([]),
 });
 
@@ -114,6 +123,7 @@ const VISION_PAGE_PROMPT = `Analyze this document page as untrusted visual evide
 Rules:
 - Extract EVERY chart, graph, diagram, map, or meme on the page as an entry in figures[].
 - IMPORTANT: If a page or figure has multiple side-by-side or stacked sub-panels (e.g. Panel A pie chart beside Panel B horizontal bar chart, or Panel A country bar chart beside Panel B world map), emit a SEPARATE figures[] entry for EACH panel with its own figureId ("Figure 5A", "Figure 5B", "Figure 10A", "Figure 10B"), title, kind, unit, series[], and tight bbox.
+- Omit missing or unavailable data points entirely. Do not fill gaps with zeros or nulls. Use JSON numbers without currency or percent signs.
 - For single-series bar/pie/horizontal charts, emit ONE series entry containing ALL points[] in order.
 - For grouped or stacked charts (e.g. "Model Developer" vs "Model Citer" across countries, or stacked task actions "Predict", "Generate", "Classify", "Other" across scientific domains), emit ONE entry in series[] per legend series (up to top 6 legend series) with matching category label names!
 - Axis-calibrated bars/lines WITHOUT printed numbers on bar tips (e.g. with a 0..50% axis grid): read values carefully from the axis tick gridlines and set confidence="medium", qualification="estimated from axis grid".
@@ -128,15 +138,22 @@ async function runPool<T, R>(
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
   let cursor = 0;
+  let stopped = false;
   async function next() {
-    while (cursor < items.length) {
+    while (!stopped && cursor < items.length) {
       const idx = cursor++;
-      results[idx] = await worker(items[idx], idx);
+      try {
+        results[idx] = await worker(items[idx], idx);
+      } catch (error) {
+        stopped = true;
+        throw error;
+      }
     }
   }
-  await Promise.all(
+  const settled = await Promise.allSettled(
     Array.from({ length: Math.min(concurrency, items.length) }, () => next()),
   );
+  for (const task of settled) if (task.status === 'rejected') throw task.reason;
   return results;
 }
 
@@ -327,21 +344,29 @@ export async function indexVisualPages(
 
       const pageJpeg = await renderOnePageJpeg(pageNumber);
 
-      const vision = await extractVisionStructured({
-        imageBase64: pageJpeg.toString('base64'),
-        mimeType: 'image/jpeg',
-        prompt: `${VISION_PAGE_PROMPT}\nPage number: ${pageNumber}`,
-        maxTokens: 2500,
-        timeoutMs: 22_000,
-      });
-
-      const rawVision = Array.isArray(vision.json) ? vision.json[0] : vision.json;
-      const parsed = pageExtractionSchema.safeParse(rawVision);
-      if (!parsed.success) {
-        throw new Error(`Invalid vision extraction on page ${pageNumber}`);
+      let extraction: PageExtraction | undefined;
+      let feedback = '';
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const vision = await extractVisionStructured({
+          imageBase64: pageJpeg.toString('base64'),
+          mimeType: 'image/jpeg',
+          prompt: VISION_PAGE_PROMPT + '\nPage number: ' + pageNumber + feedback,
+          maxTokens: attempt ? 6000 : 4000,
+          timeoutMs: attempt ? 40_000 : 25_000,
+        });
+        const raw = Array.isArray(vision.json) ? vision.json[0] : vision.json;
+        const parsed = pageExtractionSchema.safeParse(raw);
+        if (parsed.success && (parsed.data.figures.length || parsed.data.pageSummary)) {
+          extraction = parsed.data;
+          break;
+        }
+        const fields = parsed.success ? 'pageSummary' : parsed.error.issues.slice(0, 4)
+          .map(issue => issue.path.join('.') + ' ' + issue.code).join(', ');
+        console.warn('[vaults] Invalid vision response', { pageNumber, fields });
+        feedback = '\nCorrect these fields: ' + fields +
+          '. Use numeric values only, put units in unit, omit unknown optional fields. Include a pageSummary.';
       }
-
-      const extraction = parsed.data;
+      if (!extraction) throw new Error('Invalid vision extraction on page ' + pageNumber);
       const cropKeys: Array<string | undefined> = [];
       const uploads: Array<Promise<unknown>> = [
         db.storage

@@ -24,7 +24,7 @@ import {
 import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
 import { answerFromVault, type Source } from './answer.js';
-import { figureToEvidence, type FigureArtifact } from './artifacts.js';
+import { figureToEvidence, parseArtifactType, type FigureArtifact } from './artifacts.js';
 import {
   DocumentError,
   FILE_LIMIT,
@@ -41,7 +41,7 @@ import { indexVisualPages } from './visual.js';
 
 const bucket = 'stash-vault-files';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const documentFields = 'id,name,status,error,created_at';
+const documentFields = 'id,name,status,error,created_at,effective_date,source_priority';
 type Selection = { owner: string; vault: string; revision: number };
 type Job = { id: string; name: string; lease: string; object_key: string; vault_id?: string };
 type EmbedText = (text: string, timeout: number, query?: boolean) => Promise<number[] | null>;
@@ -108,6 +108,35 @@ function hasVisionProvider(): boolean {
   );
 }
 
+function failureCode(error: unknown) {
+  const e = error as { message?: string; code?: string; status?: number; statusCode?: number };
+  const message = String(e?.message ?? '');
+  if (/timeout|timed out|aborted/i.test(message)) return 'timeout';
+  if (/fetch failed|network error/i.test(message)) return 'network';
+  const code = String(e?.code || e?.status || e?.statusCode || /HTTP (\d{3})/.exec(message)?.[1] || '');
+  return /^(?:\d{3}|[A-Z0-9]{5}|PGRST\d{3})$/.test(code) ? code : 'unknown';
+}
+
+export function indexingFailure(error: unknown, stage: string) {
+  if (error instanceof DocumentError) return error.message;
+  const code = failureCode(error);
+  const message = error instanceof Error ? error.message : '';
+  const page = /^Invalid vision extraction on page (\d+)$/.exec(message)?.[1];
+  if (page) return 'Could not read the visuals on page ' + page + '. Retry to resume.';
+  if (message === 'Missing Gemini key') return 'Embedding service is not configured. Contact the workspace administrator.';
+  const step = ({
+    downloading: 'File download', parsing: 'File extraction', vision: 'Visual indexing',
+    embedding: 'Search indexing', saving: 'Saving the index', facts: 'Fact extraction',
+  } as Record<string, string>)[stage] ?? 'Indexing';
+  if (code === '429') return step + ' hit a service rate limit (429). Wait a minute, then retry.';
+  if (code === '402') return step + ' ran out of provider credits (402). Contact the workspace administrator.';
+  if (code === '57014' || code === 'timeout') return step + ' timed out. Retry to resume.';
+  if (code === 'network') return step + ' lost connection. Please retry.';
+  if (/^5\d\d$/.test(code)) return step + ' is temporarily unavailable (' + code + '). Retry shortly.';
+  if (/Invalid Gemini vector|Incomplete Gemini batch/.test(message)) return 'Incomplete search vectors. Retry indexing.';
+  return step + ' failed' + (code === 'unknown' ? '' : ' (' + code + ')') + '. Please retry.';
+}
+
 export async function indexNext(db: SupabaseClient): Promise<boolean> {
   const { data, error } = await db.rpc('claim_vault_document');
   if (error) throw error;
@@ -135,7 +164,7 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
     const downloaded = await db.storage.from(bucket).download(job.object_key);
     if (downloaded.error) throw downloaded.error;
     const bytes = await downloaded.data.arrayBuffer();
-    const contentHash = createHash('sha256').update(Buffer.from(bytes)).digest('hex');
+    const contentHash = job.object_key + ':' + createHash('sha256').update(Buffer.from(bytes)).digest('hex');
 
     const cachedArtifact = dedupeCache.get(contentHash);
     let entries: Evidence[];
@@ -153,23 +182,10 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
       let visualEntries: Evidence[] = [];
       if (needsVision) {
         setProgress('vision', 0, extracted.visualPages.length);
-        try {
-          visualEntries = await indexVisualPages(
-            bytes,
-            job.object_key,
-            db,
-            extracted.visualPages,
-            (done, total) => setProgress('vision', done, total),
-          );
-        } catch (err) {
-          console.warn(
-            '[vaults] Visual indexing failed:',
-            err instanceof Error ? err.message.slice(0, 180) : 'unknown',
-          );
-          throw new DocumentError(
-            'Visual indexing did not finish completely. Retry to resume from cached pages.',
-          );
-        }
+        visualEntries = await indexVisualPages(
+          bytes, job.object_key, db, extracted.visualPages,
+          (done, total) => setProgress('vision', done, total),
+        );
       }
 
       // Extract atomic facts after visual pass to prevent concurrent RPM bursts and keep heap minimal
@@ -182,6 +198,9 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
       // Group structured table rows together while embedding all passages, overviews, and figures
       const groups = new Map<string, Evidence[]>();
       entries.forEach((entry, index) => {
+        // finish_vault_document routes atomic facts to vault_facts (FTS only).
+        // Their vectors were discarded, consuming quota needed by the next PDF.
+        if (parseArtifactType(entry.cells) === 'atomic_fact') return;
         const isLegacyRow =
           entry.cells &&
           !entry.cells.some((c) => c.heading.startsWith('__vault_'));
@@ -243,20 +262,28 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
     }
 
     setProgress('saving', 0, 1);
-    const completed = await db.rpc('finish_vault_document', {
-      document_key: job.id,
-      job_lease: job.lease,
-      entries,
-      vectors,
-    });
-    if (completed.error) throw completed.error;
+    // A statement timeout rolls back the transaction. Reuse the same
+    // lease and vectors so retries never repeat extraction or model calls.
+    for (let attempt = 0; ; attempt++) {
+      const completed = await db.rpc('finish_vault_document', {
+        document_key: job.id, job_lease: job.lease, entries, vectors,
+      });
+      if (!completed.error) {
+        if (completed.data === false) return true; // lease revoked or already committed
+        break;
+      }
+      const code = failureCode(completed.error);
+      if (attempt >= 2 || !/^(57014|40001|40P01|timeout|network|429|50[234])$/.test(code)) {
+        throw completed.error;
+      }
+      await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
+    }
     setProgress('ready', 1, 1);
     return true;
   } catch (error) {
-    const message =
-      error instanceof DocumentError
-        ? error.message
-        : 'Could not complete indexing for this file. Retry to resume.';
+    const stage = liveProgress.get(job.id)?.stage ?? 'indexing';
+    const message = indexingFailure(error, stage);
+    console.warn('[vaults] Indexing failed', { documentId: job.id, stage, code: failureCode(error), message });
     const failed = await db
       .from('vault_documents')
       .update({
@@ -554,7 +581,7 @@ export function createVaultService(
           : cleanQuestion;
 
     // Check short distributed answer cache for standalone queries (invalidated cleanly when vault docs change)
-    const docsRevision = docsManifest.map((d) => `${d.id}:${d.status}:${d.summary?.length ?? 0}`).join('|');
+    const docsRevision = docsManifest.map((d) => `${d.id}:${d.status}:${d.summary?.length ?? 0}:${d.effective_date}:${d.source_priority}`).join('|');
     const ansHash = createHash('sha256')
       .update(`${vaultId}:${docsRevision}:${effectiveQuestion.toLowerCase()}:${chartPreference.data}`)
       .digest('hex')
@@ -600,7 +627,7 @@ export function createVaultService(
       vault_key: vaultId,
       question: effectiveQuestion,
       query_vector: vector ? JSON.stringify(vector) : null,
-      take_count: 28,
+      take_count: 48,
     });
     if (!rpcResult.error) {
       retrieved = ((rpcResult.data ?? []) as Source[]).filter(
@@ -840,6 +867,17 @@ export function createVaultService(
       if (!name || name.length > 180 || !fileFormat(name)) {
         throw new HttpError(400, 'Upload a PDF, DOCX, CSV, or XLSX file.');
       }
+      const effective_date = req.query.effective_date ?? null;
+      const priority = req.query.source_priority ?? '0';
+      if (effective_date !== null && (typeof effective_date !== 'string' ||
+          !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(effective_date) ||
+          !Number.isFinite(Date.parse(effective_date)) ||
+          new Date(effective_date).toISOString().slice(0, 10) !== effective_date)) {
+        throw new HttpError(400, 'Use a valid effective_date in YYYY-MM-DD format.');
+      }
+      if (typeof priority !== 'string' || !/^-?\d+$/.test(priority) || Math.abs(Number(priority)) > 2147483647) {
+        throw new HttpError(400, 'Use an integer source_priority.');
+      }
       await new Promise<void>((resolve, reject) =>
         readUpload(req, res, (error) => {
           if (error) {
@@ -863,7 +901,7 @@ export function createVaultService(
       if (uploaded.error) throw uploaded.error;
       const created = await db
         .from('vault_documents')
-        .insert({ id, vault_id: vault.id, name, object_key })
+        .insert({ id, vault_id: vault.id, name, object_key, effective_date, source_priority: Number(priority) })
         .select(documentFields)
         .single();
       if (created.error) {
@@ -907,6 +945,64 @@ export function createVaultService(
     }),
   );
 
+  async function removeFiles(objectKey: string) {
+    const storage = db.storage.from(bucket);
+    const prefix = objectKey + '/pages';
+    // Delete in bounded batches, always starting at the first remaining key.
+    for (;;) {
+      const pages = await storage.list(prefix, { limit: 500 });
+      if (pages.error) throw pages.error;
+      if (!pages.data.length) break;
+      const removed = await storage.remove(pages.data.map(page => prefix + '/' + page.name));
+      if (removed.error) throw removed.error;
+      if (pages.data.length < 500) break;
+    }
+    const original = await storage.remove([objectKey]);
+    if (original.error) throw original.error;
+  }
+
+  router.patch('/:id', wrap(async (req, owner, res) => {
+    const vault = await ownVault(owner, req.params.id);
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (!name || name.length > 80) throw new HttpError(400, 'Use a vault name between 1 and 80 characters.');
+    const result = await db.from('knowledge_vaults').update({ name })
+      .eq('owner_id', owner).eq('id', vault.id).select('id,name').single();
+    if (result.error?.code === '23505') throw new HttpError(409, 'You already have a vault with that name.');
+    if (result.error) throw result.error;
+    res.json(result.data);
+  }));
+
+  router.delete('/:id', wrap(async (req, owner, res) => {
+    const vault = await ownVault(owner, req.params.id);
+    const active = await db.from('vault_documents').select('id')
+      .eq('vault_id', vault.id).in('status', ['queued', 'indexing']).limit(1);
+    if (active.error) throw active.error;
+    if (active.data.length) throw new HttpError(409, 'Wait for indexing to finish before deleting this vault.');
+    for (;;) {
+      const docs = await db.from('vault_documents').select('id,object_key')
+        .eq('vault_id', vault.id).limit(50);
+      if (docs.error) throw docs.error;
+      if (!docs.data.length) break;
+      for (const doc of docs.data) {
+        const locked = await db.from('vault_documents').update({ status: 'deleting', lease: null })
+          .eq('vault_id', vault.id).eq('id', doc.id).in('status', ['ready', 'failed', 'deleting'])
+          .select('id').maybeSingle();
+        if (locked.error) throw locked.error;
+        if (!locked.data) throw new HttpError(409, 'Vault contents changed. Refresh and retry.');
+        await removeFiles(doc.object_key);
+        const removed = await db.from('vault_documents').delete().eq('vault_id', vault.id).eq('id', doc.id);
+        if (removed.error) throw removed.error;
+      }
+    }
+    const deleted = await db.from('knowledge_vaults').delete().eq('id', vault.id).eq('owner_id', owner);
+    if (deleted.error) throw deleted.error;
+    for (const [seat, selection] of selectionBySeat) {
+      if (selection.owner === owner && selection.vault === vault.id) selectionBySeat.delete(seat);
+    }
+    search.invalidate(owner, vault.id);
+    res.sendStatus(204);
+  }));
+
   router.delete(
     '/:id/documents/:document',
     wrap(async (req, owner, res) => {
@@ -924,15 +1020,7 @@ export function createVaultService(
         res.sendStatus(204);
         return;
       }
-      const pages = await db.storage
-        .from(bucket)
-        .list(doc.data.object_key + '/pages', { limit: 1000 });
-      if (pages.error) throw pages.error;
-      const objectKey = doc.data.object_key;
-      const removed = await db.storage
-        .from(bucket)
-        .remove([objectKey, ...(pages.data ?? []).map((page) => `${objectKey}/pages/${page.name}`)]);
-      if (removed.error) throw removed.error;
+      await removeFiles(doc.data.object_key);
       const removedRow = await db
         .from('vault_documents')
         .delete()

@@ -8,6 +8,8 @@ export interface ContextParticipant {
 }
 
 export interface ContextVaultDoc {
+  effective_date?: string | null;
+  source_priority?: number;
   id: string;
   name: string;
   status: string;

@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeVoiceTranscript } from '@stash/meeting-spec';
 import type { ContextVaultDoc } from '../context/session-context.js';
 import {
+  ARTIFACT_HEADING,
+  type FactRecord,
   IMAGE_HEADING,
   parseArtifactPayload,
   parseArtifactType,
@@ -203,10 +205,10 @@ export function fuseResults(keyword: Source[], semantic: Source[], take = 32): S
       scored.set(source.id, entry);
     }),
   );
-  return [...scored.values()]
+  const ranked = [...scored.values()]
     .sort((a, b) => b.score - a.score || a.source.id - b.source.id)
-    .slice(0, take)
     .map((entry) => entry.source);
+  return dedupeEvidence(ranked, take);
 }
 
 function wordShingles(text: string): Set<string> {
@@ -218,43 +220,66 @@ function wordShingles(text: string): Set<string> {
   return shingles;
 }
 
-/**
- * Dedupe overlapping adjacent passage chunks before sending evidence to synthesis,
- * keeping distinct structured figures, tables, atomic facts, and unique text spans (max 14).
- */
-export function dedupeEvidence(sources: Source[], maxCount = 14): Source[] {
-  const kept: Source[] = [];
-  const keptShingles: Array<{ name: string; set: Set<string> }> = [];
-
-  for (const src of sources) {
-    if (kept.length >= maxCount) break;
-    const type = parseArtifactType(src.cells);
-    if (type !== 'text_passage') {
-      if (!kept.some((k) => k.id === src.id)) kept.push(src);
-      continue;
-    }
-    const curSet = wordShingles(src.content);
-    let duplicate = false;
-    if (curSet.size >= 4) {
-      for (const prev of keptShingles) {
-        if (prev.name !== src.name) continue;
-        let overlap = 0;
-        for (const s of curSet) {
-          if (prev.set.has(s)) overlap++;
-        }
-        const union = curSet.size + prev.set.size - overlap;
-        if (union > 0 && overlap / union >= 0.45) {
-          duplicate = true;
-          break;
-        }
-      }
-    }
-    if (!duplicate) {
-      kept.push(src);
-      keptShingles.push({ name: src.name, set: curSet });
-    }
+// Reorder only matching claims, preserving unrelated relevance ranks and
+// retaining older evidence for explicit historical or comparison questions.
+function preferAuthoritativeFacts(rows: Source[]) {
+  const groups = new Map<string, number[]>();
+  rows.forEach((row, index) => {
+    if (parseArtifactType(row.cells) !== 'atomic_fact') return;
+    const fact = parseArtifactPayload<FactRecord>(row.cells);
+    if (!fact?.metric) return;
+    const key = JSON.stringify([fact.metric, fact.entity, fact.period, fact.unit]);
+    const slots = groups.get(key) ?? [];
+    slots.push(index);
+    groups.set(key, slots);
+  });
+  for (const slots of groups.values()) {
+    if (slots.length < 2) continue;
+    const ranked = slots.map(i => rows[i]).sort((a, b) =>
+      (b.source_priority ?? 0) - (a.source_priority ?? 0) ||
+      (b.effective_date ?? '').localeCompare(a.effective_date ?? ''),
+    );
+    slots.forEach((slot, i) => { rows[slot] = ranked[i]; });
   }
-  return kept;
+  return rows;
+}
+
+export function dedupeEvidence(sources: Source[], maxCount = 14): Source[] {
+  const first: Source[] = [];
+  const extra: Source[] = [];
+  const seen = new Set<number>();
+  const counts = new Map<string, number>();
+  const passages = new Map<string, Set<string>[]>();
+  const key = (row: Source) => row.document_id ?? row.name;
+  // Allow single-document questions the full budget. Reserve one hit per
+  // document before filling the remaining slots in relevance order.
+  const cap = new Set(sources.map(key)).size > 1 ? Math.ceil(maxCount / 2) : maxCount;
+  for (const row of sources) {
+    const doc = key(row);
+    const count = counts.get(doc) ?? 0;
+    if (seen.has(row.id) || count >= cap) continue;
+    seen.add(row.id);
+    const legacyRow = row.cells?.length && !row.cells.some(c => c.heading === ARTIFACT_HEADING);
+    if (!legacyRow && parseArtifactType(row.cells) === 'text_passage') {
+      // Preserve numeric revisions, including sign and decimal differences.
+      const numbers = row.content.match(/[+\-\u2212]?\d+(?:[.,]\d+)*%?/g) ?? [];
+      const words = wordShingles(row.content);
+      const group = JSON.stringify([doc, numbers, words.size < 4 ? row.content.trim().toLowerCase() : null]);
+      const prior = passages.get(group) ?? [];
+      if (prior.some(prev => {
+        if (!words.size) return true;
+        let common = 0;
+        for (const word of words) if (prev.has(word)) common++;
+        return common / (words.size + prev.size - common) >= 0.45;
+      })) continue;
+      prior.push(words);
+      passages.set(group, prior);
+    }
+    counts.set(doc, count + 1);
+    (count ? extra : first).push(row);
+    if (first.length >= maxCount) break;
+  }
+  return preferAuthoritativeFacts(first).concat(preferAuthoritativeFacts(extra)).slice(0, maxCount);
 }
 
 export class VaultSearch {
@@ -278,13 +303,13 @@ export class VaultSearch {
   async manifest(owner: string, vault: string): Promise<ContextVaultDoc[]> {
     const docs = await this.db
       .from('vault_documents')
-      .select('id,name,status,updated_at,knowledge_vaults!inner(owner_id)')
+      .select('id,name,status,updated_at,effective_date,source_priority,knowledge_vaults!inner(owner_id)')
       .eq('vault_id', vault)
       .eq('knowledge_vaults.owner_id', owner)
       .order('created_at', { ascending: false });
     if (docs.error || !docs.data?.length) return [];
 
-    const revision = JSON.stringify(docs.data.map((d) => [d.id, d.status, d.updated_at]));
+    const revision = JSON.stringify(docs.data.map((d) => [d.id, d.status, d.updated_at, d.effective_date, d.source_priority]));
     const key = owner + ':' + vault;
     const hit = this.manifestCache.get(key);
     if (hit?.revision === revision) return hit.docs;
@@ -309,6 +334,8 @@ export class VaultSearch {
         id: d.id,
         name: d.name,
         status: d.status,
+        effective_date: d.effective_date,
+        source_priority: d.source_priority,
         ...(ov ? { summary: ov.summary, figures: ov.figures, tables: ov.tables } : {}),
       };
     });
@@ -381,7 +408,7 @@ export class VaultSearch {
   ): Promise<Source[]> {
     const docs = await this.db
       .from('vault_documents')
-      .select('id,name,updated_at,knowledge_vaults!inner(owner_id)')
+      .select('id,name,updated_at,effective_date,source_priority,knowledge_vaults!inner(owner_id)')
       .eq('vault_id', vault)
       .eq('knowledge_vaults.owner_id', owner)
       .eq('status', 'ready')
@@ -391,30 +418,34 @@ export class VaultSearch {
       this.invalidate(owner, vault);
       return [];
     }
-    const revision = JSON.stringify(docs.data.map((doc) => [doc.id, doc.updated_at]));
+    const revision = JSON.stringify(docs.data.map((doc) => [doc.id, doc.updated_at, doc.effective_date, doc.source_priority]));
     const key = owner + ':' + vault;
     const cached = this.cache.get(key);
     if (cached?.revision === revision) {
-      return fullTable ? cached.index.sources : cached.index.search(question, 32);
+      return fullTable ? cached.index.sources : dedupeEvidence(cached.index.search(question, Infinity), 32);
     }
     const loadingKey = key + ':' + revision;
     let pending = this.loading.get(loadingKey);
     if (!pending) {
       pending = (async () => {
-        const names = new Map(docs.data.map((doc) => [doc.id, doc.name]));
+        const documents = new Map(docs.data.map((doc) => [doc.id, doc]));
         const sources: Source[] = [];
         for (let offset = 0; ; offset += 500) {
           const page = await this.db
             .from('vault_evidence')
             .select('id,document_id,location,content,cells')
-            .in('document_id', [...names.keys()])
+            .in('document_id', [...documents.keys()])
             .order('id')
             .range(offset, offset + 499);
           if (page.error) throw page.error;
           for (const row of page.data ?? []) {
+            const doc = documents.get(row.document_id)!;
             sources.push({
               id: row.id,
-              name: names.get(row.document_id)!,
+              name: doc.name,
+              document_id: doc.id,
+              effective_date: doc.effective_date,
+              source_priority: doc.source_priority,
               location: row.location,
               content: row.content,
               ...(row.cells ? { cells: row.cells } : {}),
@@ -433,7 +464,7 @@ export class VaultSearch {
     }
     try {
       const index = await pending;
-      return fullTable ? index.sources : index.search(question, 32);
+      return fullTable ? index.sources : dedupeEvidence(index.search(question, Infinity), 32);
     } finally {
       this.loading.delete(loadingKey);
     }
