@@ -1,0 +1,73 @@
+engine/src/vaults/answer.ts
+  s_a6cd64d1999b29::t_a2032677f63a05 2-11,13-30,33-63,65-130,134-137,139-178,180,183-191,194-203,206-246,249-251,253-281,284-323,325-331,334-412,414,416-428,430-433,435-438,441-448,450-479,481-486,488-492,494-512,514-525,527-562,565-594,596-607
+engine/src/vaults/extract-worker.ts
+  s_a6cd64d1999b29::t_dcffebdc540ace 1-5,7-20
+engine/src/vaults/extract.ts
+  s_a6cd64d1999b29::t_3b52fa7c7745fc 3-10,16-37,42-43,46-123,127-138,140-142,150-151,161-168,173-188,198-217,219-222,224-240,242-250,258-259,261-268,271-279,281-284,286,288-291,301-325,327-338,340-345,347-368,370-387,390-396,398-410,417,419-421,429-431,435-444,446-455,459-465,467-468,470-484,487-507,510-542
+engine/src/vaults/gemini.ts
+  s_a6cd64d1999b29::t_22c4e99501446d 8-16,22-27,33-36,40-49,51-60,63-66,68,70-78
+engine/src/vaults/hosted.ts
+  s_a6cd64d1999b29::t_e2664dc2200549 2,5-96,100-101,103-131,142-147,152-161,163-165,171-237,244-254,256-265
+engine/src/vaults/search.test.ts
+  s_a6cd64d1999b29::t_b95f759767058d 2-3,68-97
+engine/src/vaults/search.ts
+  s_a6cd64d1999b29::t_d27c994c793cc8 3-11,14-36,38-43,45-51,55-64,66-71,77-78,85,88,90,92-95,99-103,111-113,115-117,121-160,163-193,197,199-257,262-267,270,272-317,320-372,376-388,390-394,397-399,404,407-412,414-422,424-426,434-439
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_c16b9edce83497 1,6-8,10-35,37-39,45-46,48,50-57,61,64-68,70-73,76-78,84,86,91-95,99-108,112-126,130-131,135-207,212,214-235,237-238,240-243,246-247,249-263,265-269,272-275,277-280,282-284,287,292,294,297-303,305,309-310,313,315,317-319,335-338,342-348,355-360,368-373,378-462,466,468-477,479-490,492-533,535-604,606,608-650,652-665,667-673,676-818,820-953,956-961,963-982
+engine/src/vaults/vaults.test.ts
+  s_a6cd64d1999b29::t_742585c87359ef 4-6,11-15,24-25,29-31,35-55,57,59-60,66-68,73,79-107,109-111,114-119,122-224,227-229,231-252,254-256,259,261-280,284,286-381,384-391
+engine/src/vaults/visual.ts
+  s_a6cd64d1999b29::t_20a680f87f88d1 1-2,4-9,11-249,252-267,270-290,292-294,296-317,319-363,365-374
+src/app/dashboard/ChartInsight.tsx
+  s_a6cd64d1999b29::t_ed7ac39961c962 32-46
+src/app/meet/components/RoomCard.tsx
+  s_6b6c307a1ff96a::t_0c922bca62e7b6 72-73,77-79,82-83,86,90,93
+packages/card-spec/src/vault-chart.ts
+  s_28c65ddc7927ba::t_63a05d9356f84e 2,9-15,18-21,24,60,62
+packages/meeting-spec/src/transcript.ts
+  s_a6cd64d1999b29::t_fb5d1865ef361f 1,3-6
+src/app/dashboard/VaultAnswerView.tsx
+  s_28c65ddc7927ba::t_eddf8f5ab1f4b7 25
+src/app/dashboard/VaultChartCard.tsx
+  s_28c65ddc7927ba::t_323324cf763fa4 21-30,32,35,38,49-58,64,76,78-81,84,86-93
+src/app/dashboard/VaultMiniChart.tsx
+  s_a6cd64d1999b29::t_75d95254ec7bf6 37-42,88-97,102-121
+src/app/dashboard/VaultsPage.tsx
+  s_28c65ddc7927ba::t_9804640f365016 257-263
+src/app/meet/hooks/useMeetingVault.ts
+  s_28c65ddc7927ba::t_e8ffe67d3023d2 4,6,96-97,101-106
+src/lib/vaults.ts
+  s_28c65ddc7927ba::t_2a499f51ce2bca 11-19,50-61,63-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "17973cff4a1bde23b09fad8be6e9ff47024bb554",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
