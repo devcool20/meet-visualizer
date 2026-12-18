@@ -65,6 +65,8 @@ function formatAmount(value: number, unit?: string): string {
   const formatted = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(abs);
   const sign = value < 0 ? '-' : '';
   if (unit && /^[$€£₹]$/.test(unit)) return `${sign}${unit}${formatted}`;
+  const scaled = /^([$€£₹])([KMB])$/i.exec(unit || '');
+  if (scaled) return sign + scaled[1] + formatted + scaled[2].toUpperCase();
   if (unit === '%') return `${sign}${formatted}%`;
   return unit ? `${sign}${formatted} ${unit}` : `${sign}${formatted}`;
 }
@@ -92,6 +94,19 @@ function buildFallbackInsight(
       summary: `${g1.name} recorded ${formatAmount(biggestGap.v1, g1.unit ?? unit)} while ${g2.name} recorded ${formatAmount(biggestGap.v2, g2.unit ?? unit)}.`,
       ...(caption ? { caveat: caption.slice(0, 200) } : {}),
     };
+  }
+  if (chart.seriesGroups && chart.seriesGroups.length > 2) {
+    const groups = chart.seriesGroups;
+    const last = chart.series.at(-1)!;
+    const ranked = groups.flatMap(g => {
+      const point = g.points.find(p => p.label === last.label);
+      return point ? [{name:g.name,value:point.value,unit:g.unit || unit}] : [];
+    }).sort((a,b)=>b.value-a.value);
+    if (ranked.length >= 2 && new Set(ranked.map(r=>r.unit)).size === 1) {
+      const [first, second] = ranked;
+      return {headline:first.name + ' leads in ' + last.label,
+        summary:formatAmount(first.value,first.unit) + ' compared with ' + formatAmount(second.value,second.unit) + ' for ' + second.name + '.'};
+    }
   }
   if (chart.composition) {
     const total = chart.series.reduce((s, p) => s + p.value, 0);

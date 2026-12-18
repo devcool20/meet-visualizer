@@ -312,3 +312,16 @@
 }
 .card-seat .vault-answer-compact[data-narrative=true]::-webkit-scrollbar,
 .card-seat .stage-fact-live.chart-insight[data-collapsed=false]::-webkit-scrollbar { display:block; width:5px; }
+
+.vault-mini-chart figcaption,.vault-answer-compact .vault-answer-card>h3,.card-seat .stage-fact-live:has(.vault-mini-chart)>h3{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset;text-wrap:pretty}
+.vault-answer-compact .vault-mini-chart figcaption,.stage-fact-live>.vault-mini-chart figcaption{display:none}
+.series-grid-body{display:grid;gap:5px 8px;font-variant-numeric:tabular-nums;align-items:end}
+.series-grid-body>b{font-size:11px;line-height:1.35;overflow-wrap:break-word;color:var(--muted-foreground)}
+.series-grid-body section{display:contents}
+.series-grid-body h4{grid-column:1/-1;display:flex;align-items:baseline;gap:5px;margin:5px 0 0;font-size:12px;line-height:1.35;font-weight:600}
+.series-grid-body h4 i{width:7px;height:7px;flex:none;border-radius:50%}
+.series-grid-body section>div{font-size:12px;line-height:1.35;min-width:0;overflow-wrap:break-word}
+.series-track{display:block;height:6px;position:relative;background:var(--secondary);border-radius:3px;margin-top:3px}
+.series-track i{position:absolute;height:100%;border-radius:3px}
+.card-seat .stage-fact-live.chart-insight strong{font-size:16px;line-height:1.25;letter-spacing:-.02em}
+.card-seat .stage-fact-live.chart-insight p{font-size:13px;line-height:1.45}

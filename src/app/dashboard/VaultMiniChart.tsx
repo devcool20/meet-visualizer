@@ -8,6 +8,8 @@ export function formatChartValue(value: number, unit?: string): string {
   if (!Number.isFinite(value)) return '\u2014';
   const num = value;
   const trimmed = (unit ?? '').trim();
+  const scaled = /^([$€£₹])([KMB])$/i.exec(trimmed);
+  if (scaled) return (value < 0 ? '-' : '') + scaled[1] + Math.abs(value).toLocaleString('en') + scaled[2].toUpperCase();
   const absFormatted = Math.abs(num).toLocaleString('en', { maximumSignificantDigits: 9 });
   if (trimmed && PREFIX_CURRENCIES.has(trimmed.toLowerCase())) {
     const symbol = trimmed.toUpperCase() === 'USD' ? '$' : trimmed;
@@ -24,7 +26,7 @@ export function compactChartLabel(label: string) {
   if (month) return month[1];
   const quarter = /\bQ[1-4]\b/i.exec(label);
   if (quarter) { const year = /\b(?:19|20)\d{2}\b/.exec(label)?.[0]; return quarter[0].toUpperCase() + (year ? " '" + year.slice(-2) : ''); }
-  return label.length > 14 ? label.slice(0, 12) + '…' : label;
+  return label;
 }
 
 /** Static SVG: no tooltip, active index, focus target, pointer event or canvas.
@@ -65,7 +67,7 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
   const y = (value: number) => bottom - (value - low) / span * (bottom - top);
   const distinct = new Set(points.map(p => compactChartLabel(p.label))).size === points.length;
   const displayLabel = (label: string) => chart.chronological && distinct ? compactChartLabel(label) : label;
-  const labels = points.map(p => displayLabel(p.label).slice(0, points.length > 4 ? 7 : 12));
+  const labels = points.map(p => displayLabel(p.label));
   const labelWidth = Math.max(24, ...labels.map(label => label.length * 5.5 + 6));
   const labelIndices: number[] = [];
   points.forEach((_, i) => { if (!labelIndices.length || x(i) - x(labelIndices.at(-1)!) >= labelWidth) labelIndices.push(i); });
@@ -92,89 +94,52 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
       {pager}
     </figure>;
   }
-  if (chart.type === 'horizontal') {
+  if (groups && (chart.type === 'horizontal' || chart.type === 'bar')) {
+    const sparse = points.every(point => groups.filter(group =>
+      group.points.some(p => p.label === point.label && p.value !== 0)).length === 1);
+    if (sparse) return <figure ref={root} className="vault-mini-chart"><figcaption>{chart.measure}</figcaption>
+      {visible.map(point => {
+        const group = groups.find(g => g.points.some(p => p.label === point.label && p.value !== 0))!;
+        const value = group.points.find(p => p.label === point.label)!.value;
+        return <div className="figure-row" key={point.label}><span>{point.label}</span>
+          <b>{formatChartValue(value,group.unit || chart.unit)}</b>
+          <div aria-label={group.name}><em style={{left:(Math.min(0,value)-low)/span*100+'%',width:Math.abs(value)/span*100+'%'}}/></div>
+        </div>;
+      })}{pager}</figure>;
+    const valueLength = Math.max(1,...groups.flatMap(group =>
+      group.points.map(point => formatChartValue(point.value,group.unit || chart.unit).length)));
+    const labelLength = Math.max(1,...points.flatMap(point => point.label.split(/\s+/).map(word => word.length)));
+    const columnWidth = Math.max(64, Math.max(valueLength,labelLength) * 7.5 + 10);
+    const count = Math.min(4, Math.max(1, Math.floor(width / columnWidth)));
+    const offset = Math.min(page, Math.ceil(points.length / count)-1) * count;
+    const columns = points.slice(offset,offset+count);
+    return <figure ref={root} className="vault-mini-chart series-grid">
+      <figcaption>{chart.measure}</figcaption>
+      <div className="series-grid-body" style={{gridTemplateColumns:'repeat('+columns.length+',minmax(0,1fr))'}}>
+        {columns.map(p=><b key={p.label}>{p.label}</b>)}
+        {groups.map((group,i)=><section key={group.name}>
+          <h4><i style={{background:colors[i%colors.length]}}/>{group.name}</h4>
+          {columns.map(p=>{
+            const value=group.points.find(v=>v.label===p.label)?.value;
+            return <div key={p.label} aria-label={group.name+' '+p.label}>
+              {value===undefined ? '—' : formatChartValue(value,group.unit || chart.unit)}
+              {' '}<span className="series-track">{value!==undefined && <i style={{left:(Math.min(value,0)-low)/span*100+'%',width:Math.abs(value)/span*100+'%',background:colors[i%colors.length]}}/>}</span>
+            </div>;
+          })}
+        </section>)}
+      </div>
+      {points.length>count && <div className="plot-pager" onPointerDown={e=>e.stopPropagation()}>
+        <button aria-label="Previous categories" disabled={!offset} onClick={()=>setPage(offset/count-1)}>←</button>
+        <span>{offset+1}–{offset+columns.length} of {points.length}</span>
+        <button aria-label="Next categories" disabled={offset+count>=points.length} onClick={()=>setPage(offset/count+1)}>→</button>
+      </div>}
+    </figure>;
+  }
+  if (chart.type === 'horizontal' || (chart.type === 'bar' && labelWidth > (right-left)/points.length && points.some(p=>displayLabel(p.label).length>6))) {
     const dense = visible.length >= 7;
-    const isStacked = groups && groups.length >= 2 &&
-      groups.every(g => (g.unit ?? chart.unit) === '%' && g.points.every(p => p.value >= 0)) &&
-      points.every((_, i) => Math.abs(groups.reduce((sum,g) => sum + g.points[i]?.value,0) - 100) < 0.5);
     return <figure ref={root} className="vault-mini-chart" data-dense={dense}>
       <figcaption>{chart.measure}{chart.unit && !chart.measure.includes(chart.unit) ? ' · ' + chart.unit : ''}</figcaption>
-      {groups && (
-        <div className="share-keys" style={{ display: 'flex', flexWrap: 'wrap', gap: '3px 5px', marginBottom: 4, fontSize: 9.5 }}>
-          {groups.map((g, gi) => (
-            <span
-              key={g.name}
-              title={g.name}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '1px 6px',
-                borderRadius: 999,
-                background: 'var(--secondary)',
-                color: 'var(--foreground)',
-                maxWidth: '100%',
-              }}
-            >
-              <i style={{ width: 6, height: 6, borderRadius: '50%', background: colors[gi % colors.length], display: 'inline-block', flexShrink: 0 }} />
-              <span style={{ overflowWrap: 'anywhere' }}>{g.name}</span>
-            </span>
-          ))}
-        </div>
-      )}
-      {groups ? visible.map((p, i) => {
-        const ri = start + i;
-        const label = displayLabel(p.label);
-        const vals = groups.map((g) => g.points[ri]?.value ?? 0);
-        const values = <b style={{ display:'flex', flexWrap:'wrap', gap:'2px 6px', justifyContent:'end', whiteSpace:'normal' }}>
-          {vals.map((v,gi) => <span key={groups[gi].name} title={groups[gi].name} style={{whiteSpace:'nowrap'}}>
-            <span aria-hidden="true" style={{color:colors[gi % colors.length]}}>{'\u25cf '}</span>
-            {formatChartValue(v, groups[gi].unit ?? chart.unit)}
-          </span>)}
-        </b>;
-        if (isStacked) {
-          let cursor = 0;
-          const rowSum = vals.reduce((s, v) => s + Math.max(0, v), 0) || 100;
-          const scaleSpan = Math.max(100, rowSum);
-          return (
-            <div className="figure-row" style={{ animationDelay: i * 18 + 'ms' }} key={p.label}>
-              <span title={label}>{label}</span>
-              {values}
-              <div aria-hidden="true" style={{ display: 'flex', overflow: 'hidden' }}>
-                {vals.map((v, gi) => {
-                  const pct = (Math.max(0, v) / scaleSpan) * 100;
-                  const seg = (
-                    <em
-                      key={groups[gi].name}
-                      style={{
-                        left: cursor + '%',
-                        width: pct + '%',
-                        background: colors[gi % colors.length],
-                      }}
-                    />
-                  );
-                  cursor += pct;
-                  return seg;
-                })}
-              </div>
-            </div>
-          );
-        }
-        const pairsToRender = vals.map((v,gi) => ({ v, gi, unit: groups[gi]?.unit ?? chart.unit }));
-        return (
-          <div className="figure-row" style={{ animationDelay: i * 18 + 'ms' }} key={p.label}>
-            <span title={label}>{label}</span>
-            {values}
-            <div aria-hidden="true" style={{ height: pairsToRender.length * 4 + (pairsToRender.length - 1) * 2, background: 'transparent', display: 'grid', gap: 2 }}>
-              {pairsToRender.map((x) => (
-                <div key={groups[x.gi].name} style={{ position: 'relative', height: 4, background: 'var(--secondary)', borderRadius: 2 }}>
-                  <em style={{ left: ((Math.min(0, x.v) - low) / span) * 100 + '%', width: (Math.abs(x.v) / span) * 100 + '%', background: colors[x.gi % colors.length] }} />
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      }) : visible.map((p,i)=><div className="figure-row" style={{animationDelay:i*18+"ms"}} key={p.label}>
+      {visible.map((p,i)=><div className="figure-row" style={{animationDelay:i*18+"ms"}} key={p.label}>
         <span title={p.label}>{displayLabel(p.label)}</span>
         <b>{formatChartValue(p.value, chart.unit)}</b>
         <div aria-hidden="true"><i style={{left:-low/span*100+'%'}}/><em style={{left:(Math.min(0,p.value)-low)/span*100+'%',width:Math.abs(p.value)/span*100+'%',background:p.value<0?colors[2]:colors[0]}}/></div>

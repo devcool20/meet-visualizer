@@ -573,7 +573,7 @@ export function CardLayer({
               paired={paired}
               renderContent={entry.renderContent ?? (chart ? collapsed =>
                 <article className="stage-fact stage-fact-live" data-collapsed={collapsed}>
-                  <h3>{entry.prompt || entry.card.title}</h3>
+                  <h3>{chart.measure}</h3>
                   {!collapsed && <>
                     {figures.map(item => <p key={item.label}>{item.label} <b>{item.value}</b></p>)}
                     <VaultMiniChart chart={chart} />

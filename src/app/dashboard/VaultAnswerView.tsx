@@ -29,7 +29,7 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
   const metrics = answer.card.blocks.flatMap(block => block.kind === 'metric_row' ? block.items : []);
   return <section className={"vault-answer" + (compact ? " vault-answer-compact" : "")} data-narrative={!visualization} tabIndex={compact && !visualization && !collapsed ? 0 : undefined} data-paired={!!visualization && !compact} data-collapsed={collapsed} aria-label="Private vault answer">
     <article className="vault-answer-card">
-      <h3>{question || answer.card.title}</h3>
+      <h3>{visualization?.measure || question || answer.card.title}</h3>
       {!visualization && answer.card.blocks.map((block, index) => !collapsed && block.kind === 'image' ? (
         <a key={index} className="vault-original" href={block.pageUrl || block.url} target="_blank" rel="noopener noreferrer"
           onPointerDown={event => event.stopPropagation()}>
