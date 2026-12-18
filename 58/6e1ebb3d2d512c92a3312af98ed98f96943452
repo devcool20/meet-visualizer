@@ -1,0 +1,28 @@
+engine/src/vaults/answer.ts
+  s_e3147c3b8969b5::t_ae51e8dc930337 1,271-280,302-303
+engine/src/vaults/intelligence.test.ts
+  s_e3147c3b8969b5::t_ae51e8dc930337 2,124-130
+  s_e3147c3b8969b5::t_13e897c10ca9d6 131-136
+engine/src/vaults/service.ts
+  s_e3147c3b8969b5::t_ae51e8dc930337 27,371-372,374-384,661-662
+engine/src/vaults/intelligence.ts
+  s_e3147c3b8969b5::t_13e897c10ca9d6 337-338,340-341,344-345,350
+  s_e3147c3b8969b5::t_5276f8283e685b 328,339
+  s_e3147c3b8969b5::t_ae51e8dc930337 164,169,186-187,318-327,329-336,342-343,346-349,351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "586e1ebb3d2d512c92a3312af98ed98f96943452",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
