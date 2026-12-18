@@ -33,7 +33,7 @@ import './vaults.css';
 function VaultLoading({ documents = false }: { documents?: boolean }) {
   return <div className="vault-loading" role="status">
     <Elephant />
-    <span>{documents ? 'Opening your documentsÖ' : 'Getting your vaults readyÖ'}</span>
+    <span>{documents ? 'Opening your documents‚Ä¶' : 'Getting your vaults ready‚Ä¶'}</span>
   </div>;
 }
 
@@ -176,7 +176,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
               {error && <p role="alert">{error}</p>}
               <footer>
                 <Dialog.Close type="button" disabled={creating}>Cancel</Dialog.Close>
-                <button className="vault-primary" disabled={creating || !name.trim()}>{creating ? 'CreatingÖ' : 'Create vault'}</button>
+                <button className="vault-primary" disabled={creating || !name.trim()}>{creating ? 'Creating‚Ä¶' : 'Create vault'}</button>
               </footer>
             </form>
           </Dialog.Content>
@@ -210,7 +210,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
             <Dialog.Content className="vault-edit-dialog" onEscapeKeyDown={event => { if (saving) event.preventDefault(); }}>
               <Dialog.Title>{edit?.mode === 'delete' ? 'Delete vault?' : 'Rename vault'}</Dialog.Title>
               <Dialog.Description>{edit?.mode === 'delete'
-                ? 'This permanently deletes ì' + edit.vault.name + 'î, all its files and their search indexes.'
+                ? 'This permanently deletes ‚Äú' + edit.vault.name + '‚Äù, all its files and their search indexes.'
                 : 'Choose a new name for this vault.'}</Dialog.Description>
               <form onSubmit={saveEdit}>
                 {edit?.mode === 'rename' && <input aria-label="Vault name" required maxLength={80} value={draft}
@@ -220,7 +220,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
                   <Dialog.Close type="button" disabled={saving}>Cancel</Dialog.Close>
                   <button className="vault-primary" data-danger={edit?.mode === 'delete'}
                     disabled={saving || (edit?.mode === 'rename' && !draft.trim())}>
-                    {saving ? 'WorkingÖ' : edit?.mode === 'delete' ? 'Delete vault' : 'Save changes'}
+                    {saving ? 'Working‚Ä¶' : edit?.mode === 'delete' ? 'Delete vault' : 'Save changes'}
                   </button>
                 </footer>
               </form>
@@ -356,7 +356,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
       </label>
     </div>
     {busy && <progress aria-label="Updating documents"/>}
-    <div className="vault-file-label">Documents <span>PDF, DOCX, CSV, XLSX ∑ 12 MB per file</span></div>
+    <div className="vault-file-label">Documents <span>PDF, DOCX, CSV, XLSX ¬∑ 12 MB per file</span></div>
     <ul className="vault-document-list" aria-label="Documents">
       {docs.map(doc => <li key={doc.id}>{/\.(csv|xlsx)$/i.test(doc.name)?<FileSpreadsheet size={20}/>:<FileText size={20}/>}<div><strong>{doc.name}</strong>
         <p className="vault-doc-state"><span className="vault-status" data-status={doc.status === 'ready' && doc.error ? 'partial' : doc.status}>
