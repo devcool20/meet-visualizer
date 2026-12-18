@@ -1,0 +1,36 @@
+src/app/landing/sky.css
+  s_359d44048f65c4::t_f0c02de4b3e70f 166
+  s_359d44048f65c4::t_4e9cfdce5ef92d 214,221
+  s_359d44048f65c4::t_91af56333c1465 19-20,32,35,37,39-41,44,46
+  s_359d44048f65c4::t_b8f254de72be1b 215-220
+  s_359d44048f65c4::t_6a8598b7ec14d2 167-171
+  s_359d44048f65c4::t_1a8a406e5f50e3 42
+  s_359d44048f65c4::t_ec7e032187b977 21,27,29,33-34,38,43,45
+  s_359d44048f65c4::t_d653902f74c6b8 28,31
+  s_359d44048f65c4::t_7240baaf15bd98 36
+  s_359d44048f65c4::t_6cd54335a4957e 22-26
+  s_359d44048f65c4::t_9b96b7aa3b8376 30
+  s_359d44048f65c4::t_4311a4b4d9acba 208
+src/app/App.tsx
+  s_359d44048f65c4::t_ca35ace42d660f 68,70-80
+  s_359d44048f65c4::t_10b4eba8980e30 54,60-61,63-67,81
+  s_359d44048f65c4::t_973a61cb1a28eb 3
+  s_359d44048f65c4::t_cc2d2dcd858969 55-59
+  s_359d44048f65c4::t_34213abf519602 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "26c5466ec20860ae2520b05fe5ee12ca87d3b2b1",
+  "prompts": {},
+  "sessions": {
+    "s_359d44048f65c4": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2baa6c8c-edcb-4ca1-a32b-bc60a2bd7f89",
+        "model": "headless"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
