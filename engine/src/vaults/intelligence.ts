@@ -88,7 +88,12 @@ export function observations(source: Source): Observation[] {
     const n = parseNumericText(raw);
     if (n.value === undefined || !Number.isFinite(n.value) || !metric || nonMeasure.test(metric) || approx.test(raw)) return;
     if (/^(year|quarter|month|period|date|page|index|code|rank id)$/i.test(metric)) return;
-    out.push({metric, entity, period, value:n.value, unit:n.unit || unit, source});
+    const suffix = /^([$\u20ac\u00a3\u20b9])([KMB])$/i.exec(unit);
+    const scale = suffix ? ({K:1e3,M:1e6,B:1e9} as Record<string,number>)[suffix[2].toUpperCase()] : 1;
+    const value = n.value * (n.unit ? 1 : scale);
+    if (!Number.isFinite(value)) return;
+    out.push({metric:metric.replace(/\s*\([$%\u20ac\u00a3\u20b9][KMB]?\)$/i,''), entity, period,
+      value, unit:n.unit || suffix?.[1] || unit, source});
   };
   if (kind === 'atomic_fact') {
     const f = parseArtifactPayload<FactRecord>(source.cells);

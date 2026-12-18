@@ -102,7 +102,7 @@ export function tableUnit(table: TableSchema, row: TableSchema['rows'][number], 
   const explicit = table.cellUnits?.[table.rows.indexOf(row)]?.[column];
   if (explicit) return explicit;
   const label = String(row[table.headers[0]] ?? '');
-  const rowUnit = /\(\s*([$%\u20ac\u00a3\u20b9])[KMB]?\s*\)/i.exec(label)?.[1];
+  const rowUnit = /\(\s*([$%\u20ac\u00a3\u20b9][KMB]?)\s*\)/i.exec(label)?.[1];
   return rowUnit ?? table.units?.[column];
 }
 

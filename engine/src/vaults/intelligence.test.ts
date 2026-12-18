@@ -112,3 +112,12 @@ it('keeps conflicting figures private even when the second claim is outside the 
   expect(result.card.visibility).toBe('private');
   expect(result.sources).toHaveLength(2);
 });
+
+it('distinguishes implicit row multipliers from values already scaled during extraction',()=>{
+  const table={title:'Operations',location:'Page 3',headers:['Item','Q1','Q2'],
+    rows:[{Item:'Expenses ($K)',Q1:-5,Q2:10}]};
+  const result=(data:Parameters<typeof tableToEvidence>[0])=>automaticChart([
+    {id:1,name:'Ledger',...tableToEvidence(data)}],'Quarterly expenses','auto')?.visualization?.series.map(p=>p.value);
+  expect(result(table)).toEqual([-5000,10000]);
+  expect(result({...table,cellUnits:[{Q1:'$',Q2:'$'}]})).toEqual([-5,10]);
+});
