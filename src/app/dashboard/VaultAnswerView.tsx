@@ -42,7 +42,7 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
       </div>)}</dl>}
       {!collapsed && visualization && answer.companion && <FigurePlots first={visualization} second={answer.companion} />}
       {!collapsed && visualization && !answer.companion && compact && <VaultMiniChart chart={visualization} />}
-      {!collapsed && visualization && !answer.companion && !compact && <><div className="vault-chart-narrow"><VaultMiniChart chart={visualization} /></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
+      {!collapsed && visualization && !answer.companion && !compact && <><div className="vault-chart-narrow"><VaultMiniChart showValues={false} chart={visualization} /></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
         {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
       </dl>}><Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
         <VaultChartCard key={answer.card.id} chart={visualization} compact={compact} />

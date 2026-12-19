@@ -1,3 +1,4 @@
+import ImportDocuments from './ImportDocuments';
 /**
  * Integrations.
  *
@@ -24,9 +25,13 @@ import { Pill, SkeletonRows, StatusMessage, Surface, Telemetry } from "@/app/com
 import { cn } from "@/app/components/ui/utils";
 import { PageHeader } from "./PageHeader";
 
-const COMING_SOON = ["Airtable", "Google Drive", "Google Sheets", "Salesforce", "HubSpot"];
+const COMING_SOON = ["Airtable", "Salesforce", "HubSpot"];
 
 export default function IntegrationsPage() {
+  const [params]=useSearchParams();
+  return params.get('from')==='onboarding' || params.has('notion') ? <LegacyNotion/> : <ImportDocuments/>;
+}
+function LegacyNotion() {
   const { getAccessToken, session } = useAuth();
   const owner = session?.user.id ?? "local";
   const [params] = useSearchParams();
@@ -225,7 +230,7 @@ export default function IntegrationsPage() {
           <h2 id="soon-heading" className="eyebrow">
             On the roadmap
           </h2>
-          <p className="text-xs text-muted-subtle">v1 ships with Notion only</p>
+          <p className="text-xs text-muted-subtle">Additional sources</p>
         </div>
 
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

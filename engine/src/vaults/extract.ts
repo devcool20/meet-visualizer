@@ -10,7 +10,7 @@ import {
 import { extractPdfGeometry } from './pdf-geometry.js';
 
 export const FILE_LIMIT = 12 * 1024 * 1024;
-export const formats = ['pdf', 'docx', 'csv', 'xlsx'] as const;
+export const formats = ['pdf', 'docx', 'csv', 'xlsx', 'notion'] as const;
 export type Format = typeof formats[number];
 
 export interface Cell {
@@ -385,6 +385,22 @@ export async function extractDocumentArtifacts(
         'This PDF has no extractable text. Upload a searchable PDF or configure vision indexing.',
       );
     }
+  } else if (format === 'notion') {
+    const blocks = JSON.parse(data.toString('utf8')) as (string|string[][])[];
+    let section:string[]=[];
+    const flush=()=>{
+      if(section.length)addText(out,fileName,section.join('\n'));
+      section=[];
+    };
+    for(const block of blocks){
+      if(typeof block==='string'){section.push(block);continue;}
+      flush();
+      const table=addRows(out,block,i=>fileName+' / Row '+i,fileName);
+      if(table){out.push(tableToEvidence(table));overview.tables.push(table.title);}
+    }
+    flush();
+    overview.summary=blocks.filter(x=>typeof x==='string').join(' ').slice(0,450);
+    if(out.length)out.unshift(overviewToEvidence(overview));
   } else if (format === 'csv') {
     const input = new TextDecoder('utf-8', { fatal: true }).decode(data);
     const rows = parse(input, {

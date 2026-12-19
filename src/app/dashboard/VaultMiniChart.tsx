@@ -31,7 +31,7 @@ export function compactChartLabel(label: string) {
 
 /** Static SVG: no tooltip, active index, focus target, pointer event or canvas.
  * Labels occupy separate rows from horizontal bars; dense series use columns. */
-export function VaultMiniChart({ chart }: { chart: VaultChart }) {
+export function VaultMiniChart({ chart, showValues=true }: { chart: VaultChart; showValues?:boolean }) {
   const root = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(200);
   useLayoutEffect(() => {
@@ -67,7 +67,8 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
   const y = (value: number) => bottom - (value - low) / span * (bottom - top);
   const distinct = new Set(points.map(p => compactChartLabel(p.label))).size === points.length;
   const displayLabel = (label: string) => chart.chronological && distinct ? compactChartLabel(label) : label;
-  const labels = points.map(p => displayLabel(p.label));
+  const projected = (label:string) => /\b(?:fcst|forecast|projected|estimate|est)\b|\d{4}E\b|\(E\)/i.test(label);
+  const labels = points.map(p => displayLabel(p.label)+(projected(p.label) ? '*' : ''));
   const labelWidth = Math.max(24, ...labels.map(label => label.length * 5.5 + 6));
   const labelIndices: number[] = [];
   points.forEach((_, i) => { if (!labelIndices.length || x(i) - x(labelIndices.at(-1)!) >= labelWidth) labelIndices.push(i); });
@@ -149,7 +150,7 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
     return <figure ref={root} className="vault-mini-chart" data-dense={dense}>
       <figcaption>{chart.measure}{chart.unit && !chart.measure.includes(chart.unit) ? ' · ' + chart.unit : ''}</figcaption>
       {visible.map((p,i)=><div className="figure-row" style={{animationDelay:i*18+"ms"}} key={p.label}>
-        <span title={p.label}>{displayLabel(p.label)}</span>
+        <span title={p.label}>{projected(p.label)?p.label:displayLabel(p.label)}</span>
         <b>{formatChartValue(p.value, chart.unit)}</b>
         <div aria-hidden="true"><i style={{left:-low/span*100+'%'}}/><em style={{left:(Math.min(0,p.value)-low)/span*100+'%',width:Math.abs(p.value)/span*100+'%',background:p.value<0?colors[2]:colors[0]}}/></div>
       </div>)}
@@ -160,7 +161,7 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
   return <figure ref={root} className="vault-mini-chart">
     <figcaption>{chart.measure}{chart.unit && ' · ' + chart.unit}</figcaption>
     {groups && chart.type !== 'table' && (
-      <div className="share-keys" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4, fontSize: 10 }}>
+      <div className="share-keys" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4, fontSize: 13 }}>
         {groups.map((g, gi) => (
           <span key={g.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
             <i style={{ width: 7, height: 7, borderRadius: 2, background: colors[gi % colors.length], display: 'inline-block' }} />
@@ -169,7 +170,7 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
         ))}
       </div>
     )}
-    {chart.type === 'table' ? <dl className="vault-mini-values">{points.map(p => <div key={p.label}><dt>{compactChartLabel(p.label)}</dt><dd>{formatChartValue(p.value, chart.unit)}</dd></div>)}</dl>
+    {chart.type === 'table' ? <dl className="vault-mini-values">{points.map(p => <div key={p.label}><dt>{p.label}</dt><dd>{formatChartValue(p.value, chart.unit)}</dd></div>)}</dl>
       : <svg viewBox={`0 0 ${width} 145`} role="img" aria-label={`${chart.measure}: ${points.map(p => `${p.label} ${p.value} ${chart.unit ?? ''}`).join(', ')}`}>
           {[low, low + span / 2, high].map((value, i) => <g key={i}><line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="#e8deed" strokeDasharray="3 5" /><text x={left - 5} y={y(value) + 3} textAnchor="end">{format.format(value)}</text></g>)}
           {chart.type === 'line' || chart.type === 'area' ? <>
@@ -195,5 +196,13 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
           }) : points.map((p, i) => <rect key={p.label} x={x(i) - barWidth / 2} y={Math.min(y(0), y(p.value))} width={barWidth} height={Math.max(1, Math.abs(y(p.value) - y(0)))} rx="2" fill={p.value < 0 ? colors[2] : colors[0]} />)}
           {points.map((p, i) => labelIndices.includes(i) ? <text key={p.label} x={x(i)} y="137" textAnchor="middle">{labels[i]}</text> : null)}
       </svg>}
+    {chart.type!=='table' && points.some(p=>projected(p.label)) && <div style={{fontSize:13}}>* Forecast or estimate</div>}
+    {showValues && chart.type!=='table' && <details className="chart-values" onPointerDown={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}>
+      <summary>Exact values</summary>
+      {(groups ?? [{name:chart.measure,points,unit:chart.unit}]).map(group=><div key={group.name}>
+        {groups && <strong>{group.name}</strong>}
+        <dl>{group.points.map(p=><div key={p.label}><dt>{p.label}</dt><dd>{formatChartValue(p.value,group.unit||chart.unit)}</dd></div>)}</dl>
+      </div>)}
+    </details>}
   </figure>;
 }

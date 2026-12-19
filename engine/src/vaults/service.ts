@@ -1,3 +1,4 @@
+import * as cloud from './connectors.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { fork } from 'node:child_process';
 import { Router, raw, type Request, type RequestHandler } from 'express';
@@ -360,8 +361,8 @@ export function createVaultService(
     try {
       const {data,error} = await db.from('vault_evidence')
         .select('id,document_id,location,content,cells').eq('vault_id',vault).eq('owner_id',owner)
-        .eq('doc_status','ready').in('artifact_type',['structured_table','extracted_figure']).limit(81);
-      if (error || !data || data.length > 80) return;
+        .eq('doc_status','ready').in('artifact_type',['structured_table','extracted_figure']).limit(201);
+      if (error || !data || data.length > 200) return;
       const rows: Source[] = [];
       for (const row of data) {
         const doc = docs.find(d => d.id === row.document_id && d.status === 'ready');
@@ -434,7 +435,9 @@ export function createVaultService(
         }
         await handler(req, user.id, res);
       })().catch((error: unknown) => {
-        if (error instanceof HttpError) {
+        if (error instanceof cloud.ImportError) {
+          res.status(400).json({message:error.message});
+        } else if (error instanceof HttpError) {
           res.status(error.status).json({ message: error.message });
         } else {
           res.status(503).json({
@@ -575,7 +578,7 @@ export function createVaultService(
       return vector;
     };
     // Overlap the independent embedding with the owner-scoped manifest lookup.
-    const pendingVector = meeting && !dependsOnPrior(cleanQuestion)
+    const pendingVector = meeting && !tables.has(owner + ':' + vaultId) && !dependsOnPrior(cleanQuestion)
       ? vectorFor(cleanQuestion) : undefined;
     const docsManifest = manifest ?? await search.manifest(owner, vaultId);
     const docsRevision = revisionOf(docsManifest);
@@ -655,7 +658,7 @@ export function createVaultService(
       .update(scope).update(`${vaultId}:${docsRevision}:${effectiveQuestion.toLowerCase()}:${chartPreference.data}`)
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:v6:${ansHash}`;
+    const ansCacheKey = `vault:${owner}:ans:v7:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const direct = warmData?.revision === docsRevision && warmData.rows.length
       ? directFigure(warmData.rows,effectiveQuestion,chartPreference.data) ?? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)
@@ -775,6 +778,26 @@ export function createVaultService(
       answerMs: Math.round(performance.now() - start),
     };
   }
+
+  router.get('/imports/status',(_req,res)=>{
+    res.set('Cache-Control','no-store').json(cloud.availability());
+  });
+  router.post('/imports/connect',wrap(async(req,owner,res)=>{
+    if(!uploads.tryConsume(owner))throw new HttpError(429,'Try connecting again shortly.');
+    res.json(cloud.connect(owner,req.body.provider));
+  }));
+  router.get('/imports/callback',async(req,res)=>{
+    const ok=await cloud.authorize(String(req.query.state||''),String(req.query.code||''));
+    res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).type('html').send(
+      (ok?'Connected. Return to Orumi.':'Connection failed. Return to Orumi to retry.')+'<script>window.close()</script>');
+  });
+  router.post('/imports/list',wrap(async(req,owner,res)=>{
+    res.json(await cloud.browse(owner,req.body.session,String(req.body.query||'').slice(0,120),req.body.more===true));
+  }));
+  router.post('/imports/disconnect',wrap(async(req,owner,res)=>{
+    cloud.disconnect(owner,req.body.session);
+    res.sendStatus(204);
+  }));
 
   router.get(
     '/',
@@ -934,12 +957,16 @@ export function createVaultService(
         throw new HttpError(429, 'Wait a moment before uploading another file.');
       }
       let name: string;
-      try {
-        name = decodeURIComponent(req.get('x-vault-filename') ?? '').trim();
-      } catch {
-        throw new HttpError(400, 'Invalid filename.');
+      const importing=req.is('application/json');
+      if(importing){
+        const file=await cloud.download(owner,req.body.session,req.body.id,FILE_LIMIT);
+        name=file.name;
+        req.body=file.bytes;
+      } else {
+        try {name=decodeURIComponent(req.get('x-vault-filename')??'').trim();}
+        catch {throw new HttpError(400,'Invalid filename.');}
       }
-      if (!name || name.length > 180 || !fileFormat(name)) {
+      if (!name || name.length > 180 || !fileFormat(name) || (!importing && fileFormat(name)==='notion')) {
         throw new HttpError(400, 'Upload a PDF, DOCX, CSV, or XLSX file.');
       }
       const effective_date = req.query.effective_date ?? null;
@@ -953,7 +980,7 @@ export function createVaultService(
       if (typeof priority !== 'string' || !/^-?\d+$/.test(priority) || Math.abs(Number(priority)) > 2147483647) {
         throw new HttpError(400, 'Use an integer source_priority.');
       }
-      await new Promise<void>((resolve, reject) =>
+      if(!importing) await new Promise<void>((resolve, reject) =>
         readUpload(req, res, (error) => {
           if (error) {
             reject(
@@ -965,7 +992,7 @@ export function createVaultService(
           } else resolve();
         }),
       );
-      if (!Buffer.isBuffer(req.body) || !req.body.length) {
+      if (!Buffer.isBuffer(req.body) || !req.body.length || req.body.length>FILE_LIMIT) {
         throw new HttpError(400, 'Select a file to upload.');
       }
       const id = randomUUID();

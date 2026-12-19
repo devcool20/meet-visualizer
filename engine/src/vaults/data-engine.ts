@@ -124,13 +124,15 @@ function buildFallbackInsight(
     const first = chart.series[0];
     const last = chart.series[chart.series.length - 1];
     const diff = last.value - first.value;
-    const dir = diff > 0 ? 'increased' : diff < 0 ? 'decreased' : 'remained flat';
+    const forecast = /\b(?:fcst|forecast|projected|estimate|est)\b|\d{4}E\b|\(E\)/i.test(last.label);
+    const dir = forecast ? (diff > 0 ? 'is projected to rise' : diff < 0 ? 'is projected to fall' : 'is projected to stay flat')
+      : diff > 0 ? 'increased' : diff < 0 ? 'decreased' : 'remained flat';
     const pct =
       first.value > 0 && unit !== '%'
         ? ` (${Math.round((Math.abs(diff) / Math.abs(first.value)) * 1000) / 10}%)`
         : '';
     return {
-      headline: diff === 0 ? 'No change' : `${diff >= 0 ? 'Up' : 'Down'} ${formatAmount(Math.abs(diff), unit === '%' ? 'percentage points' : unit)}${pct}`,
+      headline: (forecast ? 'Forecast - ' : '') + (diff === 0 ? 'No change' : `${diff >= 0 ? 'Up' : 'Down'} ${formatAmount(Math.abs(diff), unit === '%' ? 'percentage points' : unit)}${pct}`),
       summary: `${chart.measure} ${dir} from ${formatAmount(first.value, unit)} (${first.label}) to ${formatAmount(last.value, unit)} (${last.label}).`,
     };
   }

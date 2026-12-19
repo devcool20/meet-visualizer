@@ -158,6 +158,23 @@ export function automaticChart(rows: Source[], question: string, pref: VaultChar
   return chart;
 }
 
+// Only accept aliases explicitly defined by a heading, never guessed abbreviations.
+function metricDimensions(metric:string, targets:Set<string>) {
+  const match=/^(.+?)\s*\(([A-Z]{2,10})\)$/.exec(metric);
+  if(match){
+    const words=match[1].match(/[\p{L}\p{N}]+/gu) ?? [];
+    const letters=words.join('').toUpperCase();
+    let position=0;
+    for(const letter of letters)if(letter===match[2][position])position++;
+    if(words.length>1 && position===match[2].length){
+      const alias=terms(match[2]);
+      if(alias.length && alias.every(t=>targets.has(t)))return alias;
+      return terms(match[1]);
+    }
+  }
+  return terms(metric);
+}
+
 function compileChart(data: Observation[], question: string, pref: VaultChartPreference): VaultAnswerResult | undefined {
   if (!allowSeries(question) || pref === 'table' || /\b(total|average|mean|difference|change|growth|sum|top|bottom|highest|lowest|ratio|versus prior|why|how much|how many)\b/i.test(question)) return;
   const queryTerms = new Set(terms(question));
@@ -165,7 +182,7 @@ function compileChart(data: Observation[], question: string, pref: VaultChartPre
   const groups = new Map<string, Observation[]>();
   for (const obs of data) {
     const row = obs.source;
-    const measureTerms = terms(obs.metric);
+    const measureTerms = metricDimensions(obs.metric,queryTerms);
     if (!measureTerms.length || !measureTerms.every(t => queryTerms.has(t) || matchesGrain(t))) continue;
     const key = JSON.stringify([clean(obs.metric),obs.unit,/\b(forecast|projected|budget|estimate)\b/i.test(row.content)]);
     const group = groups.get(key) ?? [];
@@ -210,7 +227,7 @@ function compileChart(data: Observation[], question: string, pref: VaultChartPre
   const relevant = [first.metric, ...chosen.flatMap(o => [o.period,o.entity,o.source.name])].join(' ');
   if (terms(question).some(t => !searchTerms(relevant).includes(t) && !/^(by|year|quarter|monthly|quarterly|annual|month|region|each|period|per|category|breakdown)$/.test(t))) return;
   const dateKey = (o: Observation) => Number(o.period.match(/\d{4}/)?.[0] ?? 0)*100 + Number(o.period.match(/Q(\d)/i)?.[1] ?? 0);
-  const chronological = time && chosen.every(o => /^(?:Q[1-4](?:\s+\d{4})?|\d{4})$/i.test(o.period));
+  const chronological = time && chosen.every(o => /^(?:Q[1-4](?:\s+\d{4})?|\d{4})(?:\s*\((?:fcst|forecast|est|projected|actual|e|a)\))?$/i.test(o.period));
   if (chronological) chosen.sort((a,b)=>dateKey(a)-dateKey(b));
   const points = chosen.map(o => ({label:label(o),value:o.value}));
   const title = [/\b(forecast|projected|budget|estimate)\b/i.exec(first.source.content)?.[0],first.metric,time ? first.entity : first.period].filter(Boolean).join(' - ');
@@ -264,7 +281,7 @@ export function exactObservation(rows: Source[], question: string) {
       /\b(total|average|growth|change|sum|rank|compare|why|explain|difference|trend|ratio|increase|decrease|latest)\b/i.test(question)) return;
   const targets = terms(question);
   const matches = rows.flatMap(observations).filter(o => {
-    const dimensions = terms([o.metric,o.entity,o.period].join(' '));
+    const dimensions = [...metricDimensions(o.metric,new Set(targets)),...terms([o.entity,o.period].join(' '))];
     const scope = terms([o.metric,o.entity,o.period,o.source.name].join(' '));
     return overlap(question,o.metric) && dimensions.every(t => targets.includes(t)) &&
       targets.every(t => scope.includes(t)) && !/\b(forecast|projected|budget|estimate)\b/i.test(o.source.content);

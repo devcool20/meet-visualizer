@@ -334,3 +334,9 @@
 :is(.vault-mini-chart,.figure-plots) .figure-row>div {height:13px;background:transparent}
 .vault-mini-chart .figure-row i {height:100%;top:0}
 .vault-mini-chart .figure-row>b {white-space:normal;overflow-wrap:anywhere}
+
+.chart-values {pointer-events:auto;font-size:13px;line-height:1.45;margin-top:6px}
+.chart-values summary {cursor:pointer;color:var(--signal-violet);font-weight:550}
+.chart-values dl {margin:6px 0;font-variant-numeric:tabular-nums}
+.chart-values dl>div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:3px 0}
+.chart-values dd {margin:0;font-weight:600}
