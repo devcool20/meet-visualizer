@@ -1,9 +1,9 @@
 // Public OAuth client restricted to https://orumi.live. The access token stays
 // in this closure and only the selected files cross the Orumi upload boundary.
 const clientId='221475751485-kma2fbiagegi77eqiga87b94p3p7s1bj.apps.googleusercontent.com';
-const scope='https://www.googleapis.com/auth/drive.readonly';
+const scope='https://www.googleapis.com/auth/drive.file';
 type Identity={accounts:{oauth2:{initTokenClient(options:{
-  client_id:string;scope:string;callback:(result:{access_token?:string;error?:string})=>void;
+  client_id:string;scope:string;include_granted_scopes:boolean;callback:(result:{access_token?:string;error?:string})=>void;
   error_callback:()=>void;
 }):{requestAccessToken:()=>void}}}};
 const identity=()=> (window as Window & {google?:Identity}).google?.accounts?.oauth2;
@@ -23,7 +23,7 @@ export function authorizeDrive(){
   return new Promise<ReturnType<typeof driveReader>>((resolve,reject)=>{
     const google=identity();
     if(!google)return reject(new Error('Google sign-in is loading. Try again.'));
-    google.initTokenClient({client_id:clientId,scope,
+    google.initTokenClient({client_id:clientId,scope,include_granted_scopes:false,
       callback:r=>r.access_token?resolve(driveReader(r.access_token)):reject(new Error('Drive permission was not granted.')),
       error_callback:()=>reject(new Error('Google sign-in was cancelled or blocked.'))
     }).requestAccessToken();
@@ -50,6 +50,36 @@ export function driveReader(access:string){
     return r;
   };
   return {
+    async pick(){
+      const key=import.meta.env.VITE_GOOGLE_PICKER_API_KEY;
+      if(!key)throw new Error('Google Picker is not configured. Ask Orumi support to enable file selection.');
+      await new Promise<void>((resolve,reject)=>{
+        const load=()=> (window as any).gapi.load('picker',{callback:resolve,onerror:()=>reject(new Error('Google Picker could not load.'))});
+        if((window as any).gapi){load();return;}
+        const script=document.createElement('script');
+        script.src='https://apis.google.com/js/api.js';
+        script.onload=load;script.onerror=()=>reject(new Error('Google Picker could not load.'));
+        document.head.append(script);
+      });
+      return new Promise<{items:DriveFile[];more:boolean}>((resolve,reject)=>{
+        const picker=(window as any).google.picker;
+        const view=new picker.DocsView(picker.ViewId.DOCS).setMode(picker.DocsViewMode.LIST).setMimeTypes(Object.keys(formats).join(','));
+        const dialog=new picker.PickerBuilder().setAppId(clientId.split('-')[0])
+          .setDeveloperKey(key).setOAuthToken(access).setOrigin(location.origin)
+          .addView(view).enableFeature(picker.Feature.MULTISELECT_ENABLED)
+          .setCallback((data:any)=>{
+            if(data.action===picker.Action.CANCEL){resolve({items:files,more:false});return;}
+            if(data.action!==picker.Action.PICKED)return;
+            void Promise.all(data.docs.map(async(doc:{id:string})=>
+              (await get('/'+encodeURIComponent(doc.id)+'?fields=id,name,mimeType,size&supportsAllDrives=true')).json()
+            )).then(selected=>{
+              files=[...new Map([...files,...selected].map(file=>[file.id,file])).values()];
+              resolve({items:files,more:false});
+            }).catch(reject);
+          }).build();
+        dialog.setVisible(true);
+      });
+    },
     async browse(query='',more=false){
       const params=new URLSearchParams({
         q:'trashed = false and ('+Object.keys(formats).map(t=>"mimeType = '"+t+"'").join(' or ')+')'+

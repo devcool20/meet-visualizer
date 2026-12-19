@@ -11,7 +11,12 @@ async function open(provider:'drive'|'notion',responses:Response[]){
   responses.unshift(Response.json({access_token:'fixture'}));
   vi.stubGlobal('fetch',http);
   const {session,url}=connect('owner',provider);
-  const state=new URL(url).searchParams.get('state')!;
+  const params=new URL(url).searchParams;
+  if(provider==='drive'){
+    expect(params.get('scope')).toBe('https://www.googleapis.com/auth/drive.file');
+    expect(params.get('include_granted_scopes')).toBe('false');
+  }
+  const state=params.get('state')!;
   expect(await authorize(state,'test')).toBe(true);
   expect(await authorize(state,'test')).toBe(false);
   await expect(browse('other',session)).rejects.toThrow();

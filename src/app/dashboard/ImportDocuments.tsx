@@ -9,7 +9,7 @@ import {Button} from '@/app/components/ui/button';
 type Listing={pending?:boolean;items:{id:string;name:string}[];more:boolean};
 export default function ImportDocuments(){
   const {owner,token,error}=useVaultIdentity(true);
-  if(!owner)return <p role="status">{error||'Opening workspace…'}</p>;
+  if(!owner)return <p role="status">{error||'Opening workspaceâ€¦'}</p>;
   return <Picker key={owner} token={token} owner={owner}/>;
 }
 function Picker({token,owner}:{token:AccessToken;owner:string}){
@@ -46,11 +46,11 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
   useEffect(()=>()=>{generation.current++},[]);
   async function connect(source:string){
     if(source==='drive' && browserDrive){
-      setBusy('Waiting for Google…');setMessage('');
+      setBusy('Waiting for Googleâ€¦');setMessage('');
       try{
         const reader=await authorizeDrive();
-        setBusy('Reading Drive documents…');
-        const listing=await reader.browse();
+        setBusy('Reading Drive documentsâ€¦');
+        const listing=await reader.pick();
         drive.current=reader;setList(listing);setKey('browser');setProvider(source);
       }catch(e){setMessage((e as Error).message);}
       finally{setBusy('');}
@@ -60,7 +60,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     if(!popup){setMessage('Allow pop-ups to connect your account.');return;}
     popup.opener=null;
     const run=++generation.current;
-    setMessage('');setBusy('Waiting for authorization…');
+    setMessage('');setBusy('Waiting for authorizationâ€¦');
     try{
       const result=await request<{session:string;url:string}>('connect',{provider:source});
       popup.location.replace(result.url);
@@ -78,7 +78,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     finally{popup.close();if(generation.current===run)setBusy('');}
   }
   async function search(more=false){
-    setBusy('Reading documents…');setMessage('');
+    setBusy('Reading documentsâ€¦');setMessage('');
     try{
       const term=more?searched:query;
       setList(drive.current?await drive.current.browse(term,more):await request<Listing>('list',{session:key,query:term,more}));
@@ -103,7 +103,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     }
     for(const id of selected){
       if(imported.current[id])continue;
-      setBusy('Importing '+(selected.indexOf(id)+1)+' of '+selected.length+'…');
+      setBusy('Importing '+(selected.indexOf(id)+1)+' of '+selected.length+'â€¦');
       try{
         const file=await drive.current?.file(id);
         const added=await vaultRequest<{id:string}>(token,'/'+vault+'/documents',file?
@@ -111,7 +111,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
           {method:'POST',body:JSON.stringify({id,session:key})});
         imported.current[id]=added.id;
       }
-      catch(e){failed.push(id);errors.push(list?.items.find(x=>x.id===id)?.name+' · '+(e as Error).message);}
+      catch(e){failed.push(id);errors.push(list?.items.find(x=>x.id===id)?.name+' Â· '+(e as Error).message);}
     }
     localStorage.setItem('orumi-imports:'+owner+':'+vault+':'+provider,JSON.stringify(imported.current));
     invalidateVaultDocumentsCache(owner,vault);setSelectedVaultInCache(owner,vault);
@@ -130,7 +130,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       {!key ? <div className="flex flex-wrap gap-3">
         <Button disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
         <Button disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
-        {browserDrive && <p className="w-full text-sm">Google grants read access to Drive. Only selected files are uploaded to Orumi.</p>}
+        {browserDrive && <p className="w-full text-sm">Google grants access only to files you choose for Orumi. Only selected files are uploaded to Orumi.</p>}
         {configured && (!configured.drive || !configured.notion) && <p className="w-full text-sm" role="status">
           { [!configured.drive && 'Drive',!configured.notion && 'Notion'].filter(Boolean).join(' and ') } account setup is pending. You can upload files directly in your vault.
         </p>}
@@ -141,7 +141,12 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
           catch(e){setMessage((e as Error).message);}
           setList(undefined);setSelected([]);setKey('');setQuery('');setSearched('');
         }}>End session</Button></div>
-        <form className="flex gap-2" onSubmit={e=>{e.preventDefault();void search()}}>
+        {drive.current && <Button disabled={!!busy} onClick={async()=>{
+          setBusy('Selecting files…');
+          try{setList(await drive.current!.pick());}catch(e){setMessage((e as Error).message);}
+          finally{setBusy('');}
+        }}>Choose files from Google Drive</Button>}
+        <form className="flex gap-2"  onSubmit={e=>{e.preventDefault();void search()}}>
           <input className="min-w-0 flex-1 rounded-xl bg-secondary px-3" aria-label="Search by name" placeholder="Search by name" value={query} onChange={e=>setQuery(e.target.value)} maxLength={120}/>
           <Button disabled={!!busy}>Search</Button>
         </form>

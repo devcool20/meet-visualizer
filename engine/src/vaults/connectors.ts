@@ -41,7 +41,7 @@ export function connect(owner:string,provider:unknown) {
   states.set(state,session);
   const url=new URL(provider==='drive'?'https://accounts.google.com/o/oauth2/v2/auth':'https://api.notion.com/v1/oauth/authorize');
   url.search=new URLSearchParams({client_id:id,redirect_uri:redirect,response_type:'code',state,
-    ...(provider==='drive'?{scope:'https://www.googleapis.com/auth/drive.readonly'}:{owner:'user'})}).toString();
+    ...(provider==='drive'?{scope:'https://www.googleapis.com/auth/drive.file',include_granted_scopes:'false'}:{owner:'user'})}).toString();
   return {session,url:url.href};
 }
 export async function authorize(state:string,code:string) {
