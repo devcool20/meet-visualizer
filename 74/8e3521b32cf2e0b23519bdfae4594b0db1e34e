@@ -1,0 +1,19 @@
+src/app/meet/hooks/useStashLiveCards.ts
+  s_e3147c3b8969b5::t_0d33cb7068214d 497-507,510-561,775,779
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "748e3521b32cf2e0b23519bdfae4594b0db1e34e",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
