@@ -42,6 +42,18 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     }
     if(browserDrive)void loadDrive().then(()=>setReady(true)).catch(e=>setMessage(e.message));
   },[browserDrive,owner]);
+  useEffect(()=>{
+    if(!ready || !browserDrive || drive.current || localStorage.getItem('orumi-drive:'+owner)!=='connected')return;
+    let active=true;
+    void authorizeDrive(true).then(async reader=>{
+      const listing=await reader.browse();
+      if(!active)return;
+      activeDrive={owner,reader};
+      drive.current=reader;
+      setProvider('drive');setKey('browser');setList(listing);
+    }).catch(()=>{});
+    return ()=>{active=false};
+  },[browserDrive,owner,ready]);
   const request=<T,>(path:string,body:unknown)=>vaultRequest<T>(token,'/imports/'+path,{method:'POST',body:JSON.stringify(body)});
   useEffect(()=>{
     let active=true;
@@ -61,7 +73,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
         const reader=await authorizeDrive();
         setBusy('Reading Drive documentsâ€¦');
         const listing=await reader.pick();
-        activeDrive={owner,reader};drive.current=reader;setList(listing);setKey('browser');setProvider(source);
+        localStorage.setItem('orumi-drive:'+owner,'connected');activeDrive={owner,reader};drive.current=reader;setList(listing);setKey('browser');setProvider(source);
       }catch(e){setMessage((e as Error).message);}
       finally{setBusy('');}
       return;
@@ -155,7 +167,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       </div>:<>
         <div className="flex justify-between items-center"><strong>{provider==='drive'?'Google Drive':'Notion'}</strong>
         <Button variant="ghost" disabled={!!busy} onClick={async()=>{
-          try{if(drive.current){activeDrive=undefined;drive.current=undefined;}else await request('disconnect',{session:key});setMessage('Import session ended.');}
+          try{if(drive.current){localStorage.removeItem('orumi-drive:'+owner);activeDrive=undefined;drive.current=undefined;}else await request('disconnect',{session:key});setMessage('Import session ended.');}
           catch(e){setMessage((e as Error).message);}
           setList(undefined);setSelected([]);setKey('');setQuery('');setSearched('');
         }}>End session</Button></div>

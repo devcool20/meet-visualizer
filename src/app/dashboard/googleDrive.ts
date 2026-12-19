@@ -5,7 +5,7 @@ const scope='https://www.googleapis.com/auth/drive.file';
 type Identity={accounts:{oauth2:{initTokenClient(options:{
   client_id:string;scope:string;include_granted_scopes:boolean;callback:(result:{access_token?:string;error?:string})=>void;
   error_callback:()=>void;
-}):{requestAccessToken:()=>void}}}};
+}):{requestAccessToken:(options?:{prompt:string})=>void}}}};
 const identity=()=> (window as Window & {google?:Identity}).google?.accounts?.oauth2;
 let loading:Promise<void>|undefined;
 export function loadDrive(){
@@ -19,14 +19,14 @@ export function loadDrive(){
     document.head.append(script);
   });
 }
-export function authorizeDrive(){
+export function authorizeDrive(silent=false){
   return new Promise<ReturnType<typeof driveReader>>((resolve,reject)=>{
     const google=identity();
     if(!google)return reject(new Error('Google sign-in is loading. Try again.'));
     google.initTokenClient({client_id:clientId,scope,include_granted_scopes:false,
       callback:r=>r.access_token?resolve(driveReader(r.access_token)):reject(new Error('Drive permission was not granted.')),
       error_callback:()=>reject(new Error('Google sign-in was cancelled or blocked.'))
-    }).requestAccessToken();
+    }).requestAccessToken(silent?{prompt:'none'}:undefined);
   });
 }
 const docx='application/vnd.openxmlformats-officedocument.wordprocessingml.document';

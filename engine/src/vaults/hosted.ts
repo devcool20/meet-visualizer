@@ -7,7 +7,7 @@ export function geminiApiKey(): string {
 }
 
 export function fastGeminiModel(): string {
-  return process.env.STASH_GEMINI_FAST_MODEL?.trim() || 'gemini-2.5-flash-lite';
+  return process.env.STASH_GEMINI_FAST_MODEL?.trim() || 'gemini-3.5-flash';
 }
 
 export function fastVisionModel(): string {
