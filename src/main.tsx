@@ -1,3 +1,4 @@
+import LegalPage from './app/LegalPage';
 import { Appearance } from "./app/components/Appearance";
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -183,6 +184,8 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/" element={<App />} />
           <Route path="/docs" element={<Page><DocsPage /></Page>} />
           <Route path="/help" element={<Page><HelpPage /></Page>} />
+          <Route path="/privacy" element={<Page><LegalPage kind="privacy" /></Page>} />
+          <Route path="/terms" element={<Page><LegalPage kind="terms" /></Page>} />
           <Route path="/signup/*" element={accountsEnabled ? <EmailAccount mode="signup" /> : <Navigate to="/dashboard" replace />} />
           <Route path="/login/*" element={accountsEnabled ? <EmailAccount mode="login" /> : <Navigate to="/dashboard" replace />} />
           <Route path="/forgot-password" element={accountsEnabled ? <EmailAccount mode="forgot" /> : <Navigate to="/dashboard" replace />} />

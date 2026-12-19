@@ -104,7 +104,7 @@ function Meadow() {
     </div>
     <div className="meadow-links">
       <strong>© {new Date().getFullYear()} Orumi</strong>
-      <Link to="/dashboard">Dashboard</Link><Link to="/docs">Docs</Link><Link to="/help">Help</Link>
+      <Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link><Link to="/dashboard">Dashboard</Link><Link to="/docs">Docs</Link><Link to="/help">Help</Link>
       <button type="button" onClick={toggle} aria-pressed={!reduced}>{reduced?"Motion reduced":"Motion on"}</button>
       <a href="#main" aria-label="Back to top"><ArrowUp size={18}/></a>
     </div>
