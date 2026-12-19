@@ -1,0 +1,29 @@
+src/app/dashboard/vaults.css
+  s_e3147c3b8969b5::t_bc9473656a99a4 310,314
+src/app/meet/components/room-card.css
+  s_6b6c307a1ff96a::t_e5f82205fae768 271,273,285-305
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "593f809b636bfdccb079e022e6cfca8d9eced3d1",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
