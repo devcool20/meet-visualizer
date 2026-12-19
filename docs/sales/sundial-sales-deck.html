@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sundial — Sales Deck</title>
+<style>
+  :root{
+    --forest:#0E3B2E;
+    --forest-2:#15513F;
+    --ink:#13221D;
+    --ivory:#F6F1E7;
+    --paper:#FFFDF8;
+    --mint:#E4EDE4;
+    --mint-2:#D3E2D6;
+    --gold:#DF9F2B;
+    --gold-soft:#F4E0B4;
+    --muted:#5E6C64;
+    --line:rgba(19,34,29,0.14);
+    --line-soft:rgba(19,34,29,0.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{
+    background:var(--ivory);
+    color:var(--ink);
+    font-family:"Segoe UI",Arial,sans-serif;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  @page{size:13.333in 7.5in;margin:0;}
+  .slide{
+    width:13.333in;
+    height:7.5in;
+    position:relative;
+    overflow:hidden;
+    background:var(--ivory);
+    padding:38pt 52pt 34pt;
+    page-break-after:always;
+    break-after:page;
+    display:flex;
+    flex-direction:column;
+  }
+  .slide:last-child{page-break-after:auto;break-after:auto;}
+
+  /* shared */
+  .s-head{display:flex;align-items:center;justify-content:space-between;}
+  .eyebrow{
+    display:flex;align-items:center;gap:8pt;
+    font-size:8.5pt;letter-spacing:0.17em;text-transform:uppercase;
+    font-weight:600;color:var(--forest);
+  }
+  .eyebrow::before{content:"";width:15pt;height:2pt;background:var(--gold);display:block;}
+  .page-label{
+    font-size:8pt;letter-spacing:0.16em;color:var(--muted);
+    font-weight:600;font-variant-numeric:tabular-nums;
+  }
+  h2{
+    font-family:Georgia,"Times New Roman",serif;
+    font-weight:400;
+    font-size:31pt;
+    line-height:1.05;
+    letter-spacing:-0.025em;
+    margin-top:11pt;
+    color:var(--ink);
+  }
+  .lede{
+    margin-top:10pt;
+    font-size:12pt;
+    line-height:1.5;
+    color:var(--muted);
+    max-width:720pt;
+  }
+  .s-foot{
+    position:absolute;left:52pt;right:52pt;bottom:15pt;
+    display:flex;align-items:center;justify-content:space-between;
+    padding-top:7pt;
+    border-top:0.5pt solid var(--line-soft);
+    font-size:7pt;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);
+  }
+  .s-foot .fnum{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:8.5pt;letter-spacing:0;color:var(--ink);
+  }
+
+  /* ---------- cover ---------- */
+  .cover{
+    background:var(--forest);
+    color:var(--ivory);
+    padding:38pt 52pt 32pt;
+  }
+  .cover::before{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(55% 75% at 88% 8%, rgba(223,159,43,0.24) 0%, rgba(223,159,43,0) 62%),
+      radial-gradient(45% 55% at 100% 100%, rgba(45,132,106,0.55) 0%, rgba(45,132,106,0) 70%);
+    pointer-events:none;
+  }
+  .cover-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1;}
+  .brand{display:flex;align-items:center;gap:8pt;font-size:17pt;font-weight:600;letter-spacing:-0.02em;}
+  .brand svg{display:block;}
+  .cover-tag{
+    font-size:8pt;letter-spacing:0.18em;text-transform:uppercase;
+    color:rgba(246,241,231,0.52);
+  }
+  .cover-grid{
+    position:relative;z-index:1;
+    flex:1;
+    display:grid;grid-template-columns:1.08fr 0.92fr;
+    gap:36pt;align-items:center;
+    padding-top:6pt;
+  }
+  .cover-eyebrow{
+    display:flex;align-items:center;gap:8pt;
+    font-size:8.5pt;letter-spacing:0.18em;text-transform:uppercase;
+    font-weight:600;color:var(--gold);
+  }
+  .cover-eyebrow::before{content:"";width:15pt;height:2pt;background:var(--gold);display:block;}
+  h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-weight:400;
+    font-size:56pt;
+    line-height:0.98;
+    letter-spacing:-0.035em;
+    margin-top:14pt;
+    color:var(--ivory);
+  }
+  h1 em{font-style:italic;color:var(--gold);}
+  .cover-sub{
+    margin-top:18pt;
+    font-size:12.6pt;line-height:1.55;
+    color:rgba(246,241,231,0.78);
+    max-width:372pt;
+  }
+  .cover-rep{
+    margin-top:24pt;
+    padding-top:11pt;
+    border-top:0.5pt solid rgba(246,241,231,0.16);
+    width:max-content;
+    font-size:9.6pt;line-height:1.55;color:rgba(246,241,231,0.9);
+  }
+  .cover-rep span{color:rgba(246,241,231,0.5);font-size:8.8pt;}
+
+  .visual{position:relative;padding:6pt 0 10pt;}
+
+  .doc-card{
+    width:100%;
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:10pt;
+    padding:19pt 20pt 17pt;
+    box-shadow:0 20pt 46pt rgba(0,0,0,0.28);
+    transform:rotate(-1.2deg);
+  }
+  .dc-top{display:flex;align-items:center;justify-content:space-between;}
+  .dc-label{font-size:6.8pt;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);font-weight:600;}
+  .pill{
+    display:inline-flex;align-items:center;gap:4pt;
+    font-size:6.8pt;letter-spacing:0.08em;text-transform:uppercase;font-weight:700;
+    border-radius:20pt;padding:3.4pt 7pt;
+  }
+  .pill.green{background:#DDEEE3;color:#146040;}
+  .pill.green::before{content:"";width:4pt;height:4pt;border-radius:50%;background:#1B8A58;display:block;}
+  .pill.gold{background:var(--gold-soft);color:#77530A;}
+  .dc-amount{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:29pt;letter-spacing:-0.02em;margin-top:9pt;line-height:1;
+  }
+  .dc-meta{font-size:8.2pt;color:var(--muted);margin-top:5pt;}
+  .dc-timeline{
+    position:relative;display:grid;grid-template-columns:repeat(3,1fr);
+    margin-top:16pt;padding-top:3pt;
+  }
+  .dc-timeline::before{
+    content:"";position:absolute;left:4pt;right:34pt;top:8.4pt;height:1.4pt;background:var(--line);
+  }
+  .dc-step{position:relative;z-index:1;}
+  .dc-step .dot{
+    width:9pt;height:9pt;border-radius:50%;border:2pt solid var(--paper);
+    background:var(--forest);display:block;box-shadow:0 0 0 0.6pt var(--forest);
+  }
+  .dc-step.last .dot{background:var(--gold);box-shadow:0 0 0 0.6pt var(--gold);}
+  .dc-step .st{font-size:7pt;margin-top:5pt;line-height:1.35;color:var(--muted);}
+  .dc-step .st strong{display:block;font-size:7.8pt;color:var(--ink);margin-top:1pt;font-weight:600;}
+  .dc-foot{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-top:14pt;padding-top:9pt;border-top:0.5pt solid var(--line);
+    font-size:7.6pt;color:var(--muted);
+  }
+  .dc-foot strong{color:var(--ink);font-weight:600;}
+
+  .dso-float{
+    position:absolute;right:-4pt;bottom:-16pt;
+    background:var(--gold);color:#182015;
+    border-radius:9pt;padding:11pt 15pt 10pt;
+    box-shadow:0 14pt 30pt rgba(0,0,0,0.28);
+    display:flex;align-items:center;gap:11pt;
+    transform:rotate(1.2deg);
+  }
+  .dso-float .big{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:21pt;line-height:1;letter-spacing:-0.02em;
+  }
+  .dso-float .small{font-size:7.2pt;line-height:1.4;font-weight:600;letter-spacing:0.02em;}
+  .dso-float .small span{display:block;font-weight:400;opacity:0.72;}
+
+  .cover-foot{
+    position:relative;z-index:1;
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:7pt;letter-spacing:0.14em;text-transform:uppercase;
+    color:rgba(246,241,231,0.42);
+    padding-top:9pt;border-top:0.5pt solid rgba(246,241,231,0.14);
+  }
+
+  /* ---------- slide 2: problem ---------- */
+  .problem-stats{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:14pt;
+    margin-top:20pt;
+  }
+  .pstat{
+    border-top:0.8pt solid var(--ink);
+    padding-top:11pt;
+  }
+  .pstat .num{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:31pt;line-height:1;color:var(--forest);letter-spacing:-0.02em;
+  }
+  .pstat .num span{color:var(--gold);}
+  .pstat .txt{font-size:10.2pt;line-height:1.45;color:var(--muted);margin-top:8pt;max-width:200pt;}
+
+  .aging{margin-top:22pt;}
+  .aging-head{
+    display:flex;align-items:baseline;justify-content:space-between;gap:10pt;
+    font-size:7pt;letter-spacing:0.14em;text-transform:uppercase;font-weight:600;color:var(--muted);
+  }
+  .aging-head strong{
+    font-weight:400;letter-spacing:0.02em;text-transform:none;font-size:8.4pt;color:var(--muted);
+  }
+  .aging-bar{display:flex;height:12pt;border-radius:3pt;overflow:hidden;margin-top:8pt;}
+  .aging-bar span{display:block;height:100%;}
+  .aging-legend{display:grid;grid-template-columns:repeat(5,1fr);gap:10pt;margin-top:8pt;}
+  .aging-legend .al{font-size:7.7pt;line-height:1.35;color:var(--muted);}
+  .aging-legend .al strong{
+    display:block;font-family:Georgia,"Times New Roman",serif;
+    font-weight:400;font-size:12pt;color:var(--ink);margin-bottom:1pt;
+  }
+  .aging-legend .al i{
+    display:inline-block;width:5pt;height:5pt;border-radius:50%;margin-right:3pt;vertical-align:0.4pt;
+  }
+
+  .pivot{
+    margin-top:auto;
+    background:var(--forest);color:var(--ivory);
+    border-radius:10pt;
+    padding:17pt 22pt;
+    display:grid;grid-template-columns:auto 1fr;gap:22pt;align-items:center;
+  }
+  .pivot .pl{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:17.5pt;line-height:1.1;letter-spacing:-0.02em;
+    color:var(--gold);max-width:170pt;
+  }
+  .pivot p{font-size:10.8pt;line-height:1.5;color:rgba(246,241,231,0.86);}
+  .pivot .chips{display:flex;flex-wrap:wrap;gap:6pt;margin-top:8pt;}
+  .pivot .chip{
+    font-size:7pt;letter-spacing:0.06em;text-transform:uppercase;font-weight:600;
+    border:0.5pt solid rgba(246,241,231,0.24);border-radius:20pt;
+    padding:3.2pt 8pt;color:rgba(246,241,231,0.78);
+  }
+
+  /* ---------- slide 3: how it works ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12pt;margin-top:16pt;flex:1;min-height:0;}
+  .step-card{
+    background:var(--paper);
+    border:0.5pt solid var(--line);
+    border-radius:10pt;
+    padding:17pt 18pt 15pt;
+    display:flex;flex-direction:column;
+  }
+  .step-card.mint{background:var(--mint);border-color:transparent;}
+  .step-card.dark{background:var(--forest);border-color:transparent;color:var(--ivory);}
+  .step-no{
+    width:24pt;height:24pt;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--gold);color:var(--ink);
+    font-size:8pt;font-weight:700;letter-spacing:0.02em;
+  }
+  .step-card h3{
+    font-family:Georgia,"Times New Roman",serif;
+    font-weight:400;font-size:21pt;letter-spacing:-0.015em;
+    margin-top:10pt;
+  }
+  .step-card p{font-size:9.8pt;line-height:1.46;color:var(--muted);margin-top:7pt;}
+  .step-card.dark p{color:rgba(246,241,231,0.78);}
+
+  .step-visual{margin-top:13pt;}
+  .panel{
+    background:var(--paper);border-radius:8pt;padding:12pt 13pt;
+    border:0.5pt solid var(--line-soft);
+  }
+  .panel.dark-panel{background:rgba(246,241,231,0.07);border-color:rgba(246,241,231,0.14);}
+  .panel-title{
+    font-size:6.4pt;letter-spacing:0.11em;text-transform:uppercase;
+    font-weight:600;color:var(--muted);margin-bottom:7pt;
+  }
+  .panel-row{
+    display:flex;align-items:center;justify-content:space-between;gap:6pt;
+    padding:5.6pt 0;border-top:0.5pt solid var(--line-soft);
+    font-size:8pt;line-height:1.3;
+  }
+  .panel-row:first-child{border-top:none;padding-top:0;}
+  .panel-row:last-child{padding-bottom:0;}
+  .pr-l{display:flex;align-items:center;gap:6pt;color:var(--ink);font-weight:600;}
+  .pr-l i{width:5.4pt;height:5.4pt;border-radius:50%;background:#1B8A58;display:block;flex:0 0 auto;}
+  .pr-l i.gold{background:var(--gold);}
+  .pr-r{color:var(--muted);font-weight:400;font-size:7.4pt;white-space:nowrap;}
+
+  .rank-row{padding:5.4pt 0;border-top:0.5pt solid var(--line-soft);}
+  .rank-row:first-child{border-top:none;padding-top:0;}
+  .rank-row:last-child{padding-bottom:0;}
+  .rank-top{display:flex;align-items:baseline;font-size:8pt;line-height:1.3;}
+  .rank-top .rn{font-weight:600;color:var(--ink);}
+  .rank-top .ra{color:var(--muted);font-weight:400;font-size:7.2pt;margin-left:5pt;}
+  .rank-top .rp{font-family:Georgia,"Times New Roman",serif;font-size:10.5pt;color:var(--forest);margin-left:auto;}
+  .rank-bar{height:3.4pt;border-radius:2pt;background:rgba(19,34,29,0.09);margin-top:4.4pt;overflow:hidden;}
+  .rank-bar span{display:block;height:100%;background:var(--forest);border-radius:2pt;}
+  .rank-bar.gold span{background:var(--gold);}
+
+  .draft-head{
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:6.4pt;letter-spacing:0.1em;text-transform:uppercase;
+    color:rgba(246,241,231,0.55);font-weight:600;
+  }
+  .draft-body{font-size:8.6pt;line-height:1.5;color:rgba(246,241,231,0.9);margin-top:7pt;}
+  .draft-foot{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-top:9pt;padding-top:7pt;border-top:0.5pt solid rgba(246,241,231,0.14);
+    font-size:6.6pt;letter-spacing:0.07em;text-transform:uppercase;color:rgba(246,241,231,0.56);
+  }
+  .draft-foot strong{color:var(--gold);font-weight:600;}
+
+  .step-outcome{
+    margin-top:auto;padding-top:11pt;border-top:0.5pt solid var(--line);
+    display:flex;align-items:baseline;gap:8pt;
+  }
+  .step-card.dark .step-outcome{border-color:rgba(246,241,231,0.16);}
+  .step-outcome .so-num{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:19pt;line-height:1;letter-spacing:-0.02em;color:var(--forest);
+    white-space:nowrap;
+  }
+  .step-card.dark .step-outcome .so-num{color:var(--gold);}
+  .step-outcome .so-txt{font-size:7.6pt;line-height:1.38;color:var(--muted);}
+  .step-card.dark .step-outcome .so-txt{color:rgba(246,241,231,0.66);}
+
+  .integration-strip{
+    margin-top:auto;
+    display:flex;align-items:center;gap:7pt;flex-wrap:wrap;
+    padding-top:12pt;border-top:0.5pt solid var(--line);
+  }
+  .integration-strip .il{
+    font-size:7pt;letter-spacing:0.15em;text-transform:uppercase;font-weight:600;
+    color:var(--muted);margin-right:5pt;
+  }
+  .integration-strip .chip{
+    font-size:7.6pt;font-weight:600;color:var(--ink);
+    background:var(--paper);border:0.5pt solid var(--line);
+    border-radius:20pt;padding:3.6pt 9pt;
+  }
+
+  /* ---------- slide 4: pricing ---------- */
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12pt;margin-top:17pt;align-items:stretch;}
+  .plan{
+    background:var(--paper);
+    border:0.5pt solid var(--line);
+    border-radius:10pt;
+    padding:19pt 19pt 17pt;
+    display:flex;flex-direction:column;
+    position:relative;
+  }
+  .plan.featured{background:var(--forest);border-color:transparent;color:var(--ivory);}
+  .plan-top{display:flex;align-items:center;justify-content:space-between;}
+  .plan-name{font-size:9pt;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;}
+  .badge{
+    font-size:6.4pt;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;
+    background:var(--gold);color:var(--ink);border-radius:20pt;padding:3pt 7pt;
+  }
+  .plan-price{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:31pt;line-height:1;letter-spacing:-0.02em;
+    margin-top:12pt;
+  }
+  .plan-price sup{font-size:13pt;vertical-align:top;position:relative;top:4pt;margin-right:1pt;}
+  .plan-price span{
+    font-family:"Segoe UI",Arial,sans-serif;
+    font-size:8pt;color:var(--muted);letter-spacing:0;margin-left:3pt;
+  }
+  .plan.featured .plan-price span{color:rgba(246,241,231,0.55);}
+  .plan-bill{font-size:7.2pt;color:var(--muted);margin-top:4pt;}
+  .plan.featured .plan-bill{color:rgba(246,241,231,0.5);}
+  .plan-meta{
+    margin-top:11pt;padding-top:9pt;border-top:0.5pt solid var(--line);
+    font-size:8.4pt;line-height:1.45;color:var(--muted);
+  }
+  .plan.featured .plan-meta{border-color:rgba(246,241,231,0.16);color:rgba(246,241,231,0.74);}
+  .plan-meta strong{color:var(--ink);font-weight:600;}
+  .plan.featured .plan-meta strong{color:var(--ivory);}
+  .plan ul{list-style:none;margin-top:12pt;display:flex;flex-direction:column;gap:6.4pt;}
+  .plan li{
+    font-size:9.2pt;line-height:1.35;color:var(--ink);
+    padding-left:14pt;position:relative;
+  }
+  .plan.featured li{color:rgba(246,241,231,0.92);}
+  .plan li::before{
+    content:"";position:absolute;left:0;top:3.8pt;
+    width:6.4pt;height:6.4pt;border-radius:50%;background:var(--mint-2);
+  }
+  .plan.featured li::before{background:var(--gold);}
+  .plan-best{
+    margin-top:auto;padding-top:12pt;border-top:0.5pt solid var(--line);
+    font-size:8.6pt;line-height:1.45;color:var(--muted);
+  }
+  .plan.featured .plan-best{border-color:rgba(246,241,231,0.16);color:rgba(246,241,231,0.74);}
+  .plan-best span{
+    display:block;font-size:6.4pt;letter-spacing:0.13em;text-transform:uppercase;
+    font-weight:700;color:var(--forest);margin-bottom:2pt;
+  }
+  .plan.featured .plan-best span{color:var(--gold);}
+  .plan ul + .plan-best{margin-top:15pt;}
+  .plan-note{
+    margin-top:11pt;
+    display:flex;align-items:center;justify-content:space-between;gap:10pt;
+    font-size:8pt;color:var(--muted);
+  }
+  .plan-note strong{color:var(--ink);}
+  .plans-bottom{
+    margin-top:auto;
+    background:var(--forest);color:var(--ivory);
+    border-radius:10pt;padding:14pt 20pt;
+    display:flex;align-items:center;justify-content:space-between;gap:20pt;
+  }
+  .pb-left{display:flex;align-items:center;gap:12pt;flex-wrap:wrap;}
+  .pb-label{
+    font-size:6.8pt;letter-spacing:0.15em;text-transform:uppercase;
+    font-weight:700;color:var(--gold);white-space:nowrap;
+  }
+  .pb-items{display:flex;align-items:center;gap:14pt;flex-wrap:wrap;}
+  .pb-item{
+    font-size:8.2pt;font-weight:600;color:rgba(246,241,231,0.9);
+    position:relative;padding-left:11pt;white-space:nowrap;
+  }
+  .pb-item::before{
+    content:"";position:absolute;left:0;top:3.6pt;
+    width:4.6pt;height:4.6pt;border-radius:50%;background:var(--gold);
+  }
+  .pb-right{
+    font-size:8pt;line-height:1.4;color:rgba(246,241,231,0.68);
+    text-align:right;white-space:nowrap;
+  }
+  .pb-right strong{color:var(--gold);font-weight:600;}
+
+  /* ---------- slide 5: results ---------- */
+  .results-grid{
+    display:grid;grid-template-columns:0.93fr 1.07fr;gap:24pt;
+    margin-top:16pt;align-items:stretch;
+  }
+  .chart-card{
+    background:var(--paper);border:0.5pt solid var(--line);border-radius:10pt;
+    padding:14pt 15pt 9pt;
+  }
+  .chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:8pt;}
+  .chart-head .ct{font-size:7pt;letter-spacing:0.13em;text-transform:uppercase;font-weight:600;color:var(--muted);}
+  .chart-head .cs{font-size:6.8pt;color:var(--muted);}
+  .chart-card svg{display:block;width:100%;height:auto;margin-top:4pt;}
+
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:11pt 20pt;align-content:center;}
+  .rstat{border-top:0.8pt solid var(--ink);padding-top:8pt;}
+  .rstat .rv{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:25pt;line-height:1;letter-spacing:-0.02em;color:var(--forest);
+  }
+  .rstat .rv em{font-style:normal;color:var(--gold);}
+  .rstat .rl{font-size:8.8pt;line-height:1.42;color:var(--muted);margin-top:6pt;}
+
+  .verve-quote{
+    margin-top:13pt;display:flex;align-items:center;justify-content:space-between;gap:18pt;
+    background:var(--mint);border-radius:9pt;padding:12pt 18pt;
+  }
+  .verve-quote p{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:13.5pt;line-height:1.35;letter-spacing:-0.01em;color:var(--ink);
+  }
+  .verve-quote .vq{font-size:7.6pt;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);text-align:right;white-space:nowrap;line-height:1.6;font-weight:600;}
+  .verve-quote .vq span{display:block;font-weight:400;letter-spacing:0.04em;}
+  .results-note{margin-top:6pt;font-size:6.8pt;color:var(--muted);letter-spacing:0.02em;}
+
+  .rollout{margin-top:14pt;border-top:0.8pt solid var(--ink);padding-top:9pt;}
+  .rollout-head{display:flex;align-items:baseline;justify-content:space-between;gap:10pt;}
+  .rollout-head span{font-size:7pt;letter-spacing:0.14em;text-transform:uppercase;font-weight:600;color:var(--forest);}
+  .rollout-head em{font-style:normal;font-size:7.2pt;color:var(--muted);}
+  .rollout-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18pt;margin-top:8pt;}
+  .ro{display:grid;grid-template-columns:54pt 1fr;gap:9pt;align-items:baseline;}
+  .ro .ro-w{
+    font-family:Georgia,"Times New Roman",serif;font-size:12.5pt;color:var(--forest);
+    letter-spacing:-0.01em;white-space:nowrap;
+  }
+  .ro .ro-t{font-size:8.3pt;font-weight:700;color:var(--ink);}
+  .ro .ro-d{font-size:8pt;line-height:1.42;color:var(--muted);margin-top:1.5pt;}
+
+  /* ---------- slide 6: security + faq + close ---------- */
+  /* slide 6 */
+  .close-grid{display:grid;grid-template-columns:0.78fr 1.22fr;gap:26pt;margin-top:16pt;}
+  .sec-box{
+    background:var(--mint);border-radius:10pt;padding:15pt 17pt;
+    align-self:start;
+  }
+  .sec-box h3{
+    font-family:Georgia,"Times New Roman",serif;font-weight:400;
+    font-size:16pt;letter-spacing:-0.01em;
+  }
+  .sec-list{list-style:none;margin-top:9pt;display:flex;flex-direction:column;gap:6.4pt;}
+  .sec-list li{
+    font-size:8.8pt;line-height:1.38;color:var(--ink);
+    padding-left:14pt;position:relative;
+  }
+  .sec-list li::before{
+    content:"";position:absolute;left:0;top:4.2pt;
+    width:6.5pt;height:6.5pt;border-radius:50%;
+    background:var(--forest);
+    box-shadow:inset 0 0 0 1.6pt var(--mint), inset 0 0 0 4pt var(--gold);
+  }
+  .faq-list{display:flex;flex-direction:column;}
+  .faq{padding:8pt 0;border-top:0.5pt solid var(--line);display:grid;grid-template-columns:145pt 1fr;gap:12pt;}
+  .faq:first-child{border-top:0.8pt solid var(--ink);padding-top:9pt;}
+  .faq .q{font-size:9pt;font-weight:700;line-height:1.35;color:var(--ink);}
+  .faq .a{font-size:9pt;line-height:1.42;color:var(--muted);}
+
+  .next-steps{
+    margin-top:14pt;border-top:0.8pt solid var(--ink);padding-top:9pt;
+    display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:20pt;align-items:start;
+  }
+  .next-steps .ns-label{
+    font-size:7pt;letter-spacing:0.14em;text-transform:uppercase;font-weight:700;
+    color:var(--forest);padding-top:1.5pt;white-space:nowrap;
+  }
+  .ns-item{display:flex;gap:8pt;align-items:baseline;}
+  .ns-item .ns-n{
+    font-family:Georgia,"Times New Roman",serif;font-size:12pt;color:var(--gold);line-height:1;
+  }
+  .ns-item .ns-t{font-size:8.4pt;font-weight:700;color:var(--ink);}
+  .ns-item .ns-d{font-size:7.9pt;line-height:1.42;color:var(--muted);margin-top:1.5pt;}
+
+  .cta{
+    margin-top:auto;
+    background:var(--forest);color:var(--ivory);
+    border-radius:10pt;
+    padding:14pt 20pt;
+    display:flex;align-items:center;justify-content:space-between;gap:20pt;
+  }
+  .cta .cl{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:16pt;line-height:1.2;letter-spacing:-0.015em;
+  }
+  .cta .cl em{font-style:italic;color:var(--gold);}
+  .cta .cr{text-align:right;font-size:8.4pt;line-height:1.55;color:rgba(246,241,231,0.72);white-space:nowrap;}
+  .cta .cr strong{display:block;font-size:9.4pt;color:var(--gold);letter-spacing:0.02em;font-weight:600;}
+
+  /* gentle spacing helpers */
+  .mt-auto{margin-top:auto;}
+</style>
+</head>
+<body>
+
+<!-- ================= SLIDE 1 — COVER ================= -->
+<section class="slide cover">
+  <div class="cover-top">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <path d="M4 19.5h18" stroke="#DF9F2B" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M13 6.5a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7Z" fill="#DF9F2B"/>
+        <path d="M13 2.6v2.2M5.6 5.2l1.6 1.6M20.4 5.2l-1.6 1.6M1.8 12.4h2.1M22.1 12.4h2.1" stroke="#DF9F2B" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <span>sundial</span>
+    </div>
+    <div class="cover-tag">Sales deck · 2026</div>
+  </div>
+
+  <div class="cover-grid">
+    <div>
+      <div class="cover-eyebrow">Accounts receivable automation</div>
+      <h1>Get paid in <em>days</em>,<br>not months.</h1>
+      <p class="cover-sub">Sundial is the collections layer on top of your ERP. It ranks every overdue invoice, follows up in your team’s voice, and shows you exactly when cash will land.</p>
+      <div class="cover-rep">
+        Alex Morgan · Account Executive<br>
+        <span>alex@sundial.example · sundial.example</span>
+      </div>
+    </div>
+
+    <div class="visual">
+      <div class="doc-card">
+        <div class="dc-top">
+          <span class="dc-label">Invoice · INV-2048</span>
+          <span class="pill green">Paid in 5 days</span>
+        </div>
+        <div class="dc-amount">$18,400</div>
+        <div class="dc-meta">Northwind Co. · issued 1 Nov · due 15 Nov</div>
+        <div class="dc-timeline">
+          <div class="dc-step"><span class="dot"></span><div class="st">Mon 1 Nov<strong>Invoice sent</strong></div></div>
+          <div class="dc-step"><span class="dot"></span><div class="st">Wed 3 Nov<strong>Reminder sent</strong></div></div>
+          <div class="dc-step last"><span class="dot"></span><div class="st">Fri 5 Nov<strong>Paid in full</strong></div></div>
+        </div>
+        <div class="dc-foot">
+          <span>Balance due</span>
+          <strong>$0.00</strong>
+        </div>
+      </div>
+      <div class="dso-float">
+        <div class="big">−26 days</div>
+        <div class="small">DSO after 5 months<span>67 days → 41 days</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-foot">
+    <span>Sundial · Accounts receivable automation</span>
+    <span>01 / 06</span>
+  </div>
+</section>
+
+<!-- ================= SLIDE 2 — THE PROBLEM ================= -->
+<section class="slide">
+  <div class="s-head">
+    <div class="eyebrow">The problem</div>
+    <div class="page-label">02 / 06</div>
+  </div>
+  <h2>Invoices go out on day one.<br>Cash arrives on day sixty-one.</h2>
+  <p class="lede">Mid-market finance teams handle 250–5,000 invoices a month. Most follow-up still lives in spreadsheets and shared inboxes — and the oldest invoices get the least attention.</p>
+
+  <div class="problem-stats">
+    <div class="pstat">
+      <div class="num">58 <span>days</span></div>
+      <div class="txt">Average time a B2B invoice takes to get paid.</div>
+    </div>
+    <div class="pstat">
+      <div class="num">62<span>%</span></div>
+      <div class="txt">Of collections time is spent on manual follow-ups.</div>
+    </div>
+    <div class="pstat">
+      <div class="num">1 in 4</div>
+      <div class="txt">Overdue invoices never get a second reminder.</div>
+    </div>
+  </div>
+
+  <div class="aging">
+    <div class="aging-head">
+      <span>Where receivables get stuck</span>
+      <strong>Share of open invoice value · 412 invoices</strong>
+    </div>
+    <div class="aging-bar">
+      <span style="width:34%;background:#0E3B2E"></span>
+      <span style="width:26%;background:#2F7A63"></span>
+      <span style="width:21%;background:#DF9F2B"></span>
+      <span style="width:12%;background:#E7C77F"></span>
+      <span style="width:7%;background:#B85C38"></span>
+    </div>
+    <div class="aging-legend">
+      <div class="al"><strong>34%</strong><i style="background:#0E3B2E"></i>Current</div>
+      <div class="al"><strong>26%</strong><i style="background:#2F7A63"></i>1–30 days</div>
+      <div class="al"><strong>21%</strong><i style="background:#DF9F2B"></i>31–60 days</div>
+      <div class="al"><strong>12%</strong><i style="background:#E7C77F"></i>61–90 days</div>
+      <div class="al"><strong>7%</strong><i style="background:#B85C38"></i>90+ days</div>
+    </div>
+  </div>
+
+  <div class="pivot">
+    <div class="pl">Sundial closes the gap.</div>
+    <div>
+      <p>Connect your ERP, and Sundial ranks every overdue invoice by how likely it is to pay, follows up automatically in your team’s voice, and pauses when a customer replies or disputes a charge.</p>
+      <div class="chips">
+        <span class="chip">Live in 7 days</span>
+        <span class="chip">No ERP replacement</span>
+        <span class="chip">Review mode by default</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="s-foot">
+    <span>Sundial · The collections layer for mid-market finance teams</span>
+    <span class="fnum">02</span>
+  </div>
+</section>
+
+<!-- ================= SLIDE 3 — HOW IT WORKS ================= -->
+<section class="slide">
+  <div class="s-head">
+    <div class="eyebrow">How it works</div>
+    <div class="page-label">03 / 06</div>
+  </div>
+  <h2>Three steps from open invoice to paid.</h2>
+
+  <div class="steps">
+    <div class="step-card">
+      <div class="step-no">01</div>
+      <h3>Connect</h3>
+      <p>Link NetSuite, QuickBooks or Xero and your email in under 30 minutes. Sundial imports open invoices and payment history — no ERP migration, no re-keying.</p>
+      <div class="step-visual">
+        <div class="panel">
+          <div class="panel-row"><span class="pr-l"><i></i>NetSuite</span><span class="pr-r">Connected</span></div>
+          <div class="panel-row"><span class="pr-l"><i></i>Gmail · ap@northwind.co</span><span class="pr-r">Synced</span></div>
+          <div class="panel-row"><span class="pr-l"><i class="gold"></i>412 open invoices</span><span class="pr-r">Imported in 22 min</span></div>
+        </div>
+      </div>
+      <div class="step-outcome"><span class="so-num">30 min</span><span class="so-txt">Typical time to the first imported invoice.</span></div>
+    </div>
+
+    <div class="step-card mint">
+      <div class="step-no">02</div>
+      <h3>Prioritize</h3>
+      <p>Every morning, AI ranks overdue invoices by likelihood and value. Collectors start with the cash most likely to land, not the oldest row in a spreadsheet.</p>
+      <div class="step-visual">
+        <div class="panel">
+          <div class="panel-title">Likelihood to pay · today</div>
+          <div class="rank-row">
+            <div class="rank-top"><span class="rn">Northwind Co.<span class="ra">$18,400</span></span><span class="rp">92%</span></div>
+            <div class="rank-bar"><span style="width:92%"></span></div>
+          </div>
+          <div class="rank-row">
+            <div class="rank-top"><span class="rn">Beacon Labs<span class="ra">$22,100</span></span><span class="rp">84%</span></div>
+            <div class="rank-bar"><span style="width:84%"></span></div>
+          </div>
+          <div class="rank-row">
+            <div class="rank-top"><span class="rn">Acme Retail<span class="ra">$9,250</span></span><span class="rp">71%</span></div>
+            <div class="rank-bar gold"><span style="width:71%"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="step-outcome"><span class="so-num">41%</span><span class="so-txt">Of overdue value sits 30+ days past due.</span></div>
+    </div>
+
+    <div class="step-card dark">
+      <div class="step-no">03</div>
+      <h3>Collect</h3>
+      <p>Reminders go out on a cadence in your brand voice. Approve each draft in Review mode, or switch on Autopilot for chosen customer segments.</p>
+      <div class="step-visual">
+        <div class="panel dark-panel">
+          <div class="draft-head"><span>Draft · Northwind Co.</span><span>Email</span></div>
+          <div class="draft-body">Hi Priya — invoice INV-2048 for $18,400 is 3 days past due. You can settle it here.</div>
+          <div class="draft-foot"><span>Review mode</span><strong>Approve / Edit</strong></div>
+        </div>
+      </div>
+      <div class="step-outcome"><span class="so-num">31%</span><span class="so-txt">Of overdue invoices paid within 5 days of the first reminder.</span></div>
+    </div>
+  </div>
+
+  <div class="integration-strip">
+    <span class="il">Works with your stack</span>
+    <span class="chip">NetSuite</span>
+    <span class="chip">QuickBooks Online</span>
+    <span class="chip">Xero</span>
+    <span class="chip">HubSpot</span>
+    <span class="chip">Slack</span>
+    <span class="chip">Gmail</span>
+    <span class="chip">Outlook</span>
+  </div>
+
+  <div class="s-foot">
+    <span>Disputes are flagged automatically and routed to your sales owner</span>
+    <span class="fnum">03</span>
+  </div>
+</section>
+
+<!-- ================= SLIDE 4 — PRICING ================= -->
+<section class="slide">
+  <div class="s-head">
+    <div class="eyebrow">Plans &amp; pricing</div>
+    <div class="page-label">04 / 06</div>
+  </div>
+  <h2>Simple pricing that pays for itself.</h2>
+
+  <div class="plans">
+    <div class="plan">
+      <div class="plan-top"><span class="plan-name">Starter</span></div>
+      <div class="plan-price"><sup>$</sup>299<span>/ month</span></div>
+      <div class="plan-bill">Billed monthly · save 20% annually</div>
+      <div class="plan-meta"><strong>Up to 250 invoices</strong> per month<br><strong>2 seats</strong> included</div>
+      <ul>
+        <li>Automated reminder cadence</li>
+        <li>Review mode with email drafts</li>
+        <li>1 ERP integration</li>
+        <li>Email support</li>
+      </ul>
+      <div class="plan-best"><span>Best for</span>Small finance teams moving off spreadsheets.</div>
+    </div>
+
+    <div class="plan featured">
+      <div class="plan-top"><span class="plan-name">Growth</span><span class="badge">Most popular</span></div>
+      <div class="plan-price"><sup>$</sup>899<span>/ month</span></div>
+      <div class="plan-bill">Billed monthly · save 20% annually</div>
+      <div class="plan-meta"><strong>Up to 1,000 invoices</strong> per month<br><strong>5 seats</strong> included</div>
+      <ul>
+        <li>Everything in Starter</li>
+        <li>AI invoice prioritization</li>
+        <li>30/60/90-day cash forecast</li>
+        <li>3 integrations, including Slack</li>
+        <li>Priority support</li>
+      </ul>
+      <div class="plan-best"><span>Best for</span>In-house collections teams ready to automate follow-up.</div>
+    </div>
+
+    <div class="plan">
+      <div class="plan-top"><span class="plan-name">Scale</span></div>
+      <div class="plan-price"><sup>$</sup>2,400<span>/ month</span></div>
+      <div class="plan-bill">Billed monthly · save 20% annually</div>
+      <div class="plan-meta"><strong>Up to 5,000 invoices</strong> per month<br><strong>15 seats</strong> included</div>
+      <ul>
+        <li>Everything in Growth</li>
+        <li>SSO/SAML and audit logs</li>
+        <li>Custom workflows and API access</li>
+        <li>Dedicated success manager</li>
+      </ul>
+      <div class="plan-best"><span>Best for</span>Multi-entity and high-volume receivables teams.</div>
+    </div>
+  </div>
+
+  <div class="plan-note">
+    <span><strong>14-day free trial</strong> · No credit card required · Cancel anytime</span>
+    <span>Extra seats <strong>$49</strong>/user/month · Extra 1,000 invoices <strong>$250</strong>/month</span>
+  </div>
+
+  <div class="plans-bottom">
+    <div class="pb-left">
+      <span class="pb-label">Every plan includes</span>
+      <div class="pb-items">
+        <span class="pb-item">Guided onboarding</span>
+        <span class="pb-item">Review mode by default</span>
+        <span class="pb-item">AES-256 encryption</span>
+        <span class="pb-item">No per-invoice fees</span>
+      </div>
+    </div>
+    <div class="pb-right"><strong>Save 20%</strong> with annual billing<br>Prices in USD</div>
+  </div>
+
+  <div class="s-foot">
+    <span>Sundial · Plans &amp; pricing</span>
+    <span class="fnum">04</span>
+  </div>
+</section>
+
+<!-- ================= SLIDE 5 — RESULTS ================= -->
+<section class="slide">
+  <div class="s-head">
+    <div class="eyebrow">Customer results</div>
+    <div class="page-label">05 / 06</div>
+  </div>
+  <h2>Verve Logistics recovered $412K in 90 days.</h2>
+
+  <div class="results-grid">
+    <div class="chart-card">
+      <div class="chart-head">
+        <span class="ct">Days sales outstanding</span>
+        <span class="cs">Verve Logistics · first 5 months</span>
+      </div>
+      <svg viewBox="0 0 400 220" role="img" aria-label="Line chart showing DSO falling from 67 days at month 0 to 41 days at month 5">
+        <!-- gridlines -->
+        <g stroke="rgba(19,34,29,0.10)" stroke-width="0.7">
+          <line x1="34" y1="14" x2="376" y2="14"/>
+          <line x1="34" y1="66.7" x2="376" y2="66.7"/>
+          <line x1="34" y1="119.3" x2="376" y2="119.3"/>
+          <line x1="34" y1="172" x2="376" y2="172"/>
+        </g>
+        <g font-family="Segoe UI, Arial, sans-serif" font-size="8.5" fill="#5E6C64">
+          <text x="27" y="17" text-anchor="end">70</text>
+          <text x="27" y="69.7" text-anchor="end">60</text>
+          <text x="27" y="122.3" text-anchor="end">50</text>
+          <text x="27" y="175" text-anchor="end">40</text>
+        </g>
+        <!-- area fill -->
+        <polygon points="50,29.8 110,71.9 170,103.5 230,135.1 290,150.9 350,166.7 350,172 50,172" fill="rgba(14,59,46,0.08)"/>
+        <!-- line -->
+        <polyline points="50,29.8 110,71.9 170,103.5 230,135.1 290,150.9 350,166.7" fill="none" stroke="#0E3B2E" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <!-- points and values -->
+        <g font-family="Georgia, 'Times New Roman', serif" font-size="10.5" fill="#13221D" text-anchor="middle">
+          <circle cx="50" cy="29.8" r="3.6" fill="#DF9F2B" stroke="#FFFDF8" stroke-width="1.4"/>
+          <text x="50" y="20">67</text>
+          <circle cx="110" cy="71.9" r="3.6" fill="#DF9F2B" stroke="#FFFDF8" stroke-width="1.4"/>
+          <text x="110" y="62">59</text>
+          <circle cx="170" cy="103.5" r="3.6" fill="#DF9F2B" stroke="#FFFDF8" stroke-width="1.4"/>
+          <text x="170" y="93.5">53</text>
+          <circle cx="230" cy="135.1" r="3.6" fill="#DF9F2B" stroke="#FFFDF8" stroke-width="1.4"/>
+          <text x="230" y="125">47</text>
+          <circle cx="290" cy="150.9" r="3.6" fill="#DF9F2B" stroke="#FFFDF8" stroke-width="1.4"/>
+          <text x="290" y="141">44</text>
+          <circle cx="350" cy="166.7" r="4.4" fill="#0E3B2E" stroke="#FFFDF8" stroke-width="1.4"/>
+          <text x="350" y="157" fill="#0E3B2E" font-weight="600">41</text>
+        </g>
+        <!-- x labels -->
+        <g font-family="Segoe UI, Arial, sans-serif" font-size="8.5" fill="#5E6C64" text-anchor="middle">
+          <text x="50" y="194">Start</text>
+          <text x="110" y="194">M1</text>
+          <text x="170" y="194">M2</text>
+          <text x="230" y="194">M3</text>
+          <text x="290" y="194">M4</text>
+          <text x="350" y="194">M5</text>
+        </g>
+        <!-- delta flag -->
+        <g>
+          <rect x="238" y="10" width="72" height="20" rx="10" fill="#F4E0B4"/>
+          <text x="274" y="23.5" font-family="Segoe UI, Arial, sans-serif" font-size="8.6" font-weight="700" fill="#77530A" text-anchor="middle">−26 days in 5 months</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="stat-grid">
+      <div class="rstat"><div class="rv">−26 days</div><div class="rl">DSO fell from 67 to 41 days within five months.</div></div>
+      <div class="rstat"><div class="rv">$412K</div><div class="rl">Recovered in the first 90 days on the Growth plan.</div></div>
+      <div class="rstat"><div class="rv">62%</div><div class="rl">Less time spent on manual collections work.</div></div>
+      <div class="rstat"><div class="rv">38<em>×</em></div><div class="rl">First-year return against the $10,788 annual Growth cost.</div></div>
+    </div>
+  </div>
+
+  <div class="verve-quote">
+    <p>“We stopped chasing every invoice and started with the ones that would actually pay.”</p>
+    <div class="vq">Maya Chen<span>Controller · Verve Logistics</span></div>
+  </div>
+  <div class="results-note">Across Sundial customers, 31% of overdue invoices are paid within 5 days of the first automated reminder. Based on Sundial customer data, 2026.</div>
+
+  <div class="rollout">
+    <div class="rollout-head">
+      <span>How Verve got there</span>
+      <em>90-day rollout · 2,800 open invoices imported</em>
+    </div>
+    <div class="rollout-grid">
+      <div class="ro"><div class="ro-w">Week 1</div><div><div class="ro-t">Connect</div><div class="ro-d">NetSuite and Gmail connected; open invoices imported and reminders drafted in review mode.</div></div></div>
+      <div class="ro"><div class="ro-w">Month 1</div><div><div class="ro-t">Turn on Autopilot</div><div class="ro-d">Low-risk accounts move to automated follow-up; every reply or dispute pauses the sequence.</div></div></div>
+      <div class="ro"><div class="ro-w">Month 3</div><div><div class="ro-t">Review the cash</div><div class="ro-d">$412K recovered, DSO down 20 days, and collectors focused only on disputes and promises.</div></div></div>
+    </div>
+  </div>
+
+  <div class="s-foot">
+    <span>Sundial · Customer results</span>
+    <span class="fnum">05</span>
+  </div>
+</section>
+
+<!-- ================= SLIDE 6 — SECURITY, FAQ, NEXT STEP ================= -->
+<section class="slide">
+  <div class="s-head">
+    <div class="eyebrow">Security, questions &amp; next step</div>
+    <div class="page-label">06 / 06</div>
+  </div>
+  <h2>The questions your CFO will ask.</h2>
+
+  <div class="close-grid">
+    <div class="sec-box">
+      <h3>Built for finance-grade security</h3>
+      <ul class="sec-list">
+        <li>SOC 2 Type II certified</li>
+        <li>AES-256 encryption at rest, TLS 1.3 in transit</li>
+        <li>Role-based access and audit logs</li>
+        <li>SSO/SAML on the Scale plan</li>
+        <li>GDPR-ready · US or EU data residency</li>
+      </ul>
+    </div>
+
+    <div class="faq-list">
+      <div class="faq">
+        <div class="q">Does Sundial replace our ERP?</div>
+        <div class="a">No. It reads invoices and payment history from your ERP and writes payment status back. Your ERP stays the system of record.</div>
+      </div>
+      <div class="faq">
+        <div class="q">Will it email clients without approval?</div>
+        <div class="a">No. Review mode is the default — every draft waits for a click. Autopilot is opt-in, per customer segment.</div>
+      </div>
+      <div class="faq">
+        <div class="q">How long does implementation take?</div>
+        <div class="a">Most teams go live in 7 days. Multi-entity or multi-currency rollouts take under 2 weeks.</div>
+      </div>
+      <div class="faq">
+        <div class="q">What happens when a customer disputes an invoice?</div>
+        <div class="a">Sundial flags short-pays and disputes, pauses reminders automatically, and routes the invoice to your sales owner.</div>
+      </div>
+      <div class="faq">
+        <div class="q">Can we control who sends reminders?</div>
+        <div class="a">Yes. Role-based access sets who can draft, approve and enable Autopilot. Every action is written to the audit log.</div>
+      </div>
+      <div class="faq">
+        <div class="q">Is our data used to train shared models?</div>
+        <div class="a">No. Customer data is never used to train models shared with other companies, and you can export it at any time.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="next-steps">
+    <div class="ns-label">Next steps</div>
+    <div class="ns-item"><span class="ns-n">01</span><div><div class="ns-t">Technical walkthrough</div><div class="ns-d">30 minutes with your finance systems lead to confirm ERP and email setup.</div></div></div>
+    <div class="ns-item"><span class="ns-n">02</span><div><div class="ns-t">Team review</div><div class="ns-d">We map your invoice volume and collections workflow to the right plan.</div></div></div>
+    <div class="ns-item"><span class="ns-n">03</span><div><div class="ns-t">Start the trial</div><div class="ns-d">Connect, import and send your first reviewed reminder within 7 days.</div></div></div>
+  </div>
+
+  <div class="cta">
+    <div class="cl">Start with a <em>14-day free trial</em> — no credit card.</div>
+    <div class="cr"><strong>sundial.example</strong>Alex Morgan · alex@sundial.example</div>
+  </div>
+
+  <div class="s-foot">
+    <span>Sundial · Sales deck 2026</span>
+    <span class="fnum">06</span>
+  </div>
+</section>
+
+</body>
+</html>
