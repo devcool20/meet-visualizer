@@ -1,0 +1,21 @@
+docs/orumi-context/README.md
+  s_acbd6315242c21::t_3b2b19bb577df9 7
+docs/orumi-context/aws-migration-checklist.md
+  s_acbd6315242c21::t_b3a4594db33fc0 1-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "914ec23500d785f26fd61a4dad5df578a8350cb6",
+  "prompts": {},
+  "sessions": {
+    "s_acbd6315242c21": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "s_acbd6315242c21",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
