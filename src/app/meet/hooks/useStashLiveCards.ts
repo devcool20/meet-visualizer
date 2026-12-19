@@ -489,57 +489,76 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     setVoiceDraft(null);
     const token = opts.speechToken;
     if (!browserOnly && token && canStreamSpeech()) {
-      const track = speechTrack.current;
-      if (!track?.enabled || track.readyState !== 'live') {
-        setPhase('failed');
-        setError({ code: 'audio-capture', message: 'Unmute your meeting microphone to ask with voice, or type your prompt.' });
-        return;
-      }
       setError(null);
       setInterim('');
       setSpeechProvider('deepgram');
       setCaptureReady(false);
       setPhase('listening');
-      try {
-        const stop = startDeepgramSpeech({
-          token, track, language: language === 'hi-IN' ? 'hi' : language,
-          terms: [...new Set([...speechNames.split(/[,\n]/), ...(participantNames.current ?? []), ...speechTerms.current]
-            .map(name => name.trim()).filter(Boolean))].slice(0, 25).map(name => name.slice(0, 48)),
-          onReady: () => setCaptureReady(true),
-          onTranscript: text => setInterim(normalizeVoiceTranscript(text, speechTerms.current)),
-          onComplete: (text) => {
-            stopCapture.current = null;
-            if (text.length >= 2) void generateFrom(text, { voice: true });
-            else {
-              setPhase('failed');
-              setError({ code: 'no-speech', message: 'No words came through. Try again or type your prompt.' });
-            }
-          },
-          onError: (started) => {
-            stopCapture.current = null;
-            if (!started && RecognitionCtor && speechTrack.current?.enabled) startListening(true);
-            else {
-              setPhase('failed');
-              setError({ code: 'network', message: 'Deepgram disconnected. Try again or type your prompt.' });
-            }
-          },
-        });
-        stopCapture.current = (submit) => {
-          stop(submit);
-          if (!submit) {
-            stopCapture.current = null;
-            setInterim('');
-            setPhase(current => current === 'listening' ? 'idle' : current);
-          }
-        };
-        return;
-      } catch {
-        if (!RecognitionCtor) {
-          setPhase('failed');
-          setError({ code: 'audio-capture', message: 'Could not start Deepgram. Try again or type your prompt.' });
+      let released = false;
+      let stream: MediaStream | undefined;
+      let stopStream: ((submit: boolean) => void) | undefined;
+      const release = () => {
+        released = true;
+        stream?.getTracks().forEach(track => track.stop());
+      };
+      const stopPrivateCapture = (submit: boolean) => {
+        if (stopStream && submit) {
+          stopStream(true);
+          release();
           return;
         }
-      }
+        stopStream?.(false);
+        release();
+        stopCapture.current = null;
+        setInterim('');
+        setPhase(current => current === 'listening' ? 'idle' : current);
+      };
+      stopCapture.current = stopPrivateCapture;
+      void (async () => {
+        try {
+          // This stream belongs only to Ask and is never added to the meeting.
+          stream = await navigator.mediaDevices.getUserMedia({audio: true});
+          if (released) { release(); return; }
+          const track = stream.getAudioTracks()[0];
+          if (!track) throw new Error('No microphone track');
+          const stop = startDeepgramSpeech({
+            token, track, language: language === 'hi-IN' ? 'hi' : language,
+            terms: [...new Set([...speechNames.split(/[,\n]/), ...(participantNames.current ?? []), ...speechTerms.current]
+              .map(name => name.trim()).filter(Boolean))].slice(0, 25).map(name => name.slice(0, 48)),
+            onReady: () => setCaptureReady(true),
+            onTranscript: text => setInterim(normalizeVoiceTranscript(text, speechTerms.current)),
+            onComplete: (text) => {
+              release();
+              stopCapture.current = null;
+              if (text.length >= 2) void generateFrom(text, { voice: true });
+              else {
+                setPhase('failed');
+                setError({ code: 'no-speech', message: 'No words came through. Try again or type your prompt.' });
+              }
+            },
+            onError: (started) => {
+              release();
+              stopCapture.current = null;
+              if (!started && RecognitionCtor) startListening(true);
+              else {
+                setPhase('failed');
+                setError({ code: 'network', message: 'Deepgram disconnected. Try again or type your prompt.' });
+              }
+            },
+          });
+          stopStream = stop;
+        } catch {
+          release();
+          if (stopCapture.current !== stopPrivateCapture) return;
+          stopCapture.current = null;
+          if (RecognitionCtor) startListening(true);
+          else {
+            setPhase('failed');
+            setError({ code: 'audio-capture', message: 'Allow microphone access for Ask, or type your prompt.' });
+          }
+        }
+      })();
+      return;
     }
     if (!RecognitionCtor) {
       setPhase('unsupported');
@@ -753,11 +772,11 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   }, [RecognitionCtor, generateFrom, language, speechNames, opts.speechToken]);
 
   useEffect(() => {
-    if (!opts.active || (opts.speechToken && !opts.speechTrack)) stopCapture.current?.(false);
+    if (!opts.active) stopCapture.current?.(false);
     return () => {
       if (opts.speechToken) stopCapture.current?.(false);
     };
-  }, [opts.active, opts.speechToken, opts.speechTrack]);
+  }, [opts.active, opts.speechToken]);
 
   useEffect(() => {
     return () => {
