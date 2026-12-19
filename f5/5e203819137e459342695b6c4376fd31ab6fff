@@ -1,0 +1,14 @@
+docs/sales/sundial-sales-deck.html
+  h_19ce13e54ae879 1-1010
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f55e203819137e459342695b6c4376fd31ab6fff",
+  "prompts": {},
+  "humans": {
+    "h_19ce13e54ae879": {
+      "author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
