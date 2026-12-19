@@ -1,0 +1,31 @@
+deploy/lightsail/Caddyfile
+  s_79a3a19b615266::t_ff4e3fa1e01c2c 1-11
+deploy/lightsail/README.md
+  s_79a3a19b615266::t_ff76d4ca2155d7 1-38
+deploy/lightsail/ROLLBACK.md
+  s_79a3a19b615266::t_9759c9287b8023 1-35
+deploy/lightsail/build-prod-env.ps1
+  s_79a3a19b615266::t_c9de80693ac797 1-35
+deploy/lightsail/docker-compose.yml
+  s_79a3a19b615266::t_23471ad3f2b798 1-34
+deploy/lightsail/remote-bootstrap.sh
+  s_79a3a19b615266::t_667023f5737552 1-41
+engine/Dockerfile
+  s_79a3a19b615266::t_dcc71ca689c012 14-15,24-25,30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c2ed217b190d237e1dbca1560785a1a551417707",
+  "prompts": {},
+  "sessions": {
+    "s_79a3a19b615266": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "s_79a3a19b615266",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
