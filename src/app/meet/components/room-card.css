@@ -268,9 +268,9 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
 /* Preserve natural height while content streams in. Only the stage limits growth. */
 .card-seat .room-card-position :is(.stage-fact-live,.vault-answer-compact) {
   min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
-  scrollbar-width:thin; line-height:1.45; font-size:13px;
+  scrollbar-width:none; line-height:1.45; font-size:13px;
 }
-.card-seat .room-card-position :is(.stage-fact-live,.vault-answer-compact)::-webkit-scrollbar {display:block;width:5px}
+.card-seat .room-card-position :is(.stage-fact-live,.vault-answer-compact)::-webkit-scrollbar {display:none;width:0;height:0}
 .card-seat .room-card-position :is(.stage-fact-live,.vault-answer-card) :is(p,.stage-answer li,.vault-points li,.chart-context,.vault-answer-note) {
   font:inherit; font-size:13px; line-height:1.45; color:inherit; white-space:normal;
   -webkit-line-clamp:unset; overflow:visible; overflow-wrap:anywhere; text-wrap:pretty;
@@ -282,3 +282,24 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
   color:inherit; font-size:16px; line-height:1.26; font-weight:630; letter-spacing:-.018em;
 }
 .card-seat .room-card-position .stage-fact-live.chart-insight > strong {display:block;overflow:visible;-webkit-line-clamp:unset}
+
+/* Keep the card silhouette fixed while its contents move inside it. */
+.card-seat .room-card-position > :is(.vault-answer-compact,.stage-fact-live) {
+  border-radius:16px;
+  background:var(--card);
+  overflow-x:hidden;
+  overflow-y:auto;
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+  clip-path:inset(0 round 16px);
+  padding-bottom:16px;
+}
+.card-seat .room-card-position > .vault-answer-compact > .vault-answer-card {
+  border-radius:0;
+  box-shadow:none;
+}
+.card-seat .room-card-position > :is(.vault-answer-compact,.stage-fact-live)::-webkit-scrollbar {
+  display:none;
+  width:0;
+  height:0;
+}

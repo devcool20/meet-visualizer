@@ -307,11 +307,11 @@
 .card-seat .vault-points li::before { width:5px; height:5px; top:.5em; }
 .card-seat .vault-answer-compact[data-narrative=true][data-collapsed=false],
 .card-seat .stage-fact-live.chart-insight[data-collapsed=false] {
-  overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin;
+  overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:none;
   max-height: min(52vh, 460px);
 }
 .card-seat .vault-answer-compact[data-narrative=true]::-webkit-scrollbar,
-.card-seat .stage-fact-live.chart-insight[data-collapsed=false]::-webkit-scrollbar { display:block; width:5px; }
+.card-seat .stage-fact-live.chart-insight[data-collapsed=false]::-webkit-scrollbar { display:none; width:0; height:0; }
 
 .vault-mini-chart figcaption,.vault-answer-compact .vault-answer-card>h3,.card-seat .stage-fact-live:has(.vault-mini-chart)>h3{display:block;white-space:normal;overflow:visible;-webkit-line-clamp:unset;text-wrap:pretty}
 .vault-answer-compact .vault-mini-chart figcaption,.stage-fact-live>.vault-mini-chart figcaption{display:none}
