@@ -796,25 +796,6 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     else if (phase !== 'generating') startListening();
   }, [phase, startListening, stopListening]);
 
-  const cancelVoice = useCallback(() => {
-    stopCapture.current?.(false);
-    captureRef.current++;
-    inFlight.current?.abort();
-    clearTimers();
-    const published = publishedVoiceCard.current;
-    publishedVoiceCard.current = null;
-    if (published && onAir.current?.card.id === published) {
-      memory.current.delete(published);
-      onAir.current = null;
-      setCard(null);
-      callbacksRef.current.onCleared();
-    }
-    setLastPrompt(onAir.current?.topic ?? null);
-    setError(null);
-    setInterim('');
-    setPhase('idle');
-  }, [clearTimers]);
-
   const canStartShortcut = useRef(false);
   canStartShortcut.current = phase !== 'generating';
   useEffect(() => {
