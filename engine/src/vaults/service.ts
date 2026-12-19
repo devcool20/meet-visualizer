@@ -583,7 +583,7 @@ export function createVaultService(
     const docsManifest = manifest ?? await search.manifest(owner, vaultId);
     const docsRevision = revisionOf(docsManifest);
     const warmData = tables.get(owner + ':' + vaultId);
-    if (meeting && warmData?.revision !== docsRevision) void warm(owner,vaultId,docsManifest).catch(()=>{});
+    if (warmData?.revision !== docsRevision) void warm(owner,vaultId,docsManifest).catch(()=>{});
     const scope = createHash('sha256').update(JSON.stringify([scopeKey,vaultId,docsRevision])).digest('hex');
     let ctx: MeetingSessionContext = await loadSessionContext(cacheService, owner, scope);
     ctx = mergeClientContext(ctx, owner, {
@@ -595,6 +595,25 @@ export function createVaultService(
 
     // 1. Route conversational / meta / deterministic chart transforms BEFORE hitting RAG
     const intent = classifyIntent(cleanQuestion, ctx);
+    const priorChart=[...ctx.cardLedger].reverse().find(c=>c.chartSnapshot && c.sourceMode==='vault');
+    if(priorChart?.chartSnapshot && /\b(explain|average|mean)\b/i.test(cleanQuestion) &&
+        /\b(this|these|those|chart|quarters?|Qs|per quarter)\b/i.test(cleanQuestion)){
+      const snapshot=priorChart.chartSnapshot;
+      const series=snapshot.series;
+      const growth=/\b(average|mean)\b/i.test(cleanQuestion) && /\b(growth|rate|change)\b/i.test(cleanQuestion);
+      let text:string;
+      if(growth){
+        const rates=series.slice(1).map((p,i)=>series[i].value>0?(p.value/series[i].value-1)*100:NaN);
+        text=!snapshot.chronological || snapshot.seriesGroups?.length || rates.some(v=>!Number.isFinite(v)) || !rates.length
+          ? 'A growth rate needs one chronological series with positive starting values. Which series should I calculate?'
+          : 'Average change per period is '+(rates.reduce((a,b)=>a+b,0)/rates.length).toFixed(2)+'%. This is the arithmetic mean of '+rates.length+' consecutive percentage changes. '+series.slice(1).map((p,i)=>series[i].label+' to '+p.label+': '+rates[i].toFixed(2)+'%').join('; ')+'.';
+      }else{
+        text=snapshot.measure+': '+series.map(p=>p.label+' = '+p.value.toLocaleString('en')+' '+(snapshot.unit||'')).join('; ')+'. Each quarter covers three months. Q1 is the first quarter, followed by Q2, Q3 and Q4. Fiscal quarter dates depend on the document.';
+      }
+      if(series.some(p=>/fcst|forecast|projected|estimate/i.test(p.label)))text+=' Forecast periods are included and are not actual results.';
+      return {...clarificationCard(text),sources:priorChart.sourceNames.map(name=>({name,location:'Previous chart',excerpt:''})),retrievalMs:0,answerMs:Math.round(performance.now()-start)};
+    }
+
     if (intent.kind === 'greeting_or_social' || intent.kind === 'assistant_meta') {
       const card = await buildConversationalResponse(cleanQuestion, intent, ctx, generator);
       ctx = appendCardToContext(ctx, {
@@ -896,7 +915,9 @@ export function createVaultService(
   router.post(
     '/:id/answer',
     wrap(async (req, owner, res) => {
-      const vault = await ownVault(owner, req.params.id);
+      const id=req.params.id;
+      if(typeof id!=='string' || !uuid.test(id))throw new HttpError(404,'Vault not found.');
+      const [vault,manifest]=await Promise.all([ownVault(owner,id),search.manifest(owner,id)]);
       const clientCtx = (req.body?.context as ClientContextInput | undefined) ?? undefined;
       const scopeKey = clientCtx?.roomCode || `preview-${vault.id}`;
       const result = await answer(
@@ -907,6 +928,7 @@ export function createVaultService(
         req.body?.chartPreference,
         scopeKey,
         { ...clientCtx, mode: 'vault_preview' },
+        manifest,
       );
       captureServerEvent({
         distinctId: owner,
@@ -940,6 +962,9 @@ export function createVaultService(
         .eq('vault_id', vault.id)
         .order('created_at', { ascending: false });
       if (error) throw error;
+      if(data?.some(doc=>doc.status==='ready') && !tables.has(owner+':'+vault.id)){
+        void search.manifest(owner,vault.id).then(docs=>warm(owner,vault.id,docs)).catch(()=>{});
+      }
       const enriched = (data ?? []).map((doc) => ({
         ...doc,
         progress: liveProgress.get(doc.id) ?? null,

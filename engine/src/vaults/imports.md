@@ -1,5 +1,7 @@
 # Orumi import setup
 
+Production at https://orumi.live uses the Google Identity Services browser token client in googleDrive.ts. Its public client ID is origin-restricted. The Drive token stays in memory in the browser. The server status flag for Drive describes only the optional server OAuth flow used on other origins.
+
 Register the following callback with both providers and use it as the exact value of DRIVE_IMPORT_REDIRECT_URI and NOTION_IMPORT_REDIRECT_URI on the Render web service.
 
     https://stash-live-engine.onrender.com/api/vaults/imports/callback

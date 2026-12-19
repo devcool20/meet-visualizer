@@ -1,3 +1,4 @@
+import {authorizeDrive,loadDrive} from './googleDrive';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router';
 import {useVaultIdentity} from '@/app/auth/useVaultIdentity';
@@ -12,6 +13,7 @@ export default function ImportDocuments(){
   return <Picker key={owner} token={token} owner={owner}/>;
 }
 function Picker({token,owner}:{token:AccessToken;owner:string}){
+  const [configured,configure]=useState<{drive:boolean;notion:boolean}>();
   const [vaults,setVaults]=useState<Vault[]>([]);
   const [vault,setVault]=useState('');
   const [key,setKey]=useState('');
@@ -22,17 +24,38 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
   const [searched,setSearched]=useState('');
   const [busy,setBusy]=useState('');
   const [message,setMessage]=useState('');
+  const imported=useRef<Record<string,string>>({});
   const generation=useRef(0);
+  const browserDrive=location.origin==='https://orumi.live';
+  const drive=useRef<Awaited<ReturnType<typeof authorizeDrive>>>();
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{
+    if(browserDrive)void loadDrive().then(()=>setReady(true)).catch(e=>setMessage(e.message));
+  },[browserDrive]);
   const request=<T,>(path:string,body:unknown)=>vaultRequest<T>(token,'/imports/'+path,{method:'POST',body:JSON.stringify(body)});
   useEffect(()=>{
     let active=true;
+    vaultRequest<{drive:boolean;notion:boolean}>(token,'/imports/status').then(status=>{
+      if(active)configure({...status,drive:browserDrive||status.drive});
+    }).catch(()=>{});
     vaultRequest<Vault[]>(token).then(rows=>{
       if(active){setVaults(rows);setVault(current=>current||rows[0]?.id||'');}
     }).catch(e=>{if(active)setMessage(e.message)});
     return ()=>{active=false};
-  },[token]);
+  },[token,browserDrive]);
   useEffect(()=>()=>{generation.current++},[]);
   async function connect(source:string){
+    if(source==='drive' && browserDrive){
+      setBusy('Waiting for Google…');setMessage('');
+      try{
+        const reader=await authorizeDrive();
+        setBusy('Reading Drive documents…');
+        const listing=await reader.browse();
+        drive.current=reader;setList(listing);setKey('browser');setProvider(source);
+      }catch(e){setMessage((e as Error).message);}
+      finally{setBusy('');}
+      return;
+    }
     const popup=window.open('about:blank','_blank','popup,width=540,height=720');
     if(!popup){setMessage('Allow pop-ups to connect your account.');return;}
     popup.opener=null;
@@ -58,40 +81,63 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     setBusy('Reading documents…');setMessage('');
     try{
       const term=more?searched:query;
-      setList(await request<Listing>('list',{session:key,query:term,more}));
+      setList(drive.current?await drive.current.browse(term,more):await request<Listing>('list',{session:key,query:term,more}));
       if(!more)setSelected([]);
       setSearched(term);
     }catch(e){setMessage((e as Error).message);}
     finally{setBusy('');}
   }
+  useEffect(()=>{
+    try{imported.current=JSON.parse(localStorage.getItem('orumi-imports:'+owner+':'+vault+':'+provider)||'{}');}
+    catch{imported.current={};}
+    setSelected(Object.keys(imported.current));
+  },[owner,vault,provider]);
   async function start(){
     const failed:string[]=[];
     const errors:string[]=[];
+    for(const id of Object.keys(imported.current)){
+      if(!selected.includes(id)){
+        try{await vaultRequest(token,'/'+vault+'/documents/'+imported.current[id],{method:'DELETE'});delete imported.current[id];}
+        catch(e){errors.push((e as Error).message);}
+      }
+    }
     for(const id of selected){
+      if(imported.current[id])continue;
       setBusy('Importing '+(selected.indexOf(id)+1)+' of '+selected.length+'…');
-      try{await vaultRequest(token,'/'+vault+'/documents',{method:'POST',body:JSON.stringify({id,session:key})});}
+      try{
+        const file=await drive.current?.file(id);
+        const added=await vaultRequest<{id:string}>(token,'/'+vault+'/documents',file?
+          {method:'POST',body:file,headers:{'Content-Type':'application/octet-stream','x-vault-filename':encodeURIComponent(file.name)}}:
+          {method:'POST',body:JSON.stringify({id,session:key})});
+        imported.current[id]=added.id;
+      }
       catch(e){failed.push(id);errors.push(list?.items.find(x=>x.id===id)?.name+' · '+(e as Error).message);}
     }
+    localStorage.setItem('orumi-imports:'+owner+':'+vault+':'+provider,JSON.stringify(imported.current));
     invalidateVaultDocumentsCache(owner,vault);setSelectedVaultInCache(owner,vault);
     setMessage((selected.length-failed.length)+' queued for indexing. '+errors.join(' '));
-    setSelected(failed);setBusy('');
+    setBusy('');
   }
   return <div className="space-y-6">
-    <PageHeader eyebrow="Integrations" title="Bring documents into a vault" description="Choose the files you want for meetings. Orumi indexes a copy of each selection. Changes in the original require a new import."/>
+    <PageHeader eyebrow="Integrations" title="Bring documents into a vault" description="Choose the files you want for meetings. Orumi indexes a copy of each selection. Uncheck an imported file and apply selection to remove its copy from this vault."/>
     <section className="rounded-3xl bg-card p-6 space-y-5 shadow-sm">
       <label className="grid gap-2 text-sm font-medium">Destination vault
-        <select disabled={!!busy} className="rounded-xl bg-secondary p-3" value={vault} onChange={e=>setVault(e.target.value)}>
+        <select disabled={!!busy||Object.keys(imported.current).length>0} className="rounded-xl bg-secondary p-3" value={vault} onChange={e=>setVault(e.target.value)}>
           {vaults.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}
         </select>
       </label>
       {!vault && <Link className="underline" to="/dashboard">Create a vault first</Link>}
       {!key ? <div className="flex flex-wrap gap-3">
-        <Button disabled={!!busy||!vault} onClick={()=>connect('drive')}>Connect Google Drive</Button>
-        <Button disabled={!!busy||!vault} onClick={()=>connect('notion')}>Connect Notion</Button>
+        <Button disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
+        <Button disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
+        {browserDrive && <p className="w-full text-sm">Google grants read access to Drive. Only selected files are uploaded to Orumi.</p>}
+        {configured && (!configured.drive || !configured.notion) && <p className="w-full text-sm" role="status">
+          { [!configured.drive && 'Drive',!configured.notion && 'Notion'].filter(Boolean).join(' and ') } account setup is pending. You can upload files directly in your vault.
+        </p>}
       </div>:<>
         <div className="flex justify-between items-center"><strong>{provider==='drive'?'Google Drive':'Notion'}</strong>
         <Button variant="ghost" disabled={!!busy} onClick={async()=>{
-          try{await request('disconnect',{session:key});setMessage('Import session ended.');}
+          try{if(drive.current)drive.current=undefined;else await request('disconnect',{session:key});setMessage('Import session ended.');}
           catch(e){setMessage((e as Error).message);}
           setList(undefined);setSelected([]);setKey('');setQuery('');setSearched('');
         }}>End session</Button></div>
@@ -108,7 +154,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
           {!list?.items.length && <p>No matching documents. Check account permissions or search again.</p>}
           {list?.more && <Button variant="ghost" disabled={!!busy} onClick={()=>search(true)}>Show more</Button>}
         </div>
-        <Button disabled={!!busy||!selected.length} onClick={start}>Import selected ({selected.length})</Button>
+        <Button disabled={!!busy||(!selected.length&&!Object.keys(imported.current).length)} onClick={start}>Apply selection ({selected.length})</Button>
       </>}
       <p className="text-sm" role="status">{busy||message}</p>
       <Link to="/dashboard" className="text-sm underline">View vault and indexing progress</Link>
