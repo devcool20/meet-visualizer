@@ -1,0 +1,11 @@
+{
+  email admin@orumi.live
+}
+
+api.orumi.live {
+  reverse_proxy engine:5000
+}
+
+:80 {
+  reverse_proxy engine:5000
+}
