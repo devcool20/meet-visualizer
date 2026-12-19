@@ -1,0 +1,51 @@
+engine/src/vaults/data-engine.ts
+  s_e3147c3b8969b5::t_7ab46c5be5de02 127-129,135
+engine/src/vaults/service.ts
+  s_e3147c3b8969b5::t_7ab46c5be5de02 364-365,581
+  s_e3147c3b8969b5::t_b58bf7c377e478 1,438-440,785-801,960-967,969,995
+  s_e3147c3b8969b5::t_01da22f242601f 661,782-784,983
+src/app/dashboard/IntegrationsPage.tsx
+  s_e3147c3b8969b5::t_a631fbe6dd891d 1,28,31-34,233
+engine/scripts/verify-imports.mjs
+  s_e3147c3b8969b5::t_8cbdf6cd1f6dd2 53
+  s_e3147c3b8969b5::t_8c5dea186609b9 1-52
+src/app/dashboard/ImportDocuments.tsx
+  s_e3147c3b8969b5::t_aef66ec1c85bf0 1-117
+engine/src/vaults/extract.ts
+  s_e3147c3b8969b5::t_b58bf7c377e478 13,388-403
+src/app/dashboard/VaultMiniChart.tsx
+  s_e3147c3b8969b5::t_7ab46c5be5de02 70-71,153,199
+  s_e3147c3b8969b5::t_8c5dea186609b9 164,173,201-206
+  s_e3147c3b8969b5::t_8d156b3023d45a 34,200
+src/app/dashboard/vaults.css
+  s_e3147c3b8969b5::t_8c5dea186609b9 337-342
+engine/src/vaults/connectors.test.ts
+  s_e3147c3b8969b5::t_8bb0bc5e3295c6 1-54
+src/app/dashboard/VaultAnswerView.tsx
+  s_e3147c3b8969b5::t_8d156b3023d45a 45
+engine/src/vaults/intelligence.ts
+  s_e3147c3b8969b5::t_8c5dea186609b9 166-169
+  s_e3147c3b8969b5::t_7ab46c5be5de02 230
+  s_e3147c3b8969b5::t_01da22f242601f 161-165,170-177,185,284
+engine/src/vaults/connectors.ts
+  s_e3147c3b8969b5::t_f92d600ac4a6b0 161
+  s_e3147c3b8969b5::t_01da22f242601f 1-160
+engine/src/vaults/imports.md
+  s_e3147c3b8969b5::t_465af57210e059 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8768c65ba13e9e25c1dc96b524b886d39bd65180",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
