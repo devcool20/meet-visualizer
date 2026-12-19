@@ -668,7 +668,10 @@ export function createVaultService(
       }
     }
 
-    const prevVaultQ = ctx.cardLedger.slice(-2).reverse().find(c => c.sourceMode === 'vault')?.question;
+    const previousVaultAnswer = [...ctx.cardLedger].reverse().find(c=>c.sourceMode==='vault');
+    const prevVaultQ = previousVaultAnswer
+      ? [previousVaultAnswer.question, previousVaultAnswer.title, ...previousVaultAnswer.sourceNames].join(' ')
+      : undefined;
     const effectiveQuestion =
       intent.kind === 'knowledge' && intent.isClarificationReply && ctx.clarificationPending
         ? resolveTurn('Instead ' + cleanQuestion, ctx.clarificationPending.originalQuestion)
@@ -677,7 +680,7 @@ export function createVaultService(
       .update(scope).update(`${vaultId}:${docsRevision}:${effectiveQuestion.toLowerCase()}:${chartPreference.data}`)
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:v7:${ansHash}`;
+    const ansCacheKey = `vault:${owner}:ans:v8:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const direct = warmData?.revision === docsRevision && warmData.rows.length
       ? directFigure(warmData.rows,effectiveQuestion,chartPreference.data) ?? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)

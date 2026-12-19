@@ -13,7 +13,7 @@ export const allowSeries = (q: string) => !precision.test(q) && !originalRequest
 
 export function dependsOnPrior(question: string) {
   const correction = /^(no\b|actually\b|instead\b|what about\b|how about\b|and\b|why\b|are you sure|where did|make (it|that)|show (it|that)|what if)/i.test(question);
-  const depends = correction || /^(?:in |for )?(?:Q[1-4]|(?:FY)?20\d{2})[?.! ]*$/i.test(question) || /\b(it|that|those|same|previous|them|its|instead)\b/i.test(question) ||
+  const depends = correction || /^(?:in |for )?(?:Q[1-4]|(?:FY)?20\d{2})[?.! ]*$/i.test(question) || /\b(it|that|those|same|previous|them|its|instead|this|these)\b/i.test(question) ||
     (!terms(question).length && (precision.test(question) || wantsChart(question)));
   return depends;
 }
@@ -29,7 +29,9 @@ export function resolveTurn(question: string, prior?: string) {
   const context = history.map(p => comparison ? p : p.replace(period, token =>
     next.some(n => /^Q/i.test(n) === /^Q/i.test(token)) ? '' : token))
     .map(p => p.replace(/\s+/g,' ').trim()).filter(Boolean);
-  return [...context,question].join(' | Follow-up: ');
+  const procedural=/\b(steps?|process|workflow)\b/i.test(question) && /\b(build|built|create|develop)\b/i.test(question)
+    ? 'Approach methods tools architecture data sourcing matching' : '';
+  return [...context,question,procedural].filter(Boolean).join(' | Follow-up: ');
 }
 
 export function overlap(query: string, text: string) {
