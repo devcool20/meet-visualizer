@@ -1,0 +1,26 @@
+engine/src/vaults/intelligence.ts
+  s_e3147c3b8969b5::t_7d665ee946fe84 32-34
+  s_e3147c3b8969b5::t_19b8698c9f258a 16
+engine/src/vaults/answer.ts
+  s_e3147c3b8969b5::t_9d987ebdff6f6c 430
+engine/src/vaults/procedural-context.test.ts
+  s_e3147c3b8969b5::t_3403323d548714 1-21
+engine/src/vaults/service.ts
+  s_e3147c3b8969b5::t_053fd2a73b1ab5 671-674,683
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6bfc5e783e594e801021fd3949a4bff56df29e25",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
