@@ -1,0 +1,21 @@
+src/app/dashboard/ImportDocuments.tsx
+  s_e3147c3b8969b5::t_c1b405a9d9b311 9-10,35-42,44,64,133-141,158,184
+src/app/dashboard/googleDrive.ts
+  s_e3147c3b8969b5::t_5614ce9052d5fd 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "608807ddeb18abff55c17be1739d604cf40043f3",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
