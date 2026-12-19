@@ -1,0 +1,23 @@
+src/app/App.tsx
+  s_e3147c3b8969b5::t_073f03c717949a 107
+src/app/LegalPage.tsx
+  s_e3147c3b8969b5::t_3cb5dd13fd89b8 1-31
+src/main.tsx
+  s_e3147c3b8969b5::t_852f5203fa996b 1,187-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dccc189f3a33e4b9cbc0895bb99e622e6fc9c88b",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
