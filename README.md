@@ -1,351 +1,98 @@
-# Orumi 🎛️
-### The Ambient Broadcast Presenter Overlay Suite
+<div align="center">
 
-```
-      ___ _            _      _    _
-     / __| |_ __ _ ___| |_   | |  (_)_ _____
-     \__ \  _/ _` (_-< ' \   | |__| \ V / -_)
-     |___/\__\__,_/__/_||_|  |____|_|\_/\___|
-```
+<img src="public/og-preview.png" alt="Orumi — Ask out loud. See the answer in your call." width="720" />
 
-[![Project Version](https://img.shields.io/badge/version-1.0.0-emerald.svg)](https://github.com/devcool20/meet-visualizer)
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/devcool20/meet-visualizer)
-[![Engine Mode](https://img.shields.io/badge/engine-SaaS--Ready-blue.svg)](https://github.com/devcool20/meet-visualizer)
-[![License](https://img.shields.io/badge/license-MIT-purple.svg)](https://github.com/devcool20/meet-visualizer)
+# Orumi
 
-**Orumi** is a zero-friction, cloud-integrated ambient broadcast engine that redefines executive presence and enterprise communication for the remote era. By shifting the video conferencing paradigm away from manual screen sharing, Orumi introduces a unified workflow where spoken topics act as the **content generator**, automatically projecting visual overlays directly into the presenter's video stream.
+### Ask out loud. See the answer in your call.
 
-Running as a SaaS integration platform, Orumi connects with your existing B2B workspace hooks (Airtable, Notion, Google Drive, Salesforce) to inject context-aware, high-luminance glassmorphic data cards directly into the outbound webcam video feed.
+**The live meeting agent that turns spoken questions into sourced charts and data cards beside your shoulder — while you stay face to face with your audience.**
+
+[Live product](https://orumi.live) · [Join a meeting](https://orumi.live/meet) · [Docs](https://orumi.live/docs) · [Help centre](https://orumi.live/help)
+
+</div>
 
 ---
 
-## 🚀 Architectural Paradigm Shift
+## Why Orumi
 
-```
-[ TRADITIONAL SCREEN SHARING ]
-Presenter ──► Clicks "Share Screen" ──► Minimizes Windows ──► Face Shrinks ──► Engagement Drops
+Great presenters lose the room the moment they share their screen. Their face shrinks to a thumbnail, eye contact breaks, and the conversation stalls while someone hunts for the right slide or tab.
 
-[ ORUMI STREAM ENGINE ]
-Presenter ──► Speaks Naturally ──► Cloud Voice Parsing ──► SaaS Workspace Hook ──► Stream Overlay Ingestion
-```
+Orumi keeps you full-size and on camera. When a number comes up or someone asks a question, the answer appears as a compact, readable card — a metric, a chart, a comparison — right inside your video, with no screen sharing and nothing for your audience to install.
 
-Traditional presentation workflows break critical communication loops: sharing a window shrinks the presenter's face into a tiny thumbnail, destroys direct eye contact, and stalls momentum while the host searches through desktop tabs.
+Built for the moments that matter: sales calls and QBRs, fundraise and board updates, product demos, team standups and all-hands — any conversation where the numbers live in your documents, not in your head.
 
-Orumi preserves human connection and authority by allowing presenters to remain full-sized on screen. Data assets glide into the video feed automatically based on spoken context, delivering real-time, in-the-moment value during high-stakes sales engineering pitches and executive corporate keynotes.
+## What Orumi does
 
----
+- **Ask naturally, by voice or text.** No trigger phrases and no hotkeys to memorise in a call. Speak the way you normally would, or type when you prefer quiet. Orumi works out what you meant and retrieves the answer.
+- **Answers grounded in your own documents.** Upload PDF, DOCX, CSV and XLSX files to private vaults. Orumi indexes them and answers with figures and charts drawn from the source, citing the file and page or sheet. If the document has no exact figure, it says so rather than guessing.
+- **Cards made for live video.** Compact glass cards with high-contrast typography, designed to stay legible through aggressive video compression. Metrics, line and bar charts, comparisons, explainers, team cards and a movable insight card. Cards can be dragged and resized to fit your frame.
+- **Cards in the picture, not on top of it.** In an Orumi meeting the card is composited into your outgoing camera feed, so every guest sees it at full quality. Your face stays on screen the entire time.
+- **A meeting room built for presenting.** Start a room in your browser and share an invite code — no account needed to join. Guests get a device-check lobby, and the host admits them from a waiting queue. Screen share sits *beside* your face instead of replacing it, captions are generated on the speaker's device, and chat, reactions and a card rail keep every card available to read properly afterwards.
+- **Private where it should be, shared where it helps.** General data cards appear for the room; answers from a private vault, greetings and clarifications stay visible only to you.
 
-## 🛠️ High-Level Core Architecture
+## How it works
 
-The system utilizes a secure cloud processing pipeline to map spoken phrases to authenticated B2B workspaces with minimal latency.
+1. **Bring your sources.** Upload documents to a private vault or connect a workspace your team already keeps its numbers in.
+2. **Speak naturally.** Ask the question you would normally ask — Orumi's engine works out the intent without a trigger phrase.
+3. **The engine matches and verifies.** It retrieves the relevant evidence from your vaults or the web, checks the figures and builds a structured, cited card.
+4. **It lands beside you.** The card is rendered into your camera feed within the flow of the sentence, for everyone in the room, and stays in the card rail afterwards.
 
-```mermaid
-flowchart TD
-  subgraph Client [Chrome Extension / Local Compositor]
-    Mic[Microphone Input] -->|Web Speech API| Capt[Capture Controller]
-    Capt -->|WS generate frame / captureId| WS[WebSocket Client]
-    Comp[Adaptive Compositor] -->|Outbound MediaStream| Meet[Google Meet / Zoom]
-  end
+## Workspaces and integrations
 
-  subgraph Engine [WebSocket Engine Host]
-    WS <-->|WS Session Protocol| Session[Session Agent]
-    Session -->|Parse Topic| Ground[Wikipedia/SaaS Grounder]
-    Session -->|Schema Constraints| LLM[LLM Generation Provider]
-    Ground -->|Fetch Article Summary| LLM
-    LLM -->|Assemble CardSpec| Validate[Spec Validator]
-    Validate -->|WS show frame| Session
-    Proxy[Signed Image Proxy] -->|CORS Headers| Comp
-    Validate -.->|Illustrate / Fetch Images| Proxy
-  end
+Orumi reads directly from the tools you already keep your numbers in, so the overlay shows the same data your team maintains.
 
-  subgraph SaaS [Connected Workspaces]
-    Ground <--> Notion[Notion API]
-    Ground <--> Airtable[Airtable API]
-  end
-```
-
-### Core Architecture Layers:
-1. **Ingestion & Sync Layer**: Ingests the meeting stream audio feed to parse spoken vocabulary while maintaining active API hooks to connected SaaS platforms.
-2. **Cloud Intent Recognition**: Real-time cloud speech-to-text model maps intent, entities, and anchoring keyphrases to corresponding document queries.
-3. **State Orchestrator & Live Resolving**: Queries connected integrations (Airtable, Notion, Drive) to retrieve the latest data points. The dynamic asset is then built off-screen and animated smoothly into the video composition feed.
-
----
-
-## 📞 The Meeting Platform (`/meet`)
-
-Orumi used to be an overlay that had to convince someone else's browser to
-hand us a modified camera stream. It is now also its own meeting room, which is
-what makes the card integration exact rather than approximate.
-
-```
-[ LANDING NAV "Join Meet" ] -> /meet  (new meeting | enter a code)
-                                  |
-                            /meet/:code   (lobby: devices, name, mic meter)
-                                  |
-                            "Join now" -> /ws/meeting  (signalling relay)
-                                  |
-                          WebRTC mesh, peer to peer
-                                  |
-  presenter speaks -> CardSpec -> canvas.composite(camera + card)
-                                  |
-                    captureStream() -> the track every peer receives
-```
-
-| Piece | Where | What it does |
+| Workspace | Status | What it brings into the call |
 | --- | --- | --- |
-| Wire contract | `packages/meeting-spec` | Signalling frames, invite codes, validators. Shared by the engine and the browser so they cannot drift. |
-| Room registry | `engine/src/meeting/registry.ts` | Roster, host gate, chat/caption/card buffers, idle reaping. Transport-free, so it is unit-testable without a socket. |
-| Signalling relay | `engine/src/meeting/signaling.ts` | `/ws/meeting`. Relays SDP/ICE point-to-point and fans out room frames. Media never passes through it. |
-| Outbound compositor | `src/app/meet/lib/outbound-compositor.ts` | Camera into a canvas, `CardCompositor` over it, `captureStream()` out. The card is in the pixels. |
-| Mesh | `src/app/meet/hooks/useWebRtcMesh.ts` | One `RTCPeerConnection` per peer. Deterministic offer leadership; track replacement, never renegotiation. |
-| Cards in a call | `src/app/meet/hooks/useStashLiveCards.ts` | Hold-to-talk, ambient, library, or typed topic → the same `generateCard` call the rehearsal page uses. |
+| **Notion** | Available | Database records and live workspace tables as structured cards |
+| **Google Drive** | Available | Presentation decks and spreadsheet charts without leaving the call |
+| **Airtable** | Beta | Live inventory rows and customer records as structured cards |
+| **HubSpot** | Beta | Pipeline value, deal stages and activity logs on the fly |
+| **Slack** | Beta (requires admin) | Channel alerts and workspace notifications as they happen |
+| **Salesforce** | Planned | Pipeline dashboards and customer growth figures |
 
-**What the platform adds beyond a generic call:** screen share *beside* your
-face rather than instead of it, device-side captions that keep audio on the peer
-connection, a host gate for admitting strangers, and a rail that keeps every
-card anybody put on air so the room can read it properly afterwards.
+Prefer your existing meeting tool? Orumi also offers a Chrome extension that brings cards over your camera in Google Meet. The flagship experience is the Orumi meeting room at [orumi.live/meet](https://orumi.live/meet).
 
-**Requirements:** a WebRTC-capable browser, and — for anyone behind symmetric
-NAT or a corporate firewall — a TURN relay. See the `STASH_MEETING_*` variables
-in `.env.example` and `render.yaml`. Rooms are in memory; a process restart
-invalidates invite links shared before it, and nothing else.
+## Privacy and control
 
----
+- **Your call stays peer-to-peer.** In Orumi's own meeting rooms, audio and video travel directly between participants over WebRTC with DTLS-SRTP. Orumi's servers relay the connection and hold the room's cards — not the media.
+- **What you say is not stored by default.** An optional setting, off by default, can keep near-miss phrases for 24 hours so you can tune how Orumi responds.
+- **Your vault, your control.** Vaults belong to the host; guests do not own them. Private-vault answers are shown only to the speaker. When you connect Notion, only the pages and databases you choose are shared.
+- **Credentials stay server-side.** Connected API keys and workspace tokens are handled by Orumi's backend, never exposed in the browser.
 
-## 📅 Onboarding Journey & Interactive Checklist
+## Get started
 
-Orumi V1 provides a guided 5-step onboarding funnel that moves the user from initial sign-up to a working meeting with real overlays.
+**Try it now** at [orumi.live](https://orumi.live) — use the live voice demo on the landing page, or [open a meeting room](https://orumi.live/meet), start a meeting and share the invite code.
 
-```mermaid
-flowchart TD
-  Landing["/ landing page (Vercel)"] --> SignUp["/signup — Google sign-in"]
-  SignUp --> Welcome["/welcome — 3 sample cards"]
-  Welcome --> Install["/setup/extension — install + silent pairing"]
-  Install -->|"paired"| Data["/setup/data"]
-  Install -->|"skip / wrong origin"| Data
-  Data -->|"AI key"| Rehearse["/rehearse — hold-to-talk, real card"]
-  Data -->|"Notion (optional)"| Rehearse
-  Data -->|"skip"| Rehearse
-  Rehearse --> Meet["/setup/meet — join a real call"]
-  Landing["/ landing page (Vercel)"] --> Gate["/meet — new meeting or enter a code"]
-  Gate --> Lobby["/meet/:code — devices + name"]
-  Lobby -->|"Join now"| Room["The call — mesh + composited cards"]
-  Install -.->|"probe target"| ExtId["Extension ID: override, then env var, then dev default"]
-  Install -.->|"REST + pairing"| Engine["Engine host (separate always-on service)"]
-  Meet --> Dashboard["/dashboard — checklist clears"]
-  Dashboard -.->|"any unfinished item"| Install
-```
+To present from your own documents:
 
-### The 5 Onboarding Steps:
-1. **Welcome & Seeding**: Seeds the workspace with 3 sample cards.
-2. **Extension Installation**: Tabbed setup for **Add to Chrome** (CWS Web Store listing) or **Load Unpacked** developer mode. Performs silent background pairing. See [`setup-screens-install-load-unpacked.html`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/docs/plans/designs/setup-screens-install-load-unpacked.html).
-3. **Data & AI Key Configuration**: Set up credentials (Gemini, OpenAI, Anthropic, or Notion) with on-the-spot validation.
-4. **Rehearsal Loop**: Turns on webcam local preview, teaches hotkeys (`Alt+Shift+Space`), and processes real speech-to-card generation in an isolated test canvas.
-5. **Meeting Launch**: Pre-flight checklist explaining permissions, camera interception rules, and troubleshooting tips.
+1. [Sign in](https://orumi.live/signup) with Google.
+2. Create a vault and upload your PDF, DOCX, CSV or XLSX files.
+3. Wait for the documents to show ready on your [dashboard](https://orumi.live/dashboard).
+4. Open a meeting, select your vault, and ask your first question out loud.
 
-Step 5 hands a presenter's first rehearsal off to Google Meet and now lives at
-`/setup/meet`. The in-product alternative is the `/meet` gate, reachable from
-the landing nav's **Join Meet** button; anyone can reach it and no account is
-needed to join.
+Use an up-to-date Chrome or Edge browser and allow microphone and camera access. Guests joining by invite link only need the link and a display name.
 
 ---
 
-## 🎙️ Trigger Modes & Hold-to-Talk State Machine
+## For developers
 
-Orumi supports two capture and triggering modes, ensuring that you only broadcast when you want to:
-
-* **`hold-to-talk` (Default)**: The microphone is closed until the presenter holds the hotkey chord (`Alt+Shift+Space`). Releasing the chord flushes the speech transcript, mints a `captureId`, and sends a `generate` request to the AI generation engine.
-* **`ambient` (Demo Mode)**: Continual background listening. Transcripts are forwarded as `transcript` frames and matched against predefined phrase fixtures (e.g., Notion pages). The hotkey chord is inert in this mode.
-
-```mermaid
-stateDiagram-v2
-  [*] --> idle
-  idle --> listening: Alt+Shift+Space keydown
-  listening --> listening: key repeat ignored
-  listening --> idle: nothing heard, or Alt+Shift+D cancel
-  listening --> generating: release / blur / tab hidden / 30s timeout, sends generate frame
-  generating --> idle: card shown, TTL countdown starts
-  generating --> error: engine error or 12s timeout
-  generating --> listening: held again, old generation cancelled
-  error --> listening: Alt+Shift+Space keydown
-  error --> idle: after 4s
-```
-
-All communication protocol frames between the extension and the engine are typed in [`types.ts`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/packages/card-spec/src/types.ts):
-* `generate`: Client ➔ Engine request carrying text and `captureId`.
-* `generating`: Engine ➔ Client status acknowledging receipt.
-* `generate_failed`: Engine ➔ Client status with error details.
-
----
-
-## 🎨 Design System & Visual Tokens
-
-Adopted from **Premium Editorial Light Mode** guidelines, the system prioritizes whitespace, geometric rules, high contrast, and cinematic serif display marks. Refer to [`tokens.ts`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/packages/card-core/src/tokens.ts) and [`design.md`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/design.md).
-
-* **Canvas Base Background**: `#FBF9F6` (Warm Alabaster / Antique Cream)
-* **Primary Text & Solids**: `#1A1512` (Deep Espresso / Carbon Charcoal)
-* **Muted Text**: `#4A4540` (retains a minimum of 4.19:1 contrast over dark glass and 8.24:1 over bright)
-* **System Success Accent**: `#fb8500` (Orange for telemetry, active logs, and business telemetry)
-* **Topic-Specific Accents**:
-  * 🟣 Violet (`#6D28D9`): Used for People, Culture, and Biography cards.
-  * 🟢 Teal (`#0F766E`): Used for Science, History, and Comparison cards.
-* **Glass Containers Spec**:
-  ```css
-  .stash-glass-card {
-    background: rgba(255, 255, 255, 0.62); /* Heightened from 0.45 for contrast legibility */
-    backdrop-filter: blur(20px) saturate(120%);
-    border: 1px solid rgba(26, 21, 18, 0.06);
-    box-shadow: 0 8px 32px 0 rgba(26, 21, 18, 0.03);
-  }
-  ```
-
----
-
-## 📋 Topic Recipes & Composition Laws
-
-Orumi dynamically maps the generated LLM content to one of seven rigid recipes based on topic domain to ensure clean visual layout and optimal readability over subsampled streams. See [`recipes.ts`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/packages/card-core/src/recipes.ts) and the design plan details at [`design-plan-card-system.json`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/docs/plans/designs/design-plan-card-system.json).
-
-<details>
-<summary><b>🔍 View 7 Topic Recipes</b></summary>
-
-| Recipe Key | Title / Trigger Shape | Accent | Ordering & Block Composition | Special Constraints |
-| :--- | :--- | :--- | :--- | :--- |
-| `person_entity` | **Person / Entity** *(e.g. "Ranbir Kapoor")* | 🟣 Violet | `image` ➔ `text` ➔ `bullets` ➔ `status_list` | Image shown first when portrait resolves; fallback is a `metric_row` when image is absent. Max 3 bullets. |
-| `concept_explainer` | **Concept Explainer** *(e.g. "what is RAG")* | 🟣 Violet | `text` ➔ `bullets` | Two-sentence definition, then 3 discriminating properties. No charts. |
-| `business_metric` | **Business Metric** *(e.g. "our Q2 revenue")* | 🟠 Orange | `metric_row` ➔ `line_chart` ➔ `status_list` | Metric value must be ≤ 6 characters (e.g. `$240K` vs `$240,000` to avoid truncation). |
-| `trend_history` | **Trend/History** *(e.g. "solar has tripled")* | 🟢 Teal | `metric_row` ➔ `bar_chart` ➔ `text` | `bar_chart` for discrete periods, `line_chart` for continuous. Labels limited to 3 points. |
-| `comparison` | **Comparison/Trade-off** *(e.g. "Postgres vs Dynamo")* | 🟢 Teal | `metric_row` ➔ `status_list` ➔ `bullets` | `status_list` represents pros/cons using ok/warn/error dots. Row text is never colored. |
-| `team_people` | **Team Roster** *(e.g. "who is on the team")* | 🟠 Orange | `metric_row` ➔ `avatar_grid` ➔ `status_list` | Maximum of 6 avatars per row. Overflow wraps to secondary row. |
-| `list_facts` | **Enumerable Facts** *(e.g. "the 3 things we shipped")* | 🟠 Orange | `bullets` ➔ `text` | Enumerable bullets (3-5 items). Fallback when no quantitative data exists. |
-
-</details>
-
-<details>
-<summary><b>📐 View 6 Core Composition Laws</b></summary>
-
-1. **Accent is a Fill, Never a Caption**: Due to poor 4:2:0 subsampling, accent colors (like `#fb8500`) may only fill shape components (bars, bullets, circles) or large text (`≥ 20px`). Small captions must use `#1A1512` or `#4A4540`.
-2. **Accents Locked to Topic Domain**: Keep palettes consistent using the three approved domain colors (Orange, Violet, Teal).
-3. **Maximum Four-Block Limit**: To prevent the card from exceeding comfortable heights on the webcam viewport, the engine restricts specs to a maximum of 4 layout blocks. See [`layout.ts`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/packages/card-core/src/layout.ts).
-4. **No-Image Twin Fallback**: Canvas images fetch dynamically through the engine proxy. To prevent tainted canvas locks (`SecurityError`), cards must render successfully even if image fetching is skipped.
-5. **Six-Glyph Metric Emphasis**: Numeric values in metric rows must fit in ~6 characters to prevent ellipsis truncation.
-6. **Provenance Row Attribution**: Cards grounded on external sources (like Wikipedia) must include a single `status_list` item in `info` state stating the source and freshness.
-
-</details>
-
----
-
-## 🎛️ Adaptive Placement Engine
-
-Over WebRTC streams, data cards should clear the presenter's silhouette to avoid occlusion. The compositor runs a lightweight luma-variance heuristic to identify the less active side of the stream. Refer to [`placement.ts`](file:///C:/Users/sharm/OneDrive/Documents/personal-projects/stash-live/packages/card-core/src/placement.ts).
-
-```mermaid
-flowchart LR
-  Video["camera frame (1280x720)"] --> Down["downscale to 64x36 (reused canvas)"]
-  Down --> Read["getImageData -> luma grid"]
-  Read --> Score["score left + right rects: stdDev + 2 x edgeEnergy"]
-  Score --> Sel{"SideSelector: EMA, margin 0.06, 3 samples, 4s cooldown"}
-  Sel -->|"conclusive"| Side["chosen side"]
-  Sel -->|"below 0.02 floor"| Fallback["fixed right (today's behavior)"]
-  Side --> Spring["x spring (120/20)"]
-  Fallback --> Spring
-  Spring --> Draw["glass backdrop + cached raster"]
-end
-```
-
-### Heuristics Formula
-$$Score = \sigma(\text{Luma}) + 2 \cdot E_{\text{edge}}$$
-
-Where $\sigma(\text{Luma})$ measures brightness variance, and $E_{\text{edge}}$ calculates local spatial edge frequencies (using high-pass filters). The side with the lower activity score is chosen.
-
-### The 4 Stability Brakes
-
-| Brake Mechanism | Setting / Threshold | Purpose |
-| :--- | :--- | :--- |
-| **Exponential Moving Average (EMA)** | $\alpha = 0.30$ | Smooths high-frequency camera noise and auto-exposure shifts. |
-| **Hysteresis Margin** | $0.06$ | Opposing side must be significantly quieter before triggering a transition. |
-| **Temporal Debouncing** | 3 consecutive samples (~480ms) | Prevents twitching on rapid movement. |
-| **Switch Cooldown** | 4.0 seconds | Locks the card on the chosen side for a minimum duration. |
-
-* **Inconclusive Backdrops**: If both sides score below the $0.02$ floor (e.g. background blur, solid gray clothing), the placement falls back to the **right third** of the screen.
-* **Degradation Safety**: Downscaling and evaluation costs $\approx 0.13\text{ms}$ per frame. If the host system's performance degrades, the compositor's degradation ladder drops the scoring rate to half, and turns it off completely in high-blur or flat-fill states.
-
----
-
-## ⚡ Compression-Aware Rendering (CAR) Engine
-
-Virtual cameras and overlays degrade over WebRTC because platforms aggressively compress feeds using **4:2:0 Chroma Subsampling**, pixelating thin borders and small text. Orumi combats this with two protocols:
-
-* **Protocol A: High-Luminance Contrast Mapping**: Utilizes hardcoded high-luminance alpha channels (`rgba(255,255,255,0.62)`) and thin, high-contrast borders. Video encoders preserve these sharp brightness transitions, keeping cards legible.
-* **Protocol B: Spatial Bitrate Optimization**: When cards remain static, the composition engine caps the coordinate zone's update rate, allowing the encoder to allocate bitrates to the presenter's camera feed.
-
----
-
-## 🔐 Signed Image Proxy
-
-Rendering third-party images onto the web-camera canvas risks taint blocks that lock `captureStream` with a `SecurityError`. Orumi routes illustrations through a secure signed proxy:
-1. The WebSocket engine resolves topic illustrations from Wikipedia.
-2. The engine fetches image bytes, validates content-types/sizes, and signatures URLs.
-3. The engine serves images from its own origin with strict CORS headers.
-4. **The image is only written to the Spec if bytes are successfully held** — no blank slots or crashes.
-
----
-
-## ⚙️ Environment Variables
-
-<details>
-<summary><b>🛠️ View Server & CLI Config (engine)</b></summary>
-
-| Variable | Default | Description |
-|---|---|---|
-| `STASH_AI_PROVIDER` | `gemini` | Default provider when no user key (`gemini`, `openai`, `anthropic`) |
-| `GEMINI_API_KEY` | — | Server-side Gemini API key (also powers embeddings + Tier 3) |
-| `OPENAI_API_KEY` | — | Server-side OpenAI API key |
-| `ANTHROPIC_API_KEY` | — | Server-side Anthropic API key |
-| `STASH_AI_MODEL_GEMINI` | `gemini-flash-latest` | Gemini model override |
-| `STASH_AI_MODEL_OPENAI` | `gpt-4.1-mini` | OpenAI model override |
-| `STASH_AI_MODEL_ANTHROPIC` | `claude-sonnet-4-5` | Anthropic model override |
-| `STASH_GROUNDING_LANG` | `en` | Wikipedia search language |
-| `STASH_MOCK_GENERATION` | `0` | Force mock LLM/grounding/images even outside `STASH_LOCAL=1`. Mock is never implicit in production — with no keys configured, generation fails with `no_provider` ("Add a key in Settings"). |
-
-</details>
-
-<details>
-<summary><b>🖼️ View Proxy & Security Settings</b></summary>
-
-| Variable | Default | Description |
-|---|---|---|
-| `STASH_IMAGE_PROXY_ORIGIN` | `STASH_PRODUCT_ORIGIN` | Public origin for proxied image URLs |
-| `STASH_PRODUCT_ORIGIN` | `https://meet-visualizer.vercel.app` | Product origin used for CORS and image URLs |
-| `STASH_ENCRYPTION_KEY` | — | 32-byte AES-256-GCM key (base64 or hex) for encrypting stored AI keys |
-
-</details>
-
-> [!TIP]
-> **Local Dev Mode**: Running with `STASH_LOCAL=1` triggers simulated mocks for LLM generation, grounding, and image retrieval. No API keys or configurations are required.
-
----
-
-## 💻 Development & Workspace CLI
-
-Use standard commands from the project root to develop, test, or build:
+- **Documentation:** [orumi.live/docs](https://orumi.live/docs) — setup, architecture, the meeting platform and configuration.
+- **Help centre:** [orumi.live/help](https://orumi.live/help) — cards, rehearsing, privacy and troubleshooting.
+- **Repository layout:** the web app lives in `src/`, the realtime answer engine in `engine/`, shared card contracts and renderers in `packages/`, and the Chrome extension in `extension/`.
 
 ```bash
-# Install workspace dependencies & link packages
-npm install
-
-# Start local Vite development server
-npm run dev
-
-# Run all TypeScript typechecks across root, engine, and extension workspaces
-npm run typecheck:all
-
-# Run all test suites
-npm run test:all
-
-# End-to-end engine flow check (health, WS auth, generate→show, virtualcam, Drive)
-# Terminal 1:  cd engine && STASH_LOCAL=1 npm run dev
-# Terminal 2:  cd engine && npm run test:e2e
-
-# Verify workspace (compilation, typechecking, tests, & build)
-npm run verify
+npm install      # install workspace dependencies
+npm run dev      # start the local web app
+npm run verify   # typecheck, test and build everything
 ```
+
+---
+
+<div align="center">
+
+**Orumi — ask out loud, see the answer in your call.**
+
+© 2026 Orumi Inc. All rights reserved.
+
+</div>
