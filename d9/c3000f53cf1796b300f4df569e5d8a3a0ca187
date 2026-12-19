@@ -1,0 +1,25 @@
+src/app/meet/components/CardsRail.tsx
+  s_e3147c3b8969b5::t_f8dd6f664f11aa 81
+src/app/meet/components/MeetingControls.tsx
+  s_e3147c3b8969b5::t_198b22a3c9f5ff 81
+src/app/meet/hooks/useStashLiveCards.ts
+  s_e3147c3b8969b5::t_19682c03094f81 248,799-800,805,808-812,814-815,818-824,826-827,829-830,839,841
+src/app/meet/hooks/useStashLiveCards.voice-review.test.tsx
+  s_e3147c3b8969b5::t_99f5ba160417ad 41-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9c3000f53cf1796b300f4df569e5d8a3a0ca187",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
