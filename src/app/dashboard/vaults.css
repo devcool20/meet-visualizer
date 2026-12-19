@@ -175,8 +175,8 @@
 .vault-mini-chart .figure-row>span{min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
 .vault-mini-chart .figure-row>b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .vault-mini-chart .figure-row>div{height:5px}
-.vault-mini-chart[data-dense=true] .figure-row{margin:2.5px 0;font-size:10.5px;line-height:1.15;gap:1.5px 5px}
-.vault-mini-chart[data-dense=true] .figure-row>div{height:4px}
+
+
 .chart-insight .chart-context,.card-seat .stage-fact-live.chart-insight p{display:block;overflow-wrap:anywhere;white-space:normal;text-overflow:clip;-webkit-line-clamp:unset}
 
 .vault-mini-chart .plot-pager{display:flex;align-items:center;justify-content:space-between;pointer-events:auto;font-size:11px;color:var(--muted-foreground)}
@@ -321,7 +321,16 @@
 .series-grid-body h4{grid-column:1/-1;display:flex;align-items:baseline;gap:5px;margin:5px 0 0;font-size:12px;line-height:1.35;font-weight:600}
 .series-grid-body h4 i{width:7px;height:7px;flex:none;border-radius:50%}
 .series-grid-body section>div{font-size:12px;line-height:1.35;min-width:0;overflow-wrap:break-word}
-.series-track{display:block;height:6px;position:relative;background:var(--secondary);border-radius:3px;margin-top:3px}
-.series-track i{position:absolute;height:100%;border-radius:3px}
 .card-seat .stage-fact-live.chart-insight strong{font-size:16px;line-height:1.25;letter-spacing:-.02em}
 .card-seat .stage-fact-live.chart-insight p{font-size:13px;line-height:1.45}
+
+.column-cluster {position:relative;height:clamp(84px,42cqw,130px);display:flex;justify-content:center;gap:2px}
+.column-cluster>span {position:absolute;inset-inline:0;height:1px;background:var(--muted-foreground);opacity:.6}
+.column-cluster>div {flex:1;position:relative;max-width:25px}
+.column-cluster i {position:absolute;inset-inline:0;border-radius:3px}
+.series-grid-body>b,.series-grid-body section>div {text-align:center;font-size:13px}
+.series-grid-body h4 {font-size:13px}
+:is(.vault-mini-chart,.figure-plots) .figure-row {font-size:13px;line-height:1.32;gap:4px 8px;margin:8px 0}
+:is(.vault-mini-chart,.figure-plots) .figure-row>div {height:13px;background:transparent}
+.vault-mini-chart .figure-row i {height:100%;top:0}
+.vault-mini-chart .figure-row>b {white-space:normal;overflow-wrap:anywhere}

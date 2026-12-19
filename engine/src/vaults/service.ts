@@ -655,7 +655,7 @@ export function createVaultService(
       .update(scope).update(`${vaultId}:${docsRevision}:${effectiveQuestion.toLowerCase()}:${chartPreference.data}`)
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:v5:${ansHash}`;
+    const ansCacheKey = `vault:${owner}:ans:v6:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const direct = warmData?.revision === docsRevision && warmData.rows.length
       ? directFigure(warmData.rows,effectiveQuestion,chartPreference.data) ?? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)

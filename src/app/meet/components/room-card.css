@@ -260,15 +260,25 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
 }
 .stage-answer > * + * { margin-top: 3px; }
 .stage-answer > [hidden] { display: none !important; }
-.card-seat .stage-fact-live .stage-answer > p:first-child,
-.card-seat .stage-fact-live .stage-answer > li:first-child > span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  overflow: hidden;
-}
-
 @container (height < 275px) {
   .card-seat .stage-fact-live .stage-fact-image { display: none; }
   .card-seat .stage-fact-live > * + * { margin-top: 4px; }
 }
+
+/* Preserve natural height while content streams in. Only the stage limits growth. */
+.card-seat .room-card-position :is(.stage-fact-live,.vault-answer-compact) {
+  min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
+  scrollbar-width:thin; line-height:1.45; font-size:13px;
+}
+.card-seat .room-card-position :is(.stage-fact-live,.vault-answer-compact)::-webkit-scrollbar {display:block;width:5px}
+.card-seat .room-card-position :is(.stage-fact-live,.vault-answer-card) :is(p,.stage-answer li,.vault-points li,.chart-context,.vault-answer-note) {
+  font:inherit; font-size:13px; line-height:1.45; color:inherit; white-space:normal;
+  -webkit-line-clamp:unset; overflow:visible; overflow-wrap:anywhere; text-wrap:pretty;
+}
+.card-seat .room-card-position :is(.stage-fact-live,.vault-answer-card) :is(h3,p) {display:block}
+.card-seat .room-card-position :is(.stage-fact-live,.vault-answer-card) > h3,
+.card-seat .room-card-position .stage-fact-live.chart-insight > strong {
+  white-space:normal; overflow:visible; overflow-wrap:anywhere; -webkit-line-clamp:unset;
+  color:inherit; font-size:16px; line-height:1.26; font-weight:630; letter-spacing:-.018em;
+}
+.card-seat .room-card-position .stage-fact-live.chart-insight > strong {display:block;overflow:visible;-webkit-line-clamp:unset}

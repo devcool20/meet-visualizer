@@ -32,9 +32,8 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
   if (chart.insight && !companion) {
     const hasBullets = !!chart.insight.bullets?.length;
     const summaryText = chart.insight.summary?.trim();
-    const compactNotes = !hasBullets && summaryText ? [summaryText] : [];
     return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">
-      <h3>{chart.measure}{collapsed ? ' · ' + chart.insight.headline : ''}</h3>
+      {(!compact || collapsed) && <h3>{chart.measure}{collapsed ? ' · ' + chart.insight.headline : ''}</h3>}
       {!collapsed && <>
         <strong>{chart.insight.headline}</strong>
         {hasBullets && (
@@ -42,7 +41,7 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
             {chart.insight.bullets!.map((b, i) => <li key={i}>{b}</li>)}
           </ul>
         )}
-        {(!compact || compactNotes.length > 0) && summaryText && (!hasBullets || !compact) && <p>{summaryText}</p>}
+        {summaryText && summaryText !== chart.insight.headline && !chart.insight.bullets?.includes(summaryText) && <p>{summaryText}</p>}
         {chart.insight.caveat && (
           <div className="chart-context">{chart.insight.caveat}</div>
         )}

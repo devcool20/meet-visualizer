@@ -116,6 +116,16 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
     return <figure ref={root} className="vault-mini-chart series-grid">
       <figcaption>{chart.measure}</figcaption>
       <div className="series-grid-body" style={{gridTemplateColumns:'repeat('+columns.length+',minmax(0,1fr))'}}>
+        {columns.map(p=><div className="column-cluster" key={p.label} aria-hidden="true">
+          <span style={{bottom:(-low/span*100)+'%'}}/>
+          {groups.map((g,i)=>{
+            const v=g.points.find(point=>point.label===p.label)?.value;
+            return <div key={g.name}>{v!==undefined && <i style={{
+              bottom:(Math.min(v,0)-low)/span*100+'%',height:Math.abs(v)/span*100+'%',
+              background:colors[i%colors.length]
+            }}/>}</div>;
+          })}
+        </div>)}
         {columns.map(p=><b key={p.label}>{p.label}</b>)}
         {groups.map((group,i)=><section key={group.name}>
           <h4><i style={{background:colors[i%colors.length]}}/>{group.name}</h4>
@@ -123,7 +133,6 @@ export function VaultMiniChart({ chart }: { chart: VaultChart }) {
             const value=group.points.find(v=>v.label===p.label)?.value;
             return <div key={p.label} aria-label={group.name+' '+p.label}>
               {value===undefined ? '—' : formatChartValue(value,group.unit || chart.unit)}
-              {' '}<span className="series-track">{value!==undefined && <i style={{left:(Math.min(value,0)-low)/span*100+'%',width:Math.abs(value)/span*100+'%',background:colors[i%colors.length]}}/>}</span>
             </div>;
           })}
         </section>)}
