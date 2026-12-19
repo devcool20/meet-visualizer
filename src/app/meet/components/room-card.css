@@ -307,3 +307,18 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
   width:0;
   height:0;
 }
+
+/* A single surface owns the bottom edge, independent of descendant styles. */
+.card-seat .room-card-position.stage-fact-position > section.vault-answer.vault-answer-compact {
+  display:block;
+  padding:0;
+  border:0;
+  background:var(--card);
+  box-shadow:0 8px 28px #21182b29;
+}
+.card-seat .room-card-position.stage-fact-position > section.vault-answer.vault-answer-compact > article.vault-answer-card {
+  padding:13px 14px 16px;
+  border:0;
+  box-shadow:none;
+  background:transparent;
+}
