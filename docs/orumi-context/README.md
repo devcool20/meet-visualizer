@@ -4,6 +4,7 @@ Tiny, shareable context docs for any coding agent picking up Orumi work. They ar
 
 - **Latest daily:** [18 Dec 2026](daily/2026-12-18.md) (first edition). New daily notes go in `daily/YYYY-MM-DD.md`; quiet days get a one-line "no new work" note.
 - **All-time history:** [HISTORY.md](HISTORY.md). Starts at the first captured rebuild on 4 Dec 2026; adds only durable milestones, not every chat.
+- **AWS migration (URLs + cost):** [aws-migration-checklist.md](aws-migration-checklist.md).
 - **Other shared memory:** `docs/orumi-agent-memory.md` is maintained separately by the Graphify/agent-memory effort. Do not overwrite it from here.
 
 ## How these are kept
