@@ -1,0 +1,33 @@
+engine/src/routes/health.ts
+  s_e3147c3b8969b5::t_44a4b55d99a750 14
+engine/src/vaults/hosted.ts
+  s_a6cd64d1999b29::t_2bbfea86ddec60 10
+src/app/dashboard/ImportDocuments.tsx
+  s_e3147c3b8969b5::t_9a131771ab4afc 45-56,76,170
+src/app/dashboard/googleDrive.ts
+  s_e3147c3b8969b5::t_7673bdf40c5969 8,22,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05db1a43155fe4f8b2f4d6fb0b6da1c07969048c",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
