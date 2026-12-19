@@ -292,11 +292,15 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
   scrollbar-width:none;
   -ms-overflow-style:none;
   clip-path:inset(0 round 16px);
-  padding-bottom:16px;
+  padding-bottom:0;
 }
-.card-seat .room-card-position > .vault-answer-compact > .vault-answer-card {
+.card-seat .room-card-position.stage-fact-position > .vault-answer.vault-answer-compact > article.vault-answer-card {
   border-radius:0;
+  border:0;
+  margin:0;
+  padding-bottom:16px;
   box-shadow:none;
+  background:transparent;
 }
 .card-seat .room-card-position > :is(.vault-answer-compact,.stage-fact-live)::-webkit-scrollbar {
   display:none;
