@@ -1,0 +1,44 @@
+src/app/meet/components/room-card.css
+  s_e3147c3b8969b5::t_0e104a916dde32 274,281-282
+  s_e3147c3b8969b5::t_b49de9dc7670e3 267-273,275-280,283-284
+engine/src/vaults/meeting-focus.md
+  s_e3147c3b8969b5::t_e1e20727930f37 1-11
+engine/src/vaults/answer.ts
+  s_e3147c3b8969b5::t_3d95aaaca77f91 1,212,308,322,370-371,387,391,395,404,414-415,424,430,456,474,476-477,487,499
+  s_e3147c3b8969b5::t_e1e20727930f37 61
+  s_e3147c3b8969b5::t_41e05870bccbbf 402
+src/app/dashboard/ChartInsight.tsx
+  s_e3147c3b8969b5::t_0e104a916dde32 36,44
+src/app/dashboard/vaults.css
+  s_e3147c3b8969b5::t_0e104a916dde32 178-179,333-334
+  s_e3147c3b8969b5::t_b49de9dc7670e3 326-332,335-336
+src/app/meet/components/RoomCard.test.tsx
+  s_e3147c3b8969b5::t_b49de9dc7670e3 22,29,32-33
+engine/src/vaults/service.ts
+  s_e3147c3b8969b5::t_e1e20727930f37 658
+engine/src/vaults/focus.test.ts
+  s_e3147c3b8969b5::t_3d95aaaca77f91 1-16
+src/app/dashboard/VaultMiniChart.tsx
+  s_e3147c3b8969b5::t_b49de9dc7670e3 119-128
+src/app/meet/components/RoomCard.tsx
+  s_e3147c3b8969b5::t_0e104a916dde32 119
+  s_e3147c3b8969b5::t_b49de9dc7670e3 23,58,60,114-118,121
+engine/src/vaults/focus.ts
+  s_e3147c3b8969b5::t_3d95aaaca77f91 1-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a54747da814f671adc413e6d2bedf5fa807feae2",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
