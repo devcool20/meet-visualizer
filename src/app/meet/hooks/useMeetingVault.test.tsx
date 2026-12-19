@@ -27,9 +27,12 @@ it("waits for a host seat and keeps private questions private after a failed rec
   await act(async () => vault.setRequested("report"));
   expect(request).not.toHaveBeenCalled();
   expect(vault.privateAsk).toBeDefined();
-  request.mockResolvedValueOnce({id:"report", name:"Report"}).mockResolvedValueOnce({terms:[]});
+  request.mockResolvedValueOnce({id:"report", name:"Report"}).mockResolvedValueOnce({terms:[]})
+    .mockResolvedValueOnce([{id:"document",name:"Quarterly report",status:"ready"}]);
   await act(async () => root.render(<Harness seat="host"/>));
   expect(vault.selected?.id).toBe("report");
+  expect(vault.documents).toHaveLength(1);
+  act(() => vault.focusDocument("document"));
   expect(request).toHaveBeenCalledWith(token, "/meeting/selection", expect.objectContaining({
     headers: {"x-stash-vault-seat":"host"}, body: JSON.stringify({vaultId:"report"})
   }));
@@ -37,9 +40,12 @@ it("waits for a host seat and keeps private questions private after a failed rec
   ask.mockRejectedValueOnce(new VaultRequestError(409, "Select your vault again before asking a private question."))
     .mockRejectedValueOnce(new Error("Still offline"));
   request.mockResolvedValueOnce({id:"report",name:"Report"});
-  await expect(vault.privateAsk!("private",new AbortController().signal)).rejects.toThrow("Still offline");
+  await act(async () => {
+    await expect(vault.privateAsk!("private",new AbortController().signal)).rejects.toThrow("Still offline");
+  });
   expect(ask).toHaveBeenCalledTimes(2);
   expect(ask.mock.calls.every(call => call[1] === "report" && call[3]?.seat === "host")).toBe(true);
+  expect(ask.mock.calls.every(call => call[3]?.documentIds?.[0] === "document")).toBe(true);
   request.mockRejectedValueOnce(new Error("Unavailable"));
   await act(async () => root.render(<Harness seat="new-seat"/>));
   expect(vault.error).toBe("Unavailable");
