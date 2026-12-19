@@ -73,7 +73,7 @@ function extractInWorker(
 ): Promise<ExtractionOutput> {
   const development = import.meta.url.endsWith('.ts');
   const path = new URL(
-    development ? './extract-worker.ts' : './vaults/extract-worker.js',
+    development ? './extract-worker.ts' : import.meta.url.endsWith('/vaults/worker.js') ? './extract-worker.js' : './vaults/extract-worker.js',
     import.meta.url,
   );
   return new Promise((resolve, reject) => {
@@ -93,7 +93,8 @@ function extractInWorker(
       worker.kill();
     });
     worker.once('error', reject);
-    worker.once('exit', () => {
+    worker.once('exit', (code,signal) => {
+      if(code || signal) console.warn('[vaults] extraction child exited',{code,signal,path:path.pathname});
       clearTimeout(timer);
       reject(new DocumentError('Document extraction stopped unexpectedly.'));
     });
@@ -669,6 +670,9 @@ export function createVaultService(
     }
 
     const previousVaultAnswer = [...ctx.cardLedger].reverse().find(c=>c.sourceMode==='vault');
+    if (/^(?:(?:i asked you for|give me|show me|make|please)\s+)*(?:a\s+)?(?:pie\s*chart|bar\s*(?:chart|graph)|line\s*(?:chart|graph))[.!?\s]*$/i.test(cleanQuestion)) {
+      return {...clarificationCard('What should the chart show?'),retrievalMs:0,answerMs:Math.round(performance.now()-start)};
+    }
     const prevVaultQ = previousVaultAnswer
       ? [previousVaultAnswer.question, previousVaultAnswer.title, ...previousVaultAnswer.sourceNames].join(' ')
       : undefined;
@@ -680,7 +684,7 @@ export function createVaultService(
       .update(scope).update(`${vaultId}:${docsRevision}:${effectiveQuestion.toLowerCase()}:${chartPreference.data}`)
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:v8:${ansHash}`;
+    const ansCacheKey = `vault:${owner}:ans:v9:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const direct = warmData?.revision === docsRevision && warmData.rows.length
       ? directFigure(warmData.rows,effectiveQuestion,chartPreference.data) ?? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)
@@ -740,7 +744,7 @@ export function createVaultService(
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeoutCard = clarificationCard('I could not verify an answer in time. Please try again.');
-    const result = cached ?? (deadline
+    let result = cached ?? (deadline
       ? await Promise.race([retrieve().catch(error => {
           if (performance.now() >= deadline - 10 || error?.name === 'TimeoutError') return timeoutCard;
           throw error;
@@ -748,6 +752,11 @@ export function createVaultService(
           timer = setTimeout(() => resolve(timeoutCard), Math.max(0, deadline - performance.now()));
         })]).finally(() => clearTimeout(timer))
       : await retrieve());
+    const requestedPie=/\b(pie\s*chart|donut|doughnut)\b/i.test(cleanQuestion);
+    if(requestedPie && result !== timeoutCard && result.card.kindHint!=='clarify' &&
+        !['pie','donut'].includes(result.visualization?.type ?? '')){
+      result=clarificationCard('A pie chart needs comparable categories that make up a whole. Which breakdown should I plot?');
+    }
     if (result === timeoutCard) return { ...result, retrievalMs, answerMs: Math.round(performance.now() - start) };
     if (result.card.kindHint === 'clarify') {
       ctx.clarificationPending = {

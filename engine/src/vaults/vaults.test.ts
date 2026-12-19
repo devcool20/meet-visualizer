@@ -177,7 +177,7 @@ Prose about 3 periods and 4 results`,
       signUrl: async (key) => `https://signed.example/${key}`,
     });
 
-    expect(response.visualization?.type).toBe('horizontal');
+    expect(response.visualization?.type).toBe('bar');
     const misrouted = await answerFromVault({
       provider: mockAnswer({answerKind:'cropped_figure', artifactId:14, sourceIds:[14]}),
       question:'Draw a bar graph of task representation', evidence:[ev],
@@ -391,7 +391,7 @@ Revenue $181,440 $174,182`,
       signUrl: async (k) => `https://signed.example/${k}`,
     });
     expect(response.card.kindHint).not.toBe('clarify');
-    expect(response.visualization?.type).toBe('horizontal');
+    expect(response.visualization?.type).toBe('bar');
     expect(response.visualization?.series).toHaveLength(10);
     expect(response.visualization?.series[0]).toEqual({ label: 'Computer Science', value: 31.8 });
     expect(response.card.blocks.every((b) => b.kind !== 'image')).toBe(true);

@@ -47,11 +47,7 @@ export function inferChartPreferenceFromQuestion(
   if (/\barea\b/i.test(question)) return 'area';
   if (/\bline\b/i.test(question)) return 'line';
   if (/\btable\b/i.test(question)) return 'table';
-  if (/\bbars?\b/i.test(question)) {
-    const needsHorizontal =
-      (points?.length ?? 0) > 5 || (points?.some((p) => p.label.length > 14) ?? false);
-    return needsHorizontal ? 'horizontal' : 'bar';
-  }
+  if (/\bbars?\b/i.test(question)) return 'bar';
   if (wantsChart(question)) {
     const needsHorizontal =
       (points?.length ?? 0) > 5 || (points?.some((p) => p.label.length > 14) ?? false);

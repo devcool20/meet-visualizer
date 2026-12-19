@@ -98,7 +98,7 @@ export function VaultMiniChart({ chart, showValues=true }: { chart: VaultChart; 
   if (groups && (chart.type === 'horizontal' || chart.type === 'bar')) {
     const sparse = points.every(point => groups.filter(group =>
       group.points.some(p => p.label === point.label && p.value !== 0)).length === 1);
-    if (sparse) return <figure ref={root} className="vault-mini-chart"><figcaption>{chart.measure}</figcaption>
+    if (sparse && chart.type === 'horizontal') return <figure ref={root} className="vault-mini-chart"><figcaption>{chart.measure}</figcaption>
       {visible.map(point => {
         const group = groups.find(g => g.points.some(p => p.label === point.label && p.value !== 0))!;
         const value = group.points.find(p => p.label === point.label)!.value;
@@ -145,7 +145,7 @@ export function VaultMiniChart({ chart, showValues=true }: { chart: VaultChart; 
       </div>}
     </figure>;
   }
-  if (chart.type === 'horizontal' || (chart.type === 'bar' && labelWidth > (right-left)/points.length && points.some(p=>displayLabel(p.label).length>6))) {
+  if (chart.type === 'horizontal') {
     const dense = visible.length >= 7;
     return <figure ref={root} className="vault-mini-chart" data-dense={dense}>
       <figcaption>{chart.measure}{chart.unit && !chart.measure.includes(chart.unit) ? ' · ' + chart.unit : ''}</figcaption>
