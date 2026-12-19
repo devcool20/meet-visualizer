@@ -6,6 +6,8 @@ import {vaultRequest, invalidateVaultDocumentsCache,setSelectedVaultInCache,type
 import {PageHeader} from './PageHeader';
 import {Button} from '@/app/components/ui/button';
 
+let activeDrive: { owner: string; reader: Awaited<ReturnType<typeof authorizeDrive>> } | undefined;
+
 type Listing={pending?:boolean;items:{id:string;name:string}[];more:boolean};
 export default function ImportDocuments(){
   const {owner,token,error}=useVaultIdentity(true);
@@ -30,8 +32,16 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
   const drive=useRef<Awaited<ReturnType<typeof authorizeDrive>>>();
   const [ready,setReady]=useState(false);
   useEffect(()=>{
+    if(browserDrive && activeDrive?.owner===owner){
+      const reader=activeDrive.reader;
+      drive.current=reader;
+      setKey('browser');setProvider('drive');
+      setList(reader.selection());
+    } else if(activeDrive?.owner!==owner){
+      activeDrive=undefined;
+    }
     if(browserDrive)void loadDrive().then(()=>setReady(true)).catch(e=>setMessage(e.message));
-  },[browserDrive]);
+  },[browserDrive,owner]);
   const request=<T,>(path:string,body:unknown)=>vaultRequest<T>(token,'/imports/'+path,{method:'POST',body:JSON.stringify(body)});
   useEffect(()=>{
     let active=true;
@@ -51,7 +61,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
         const reader=await authorizeDrive();
         setBusy('Reading Drive documentsâ€¦');
         const listing=await reader.pick();
-        drive.current=reader;setList(listing);setKey('browser');setProvider(source);
+        activeDrive={owner,reader};drive.current=reader;setList(listing);setKey('browser');setProvider(source);
       }catch(e){setMessage((e as Error).message);}
       finally{setBusy('');}
       return;
@@ -120,7 +130,15 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
   }
   return <div className="space-y-6">
     <PageHeader eyebrow="Integrations" title="Bring documents into a vault" description="Choose the files you want for meetings. Orumi indexes a copy of each selection. Uncheck an imported file and apply selection to remove its copy from this vault."/>
-    <section className="rounded-3xl bg-card p-6 space-y-5 shadow-sm">
+    <section className="grid overflow-hidden rounded-3xl bg-card shadow-sm md:grid-cols-[minmax(180px,1fr)_3fr]">
+      <aside className="space-y-4 bg-secondary/50 p-6">
+        <h2 className="text-sm font-semibold">Sources</h2>
+        <ul className="space-y-3 text-sm">
+          <li className={provider==='drive'?'font-semibold text-primary':undefined}>Google Drive</li>
+          <li className={provider==='notion'?'font-semibold text-primary':undefined}>Notion</li>
+        </ul>
+      </aside>
+      <div className="min-w-0 space-y-5 p-6 md:p-8">
       <label className="grid gap-2 text-sm font-medium">Destination vault
         <select disabled={!!busy||Object.keys(imported.current).length>0} className="rounded-xl bg-secondary p-3" value={vault} onChange={e=>setVault(e.target.value)}>
           {vaults.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}
@@ -137,7 +155,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       </div>:<>
         <div className="flex justify-between items-center"><strong>{provider==='drive'?'Google Drive':'Notion'}</strong>
         <Button variant="ghost" disabled={!!busy} onClick={async()=>{
-          try{if(drive.current)drive.current=undefined;else await request('disconnect',{session:key});setMessage('Import session ended.');}
+          try{if(drive.current){activeDrive=undefined;drive.current=undefined;}else await request('disconnect',{session:key});setMessage('Import session ended.');}
           catch(e){setMessage((e as Error).message);}
           setList(undefined);setSelected([]);setKey('');setQuery('');setSearched('');
         }}>End session</Button></div>
@@ -163,6 +181,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       </>}
       <p className="text-sm" role="status">{busy||message}</p>
       <Link to="/dashboard" className="text-sm underline">View vault and indexing progress</Link>
+      </div>
     </section>
   </div>;
 }

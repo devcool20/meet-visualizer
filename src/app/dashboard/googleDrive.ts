@@ -50,6 +50,7 @@ export function driveReader(access:string){
     return r;
   };
   return {
+    selection: () => ({items:[...files],more:false}),
     async pick(){
       const key=import.meta.env.VITE_GOOGLE_PICKER_API_KEY;
       if(!key)throw new Error('Google Picker is not configured. Ask Orumi support to enable file selection.');
