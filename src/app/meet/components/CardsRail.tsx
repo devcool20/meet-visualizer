@@ -78,7 +78,7 @@ export function CardsRail() {
               <div className="stash-empty">
                 <BookOpen />
                 <h3>A place for the useful part.</h3>
-                <p>Tap Shift to speak, type a question, or share a saved card.</p>
+                <p>Hold Shift to speak, type a question, or share a saved card.</p>
               </div>
             )}
             <details className="stash-prepared">

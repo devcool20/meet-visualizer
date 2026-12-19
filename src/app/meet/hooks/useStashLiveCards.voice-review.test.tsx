@@ -36,10 +36,13 @@ it('reviews a cleaned final voice transcript and sends only the edited question'
   await act(async () => { await state.generateFrom('Show Q3 2021 losses'); });
   expect(privateAsk).toHaveBeenCalledWith('Show Q3 2021 losses', expect.any(AbortSignal));
   expect(state.voiceDraft).toBeNull(); expect(onBroadcast).not.toHaveBeenCalled();
-  await act(async () => state.startListening());
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown",{key:"Shift",code:"ShiftLeft"}));
+  });
+  expect(state.phase).toBe('listening');
+  expect(privateAsk).toHaveBeenCalledTimes(1);
   await act(async () => {
     recognizer.onresult?.({results:[{isFinal:true,length:1,0:{transcript:"Show Q1 profit",confidence:1}}]} as unknown as SpeechRecognitionResultEventLike);
-    window.dispatchEvent(new KeyboardEvent("keydown",{key:"Shift",code:"ShiftLeft"}));
     window.dispatchEvent(new KeyboardEvent("keyup",{key:"Shift",code:"ShiftLeft"}));
   });
   expect(state.voiceDraft).toBeNull();

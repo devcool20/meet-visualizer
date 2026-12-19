@@ -78,7 +78,7 @@ export function MeetingControls({
           onClick={() => ctx.setCamOn(!media.camOn)} danger={!media.camOn}
           icon={media.camOn ? <Video size={19} /> : <VideoOff size={19} />} />
         <ControlButton
-          label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + ' (Shift · Ctrl+Shift to review)' : 'Type a prompt'}
+          label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + ' (Hold Shift to speak · Ctrl+Shift to review)' : 'Type a prompt'}
           pressed={stash.phase === 'listening'} active={stash.phase === 'listening'}
           disabled={ctx.vault.changing || stash.phase === 'generating'}
           onClick={stash.supported ? stash.toggleListening : () => setTyping(true)}

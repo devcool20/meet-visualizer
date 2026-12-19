@@ -18,7 +18,6 @@ const SPEECH_SILENCE_MS = 850;
 const INITIAL_SILENCE_MS = 10_000;
 const MIC_RETRY_MS = 2_400;
 const RESULT_FLUSH_MS = 1_500;
-const DOUBLE_SHIFT_MS = 420;
 
 /** Hard ceiling on one generation. Beyond this the placeholder goes to error. */
 const GENERATE_TIMEOUT_MS = 25_000;
@@ -246,7 +245,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const publishedVoiceCard = useRef<string | null>(null);
   const reviewVoice = useRef(false);
   const recentVoice = useRef<{ text:string; at:number } | null>(null);
-  const lastShift = useRef(-Infinity);
+
   const [library, setLibrary] = useState<ApiCard[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
 
@@ -797,41 +796,39 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     setPhase('idle');
   }, [clearTimers]);
 
+  const canStartShortcut = useRef(false);
+  canStartShortcut.current = phase !== 'generating';
   useEffect(() => {
     if (!opts.active) return;
     let shift: string | null = null;
     let review = false;
+    let startedHere = false;
     function down(event: KeyboardEvent) {
       if (event.repeat) return;
-      const editing = event.target instanceof HTMLElement &&
-        event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"]');
-      if (event.key === "Control" && shift) { review = true; return; }
-      shift = event.key === "Shift" && !editing && !event.altKey && !event.metaKey ? event.code : null;
+      if (event.key === 'Control' && shift) { review = true; return; }
+      if (event.key !== 'Shift' || shift || event.altKey || event.metaKey) return;
+      if (event.target instanceof HTMLElement &&
+          event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"]')) return;
+      shift = event.code;
       review = event.ctrlKey;
+      startedHere = !review && !stopCapture.current && canStartShortcut.current;
+      if (startedHere) startListening();
     }
     function up(event: KeyboardEvent) {
-      if (event.key === "Control") return;
-      if (shift === event.code && review) {
-        lastShift.current = -Infinity;
-        if (stopCapture.current) {
-          reviewVoice.current = true;
-          stopCapture.current(true);
-        } else if (recentVoice.current && performance.now() - recentVoice.current.at < 15000) {
-          setVoiceDraft(recentVoice.current.text);
-        }
-      } else if (shift === event.code) {
-        const now = performance.now();
-        if (now - lastShift.current <= DOUBLE_SHIFT_MS) {
-          lastShift.current = -Infinity;
-          cancelVoice();
-        } else {
-          lastShift.current = now;
-          toggleListening();
-        }
-      }
+      if (shift === null || event.code !== shift) return;
       shift = null;
+      startedHere = false;
+      if (review && stopCapture.current) reviewVoice.current = true;
+      if (stopCapture.current) stopListening(true);
+      else if (review && recentVoice.current && performance.now() - recentVoice.current.at < 15000) {
+        setVoiceDraft(recentVoice.current.text);
+      }
     }
-    const reset = () => { shift = null; };
+    function reset() {
+      shift = null;
+      if (startedHere) stopListening(false);
+      startedHere = false;
+    }
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', reset);
@@ -839,8 +836,9 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', reset);
+      reset();
     };
-  }, [opts.active, toggleListening, cancelVoice]);
+  }, [opts.active, startListening, stopListening]);
 
   /* ------------------------------------------------------------------ */
   /* Library                                                            */
