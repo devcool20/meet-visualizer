@@ -1,0 +1,122 @@
+engine/src/vaults/service.ts
+  s_13d5ee580d78e8::t_1ca29868159b4e 48-54,56-64,459-465,585,747,776,786-789,1011,1022,1042,1054,1065,1081
+  s_13d5ee580d78e8::t_aabc9656bf9880 886-901
+  s_13d5ee580d78e8::t_d6dfe165d530aa 791,797
+  s_13d5ee580d78e8::t_77ad8696505334 55
+  s_13d5ee580d78e8::t_a80f3d1f46a426 745,829-831,881-882,1037-1039,1076-1078
+  s_13d5ee580d78e8::t_0f29a1d8611976 7,902-923
+  s_13d5ee580d78e8::t_33ae42595c4d63 790,793-796,799-806,924
+  s_13d5ee580d78e8::t_f72aed5ac49121 28,727,729,732-733
+  s_13d5ee580d78e8::t_96044579dd9214 1033,1072
+  s_13d5ee580d78e8::t_4c7371f5750ef0 584,613-624,626-628,754-755,761,785,792,798,1021,1064
+  s_13d5ee580d78e8::t_0a0ec92632c52e 168,299-302
+src/app/meet/lib/screen-crop.ts
+  s_13d5ee580d78e8::t_faee4670068d16 1-22
+src/app/dashboard/VaultsPage.tsx
+  s_13d5ee580d78e8::t_ebc3c2ee65f735 24,29,257,331,337,441
+  s_13d5ee580d78e8::t_d540d9e9532ae9 442
+  s_13d5ee580d78e8::t_0380b70bc4d287 254,335-336,338,409-416
+  s_13d5ee580d78e8::t_0fc2ce9172425c 34,443
+src/app/meet/components/MeetingVault.tsx
+  s_13d5ee580d78e8::t_0a1320f20db08f 20-24
+engine/src/vaults/feedback.md
+  s_13d5ee580d78e8::t_430a98d457f9c3 1-7
+engine/src/vaults/data-engine.ts
+  s_13d5ee580d78e8::t_8902dbeda4e8d2 13,22,28-31
+  s_13d5ee580d78e8::t_7278a09e766619 14-21,23-27,32-53
+src/app/meet/components/ScreenAsk.tsx
+  s_13d5ee580d78e8::t_d8f4c5a1326259 4,9
+  s_13d5ee580d78e8::t_0fc2ce9172425c 3,95-98
+  s_13d5ee580d78e8::t_3f4e8439d3a86d 50-54,56
+  s_13d5ee580d78e8::t_ff37c4adeb8771 1-2,5-8,10-49,55,57-94,99-103
+src/app/meet/components/screen-ask.css
+  s_13d5ee580d78e8::t_ff37c4adeb8771 1-5
+  s_13d5ee580d78e8::t_f0f3638aae127b 6
+src/app/dashboard/VaultAnswerView.tsx
+  s_13d5ee580d78e8::t_d540d9e9532ae9 5-6,27,56
+src/app/components/AnswerReveal.tsx
+  s_13d5ee580d78e8::t_0fc2ce9172425c 1-12,14-21
+  s_13d5ee580d78e8::t_ebc3c2ee65f735 13
+src/app/components/answer-reveal.css
+  s_13d5ee580d78e8::t_0fc2ce9172425c 1-2,6-14
+  s_13d5ee580d78e8::t_ebc3c2ee65f735 3-5
+engine/src/vaults/answer.ts
+  s_13d5ee580d78e8::t_f4a7a972e69549 28,149,156-163,224,552-570,573-574,579-584
+  s_13d5ee580d78e8::t_3998caa69acb7b 55,86,93,95,235,352-353,755-756
+  s_13d5ee580d78e8::t_6acd6d88216d16 56-57,230,350,359-360,364-367,737
+  s_13d5ee580d78e8::t_dc3556c68ff522 231,331-332,371,373,375,493-494,622,667,674,685,703,708-715
+  s_13d5ee580d78e8::t_e30115d4784edb 234,348-349,351,354-358,361-363,368,516,707,728,736
+  s_13d5ee580d78e8::t_3a7f51a7cf14dc 571-572,575-578
+  s_13d5ee580d78e8::t_f72aed5ac49121 58-60,330
+src/app/meet/components/CardLayer.tsx
+  s_13d5ee580d78e8::t_6316595a46938b 13-14,43,136,563,577,584-586
+  s_13d5ee580d78e8::t_f3ede5debaf86b 576
+src/lib/vaults.ts
+  s_13d5ee580d78e8::t_0380b70bc4d287 91,103
+  s_13d5ee580d78e8::t_77ad8696505334 30-35,41,49,52-75,92,107
+supabase/migrations/20261219190000_refresh_complete_artifacts.sql
+  s_13d5ee580d78e8::t_51bdd266464b64 2-12,22-39,51-52
+  s_13d5ee580d78e8::t_7625f08d066b6c 1,40-50
+  s_13d5ee580d78e8::t_b93be4eca02bc0 53
+  s_13d5ee580d78e8::t_348bfe134c5f27 13-21
+src/app/meet/components/MeetingControls.tsx
+  s_13d5ee580d78e8::t_ebc3c2ee65f735 22,67,73-74
+engine/src/vaults/answer-repair.test.ts
+  s_13d5ee580d78e8::t_49f41d726eb446 37,57-77
+  s_13d5ee580d78e8::t_cb576869550551 38-56
+  s_13d5ee580d78e8::t_443c7ab32dc944 3,6-14,16-17,22-29,31-36
+  s_13d5ee580d78e8::t_c870e86cdabfc4 15,18-21,30
+src/app/dashboard/VaultAnswerFeedback.tsx
+  s_13d5ee580d78e8::t_d540d9e9532ae9 1-31
+src/app/dashboard/VaultAnswerFeedback.test.tsx
+  s_13d5ee580d78e8::t_5211a77c1103e6 1-26
+supabase/migrations/20261219183000_scoped_vault_search.sql
+  s_13d5ee580d78e8::t_5e8256335af0fc 1-202
+engine/src/vaults/data-engine.test.ts
+  s_13d5ee580d78e8::t_b7d22f00b97bf0 148,174,190
+engine/src/vaults/artifacts.ts
+  s_13d5ee580d78e8::t_62f3597a0f52a1 96,131,166,194
+  s_13d5ee580d78e8::t_8902dbeda4e8d2 101-102
+src/app/meet/lib/screen-crop.test.ts
+  s_13d5ee580d78e8::t_942ff69a40101e 1-20
+src/app/meet/hooks/useMeetingVault.ts
+  s_13d5ee580d78e8::t_f68c2a67859e69 5,115,131,138-140,168
+  s_13d5ee580d78e8::t_0a1320f20db08f 114,116-126,137,161,169-175
+src/app/components/elephant.css
+  s_13d5ee580d78e8::t_ebc3c2ee65f735 15
+src/app/meet/components/MeetingTile.tsx
+  s_13d5ee580d78e8::t_ff37c4adeb8771 108
+engine/src/vaults/extract.ts
+  s_13d5ee580d78e8::t_62f3597a0f52a1 313
+engine/src/vaults/artifacts.test.ts
+  s_13d5ee580d78e8::t_ad568a59b92c5a 1-19
+src/app/meet/components/NativeCardLayer.tsx
+  s_13d5ee580d78e8::t_6316595a46938b 47-48,50-52
+  s_13d5ee580d78e8::t_d540d9e9532ae9 55
+  s_13d5ee580d78e8::t_f3ede5debaf86b 4,49,65
+src/lib/vault-progress.test.ts
+  s_13d5ee580d78e8::t_cdd97842803d26 1-33
+src/app/meet/components/NativeCardLayer.vault.test.tsx
+  s_13d5ee580d78e8::t_f0f3638aae127b 23-30
+supabase/migrations/20261219193000_vault_answer_feedback.sql
+  s_13d5ee580d78e8::t_aabc9656bf9880 1-13
+src/app/meet/components/MeetingStage.tsx
+  s_13d5ee580d78e8::t_d8f4c5a1326259 147
+  s_13d5ee580d78e8::t_ff37c4adeb8771 17,146,148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "66b8d187fb16247ffe51f84c8d446eaa5b57ebf7",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
