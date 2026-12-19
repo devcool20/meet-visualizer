@@ -1,0 +1,29 @@
+src/app/dashboard/googleDrive.test.ts
+  s_e3147c3b8969b5::t_7ff1e843abd679 2,20-62
+engine/src/vaults/imports.md
+  s_e3147c3b8969b5::t_7ff1e843abd679 9,24-25
+engine/src/vaults/connectors.test.ts
+  s_e3147c3b8969b5::t_acc2aef312b22a 14-19
+engine/src/vaults/connectors.ts
+  s_e3147c3b8969b5::t_0cc68e817cd30d 44
+src/app/dashboard/ImportDocuments.tsx
+  s_e3147c3b8969b5::t_39e1e41b2ae488 12,49,52-53,63,81,106,114,133,144-149
+src/app/dashboard/googleDrive.ts
+  s_e3147c3b8969b5::t_b6131961ea457a 4,6,26,53-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0d9b50dbdc612795d866f90d12886b590f394142",
+  "prompts": {},
+  "sessions": {
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
