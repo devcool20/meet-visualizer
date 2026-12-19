@@ -145,7 +145,7 @@ describe('universal data-engine', () => {
     });
   });
 
-  it('normalizes singleton-per-bar Vision series arrays into a single plottable horizontal bar chart', () => {
+  it('normalizes singleton-per-bar Vision series arrays into a single vertical bar chart', () => {
     const singletonFig: FigureArtifact = {
       figureId: 'Figure 4',
       title: 'Level-1 Task Representation in Gemini Interactions',
@@ -171,7 +171,7 @@ describe('universal data-engine', () => {
       'auto',
     );
     expect(result).not.toBeNull();
-    expect(result?.visualization.type).toBe('horizontal');
+    expect(result?.visualization.type).toBe('bar');
     expect(result?.visualization.unit).toBe('%');
     expect(result?.visualization.series).toHaveLength(6);
     expect(result?.visualization.series[0]).toEqual({ label: 'Analyze quantitative data', value: 42.5 });
@@ -187,7 +187,7 @@ describe('universal data-engine', () => {
       'Page 15',
     );
     expect(built).not.toBeNull();
-    expect(built?.visualization.type).toBe('horizontal');
+    expect(built?.visualization.type).toBe('bar');
     expect(built?.visualization.unit).toBe('%');
     expect(built?.visualization.series).toHaveLength(5);
     expect(built?.visualization.series[0]).toEqual({ label: 'Computer Science', value: 31.8 });

@@ -310,7 +310,7 @@ function clampEntries(out: Evidence[]): Evidence[] {
             heading: cell.heading.slice(0, 160),
             text:
               cell.heading === '__vault_payload'
-                ? cell.text.slice(0, 48000)
+                ? cell.text
                 : cell.text.slice(0, 400),
           })),
         }

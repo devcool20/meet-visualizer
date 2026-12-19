@@ -2,7 +2,7 @@ import { expandQuestion } from '@/lib/vaultGlossary';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useVaultChartPreference } from '@/lib/useVaultChartPreference';
 import type { CardUpdate } from '../lib/card-layout';
-import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultClientContext } from '@/lib/vaults';
+import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultClientContext, type VaultDocument, type VaultProgress } from '@/lib/vaults';
 
 export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken, sessionContext?: VaultClientContext) {
   const [requested, setRequested] = useState<string | null>(null);
@@ -111,15 +111,33 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     });
     return () => cancelAnimationFrame(frame);
   }, [answer]);
+  const [documentList, setDocumentList] = useState<{ vaultId: string; items: VaultDocument[] }>();
+  const [progress, setProgress] = useState<VaultProgress>();
+  const [documentFocus, setDocumentFocus] = useState<{ vaultId: string; id: string }>();
+  const focusId = documentFocus && documentFocus.vaultId === selected?.id ? documentFocus.id : '';
+  const focusVaultId = selected?.id;
+  useEffect(() => {
+    if (!focusVaultId) return;
+    const abort = new AbortController();
+    void vaultRequest<VaultDocument[]>(token, `/${focusVaultId}/documents`, { signal: abort.signal })
+      .then(items => { if (!abort.signal.aborted) setDocumentList({ vaultId: focusVaultId, items }); })
+      .catch(() => { if (!abort.signal.aborted) setDocumentList(undefined); });
+    return () => abort.abort();
+  }, [focusVaultId, token]);
   const privateAsk = useMemo(() => requested || selected || changing ? async (text: string, signal: AbortSignal) => {
     if (!seat || !identity || !selected || selected.id !== requested || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
     const revision = generation.current;
     const start = performance.now();
+    setProgress(undefined);
     const ask = () => askVault(token, selected.id, expandQuestion(owner,selected.id,text), {
       seat,
       signal,
       chartPreference: chartPreferenceRef.current,
       context: sessionContextRef.current,
+      documentIds: focusId ? [focusId] : undefined,
+      onProgress: stage => {
+        if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) setProgress(stage);
+      },
     });
     const result = await ask().catch(async err => {
       const current = () => !signal.aborted && generation.current === revision && activeIdentity.current === identity;
@@ -140,14 +158,21 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
       pendingPaint.current = { id:result.card.id,start };
       setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: result.companion ? { x: .03, y: .08 } : lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
-  } : undefined, [requested, selected, changing, token, seat, identity, owner]);
+  } : undefined, [requested, selected, changing, token, seat, identity, owner, focusId]);
 
   return {
     listing, refresh: () => setReload(n=>n+1), target,
     token, owner, requested, setRequested, chartPreference, setChartPreference,
     speechTerms: selected && vocabulary?.scope === identity + '/' + selected.id ? vocabulary.terms : [],
     enabled: !!identity, selected, changing, error, answer, question:answer ? state?.question : undefined, select, privateAsk,
-    scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') : '',
+    progress, focusId, documents: documentList?.vaultId === selected?.id ? documentList?.items ?? [] : [],
+    focusDocument: (id: string) => {
+      if (!selected) return;
+      generation.current++;
+      setDocumentFocus({ vaultId: selected.id, id });
+      setState(value => value ? { ...value, answer: undefined, question: undefined } : value);
+    },
+    scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') + '/' + focusId : '',
     updateCard: (patch: CardUpdate) => { if ("roomPlacement" in patch) lastPlacement.current = patch.roomPlacement; setState(value => value?.answer ? { ...value, answer: { ...value.answer, card: { ...value.answer.card, ...patch, revision: value.answer.card.revision + 1 } } } : value); },
     clearAnswer: () => setState(value => value ? { ...value, answer: undefined } : value),
   };

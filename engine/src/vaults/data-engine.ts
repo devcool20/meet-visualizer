@@ -1,4 +1,3 @@
-import { tableUnit } from './artifacts.js';
 import { randomUUID } from 'node:crypto';
 import {
   chooseVaultChart,
@@ -11,7 +10,47 @@ import {
   type VaultChartPreference,
   type VaultChartType,
 } from '@stash/card-spec';
-import type { FigureArtifact, TableSchema } from './artifacts.js';
+import { parseNumericText, tableUnit, type FigureArtifact, type TableSchema } from './artifacts.js';
+
+export function calculateTablePercentage(
+  numerator: { table: TableSchema; key: string; measure: string },
+  denominator: { table: TableSchema; key: string; measure: string },
+) {
+  function index(input: typeof numerator) {
+    if (input.key === input.measure || !input.table.headers.includes(input.key) || !input.table.headers.includes(input.measure)) return;
+    const indexed = new Map<string, { label: string; value?: number; unit: string }>();
+    for (const [rowIndex, row] of input.table.rows.entries()) {
+      const label = String(row[input.key] ?? '').trim();
+      if (!label || /^(?:grand )?(?:total|subtotal)$/i.test(label)) continue;
+      const key = label.toLowerCase().replace(/\s+/g, ' ');
+      if (indexed.has(key)) return;
+      const parsed = parseNumericText(String(row[input.measure] ?? ''));
+      const declared = tableUnit(input.table, row, input.measure, rowIndex)?.trim().toLowerCase();
+      const embedded = parsed.unit?.toLowerCase();
+      const hasConflict = declared && embedded && declared !== embedded;
+      indexed.set(key, { label, value: hasConflict ? undefined : parsed.value, unit: declared ?? embedded ?? '' });
+    }
+    return indexed;
+  }
+  if ((numerator.table.qualification ?? '') !== (denominator.table.qualification ?? '')) return;
+  const top = index(numerator);
+  const bottom = index(denominator);
+  if (!top || !bottom) return;
+  const points: Array<{ label: string; value: number }> = [];
+  let omitted = 0;
+  for (const key of new Set([...top.keys(), ...bottom.keys()])) {
+    const a = top.get(key);
+    const b = bottom.get(key);
+    if (a?.value === undefined || b?.value === undefined || b.value === 0 || a.unit !== b.unit || a.unit === '%') {
+      omitted++;
+      continue;
+    }
+    const value = a.value / b.value * 100;
+    if (Number.isFinite(value)) points.push({ label: a.label, value: Number(value.toFixed(4)) });
+    else omitted++;
+  }
+  if (points.length) return { points, omitted };
+}
 
 export const wantsChart = (q: string) =>
   /\b(chart|graph|graphic|graphical|plot|bars?|pie|donut|doughnut|histogram|trend|visual|visuals|visuali[sz]e|visuali[sz]ation)s?\b/i.test(q) &&

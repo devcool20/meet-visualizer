@@ -21,14 +21,17 @@ import {
   setVaultDirectoryCache,
   setSelectedVaultInCache,
   vaultRequest,
+  vaultProgressLabel,
   type AccessToken,
   type Vault,
   type VaultAnswer,
   type VaultDocument,
+  type VaultProgress,
 } from '@/lib/vaults';
 import { useVaultChartPreference } from '@/lib/useVaultChartPreference';
 import { VaultChartSelect } from './VaultChartSelect';
 import { VaultAnswerView } from './VaultAnswerView';
+import { AnswerReveal } from '@/app/components/AnswerReveal';
 import './vaults.css';
 
 function VaultLoading({ documents = false }: { documents?: boolean }) {
@@ -248,8 +251,10 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
   });
   const [saved,setSaved] = useState(false);
   const [question, setQuestion] = useState('');
+  const [focusedDocument, setFocusedDocument] = useState('');
   const [chartPreference, setChartPreference] = useVaultChartPreference(owner);
   const [asking, setAsking] = useState(false);
+  const [progress, setProgress] = useState<VaultProgress>();
   const [answer, setAnswer] = useState<VaultAnswer>();
   const [revision, setRevision] = useState(0);
   const history = useRef<string[]>([]);
@@ -323,10 +328,14 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     event.preventDefault();
     if (asking || question.trim().length < 2) return;
     setAsking(true);
+    setProgress(undefined);
     setAnswer(undefined);
     setError('');
     try {
-      const result = await askVault(token, vault.id, expandQuestion(owner,vault.id,question.trim()), { chartPreference, history: history.current });
+      const result = await askVault(token, vault.id, expandQuestion(owner,vault.id,question.trim()), {
+        chartPreference, history: history.current, documentIds: focusedDocument ? [focusedDocument] : undefined,
+        onProgress: setProgress,
+      });
       setAnswer(result);
       history.current = [question.trim() + ' | ' + result.card.title + (result.visualization ? ' | ' + result.visualization.measure + ' | ' + result.visualization.series.map(point => point.label).join(', ') : '')];
     }
@@ -397,6 +406,14 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     {!!docs.length && <form className="vault-preview" onSubmit={preview}>
       <label>Ask this vault<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
         placeholder="How did Q3 revenue compare across years?" required /></label>
+      <label>Source<select value={focusedDocument} disabled={asking} onChange={event => {
+        setFocusedDocument(event.target.value);
+        history.current = [];
+        setAnswer(undefined);
+      }}>
+        <option value="">All ready documents</option>
+        {docs.filter(doc => doc.status === 'ready').map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
+      </select></label>
       <VaultChartSelect value={chartPreference} onChange={setChartPreference} />
       <button className="vault-primary" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
         {asking ? 'Searching…' : 'Preview answer'} <ArrowRight size={16} />
@@ -421,6 +438,8 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
         } catch { setError('This browser could not save your vocabulary.'); }
       }}>{saved ? 'Saved' : 'Save vocabulary'}</button>
     </details>
-    {answer && <VaultAnswerView answer={answer} />}
+    {(asking || answer) && <AnswerReveal pending={asking} label={progress ? vaultProgressLabel[progress] : 'Preparing the answer'}>
+      {answer && <VaultAnswerView answer={answer} feedbackToken={token} />}
+    </AnswerReveal>}
   </section>;
 }

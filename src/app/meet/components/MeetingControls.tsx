@@ -19,6 +19,7 @@ import { MEETING_REACTIONS } from '@stash/meeting-spec';
 import type { CardPosition } from '@stash/card-spec';
 import { useMeetingContext } from '../MeetingProvider';
 import type { CardPhase } from '../hooks/useStashLiveCards';
+import { vaultProgressLabel } from '@/lib/vaults';
 
 export function MeetingControls({
   onOpenInvite,
@@ -63,13 +64,14 @@ export function MeetingControls({
     setMascot(!mascot);
   };
   const [typing, setTyping] = useState(false);
+  const vaultProgress = stash.phase === 'generating' && vault.selected ? vault.progress : undefined;
   useEffect(() => { setTyping(false); }, [vault.scope]);
   return (
     <TooltipProvider delayDuration={300}>
       <div className="room-controls room-controls-compact">
         {mascot && <span className="room-elephant" data-private={privateMode} aria-busy={vault.changing}
-          title={vault.enabled ? sourceLabel : "Internet · Only the host can use a vault"}>
-          <Elephant interactive={vault.enabled} mood={stash.phase} label={sourceLabel} onPress={switchSource}/>
+          title={vaultProgress ? vaultProgressLabel[vaultProgress] : vault.enabled ? sourceLabel : "Internet · Only the host can use a vault"}>
+          <Elephant interactive={vault.enabled} mood={vaultProgress ?? stash.phase} label={sourceLabel} onPress={switchSource}/>
         </span>}
         <ControlButton label={media.micOn ? 'Mute' : 'Unmute'} pressed={!media.micOn}
           onClick={() => ctx.setMicOn(!media.micOn)} danger={!media.micOn}

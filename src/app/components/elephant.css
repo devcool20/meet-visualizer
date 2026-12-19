@@ -12,7 +12,7 @@
 .ell[data-active=true]:is([data-mood=listening],:has(button:hover)) .ell-ear{transform:rotate(16deg)}
 .ell[data-active=true][data-mood=listening] .ell-head{transform:rotate(-7deg) translateY(4px)}
 .ell[data-active=true][data-mood=failed] .ell-head{transform:rotate(12deg)}
-.ell[data-active=true][data-mood=generating] .ell-trunk{animation:ell-think 1.5s infinite alternate}
+.ell[data-active=true]:is([data-mood=generating],[data-mood=searching],[data-mood=checking],[data-mood=recovering]) .ell-trunk{animation:ell-think 1.5s infinite alternate}
 .ell[data-active=true]:is([data-wave=true],[data-mood=bye]) .ell-wave,.meadow:has(a:hover) .ell[data-active=true] .ell-wave{animation:ell-wave .95s ease-in-out}
 .ell[data-active=true]:is([data-mood=live],[data-wave=true]) .ell-body{animation:ell-hop .58s ease-out}
 .ell[data-active=true] .ell-head{transition:transform .36s}

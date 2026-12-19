@@ -14,6 +14,7 @@
 import { useMemo, useState } from 'react';
 import { MicOff } from '@/app/components/InkIcons';
 import { MeetingTile } from './MeetingTile';
+import { ScreenAsk } from './ScreenAsk';
 import { useMeetingContext } from '../MeetingProvider';
 import { Sparkles } from 'lucide-react';
 
@@ -142,7 +143,9 @@ function ShareTile({ id, name, isSelf }: { id: string; name: string; isSelf: boo
       isSelf={isSelf}
       connectionState={ctx.peerStreams[id]?.state}
       className="w-full"
-    />
+    >
+      {source && <ScreenAsk key={source.id} token={ctx.vault.token} owner={ctx.vault.owner} />}
+    </MeetingTile>
   );
 }
 

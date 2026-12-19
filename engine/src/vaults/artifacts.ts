@@ -93,13 +93,13 @@ export function overviewToEvidence(overview: DocOverview): Evidence {
     content: parts.join('\n').slice(0, 5800),
     cells: [
       { heading: ARTIFACT_HEADING, text: 'doc_overview' },
-      { heading: PAYLOAD_HEADING, text: JSON.stringify(overview).slice(0, 12000) },
+      { heading: PAYLOAD_HEADING, text: JSON.stringify(overview) },
     ],
   };
 }
 
-export function tableUnit(table: TableSchema, row: TableSchema['rows'][number], column: string) {
-  const explicit = table.cellUnits?.[table.rows.indexOf(row)]?.[column];
+export function tableUnit(table: TableSchema, row: TableSchema['rows'][number], column: string, rowIndex?: number) {
+  const explicit = table.cellUnits?.[rowIndex ?? table.rows.indexOf(row)]?.[column];
   if (explicit) return explicit;
   const label = String(row[table.headers[0]] ?? '');
   const rowUnit = /\(\s*([$%\u20ac\u00a3\u20b9][KMB]?)\s*\)/i.exec(label)?.[1];
@@ -128,7 +128,7 @@ export function tableToEvidence(table: TableSchema): Evidence {
     content,
     cells: [
       { heading: ARTIFACT_HEADING, text: 'structured_table' },
-      { heading: PAYLOAD_HEADING, text: JSON.stringify(table).slice(0, 48000) },
+      { heading: PAYLOAD_HEADING, text: JSON.stringify(table) },
     ],
   };
 }
@@ -163,7 +163,7 @@ export function figureToEvidence(
     { heading: ARTIFACT_HEADING, text: 'extracted_figure' },
     { heading: IMAGE_HEADING, text: fig.pageKey },
     ...(fig.cropKey ? [{ heading: CROP_HEADING, text: fig.cropKey }] : []),
-    { heading: PAYLOAD_HEADING, text: JSON.stringify(fig).slice(0, 48000) },
+    { heading: PAYLOAD_HEADING, text: JSON.stringify(fig) },
   ];
 
   return {
@@ -191,7 +191,7 @@ export function factToEvidence(fact: FactRecord): Evidence {
     page_num: fact.pageNumber,
     cells: [
       { heading: ARTIFACT_HEADING, text: 'atomic_fact' },
-      { heading: PAYLOAD_HEADING, text: JSON.stringify(fact).slice(0, 6000) },
+      { heading: PAYLOAD_HEADING, text: JSON.stringify(fact) },
     ],
   };
 }

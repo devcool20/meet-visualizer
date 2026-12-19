@@ -2,7 +2,8 @@ import { FigurePlots } from './FigurePlots';
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { chartFor } from './chartSummary';
 import { ChartInsight } from './ChartInsight';
-import type { VaultAnswer } from '@/lib/vaults';
+import type { AccessToken, VaultAnswer } from '@/lib/vaults';
+import { VaultAnswerFeedback } from './VaultAnswerFeedback';
 import './vaults.css';
 import { VaultMiniChart } from './VaultMiniChart';
 
@@ -23,7 +24,7 @@ function AnswerPoints({ items }: { items: string[] }) {
   })}</ul>;
 }
 
-export function VaultAnswerView({ answer, question, compact = false, collapsed = false }: { answer: VaultAnswer; question?: string; compact?: boolean; collapsed?: boolean }) {
+export function VaultAnswerView({ answer, question, compact = false, collapsed = false, feedbackToken }: { answer: VaultAnswer; question?: string; compact?: boolean; collapsed?: boolean; feedbackToken?: AccessToken }) {
   const chart = answer.card.blocks.find(block => block.kind === 'bar_chart' || block.kind === 'line_chart');
   const visualization = chartFor(answer.card, answer.visualization);
   const metrics = answer.card.blocks.flatMap(block => block.kind === 'metric_row' ? block.items : []);
@@ -52,6 +53,7 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
         : block.kind === 'bullets' ? <AnswerPoints key={index} items={block.items} /> : null)}
       {!collapsed && !visualization && chart && <dl className="vault-answer-metrics">{chart.series.map(point =>
         <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {chart.unit}</dd></div>)}</dl>}
+      {!collapsed && feedbackToken && <VaultAnswerFeedback key={answer.card.id} cardId={answer.card.id} token={feedbackToken} />}
     </article>
     {visualization && !compact && !collapsed && <ChartInsight companion={answer.companion} chart={visualization} card={answer.card} />}
   </section>;

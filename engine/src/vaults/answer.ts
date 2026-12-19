@@ -25,6 +25,7 @@ import {
 import {
   buildChartFromFigure,
   buildChartFromProseText,
+  calculateTablePercentage,
   executeTableQuery,
   inferChartPreferenceFromQuestion,
   wantsChart,
@@ -51,6 +52,12 @@ export interface VaultAnswerResult {
   visualization?: VaultChart;
   companion?: VaultChart;
   sources: VaultAnswerSource[];
+  evidenceOutcome?: 'missing' | 'unsupported';
+}
+
+export function asksForPercentage(question: string) {
+  return /\b(?:gross|net|operating|profit)\s+margin\b|\b(?:percent(?:age)?|as a share)\b|%/i.test(question) &&
+    !/\bpercentage points\b/i.test(question);
 }
 
 function makeCard(title: string, blocks: CardBlock[], kindHint: CardSpec['kindHint'] = 'answer'): CardSpec {
@@ -76,15 +83,16 @@ export function clarificationCard(text: string): VaultAnswerResult {
 
 export function noEvidence(): VaultAnswerResult {
   return {
-    card: makeCard('No supporting source found', [
+    card: { ...makeCard('No supporting source found', [
       {
         kind: 'text',
         paragraphs: [
           'I could not find enough evidence in this vault for that question. Try naming the document, metric, or figure.',
         ],
       },
-    ]),
+    ]), visibility: 'private' },
     sources: [],
+    evidenceOutcome: 'missing',
   };
 }
 
@@ -138,13 +146,21 @@ const PLANNER_SCHEMA = {
   properties: {
     answerKind: {
       type: 'string',
-      enum: ['figure_chart', 'cropped_figure', 'table_chart', 'metric', 'text', 'bullets', 'clarify', 'missing'],
+      enum: ['figure_chart', 'cropped_figure', 'table_chart', 'derived_percentage', 'metric', 'text', 'bullets', 'clarify', 'missing'],
     },
     title: { type: 'string' },
     answerText: { type: 'string' },
     bullets: { type: 'array', items: { type: 'string' } },
     sourceIds: { type: 'array', items: { type: 'integer' } },
     artifactId: { type: ['integer', 'null'] },
+    percentagePlan: {
+      type: ['object', 'null'], additionalProperties: false,
+      properties: {
+        numeratorId: { type: 'integer' }, numeratorKey: { type: 'string' }, numeratorMeasure: { type: 'string' },
+        denominatorId: { type: 'integer' }, denominatorKey: { type: 'string' }, denominatorMeasure: { type: 'string' },
+      },
+      required: ['numeratorId', 'numeratorKey', 'numeratorMeasure', 'denominatorId', 'denominatorKey', 'denominatorMeasure'],
+    },
     measurements: {
       type: 'array',
       items: {
@@ -205,13 +221,18 @@ interface SynthesisOutput {
   artifactId?: unknown;
   measurements?: unknown;
   tablePlan?: unknown;
+  percentagePlan?: unknown;
   insight?: unknown;
 }
 
 export interface AnswerFromVaultOptions {
   verificationRepairAttempt?: boolean;
+  evidenceExpansionAttempt?: boolean;
+  percentageRepairAttempt?: boolean;
   focus?: MeetingFocus;
   candidates?: Source[];
+  searchMoreEvidence?: () => Promise<Source[]>;
+  onEvidenceExpansion?: (method: 'candidates' | 'keyword') => void;
   deadline?: number;
   provider: GenerationProvider;
   question: string;
@@ -306,6 +327,9 @@ export function answerEstimate(rows: Source[], question: string): VaultAnswerRes
 
 export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<VaultAnswerResult> {
   const { provider, question, chartPreference = 'auto', sessionContext, signUrl, rereadCroppedFigure } = opts;
+  const requiresPercent = asksForPercentage(question);
+  const usableResult = (candidate?: VaultAnswerResult | null) =>
+    Boolean(candidate && (!requiresPercent || candidate.visualization?.unit === '%'));
   const {rows,conflicts} = resolveClaims(inScope(opts.candidates ?? opts.evidence, opts.focus),question);
   if (conflicts.length) {
     const claims = conflicts[0];
@@ -321,14 +345,34 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
   }
   const allowed = new Set(rows.map(row => row.id));
   const evidence = inScope(opts.evidence, opts.focus).filter(row => allowed.has(row.id));
-  if (!evidence.length) return noEvidence();
+  const expandEvidence = async (): Promise<VaultAnswerResult | undefined> => {
+    if (opts.deadline && performance.now() + 500 >= opts.deadline) return;
+    const selected = new Set(evidence.map(row => row.id));
+    const additional = opts.evidenceExpansionAttempt ? [] : rows.filter(row => !selected.has(row.id)).slice(0, 8);
+    if (additional.length) opts.onEvidenceExpansion?.('candidates');
+    else if (opts.searchMoreEvidence) opts.onEvidenceExpansion?.('keyword');
+    const more = additional.length ? [] : inScope((await opts.searchMoreEvidence?.()) ?? [], opts.focus);
+    const seen = new Set(rows.map(row => row.id));
+    const fresh = more.filter(row => !seen.has(row.id)).slice(0, 8);
+    const additions = additional.length ? additional : fresh;
+    if (!additions.length) return;
+    return answerFromVault({
+      ...opts,
+      candidates: [...rows, ...fresh],
+      evidence: [...additions, ...evidence].slice(0, 18),
+      searchMoreEvidence: additional.length ? opts.searchMoreEvidence : undefined,
+      evidenceExpansionAttempt: true,
+      verificationRepairAttempt: true,
+    });
+  };
+  if (!evidence.length) return (await expandEvidence()) ?? noEvidence();
 
   const automatic = directFigure(rows, question, chartPreference) ?? automaticChart(rows, question, chartPreference);
-  if (automatic) return automatic;
+  if (automatic && usableResult(automatic)) return automatic;
   const estimate = answerEstimate(rows, question);
-  if (estimate) return estimate;
+  if (estimate && !requiresPercent) return estimate;
   const hit = chartPreference === 'auto' && exactObservation(rows,question);
-  if (hit) {
+  if (hit && (!requiresPercent || hit.unit === '%')) {
     const unit = hit.unit;
     const amount = hit.value.toLocaleString('en',{maximumSignificantDigits:14});
     const value = /^[$\u20ac\u00a3\u20b9]$/.test(unit) ? unit + amount :
@@ -446,6 +490,8 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
     '- "clarify": ONLY if zero figures/tables match AND genuinely conflicting documents/years exist. NEVER ask "which type of graph?" when a matching bar/pie/line chart exists.',
     '- "missing": ONLY if retrieved evidence has zero relevant information for the question.',
     'INSIGHT CARD STYLE (CRITICAL): When returning figure_chart or table_chart, write insight for a presenter glancing during a live call â€” ZERO filler like "The graph illustrates..." or "This visualization is crucial...". Keep insight.headline <= 55 chars with a concrete takeaway/number (e.g. "US builds 44% of models; China drives 40% of cites"), insight.summary <= 115 chars (1 crisp sentence on why/what matters), insight.bullets = 2-3 punchy numeric bullets <= 85 chars each, and insight.caveat <= 75 chars (scope only if needed).',
+    'For a requested percentage series that requires division, use derived_percentage with percentagePlan. For example, gross profit margin is gross profit divided by revenue times 100. A plot of gross profit amounts would answer a different question. Select the actual numeric numerator and denominator column names, and matching period or entity columns from tables in the same file. This tool multiplies numerator / denominator by 100. Never supply calculated values yourself. Do not use this tool for percent change or a percentage already in the source.',
+    opts.percentageRepairAttempt ? 'The previous answer did not produce the requested percent series. Use derived_percentage if both inputs are present. Only use a table or figure chart if the underlying series is already a verified percentage.' : '',
     'Always cite integer/negative source IDs in sourceIds. Preserve forecast/budget caveats and negative signs. Never invent numbers.',
   ].join(' ');
 
@@ -467,7 +513,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
 
   const draft = (output.json ?? {}) as SynthesisOutput;
   const kind = typeof draft.answerKind === 'string' ? draft.answerKind : 'missing';
-  if (kind === 'missing' && !effectiveChartIntent) return noEvidence();
+  if (kind === 'missing' && !effectiveChartIntent) return (await expandEvidence()) ?? noEvidence();
 
   const title = typeof draft.title === 'string' && draft.title.trim() ? draft.title.trim() : 'Vault answer';
   const answerText = typeof draft.answerText === 'string' ? draft.answerText.trim() : '';
@@ -503,6 +549,39 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
       .map((r) => ({ name: r.name, location: r.effective_date ? r.location + " (" + r.effective_date + ")" : r.location, excerpt: excerpt(r.content, 1200) }));
 
   const artifactId = typeof draft.artifactId === 'number' ? draft.artifactId : null;
+  if (kind === 'derived_percentage') {
+    const plan = draft.percentagePlan as Record<string, unknown> | null;
+    const numeratorId = plan?.numeratorId;
+    const denominatorId = plan?.denominatorId;
+    const a = typeof numeratorId === 'number' ? byId.get(numeratorId) : undefined;
+    const b = typeof denominatorId === 'number' ? byId.get(denominatorId) : undefined;
+    const aTable = a && tableMap.get(a.id);
+    const bTable = b && tableMap.get(b.id);
+    if (effectiveChartIntent && a && b && aTable && bTable &&
+      (a.document_id ?? a.name) === (b.document_id ?? b.name) &&
+      typeof plan?.numeratorKey === 'string' && typeof plan.numeratorMeasure === 'string' &&
+      typeof plan.denominatorKey === 'string' && typeof plan.denominatorMeasure === 'string' &&
+      !(a.id === b.id && plan.numeratorMeasure === plan.denominatorMeasure) &&
+      !['pie', 'donut'].includes(requestedChartFormat)) {
+      const verified = calculateTablePercentage(
+        { table: aTable, key: plan.numeratorKey, measure: plan.numeratorMeasure },
+        { table: bTable, key: plan.denominatorKey, measure: plan.denominatorMeasure },
+      );
+      if (verified) {
+        const periodColumn = 'Period';
+        const percentageColumn = title === periodColumn ? 'Percentage' : title;
+        const caveat = verified.omitted ? `${verified.omitted} unmatched or incompatible rows omitted.` : undefined;
+        const derived = executeTableQuery({
+          title, location: aTable.location, headers: [periodColumn, percentageColumn],
+          rows: verified.points.map(({label, value}) => ({ [periodColumn]: label, [percentageColumn]: value })),
+          units: { [percentageColumn]: '%' }, qualification: [aTable.qualification, caveat].filter(Boolean).join('. ') || undefined,
+        }, { orientation: 'rows', labelColumn: periodColumn, valueColumns: [percentageColumn] },
+        question, requestedChartFormat, undefined, title, a.name);
+        if (derived) return { ...derived, sources: sourcesForIds([...new Set([a.id, b.id])]) };
+      }
+    }
+    return (await expandEvidence()) ?? clarificationCard('I need matching rows and compatible units to calculate that percentage. Which period or table should I use?');
+  }
   const sortedFigures = [...figureMap.entries()].filter(([,fig]) => usableFigure(fig, question)).sort(
     (a, b) =>
       scoreFigureCandidate(b[1], question, requestedChartFormat) -
@@ -540,7 +619,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
     }
     const row = byId.get(chosenId)!;
     const built = await plot(chosenId, fig);
-    if (built) return built;
+    if (built && usableResult(built)) return built;
     if (originalRequested(question) && !effectiveChartIntent) {
       return renderCroppedFigureCard(fig, row, title, answerText || fig.caption, signUrl);
     }
@@ -585,14 +664,14 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
         title,
         row.name,
       );
-      if (built && (!built.visualization || allowSeries(question))) return built;
+      if (built && usableResult(built) && (!built.visualization || allowSeries(question))) return built;
     }
   }
 
   const effectiveIds = citedIds.length ? citedIds : artifactId !== null ? [artifactId] : [];
   if (kind === 'text' || kind === 'bullets') {
     const chart = chartFromQuotes(draft.measurements, evidence.filter(row => citedIds.includes(row.id)), question, chartPreference);
-    if (chart) return chart;
+    if (chart && usableResult(chart)) return chart;
   }
   // Universal chart safeguard: if user wants a chart (directly or via recent clarification/context),
   // score matching extracted_figure panels OR synthesize inline category percentages before falling back to text/image.
@@ -603,7 +682,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
       const number = /\d+[a-z]?/i.exec(origFig.figureId)?.[0]?.toLowerCase();
       if (requested && number !== requested && number?.replace(/[a-z]$/, '') !== requested) continue;
       const built = await plot(id, origFig);
-      if (built) return built;
+      if (built && usableResult(built)) return built;
     }
     // Check cited passages for inline quantitative lists (e.g. "Computer Science (31.8%), Medicine (13.3%)...")
     const candidateSources = effectiveIds.length
@@ -621,11 +700,19 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
         src.location,
         insight && supportedNumbers(JSON.stringify(insight), [src]) ? insight : undefined,
       );
-      if (built) return built;
+      if (built && usableResult(built)) return built;
     }
     // Never use generated prose as evidence for a graph.
     if (kind === 'clarify' && answerText) return clarificationCard(answerText);
-    if (kind === 'missing') return noEvidence();
+    if (kind === 'missing') return (await expandEvidence()) ?? noEvidence();
+  }
+
+  if (requiresPercent && effectiveChartIntent) {
+    if (!opts.percentageRepairAttempt && !opts.evidenceExpansionAttempt &&
+      (!opts.deadline || performance.now() + 500 < opts.deadline)) {
+      return answerFromVault({ ...opts, percentageRepairAttempt: true });
+    }
+    return (await expandEvidence()) ?? clarificationCard('I need a percentage series or the matching inputs to calculate it. Which source should I use?');
   }
 
   // 4. Text / bullets answer (attach cropped figure only for explicit visual lookups, never full-page chart fallbacks)
@@ -638,7 +725,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
   const blocks: CardBlock[] = [];
   if (answerText) blocks.push({ kind: 'text', paragraphs: [answerText] });
   if (bullets.length) blocks.push({ kind: 'bullets', items: bullets });
-  if (!blocks.length) return noEvidence();
+  if (!blocks.length) return (await expandEvidence()) ?? noEvidence();
 
   const supporting = effectiveIds.map(id => byId.get(id)).filter((r): r is Source => !!r);
   if (precision.test(question) && supporting.length && supporting.every(r => approx.test(r.content)) &&
@@ -646,6 +733,8 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
     return clarificationCard('The matching sources give an estimate. I could not verify an exact number.');
   }
   if (!supporting.length || !supportedNumbers([answerText, ...bullets].join(' '), supporting)) {
+    const expanded = await expandEvidence();
+    if (expanded) return expanded;
     if(!opts.verificationRepairAttempt && (!opts.deadline || performance.now()+500<opts.deadline)){
       const reason=!supporting.length
         ? 'The answer cited no valid evidence IDs.'
@@ -663,7 +752,8 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
       return answerFromVault({...opts,verificationRepairAttempt:true,
         provider:{...provider,generateStructured:async()=>repaired}});
     }
-    return clarificationCard('The retrieved passages do not support a complete answer. Try naming the subject or document.');
+    return { ...clarificationCard('The retrieved passages do not support a complete answer. Try naming the subject or document.'),
+      evidenceOutcome: 'unsupported' };
 
   }
 

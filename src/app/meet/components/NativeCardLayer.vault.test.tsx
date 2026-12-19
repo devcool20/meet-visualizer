@@ -20,5 +20,13 @@ it('uses the shared interaction layer for a private answer without publishing it
   fixture.props.onUpdate({ roomPresentation: 'minimized' }); fixture.props.onDismiss();
   expect(updatePrivate).toHaveBeenCalledWith({ roomPresentation: 'minimized' });
   expect(clearPrivate).toHaveBeenCalled(); expect(updatePublic).not.toHaveBeenCalled();
+  fixture.context.stash.phase = 'generating';
+  act(() => root.render(<NativeCardLayer drawingDock={null} />));
+  expect(fixture.props.cards).toEqual([expect.objectContaining({
+    pending: true, ownerId: 'host', card: expect.objectContaining({ visibility: 'private', blocks: [] }),
+  })]);
+  fixture.context.stash.phase = 'idle';
+  act(() => root.render(<NativeCardLayer drawingDock={null} />));
+  expect(fixture.props.cards[0]).toMatchObject({ ownerId: 'host', card: { id: 'private' } });
   act(() => root.unmount());
 });

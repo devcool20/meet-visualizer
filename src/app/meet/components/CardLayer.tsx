@@ -10,7 +10,8 @@ import { ChartInsight } from "../../dashboard/ChartInsight";
 import { VaultMiniChart } from "../../dashboard/VaultMiniChart";
 import type { CardSpec, VaultChart } from "@stash/card-spec";
 import { useFaceClearance } from "../hooks/useFaceClearance";
-import { MovableRoomCard } from "./RoomCard";
+import { MovableRoomCard, RoomCard } from "./RoomCard";
+import { AnswerReveal } from '@/app/components/AnswerReveal';
 import {
   baseCardWidth,
   bound,
@@ -39,6 +40,7 @@ export interface StageCard {
   ownerName: string;
   prompt?: string;
   isSelf: boolean;
+  pending?: boolean;
   renderContent?: (collapsed: boolean) => ReactNode;
 }
 type Gesture =
@@ -131,7 +133,7 @@ export function CardLayer({
     draftRef = useRef<CardUpdate | null>(null),
     rawScale = useRef(1),
     lastSend = useRef(0);
-  const own = cards.find((card) => card.isSelf);
+  const own = cards.find((card) => card.isSelf && !card.pending);
   // Sync companion Insight card movement/resize/dismissal on the card itself so peers stay aligned.
   const [insight, setInsight] = useState<{ id: string; patch: CardUpdate; hidden?: boolean }>();
   const targetingInsight = useRef(false);
@@ -558,7 +560,7 @@ export function CardLayer({
         const figures = entry.card.blocks.flatMap(b => b.kind === "metric_row" ? b.items : []);
         const secondaryActive = entry.isSelf && targetingInsight.current;
         return (
-          <CardSeat key={entry.ownerId + ":" + entry.card.id} owner={entry.ownerId}>
+          <CardSeat key={entry.isSelf ? entry.ownerId + ':local-answer' : entry.ownerId + ':' + entry.card.id} owner={entry.ownerId}>
             {entry.isSelf && held && onDismiss && (
               <button type="button" className="card-drop-target" data-armed={removing} onClick={() => {
                 finish();
@@ -571,15 +573,17 @@ export function CardLayer({
             <MovableRoomCard
               card={entry.card}
               paired={paired}
-              renderContent={entry.renderContent ?? (chart ? collapsed =>
+              renderContent={collapsed => <AnswerReveal pending={!!entry.pending} label={entry.pending ? entry.card.title : undefined}>
+                {entry.renderContent ? entry.renderContent(collapsed) : chart ?
                 <article className="stage-fact stage-fact-live" data-collapsed={collapsed}>
                   <h3>{chart.measure}</h3>
                   {!collapsed && <>
                     {figures.map(item => <p key={item.label}>{item.label} <b>{item.value}</b></p>)}
                     <VaultMiniChart chart={chart} />
                   </>}
-                </article> : undefined)}
-              editable={entry.isSelf}
+                </article> : <RoomCard card={entry.card} collapsed={collapsed} onAir prompt={entry.prompt} />}
+              </AnswerReveal>}
+              editable={entry.isSelf && !entry.pending}
               grabbed={entry.isSelf && held && !secondaryActive}
               onDismiss={entry.isSelf ? onDismiss : undefined}
               prompt={entry.prompt}

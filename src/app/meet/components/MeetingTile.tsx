@@ -105,6 +105,7 @@ export function MeetingTile(props: MeetingTileProps) {
           muted
           aria-label={`${name}'s camera`}
           data-camera={props.sharing ? undefined : props.isSelf ? "self" : "peer"}
+          data-shared-preview={props.sharing ? '' : undefined}
           className={cn("absolute inset-0 size-full bg-black", props.sharing ? "object-contain" : "object-cover")}
         />
       ) : (

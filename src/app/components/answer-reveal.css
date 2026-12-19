@@ -1,0 +1,14 @@
+.answer-reveal__skeleton { display: grid; gap: .42rem; padding: .75rem; min-width: 9rem; }
+.answer-reveal__skeleton span { height: .48rem; border-radius: 1rem; background: linear-gradient(90deg, #8883, #8887, #8883); background-size: 200% 100%; animation: answer-shimmer 1.3s linear infinite; }
+.answer-reveal__skeleton small { font-size: .72rem; }
+.answer-reveal__skeleton span:nth-of-type(2) { width: 82%; }
+.answer-reveal__skeleton span:nth-of-type(3) { width: 59%; }
+.answer-reveal__result { display: grid; animation: answer-grow 220ms ease-out both; }
+.answer-reveal__result > div { min-height: 0; overflow: clip; }
+.answer-reveal__result :is(h2, h3, p, li) { animation: answer-line 160ms ease-out both; }
+.answer-reveal__result :is(p, li):nth-child(2) { animation-delay: 35ms; }
+.answer-reveal__result :is(p, li):nth-child(3) { animation-delay: 70ms; }
+@keyframes answer-shimmer { to { background-position: -200% 0; } }
+@keyframes answer-grow { from { grid-template-rows: minmax(2.8rem, 0fr); } to { grid-template-rows: minmax(2.8rem, 1fr); } }
+@keyframes answer-line { from { opacity: 0; translate: 0 .2rem; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .answer-reveal__skeleton span, .answer-reveal__result, .answer-reveal__result :is(h2, h3, p, li) { animation: none; } }
