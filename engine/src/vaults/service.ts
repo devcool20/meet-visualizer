@@ -386,7 +386,7 @@ export function createVaultService(
   const search = new VaultSearch(db);
   // Preload only complete, bounded sets of structured tables. The normal
   // owner-scoped search handles larger vaults and ambiguous requests.
-  const tables = new LRUCache<string,{revision:string;rows:Source[]}>({
+  const tables = new LRUCache<string,{revision:string;rows:Source[];proseComplete?:boolean}>({
     maxSize: 8 * 1024 * 1024, sizeCalculation: value => Buffer.byteLength(JSON.stringify(value)),
     ttl: 10 * 60_000,
   });
@@ -423,7 +423,7 @@ export function createVaultService(
         if (!doc || !row.location.endsWith(marker)) return;
         passages.push({...row,name:doc.name,location:row.location.replace(marker,'')});
       }
-      tables.set(key,{revision,rows:[...rows,...passages]});
+      tables.set(key,{revision,rows:[...rows,...passages],proseComplete:true});
     } finally { warming.delete(key); }
   }
   const queryVectors = new LRUCache<string, number[]>({ max: 256, ttl: 10 * 60_000 });
@@ -663,15 +663,24 @@ export function createVaultService(
     const readyForGraph = allDocs.filter(doc => doc.status === 'ready' && (!documentIds || documentIds?.includes(doc.id)));
     if (wholeDocumentGraph && readyForGraph.length === 1 && readyForGraph[0].pageCount === 1) {
       const doc = readyForGraph[0];
-      const { data, error } = await db.from('vault_evidence').select('id,location,content,artifact_type')
-        .eq('owner_id', owner).eq('vault_id', vaultId).eq('document_id', doc.id).eq('doc_status', 'ready')
-        .in('artifact_type', ['text_passage', 'structured_table', 'extracted_figure']).limit(24);
-      if (!error && data?.length && data.length < 24 && data.every(row => row.artifact_type === 'text_passage')) {
-        for (const row of data) {
-          if (!row.location.endsWith(marker) || row.location.includes(' · Visual')) continue;
-          const graph = documentFlow(doc.title || doc.name, { ...row, name: doc.name, location: row.location.replace(marker, '') });
-          if (graph) return { ...graph, retrievalMs: 0, answerMs: Math.round(performance.now() - start) };
+      const cachedRows = tables.get(owner + ':' + vaultId);
+      let passages: Source[] = [];
+      if (cachedRows?.proseComplete && cachedRows.revision === revisionOf(allDocs)) {
+        const matchingRows = cachedRows.rows.filter(row => row.document_id === doc.id);
+        if (matchingRows.every(row => parseArtifactType(row.cells) === 'text_passage')) passages = matchingRows;
+      } else {
+        const { data, error } = await db.from('vault_evidence').select('id,location,content,artifact_type')
+          .eq('owner_id', owner).eq('vault_id', vaultId).eq('document_id', doc.id).eq('doc_status', 'ready')
+          .in('artifact_type', ['text_passage', 'structured_table', 'extracted_figure']).limit(24);
+        if (!error && data && data.length < 24 && data.every(row => row.artifact_type === 'text_passage')) {
+          passages = data.filter(row => row.location.endsWith(marker))
+            .map(row => ({ ...row, name: doc.name, location: row.location.replace(marker, '') }));
         }
+      }
+      for (const row of passages) {
+        if (row.location.includes(' · Visual')) continue;
+        const graph = documentFlow(doc.title || doc.name, row);
+        if (graph) return { ...graph, retrievalMs: 0, answerMs: Math.round(performance.now() - start) };
       }
     }
     if (!wholeDocumentGraph && (documentOverview || vaultOverviewQuestion)) {

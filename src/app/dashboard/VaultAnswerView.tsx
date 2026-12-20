@@ -47,7 +47,7 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
     return () => { observer?.disconnect(); node.removeEventListener('scroll', measure); };
   }, [scrollable, answer.card.id]);
   const metrics = answer.card.blocks.flatMap(block => block.kind === 'metric_row' ? block.items : []);
-  return <section className={"vault-answer" + (compact ? " vault-answer-compact" : "")} data-narrative={!visualization} tabIndex={compact && !visualization && !collapsed ? 0 : undefined} data-paired={!!visualization && !compact} data-collapsed={collapsed} aria-label="Private vault answer">
+  return <section className={"vault-answer" + (compact ? " vault-answer-compact" : "")} data-engine-ms={answer.answerMs} data-narrative={!visualization} tabIndex={compact && !visualization && !collapsed ? 0 : undefined} data-paired={!!visualization && !compact} data-collapsed={collapsed} aria-label="Private vault answer">
     <div ref={viewport} className={scrollable ? 'vault-answer-scroll' : 'vault-answer-unclipped'}>
     <article ref={article} className="vault-answer-card">
       <h3>{visualization?.measure || answer.card.title || question}</h3>
