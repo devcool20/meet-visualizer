@@ -73,7 +73,7 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
         : block.kind === 'bullets' ? <AnswerPoints key={index} items={block.items} /> : null)}
       {!collapsed && !visualization && chart && <dl className="vault-answer-metrics">{chart.series.map(point =>
         <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {chart.unit}</dd></div>)}</dl>}
-      {!collapsed && feedbackToken && <VaultAnswerFeedback key={answer.card.id} cardId={answer.card.id} token={feedbackToken} />}
+      {!collapsed && feedbackToken && <VaultAnswerFeedback key={answer.card.id} cardId={answer.card.id} token={feedbackToken} question={question} card={answer.card} />}
     </article>
     </div>
     {scrollable && scroll.overflow && <button type="button" className="vault-answer-more"

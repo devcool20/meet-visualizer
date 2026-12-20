@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CardSpec } from '@stash/card-spec';
 import { AnswerReveal } from '@/app/components/AnswerReveal';
-import { vaultRequest, VaultRequestError, type AccessToken } from '@/lib/vaults';
-import { gestureFrameCrop, type ScreenPoint } from '../lib/screen-crop';
-import { RoomCard } from './RoomCard';
+import { vaultRequest, VaultRequestError, type AccessToken, type VaultAnswer } from '@/lib/vaults';
+import { gestureBounds, gestureFrameCrop, type ScreenPoint } from '../lib/screen-crop';
+import { VaultAnswerView } from '@/app/dashboard/VaultAnswerView';
 import './screen-ask.css';
 
-export function ScreenAsk({ token, owner, seat, vaultId, documentId }: {
-  token: AccessToken; owner?: string; seat?: string | null; vaultId?: string; documentId?: string;
+export function ScreenAsk({ token, owner, seat, vaultId, documentId, recordAnswer }: {
+  token: AccessToken; owner?: string; seat?: string | null; vaultId?: string; documentId?: string; recordAnswer?: (answer: VaultAnswer, question: string) => void;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
@@ -32,34 +32,17 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId }: {
       context.fillStyle = 'rgba(19, 13, 29, .38)';
       context.fillRect(0, 0, frame.width, frame.height);
       if (!points.length) return;
+      const bounds = gestureBounds(frame.width, frame.height, points);
+      if (!bounds) return;
+      const { left, top, cropWidth, cropHeight } = bounds;
       const scale = canvas.getBoundingClientRect().width / canvas.width || 1;
-      context.beginPath();
-      context.moveTo(points[0].x, points[0].y);
-      for (let i = 1; i < points.length; i++) {
-        const previous = points[i - 1], current = points[i];
-        context.quadraticCurveTo(previous.x, previous.y, (previous.x + current.x) / 2, (previous.y + current.y) / 2);
-      }
-      const tip = points[points.length - 1];
-      context.lineTo(tip.x, tip.y);
-      context.save();
-      if (points.length > 3) {
-        context.save();
-        context.clip();
-        context.drawImage(frame, 0, 0);
-        context.restore();
-      }
-      context.lineCap = 'round';
-      context.lineJoin = 'round';
-      context.shadowColor = '#b17cff';
-      context.shadowBlur = 14 / scale;
-      context.strokeStyle = '#f4e9ff';
-      context.lineWidth = 3 / scale;
-      context.stroke();
-      context.beginPath();
-      context.arc(tip.x, tip.y, 4 / scale, 0, Math.PI * 2);
-      context.fillStyle = '#fff';
-      context.fill();
-      context.restore();
+      context.drawImage(frame, left, top, cropWidth, cropHeight, left, top, cropWidth, cropHeight);
+      context.strokeStyle = '#e9dcff';
+      context.lineWidth = 2 / scale;
+      context.shadowColor = '#8450e7';
+      context.shadowBlur = 5 / scale;
+      context.strokeRect(left, top, cropWidth, cropHeight);
+      context.shadowBlur = 0;
     }
     function addPoint(x: number, y: number) {
       if (!frame || !overlay.current) return;
@@ -111,7 +94,7 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId }: {
       cancel();
       if (!crop) return;
       let image = '';
-      for (const quality of [0.8, 0.64, 0.48, 0.32]) {
+      for (const quality of [0.85, 0.72, 0.56, 0.42, 0.30]) {
         image = crop.toDataURL('image/jpeg', quality).split(',')[1] ?? '';
         if (image && image.length <= 90_000) break;
       }
@@ -128,7 +111,11 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId }: {
         method: 'POST', signal: controller.signal,
         ...(seat && vaultId ? { headers: { 'x-stash-vault-seat': seat } } : {}),
         body: JSON.stringify({ image, vaultId, documentId: documentId || undefined }),
-      }).then(setAnswer).catch(cause => {
+      }).then(card => {
+        if (controller.signal.aborted) return;
+        setAnswer(card);
+        recordAnswer?.({ card, sources: [], answerMs: 0, retrievalMs: 0 }, 'What is in the selected part of the shared screen?');
+      }).catch(cause => {
         if (controller.signal.aborted) return;
         if (cause instanceof VaultRequestError && cause.status === 404 && cause.message.startsWith('Vault request failed')) {
           setError('Screen Ask is unavailable on the current meeting server.');
@@ -154,7 +141,7 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId }: {
       window.removeEventListener('keyup', capture);
       window.removeEventListener('blur', cancel);
     };
-  }, [owner, token, seat, vaultId, documentId]);
+  }, [owner, token, seat, vaultId, documentId, recordAnswer]);
 
   if (!owner) return null;
   return (
@@ -164,7 +151,7 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId }: {
       {(pending || answer || error) && (
         <div className="screen-ask__card" aria-live="polite" aria-busy={pending}>
           <AnswerReveal pending={pending} label="Reading the shared screen">
-            {answer && <RoomCard card={answer} />}
+            {answer && <VaultAnswerView answer={{ card: answer, sources: [], answerMs: 0, retrievalMs: 0 }} compact />}
             {error && <p>{error}</p>}
           </AnswerReveal>
         </div>

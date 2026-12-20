@@ -1,9 +1,7 @@
 export type ScreenPoint = { x: number; y: number };
 
-export function gestureFrameCrop(frame: HTMLCanvasElement, points: ScreenPoint[]) {
+export function gestureBounds(width: number, height: number, points: ScreenPoint[]) {
   if (!points.length) return null;
-  const width = frame.width;
-  const height = frame.height;
   const start = points[0];
   const bounds = points.reduce((box, point) => ({
     left: Math.min(box.left, point.x), right: Math.max(box.right, point.x),
@@ -15,7 +13,14 @@ export function gestureFrameCrop(frame: HTMLCanvasElement, points: ScreenPoint[]
   const cropHeight = Math.min(height, Math.ceil(Math.max(spanY * 1.18, 90)));
   const left = Math.round(Math.min(width - cropWidth, Math.max(0, (bounds.left + bounds.right - cropWidth) / 2)));
   const top = Math.round(Math.min(height - cropHeight, Math.max(0, (bounds.top + bounds.bottom - cropHeight) / 2)));
-  const scale = Math.min(1, 1200 / Math.max(cropWidth, cropHeight));
+  return { left, top, cropWidth, cropHeight };
+}
+
+export function gestureFrameCrop(frame: HTMLCanvasElement, points: ScreenPoint[]) {
+  const bounds = gestureBounds(frame.width, frame.height, points);
+  if (!bounds) return null;
+  const { left, top, cropWidth, cropHeight } = bounds;
+  const scale = Math.min(1, 1600 / Math.max(cropWidth, cropHeight));
   const crop = document.createElement('canvas');
   crop.width = Math.max(1, Math.round(cropWidth * scale));
   crop.height = Math.max(1, Math.round(cropHeight * scale));

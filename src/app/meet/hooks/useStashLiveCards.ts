@@ -120,6 +120,7 @@ export interface UseStashLiveCardsResult extends StashCardState {
   updateOnAir: (patch: CardUpdate) => void;
   /** Library cards, for the picker's quick list. */
   library: ApiCard[];
+  savedCards: CardSpec[];
   libraryError: string | null;
   refreshLibrary: () => Promise<void>;
   language: string;
@@ -182,6 +183,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
   const [card, setCard] = useState<CardSpec | null>(null);
   const memory = useRef(new Map<string, string>());
+  const [savedCards, setSavedCards] = useState<CardSpec[]>([]);
   const remember = useCallback((card: CardSpec, topic = card.title) => {
     if (card.blocks.some(block => block.kind === 'status_list' && block.rows.some(row => row.text === 'Clarification needed'))) return;
     const details = card.blocks.flatMap(block => {
@@ -191,6 +193,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     }).join(' ').slice(0, 150);
     const summary = [topic.slice(0, 100), card.title, card.subtitle, details].filter(Boolean).join(' | ').slice(0, 320);
     if (memory.current.get(card.id) === summary) return;
+    setSavedCards(previous => [card, ...previous.filter(saved => saved.id !== card.id)].slice(0, 50));
     memory.current.delete(card.id);
     memory.current.set(card.id, summary);
     if (memory.current.size > 12) {
@@ -200,6 +203,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   }, []);
   useEffect(() => {
     memory.current.clear();
+    setSavedCards([]);
     return () => { memory.current.clear(); };
   }, [opts.roomCode]);
   useEffect(() => {
@@ -905,6 +909,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     dismiss,
     updateOnAir,
     library,
+    savedCards,
     libraryError,
     refreshLibrary,
     language,

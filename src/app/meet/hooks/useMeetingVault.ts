@@ -1,5 +1,5 @@
 import { expandQuestion } from '@/lib/vaultGlossary';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVaultChartPreference } from '@/lib/useVaultChartPreference';
 import type { CardUpdate } from '../lib/card-layout';
 import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultClientContext, type VaultDocument, type VaultProgress } from '@/lib/vaults';
@@ -36,6 +36,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const [target,setTarget] = useState<string | null>(null);
   const identity = seat && owner ? seat + ':' + owner : null;
   const [state, setState] = useState<{ identity: string; vault: Vault | null; question?: string; answer?: VaultAnswer }>();
+  const [savedAnswers, setSavedAnswers] = useState<{ identity: string; vaultId?: string; question: string; answer: VaultAnswer }[]>([]);
   const [chartPreference,setChartPreference] = useVaultChartPreference(owner);
   const chartPreferenceRef = useRef(chartPreference);
   chartPreferenceRef.current = chartPreference;
@@ -46,6 +47,11 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const activeIdentity = useRef(identity);
   activeIdentity.current = identity;
   const selected = identity && state?.identity === identity ? state.vault : null;
+  const recordAnswer = useCallback((answer: VaultAnswer, question: string) => {
+    if (!identity) return;
+    setSavedAnswers(previous => [{ identity, vaultId: selected?.id, question, answer },
+      ...previous.filter(entry => entry.identity === identity && entry.answer.card.id !== answer.card.id)].slice(0, 50));
+  }, [identity, selected?.id]);
   const changing = !!identity && pending === identity;
   const answer = identity && state?.identity === identity ? state.answer : undefined;
   useEffect(() => {
@@ -156,11 +162,15 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
       pendingPaint.current = { id:result.card.id,start };
+      const saved = { ...result, card: { ...result.card, position: 'left' as const, roomPlacement: lastPlacement.current ?? { x: .03, y: .24 } } };
+      recordAnswer(saved, text);
       setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
-  } : undefined, [requested, selected, changing, token, seat, identity, owner, focusId]);
+  } : undefined, [requested, selected, changing, token, seat, identity, owner, focusId, recordAnswer]);
 
   return {
+    recordAnswer,
+    savedAnswers: savedAnswers.filter(entry => entry.identity === identity && entry.vaultId === selected?.id),
     pendingPlacement: lastPlacement.current ?? { x: .03, y: .24 },
     listing, refresh: () => setReload(n=>n+1), target,
     token, owner, seat, requested, setRequested, chartPreference, setChartPreference,

@@ -1,0 +1,6 @@
+.vault-answer-feedback { margin-top: 8px; color: var(--muted-foreground); font-size: .72rem; }
+.vault-answer-feedback summary { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.vault-answer-feedback summary::-webkit-details-marker { display: none; }
+.vault-answer-feedback > div { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.vault-answer-feedback button { padding: 3px 7px; border: 1px solid var(--border-strong); border-radius: 7px; color: var(--foreground); cursor: pointer; }
+.vault-answer-feedback button:hover, .vault-answer-feedback button:focus-visible { background: color-mix(in srgb, var(--brand) 14%, var(--card)); }

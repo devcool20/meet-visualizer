@@ -145,7 +145,7 @@ function ShareTile({ id, name, isSelf }: { id: string; name: string; isSelf: boo
       className="w-full"
     >
       {source && <ScreenAsk key={`${source.id}:${ctx.vault.selected?.id ?? ''}:${ctx.vault.focusId}`} token={ctx.vault.token} owner={ctx.vault.owner}
-        seat={ctx.vault.seat} vaultId={ctx.vault.selected?.id} documentId={ctx.vault.focusId} />}
+        seat={ctx.vault.seat} vaultId={ctx.vault.selected?.id} documentId={ctx.vault.focusId} recordAnswer={ctx.vault.recordAnswer} />}
     </MeetingTile>
   );
 }

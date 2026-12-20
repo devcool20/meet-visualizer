@@ -3,5 +3,5 @@
 .screen-ask__selection[data-armed="true"] { visibility: visible; animation: screen-selection-in 180ms ease-out; }
 @keyframes screen-selection-in { from { opacity: .3; } to { opacity: 1; } }
 .screen-ask__shortcut { position: absolute; right: .75rem; top: .75rem; padding: .2rem .45rem; background: #17131bea; color: #eee8f7; border-radius: .35rem; font-size: .7rem; }
-.screen-ask__card { position: absolute; right: .75rem; top: 2.5rem; width: min(18rem, calc(100% - 1.5rem)); max-height: 80%; overflow: auto; padding: .75rem; border-radius: .65rem; background: var(--background); color: var(--foreground); pointer-events: auto; }
+.screen-ask__card { position: absolute; left: .75rem; top: 3rem; width: min(23rem, calc(100% - 1.5rem)); max-height: 80%; overflow: auto; padding: 0; border-radius: .85rem; background: var(--card); color: var(--foreground); pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .screen-ask__selection[data-armed="true"] { animation: none; } }

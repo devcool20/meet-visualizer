@@ -174,9 +174,9 @@ export function CardLayer({
     else if (commit && gesture.current && draftRef.current) {
       const presentation =
         gesture.current.mode === "resize"
-          ? rawScale.current < 0.72
+          ? rawScale.current < 0.82
             ? "minimized"
-            : rawScale.current > 1.42
+            : rawScale.current > 1.24
               ? "expanded"
               : "normal"
           : draftRef.current.roomPresentation;
@@ -241,9 +241,11 @@ export function CardLayer({
       const seat = element.parentElement!.getBoundingClientRect();
       const now = performance.now();
       const active = gesture.current;
-      // Lock a drag to its original hand. A second hand entering the frame
-      // cannot turn a move into a resize until the first grip releases.
-      if (active?.mode === "move") span = undefined;
+      // Let a stable second grip promote a move into resize.
+      if (active?.mode === "move" && span !== undefined && span >= 0.08) {
+        finish(false);
+        return;
+      }
       const trackingHand = active?.mode === "move"
         ? detected?.find(candidate => candidate.id === active.handId)
         : hand;
@@ -561,7 +563,7 @@ export function CardLayer({
         const figures = entry.card.blocks.flatMap(b => b.kind === "metric_row" ? b.items : []);
         const secondaryActive = entry.isSelf && targetingInsight.current;
         return (
-          <CardSeat key={entry.isSelf ? entry.ownerId + ':local-answer' : entry.ownerId + ':' + entry.card.id} owner={entry.ownerId}>
+          <CardSeat key={entry.isSelf ? entry.ownerId + ':local-answer' : entry.ownerId + ':' + entry.card.id} owner={entry.isSelf ? "" : entry.ownerId}>
             {entry.isSelf && held && onDismiss && (
               <button type="button" className="card-drop-target" data-armed={removing} onClick={() => {
                 finish();

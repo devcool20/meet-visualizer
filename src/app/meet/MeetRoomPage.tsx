@@ -298,6 +298,7 @@ function SidePanel() {
             exit={{ width: 0, opacity: 0 }}
             transition={{ duration: 0.24, ease: EASE }}
             aria-label={panelLabel(ctx.panel)}
+            data-panel={ctx.panel}
             className="room-side-panel absolute inset-y-0 right-0 z-20 flex shrink-0 flex-col overflow-hidden border-l border-border bg-background"
           >
             <div className="flex h-full w-[340px] max-w-[88vw] flex-col">

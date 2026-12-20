@@ -1,0 +1,16 @@
+.live-stage-room .room-side-panel[data-panel='cards'] {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border-strong);
+}
+.meeting-cards { display: grid; align-content: start; gap: 8px; padding: 12px; }
+.meeting-cards > p, .meeting-cards summary { display: flex; align-items: center; gap: 8px; }
+.meeting-cards > p, .meeting-cards small { color: var(--muted-foreground); }
+.meeting-cards summary { list-style: none; cursor: pointer; padding: 9px; border-radius: 10px; }
+.meeting-cards summary::-webkit-details-marker { display: none; }
+.meeting-cards summary svg { flex: none; color: var(--brand); }
+.meeting-cards summary:hover, .meeting-cards details[open] > summary {
+  background: color-mix(in srgb, var(--brand) 12%, var(--card));
+}
+.meeting-cards details[open] > summary svg { rotate: 90deg; }
+.meeting-cards h3:not(article h3) { margin: 10px 9px 4px; font-size: .8rem; }

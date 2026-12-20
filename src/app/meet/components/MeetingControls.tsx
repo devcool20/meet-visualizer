@@ -3,7 +3,6 @@ import { Elephant } from "../../components/Elephant";
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import { MessageSquare, Mic, MicOff, MoreVertical, PencilLine, PhoneOff, Sparkles, Users, Video, VideoOff } from "@/app/components/InkIcons";
 import { Captions, FlipHorizontal, MonitorUp } from "lucide-react";
 import { Button } from '@/app/components/ui/button';
@@ -14,7 +13,6 @@ import {
   TooltipTrigger,
 } from '@/app/components/ui/tooltip';
 import { cn } from '@/app/components/ui/utils';
-import { EASE } from '@/app/motion';
 import { MEETING_REACTIONS } from '@stash/meeting-spec';
 import type { CardPosition } from '@stash/card-spec';
 import { useMeetingContext } from '../MeetingProvider';
@@ -218,7 +216,6 @@ function MoreMenu({ onOpenInvite, onType, mascot, toggleMascot }: { mascot: bool
       />
       {createPortal(
         <div className="meeting-room">
-          <AnimatePresence>
             {open ? (
               <>
                 <button
@@ -227,11 +224,7 @@ function MoreMenu({ onOpenInvite, onType, mascot, toggleMascot }: { mascot: bool
                   className="fixed inset-0 z-30 cursor-default"
                   onClick={() => setOpen(false)}
                 />
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.16, ease: EASE }}
+                <div
                   className="room-more-panel fixed z-40 rounded-panel border border-border bg-card/95 shadow-lifted backdrop-blur-xl"
                 >
                   <div className="room-more-scroll">
@@ -305,15 +298,13 @@ function MoreMenu({ onOpenInvite, onType, mascot, toggleMascot }: { mascot: bool
                       <MenuRow
                         icon={<Mic className="size-4" />}
                         label={ctx.media.micOn ? 'Mute microphone' : 'Unmute microphone'}
-                        detail={micDetail(ctx.micLevel.level)}
                         onClick={() => ctx.setMicOn(!ctx.media.micOn)}
                       />
                     </div>
                   </div>
-                </motion.div>
+                </div>
               </>
             ) : null}
-          </AnimatePresence>
         </div>,
         document.getElementById("root") ?? document.body,
       )}
@@ -365,13 +356,6 @@ function MenuRow({
       </span>
     </button>
   );
-}
-
-function micDetail(level: number): string {
-  if (level <= 0.001) return 'No signal — check your input device';
-  if (level < 0.05) return 'Quiet';
-  if (level < 0.4) return 'Healthy';
-  return 'Hot — you may clip';
 }
 
 function stashLabel(phase: CardPhase): string {

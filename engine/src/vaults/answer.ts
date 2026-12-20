@@ -81,7 +81,7 @@ export function clarificationCard(text: string): VaultAnswerResult {
   };
 }
 
-export function vaultOverview(name: string, documents: readonly { name: string; status: string; summary?: string; title?: string; headings?: string[] }[]): VaultAnswerResult {
+export function vaultOverview(name: string, documents: readonly { name: string; status: string; summary?: string; title?: string; headings?: string[] }[], documentOnly = false): VaultAnswerResult {
   const ready = documents.filter(doc => doc.status === 'ready');
   if (!ready.length) return clarificationCard('This vault has no ready documents to summarize yet.');
   const items = ready.slice(0, 5).map(doc => {
@@ -94,10 +94,11 @@ export function vaultOverview(name: string, documents: readonly { name: string; 
       !/^\d+-page PDF document\.?$/i.test(description);
     const detail = hasDescription ? description : sections || description;
     const clipped = detail && detail.length > 175 ? detail.slice(0, 175).replace(/\s+\S*$/, '') + '…' : detail;
+    if (documentOnly) return (description || sections || 'This document has no indexed summary yet.').slice(0, 620);
     return `${topic.slice(0, 88)}${clipped ? ` — ${clipped}` : ''}`;
   });
   return {
-    card: makeCard(name || 'Vault overview', [
+    card: makeCard(name || 'Vault overview', documentOnly ? [{ kind: 'text', paragraphs: items }] : [
       { kind: 'text', paragraphs: [`${ready.length} indexed ${ready.length === 1 ? 'document' : 'documents'}${ready.length > items.length ? ` · showing ${items.length}` : ''}`] },
       { kind: 'bullets', items },
     ]),
