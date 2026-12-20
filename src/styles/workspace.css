@@ -291,7 +291,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 @media(prefers-reduced-motion:no-preference){
   html:not([data-motion=reduced]) #root {
-    & :is(.dashboard-sidebar,.workspace-mobile,.dashboard-shell main h1:not(.vault-hero h1),.room-device-dialog,.flow-header,.vault-hero,.vault-section,.preflight-camera,.preflight-setup,.entry-door,.entry-intro,.practice-setup,.rehearsal-inputs,.call-tools,.call-identity,.room-controls-compact,.room-more-panel,.room-voice-popover,.room-side-panel){
+    & :is(.dashboard-sidebar,.workspace-mobile,.dashboard-shell main h1:not(.vault-hero h1),.room-device-dialog,.flow-header,.vault-hero,.vault-section,.preflight-camera,.preflight-setup,.entry-door,.entry-intro,.practice-setup,.rehearsal-inputs,.call-tools,.call-identity,.room-controls-compact,.room-voice-popover,.room-side-panel){
       animation:orumi-panel .36s cubic-bezier(.2,.85,.2,1) backwards;
     }
     & :is(.preflight-setup,.vault-files,.entry-door){animation-delay:85ms}
