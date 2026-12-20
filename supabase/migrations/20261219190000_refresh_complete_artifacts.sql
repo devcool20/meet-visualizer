@@ -1,6 +1,6 @@
 begin;
 -- Legacy payloads can be ranked even when their JSON was cut mid-value.
-create function public.vault_payload_is_invalid(payload text) returns boolean
+create or replace function public.vault_payload_is_invalid(payload text) returns boolean
 language plpgsql immutable strict set search_path = '' as $$
 begin
   perform payload::jsonb;
@@ -19,7 +19,7 @@ where d.status = 'ready' and d.index_revision < 2 and d.lease is null and d.refr
       and public.vault_payload_is_invalid(cell->>'text')
   );
 
-create function public.claim_refresh_v2() returns setof public.vault_documents
+create or replace function public.claim_refresh_v2() returns setof public.vault_documents
 language sql set search_path = '' as $$
   update public.vault_documents
   set lease = gen_random_uuid(), refresh_tries = refresh_tries + 1, updated_at = now()
