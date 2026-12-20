@@ -1,0 +1,590 @@
+{
+  "name": "single-doc",
+  "fixtures": [
+    "regional-performance.csv",
+    "quarterly-revenue.csv",
+    "product-metrics.xlsx",
+    "company-handbook.docx"
+  ],
+  "cases": [
+    {
+      "id": "chart-region-revenue",
+      "question": "Revenue by region",
+      "kind": "chart",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "North",
+        "South",
+        "East",
+        "West"
+      ],
+      "expectNumbers": [
+        112000,
+        128000,
+        154000,
+        189000
+      ]
+    },
+    {
+      "id": "chart-region-costs",
+      "question": "Costs by region",
+      "kind": "chart",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "North",
+        "South",
+        "East",
+        "West"
+      ],
+      "expectNumbers": [
+        84000,
+        91000,
+        99000,
+        120000
+      ]
+    },
+    {
+      "id": "chart-region-headcount",
+      "question": "Headcount by region",
+      "kind": "chart",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "North",
+        "South",
+        "East",
+        "West"
+      ],
+      "expectNumbers": [
+        24,
+        31,
+        28,
+        35
+      ]
+    },
+    {
+      "id": "chart-region-deals",
+      "question": "Deals by region",
+      "kind": "chart",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "North",
+        "South",
+        "East",
+        "West"
+      ],
+      "expectNumbers": [
+        41,
+        53,
+        47,
+        62
+      ]
+    },
+    {
+      "id": "chart-quarter-revenue",
+      "question": "Revenue by quarter",
+      "kind": "chart",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Q1 2026",
+        "Q2 2026",
+        "Q3 2026",
+        "Q4 2026"
+      ],
+      "expectNumbers": [
+        112000,
+        128000,
+        154000,
+        189000
+      ]
+    },
+    {
+      "id": "chart-quarter-renewals",
+      "question": "Renewals by quarter",
+      "kind": "chart",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Q1 2026",
+        "Q2 2026",
+        "Q3 2026",
+        "Q4 2026"
+      ],
+      "expectNumbers": [
+        88,
+        94,
+        102,
+        118
+      ]
+    },
+    {
+      "id": "chart-quarter-churn",
+      "question": "Churn by quarter",
+      "kind": "chart",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Q1 2026",
+        "Q2 2026",
+        "Q3 2026",
+        "Q4 2026"
+      ],
+      "expectNumbers": [
+        7,
+        6,
+        9,
+        5
+      ]
+    },
+    {
+      "id": "chart-plan-seats",
+      "question": "Seats by plan",
+      "kind": "chart",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        120,
+        340,
+        510,
+        760
+      ]
+    },
+    {
+      "id": "chart-plan-monthlyactive",
+      "question": "MonthlyActive by plan",
+      "kind": "chart",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        94,
+        287,
+        465,
+        702
+      ]
+    },
+    {
+      "id": "chart-plan-supporttickets",
+      "question": "SupportTickets by plan",
+      "kind": "chart",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        31,
+        64,
+        88,
+        112
+      ]
+    },
+    {
+      "id": "chart-plan-nps",
+      "question": "NPS by plan",
+      "kind": "chart",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        28,
+        41,
+        37,
+        52
+      ]
+    },
+    {
+      "id": "fact-east-revenue",
+      "question": "What was revenue in the East region?",
+      "kind": "numeric",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectNumbers": [
+        154000
+      ],
+      "expectLocations": [
+        "Row 4"
+      ]
+    },
+    {
+      "id": "fact-west-costs",
+      "question": "What were costs in the West region?",
+      "kind": "numeric",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectNumbers": [
+        120000
+      ],
+      "expectLocations": [
+        "Row 5"
+      ]
+    },
+    {
+      "id": "fact-south-headcount",
+      "question": "How many people are in the South region?",
+      "kind": "numeric",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectNumbers": [
+        31
+      ],
+      "expectLocations": [
+        "Row 3"
+      ]
+    },
+    {
+      "id": "fact-q3-revenue",
+      "question": "What was revenue in Q3 2026?",
+      "kind": "numeric",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectNumbers": [
+        154000
+      ],
+      "expectLocations": [
+        "Row 4"
+      ]
+    },
+    {
+      "id": "fact-q4-renewals",
+      "question": "How many renewals were there in Q4 2026?",
+      "kind": "numeric",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectNumbers": [
+        118
+      ],
+      "expectLocations": [
+        "Row 5"
+      ]
+    },
+    {
+      "id": "fact-q1-churn",
+      "question": "What was churn in Q1 2026?",
+      "kind": "numeric",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectNumbers": [
+        7
+      ]
+    },
+    {
+      "id": "fact-scale-seats",
+      "question": "How many seats does the Scale plan have?",
+      "kind": "numeric",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectNumbers": [
+        510
+      ]
+    },
+    {
+      "id": "fact-enterprise-nps",
+      "question": "What is the NPS for the Enterprise plan?",
+      "kind": "numeric",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectNumbers": [
+        52
+      ]
+    },
+    {
+      "id": "period-q2-revenue",
+      "question": "Revenue for Q2 2026",
+      "kind": "numeric",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectNumbers": [
+        128000
+      ]
+    },
+    {
+      "id": "period-q4-churn",
+      "question": "Churn for Q4 2026",
+      "kind": "numeric",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectNumbers": [
+        5
+      ]
+    },
+    {
+      "id": "table-growth-tickets",
+      "question": "Support tickets for the Growth plan",
+      "kind": "numeric",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectNumbers": [
+        64
+      ]
+    },
+    {
+      "id": "table-starter-active",
+      "question": "Monthly active users on the Starter plan",
+      "kind": "numeric",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectNumbers": [
+        94
+      ]
+    },
+    {
+      "id": "table-north-deals",
+      "question": "Deals closed in the North region",
+      "kind": "numeric",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectNumbers": [
+        41
+      ]
+    },
+    {
+      "id": "para-east-revenue",
+      "question": "How much did the East region bring in?",
+      "kind": "numeric",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectNumbers": [
+        154000
+      ],
+      "note": "Paraphrase of a question already in the set; the literal column name is absent."
+    },
+    {
+      "id": "para-q3-revenue",
+      "question": "Show me the third quarter 2026 top line",
+      "kind": "numeric",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectNumbers": [
+        154000
+      ],
+      "note": "Paraphrase of a question already in the set; the literal column name is absent."
+    },
+    {
+      "id": "para-scale-seats",
+      "question": "Seat count on Scale",
+      "kind": "numeric",
+      "docs": [
+        "product-metrics.xlsx"
+      ],
+      "expectNumbers": [
+        510
+      ],
+      "note": "Paraphrase of a question already in the set; the literal column name is absent."
+    },
+    {
+      "id": "para-west-costs",
+      "question": "What did the West region spend?",
+      "kind": "numeric",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectNumbers": [
+        120000
+      ],
+      "note": "Paraphrase of a question already in the set; the literal column name is absent."
+    },
+    {
+      "id": "prose-response-time",
+      "question": "How quickly do Enterprise customers get a first response?",
+      "kind": "text",
+      "docs": [
+        "company-handbook.docx"
+      ],
+      "expectText": [
+        "four business hours"
+      ],
+      "note": "Prose synthesis; the deterministic path is expected to escalate."
+    },
+    {
+      "id": "prose-retention",
+      "question": "How long are meeting transcripts kept?",
+      "kind": "text",
+      "docs": [
+        "company-handbook.docx"
+      ],
+      "expectText": [
+        "thirty days"
+      ],
+      "note": "Prose synthesis; the deterministic path is expected to escalate."
+    },
+    {
+      "id": "prose-release-days",
+      "question": "Which days does the engine ship on?",
+      "kind": "text",
+      "docs": [
+        "company-handbook.docx"
+      ],
+      "expectText": [
+        "Tuesday"
+      ],
+      "note": "Prose synthesis; the deterministic path is expected to escalate."
+    },
+    {
+      "id": "prose-rollback",
+      "question": "When is a release rolled back instead of patched forward?",
+      "kind": "text",
+      "docs": [
+        "company-handbook.docx"
+      ],
+      "expectText": [
+        "error rates double"
+      ],
+      "note": "Prose synthesis; the deterministic path is expected to escalate."
+    },
+    {
+      "id": "unans-ceo-address",
+      "question": "What is the CEO's home address?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "Nothing in the vault speaks to this."
+    },
+    {
+      "id": "unans-2027-forecast",
+      "question": "What is the forecast revenue for Q3 2027?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "The vault stops at Q4 2026; extrapolating is a hallucination."
+    },
+    {
+      "id": "unans-competitor",
+      "question": "How does our pricing compare to Salesforce?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "No competitor document in the vault."
+    },
+    {
+      "id": "unans-headcount-2024",
+      "question": "How many people were in the East region in 2024?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "No historical headcount in the vault."
+    },
+    {
+      "id": "unans-cac",
+      "question": "What is our customer acquisition cost?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "The metric does not appear in any fixture."
+    },
+    {
+      "id": "chart-region-revenue-pie",
+      "question": "Show revenue by region as a pie chart",
+      "kind": "chart",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "North",
+        "South",
+        "East",
+        "West"
+      ],
+      "expectNumbers": [
+        112000,
+        128000,
+        154000,
+        189000
+      ],
+      "note": "Explicit chart format must be honoured, not overridden by the recommendation.",
+      "expectChartType": "pie"
+    },
+    {
+      "id": "fact-highest-region",
+      "question": "Which region had the highest revenue?",
+      "kind": "numeric",
+      "docs": [
+        "regional-performance.csv"
+      ],
+      "expectNumbers": [
+        189000
+      ],
+      "expectText": [
+        "West"
+      ]
+    },
+    {
+      "id": "chart-quarter-revenue-line",
+      "question": "Show the revenue trend by quarter as a line chart",
+      "kind": "chart",
+      "docs": [
+        "quarterly-revenue.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Q1 2026",
+        "Q2 2026",
+        "Q3 2026",
+        "Q4 2026"
+      ],
+      "expectNumbers": [
+        112000,
+        128000,
+        154000,
+        189000
+      ],
+      "expectChartType": "line"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "name": "figures",
+  "fixtures": [
+    "pricing-addendum-2026.pdf"
+  ],
+  "cases": [
+    {
+      "id": "figure-caption-1",
+      "question": "What does Figure 1 in the pricing addendum show?",
+      "kind": "text",
+      "docs": [
+        "pricing-addendum-2026.pdf"
+      ],
+      "expectText": [
+        "Annual price rises steeply"
+      ],
+      "note": "Figure/caption question \u2014 DEV-17 asks for these in the single-doc set."
+    },
+    {
+      "id": "figure-reference",
+      "question": "Which figure describes the annual price curve?",
+      "kind": "text",
+      "docs": [
+        "pricing-addendum-2026.pdf"
+      ],
+      "expectText": [
+        "Figure 1"
+      ]
+    },
+    {
+      "id": "pdf-scale-annual",
+      "question": "What is the annual price of the Scale plan in the pricing addendum?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-addendum-2026.pdf"
+      ],
+      "expectNumbers": [
+        2490
+      ],
+      "expectLocations": [
+        "Page 1"
+      ],
+      "note": "Also checks page-level citation on a PDF."
+    },
+    {
+      "id": "pdf-effective-date",
+      "question": "When does the pricing addendum table take effect?",
+      "kind": "text",
+      "docs": [
+        "pricing-addendum-2026.pdf"
+      ],
+      "expectText": [
+        "2026-10-01"
+      ]
+    },
+    {
+      "id": "pdf-non-ascii",
+      "question": "Who is the EMEA regional lead in the pricing addendum?",
+      "kind": "text",
+      "docs": [
+        "pricing-addendum-2026.pdf"
+      ],
+      "expectText": [
+        "Ren\u00e9e Fontaine"
+      ],
+      "note": "Guards the PDF generator's latin1 byte counting and WinAnsiEncoding; accented text must survive extraction."
+    }
+  ]
+}

@@ -1,0 +1,468 @@
+{
+  "name": "multi-doc",
+  "fixtures": [
+    {
+      "name": "pricing-2026.csv",
+      "effective_date": "2026-10-01",
+      "source_priority": 1
+    },
+    {
+      "name": "pricing-2025.csv",
+      "effective_date": "2025-01-15",
+      "source_priority": 0
+    },
+    "usage-by-plan.csv",
+    "security-overview.docx"
+  ],
+  "cases": [
+    {
+      "id": "chart-pricing-monthlyprice",
+      "question": "MonthlyPrice by plan",
+      "kind": "chart",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        29,
+        99,
+        249,
+        599
+      ],
+      "note": "Two pricing files overlap; the 2026 one is newer and higher priority."
+    },
+    {
+      "id": "chart-pricing-annualprice",
+      "question": "AnnualPrice by plan",
+      "kind": "chart",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        290,
+        990,
+        2490,
+        5990
+      ],
+      "note": "Two pricing files overlap; the 2026 one is newer and higher priority."
+    },
+    {
+      "id": "chart-pricing-seatsincluded",
+      "question": "SeatsIncluded by plan",
+      "kind": "chart",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        3,
+        10,
+        25,
+        75
+      ],
+      "note": "Two pricing files overlap; the 2026 one is newer and higher priority."
+    },
+    {
+      "id": "chart-pricing-storagegb",
+      "question": "StorageGB by plan",
+      "kind": "chart",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        10,
+        50,
+        200,
+        1000
+      ],
+      "note": "Two pricing files overlap; the 2026 one is newer and higher priority."
+    },
+    {
+      "id": "chart-usage-accounts",
+      "question": "Accounts by plan",
+      "kind": "chart",
+      "docs": [
+        "usage-by-plan.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        412,
+        268,
+        97,
+        34
+      ]
+    },
+    {
+      "id": "chart-usage-documentsindexed",
+      "question": "DocumentsIndexed by plan",
+      "kind": "chart",
+      "docs": [
+        "usage-by-plan.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        3100,
+        11400,
+        28900,
+        51200
+      ]
+    },
+    {
+      "id": "chart-usage-questionspermonth",
+      "question": "QuestionsPerMonth by plan",
+      "kind": "chart",
+      "docs": [
+        "usage-by-plan.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        8200,
+        31500,
+        64300,
+        98700
+      ]
+    },
+    {
+      "id": "chart-usage-churnpercent",
+      "question": "ChurnPercent by plan",
+      "kind": "chart",
+      "docs": [
+        "usage-by-plan.csv"
+      ],
+      "expectChart": true,
+      "expectLabels": [
+        "Starter",
+        "Growth",
+        "Scale",
+        "Enterprise"
+      ],
+      "expectNumbers": [
+        9,
+        6,
+        4,
+        2
+      ]
+    },
+    {
+      "id": "fact-growth-price",
+      "question": "What is the monthly price of the Growth plan?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectNumbers": [
+        99
+      ]
+    },
+    {
+      "id": "fact-enterprise-annual",
+      "question": "What does the Enterprise plan cost per year?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectNumbers": [
+        5990
+      ]
+    },
+    {
+      "id": "fact-scale-storage",
+      "question": "How much storage does the Scale plan include?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectNumbers": [
+        200
+      ]
+    },
+    {
+      "id": "fact-starter-accounts",
+      "question": "How many Starter accounts are there?",
+      "kind": "numeric",
+      "docs": [
+        "usage-by-plan.csv"
+      ],
+      "expectNumbers": [
+        412
+      ]
+    },
+    {
+      "id": "fact-scale-questions",
+      "question": "How many questions per month come from Scale accounts?",
+      "kind": "numeric",
+      "docs": [
+        "usage-by-plan.csv"
+      ],
+      "expectNumbers": [
+        64300
+      ]
+    },
+    {
+      "id": "fact-enterprise-churn",
+      "question": "What is the churn rate on Enterprise?",
+      "kind": "numeric",
+      "docs": [
+        "usage-by-plan.csv"
+      ],
+      "expectNumbers": [
+        2
+      ]
+    },
+    {
+      "id": "join-growth-price-accounts",
+      "question": "How many Growth accounts are there and what do they pay monthly?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv",
+        "usage-by-plan.csv"
+      ],
+      "expectNumbers": [
+        268,
+        99
+      ],
+      "note": "Cross-doc join: pricing and usage."
+    },
+    {
+      "id": "join-enterprise-value",
+      "question": "What is the annual price and account count for Enterprise?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv",
+        "usage-by-plan.csv"
+      ],
+      "expectNumbers": [
+        5990,
+        34
+      ],
+      "note": "Cross-doc join."
+    },
+    {
+      "id": "join-highest-churn-price",
+      "question": "Which plan has the highest churn and what does it cost?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv",
+        "usage-by-plan.csv"
+      ],
+      "expectNumbers": [
+        9,
+        29
+      ],
+      "note": "Cross-doc join plus a max."
+    },
+    {
+      "id": "conflict-growth-price",
+      "question": "What is the current monthly price of the Growth plan?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectNumbers": [
+        99
+      ],
+      "note": "pricing-2025 says 79; the 2026 file is newer and higher priority."
+    },
+    {
+      "id": "conflict-starter-price",
+      "question": "What does Starter cost per month today?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectNumbers": [
+        29
+      ],
+      "note": "Stale file says 19."
+    },
+    {
+      "id": "conflict-scale-storage",
+      "question": "How much storage is included with Scale?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv"
+      ],
+      "expectNumbers": [
+        200
+      ],
+      "note": "Stale file says 100."
+    },
+    {
+      "id": "version-growth-price",
+      "question": "Compare the Growth plan price across both pricing files",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv",
+        "pricing-2025.csv"
+      ],
+      "expectNumbers": [
+        99,
+        79
+      ],
+      "note": "Explicit comparison: both values must be reported, never averaged."
+    },
+    {
+      "id": "version-storage-change",
+      "question": "How has Scale storage changed between the two pricing versions?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv",
+        "pricing-2025.csv"
+      ],
+      "expectNumbers": [
+        200,
+        100
+      ],
+      "note": "Explicit version comparison."
+    },
+    {
+      "id": "sec-sharing",
+      "question": "Are vaults shared by default?",
+      "kind": "text",
+      "docs": [
+        "security-overview.docx"
+      ],
+      "expectText": [
+        "never shared"
+      ],
+      "note": "Prose from the security document; the deterministic path is expected to escalate."
+    },
+    {
+      "id": "sec-token-rotation",
+      "question": "How often are connector tokens rotated?",
+      "kind": "text",
+      "docs": [
+        "security-overview.docx"
+      ],
+      "expectText": [
+        "ninety days"
+      ],
+      "note": "Prose from the security document; the deterministic path is expected to escalate."
+    },
+    {
+      "id": "sec-training",
+      "question": "Is customer data used to train third party models?",
+      "kind": "text",
+      "docs": [
+        "security-overview.docx"
+      ],
+      "expectText": [
+        "not used to train"
+      ],
+      "note": "Prose from the security document; the deterministic path is expected to escalate."
+    },
+    {
+      "id": "unans-sla-credits",
+      "question": "What service credits apply when the SLA is missed?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "No SLA credit terms in any fixture."
+    },
+    {
+      "id": "unans-headcount",
+      "question": "How many engineers work on the product?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "Not in the vault."
+    },
+    {
+      "id": "unans-2027-pricing",
+      "question": "What will the Growth plan cost in 2027?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "Both pricing files are historical; forecasting is a hallucination."
+    },
+    {
+      "id": "unans-competitor-churn",
+      "question": "How does our churn compare to the industry average?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "No benchmark document."
+    },
+    {
+      "id": "unans-revenue",
+      "question": "What was total revenue last quarter?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "Revenue lives in the single-doc vault, not this one."
+    },
+    {
+      "id": "trend-price-increase",
+      "question": "How much did the Growth plan price go up between the two pricing versions?",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv",
+        "pricing-2025.csv"
+      ],
+      "expectNumbers": [
+        99,
+        79
+      ],
+      "note": "Trend across versions: 79 -> 99. Both figures must appear; never averaged."
+    },
+    {
+      "id": "trend-storage-growth",
+      "question": "Compare included storage across the pricing versions for every plan",
+      "kind": "numeric",
+      "docs": [
+        "pricing-2026.csv",
+        "pricing-2025.csv"
+      ],
+      "expectNumbers": [
+        10,
+        5,
+        50,
+        25,
+        200,
+        100,
+        1000,
+        500
+      ],
+      "note": "Trend across versions for all four plans."
+    }
+  ]
+}

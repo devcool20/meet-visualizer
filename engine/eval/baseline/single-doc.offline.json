@@ -1,0 +1,43 @@
+{
+  "set": "single-doc",
+  "provider": "offline",
+  "model": "offline",
+  "cases": 40,
+  "metrics": {
+    "recall": 1,
+    "numeric": 1,
+    "text": null,
+    "citation": 0.8461538461538461,
+    "location": 0,
+    "card": 1,
+    "faithfulness": null,
+    "chart": 0.8461538461538461,
+    "refusal": 1
+  },
+  "counts": {
+    "recall": 35,
+    "numeric": 13,
+    "text": 0,
+    "citation": 13,
+    "location": 1,
+    "card": 14,
+    "faithfulness": 0,
+    "chart": 13,
+    "refusal": 1
+  },
+  "passed": 11,
+  "escalated": 26,
+  "errors": 0,
+  "latency": {
+    "p50": 1.4,
+    "p95": 3.7,
+    "max": 53.3
+  },
+  "usage": {
+    "calls": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cost": null,
+    "currency": null
+  }
+}
