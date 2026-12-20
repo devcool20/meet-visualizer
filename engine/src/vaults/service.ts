@@ -93,11 +93,20 @@ function extractInWorker(
     development ? './extract-worker.ts' : import.meta.url.endsWith('/vaults/worker.js') ? './extract-worker.js' : './vaults/extract-worker.js',
     import.meta.url,
   );
+  // Running through tsx on Lightsail needs more startup heap than the built worker.
+  const heapMb = development ? 384 : 192;
   return new Promise((resolve, reject) => {
     const worker = fork(path, {
-      execArgv: ['--max-old-space-size=192', ...(development ? ['--import', 'tsx'] : [])],
+      execArgv: [`--max-old-space-size=${heapMb}`, ...(development ? ['--import', 'tsx'] : [])],
       serialization: 'advanced',
-      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+    });
+    let stderrTail = '';
+    let heapExhausted = false;
+    worker.stderr?.setEncoding('utf8').on('data', (chunk: string) => {
+      const combined = stderrTail + chunk;
+      heapExhausted ||= /JavaScript heap out of memory/i.test(combined);
+      stderrTail = combined.slice(-64);
     });
     const timer = setTimeout(() => {
       reject(new DocumentError('This document took too long to extract. Split it into smaller files.'));
@@ -111,9 +120,13 @@ function extractInWorker(
     });
     worker.once('error', reject);
     worker.once('exit', (code,signal) => {
-      if(code || signal) console.warn('[vaults] extraction child exited',{code,signal,path:path.pathname});
+      if (code || (signal && signal !== 'SIGTERM')) {
+        console.warn('[vaults] extraction child exited', { code, signal, heapExhausted, heapMb });
+      }
       clearTimeout(timer);
-      reject(new DocumentError('Document extraction stopped unexpectedly.'));
+      reject(new DocumentError(heapExhausted
+        ? 'This document exceeded the extraction memory limit. Try uploading it in smaller sections.'
+        : 'Document extraction stopped unexpectedly.'));
     });
     worker.send({ format, bytes: new Uint8Array(bytes), name });
   });
