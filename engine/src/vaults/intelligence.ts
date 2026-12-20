@@ -188,7 +188,8 @@ function metricDimensions(metric:string, targets:Set<string>) {
 
 function compileChart(data: Observation[], question: string, pref: VaultChartPreference): VaultAnswerResult | undefined {
   if (!allowSeries(question) || pref === 'table' || /\b(total|average|mean|difference|change|growth|sum|top|bottom|highest|lowest|ratio|versus prior|why|how much|how many)\b/i.test(question)) return;
-  const queryTerms = new Set(terms(question));
+  const chartQuestion = question.replace(/\b(?:create|generate|render|build|make)\s+(?:an?\s+)?(?=(?:\w+\s+){0,2}(?:chart|graph)\b)/i, '');
+  const queryTerms = new Set(terms(chartQuestion));
   const matchesGrain = (t:string) => t === 'monthly' && /\bquarter/i.test(question);
   const groups = new Map<string, Observation[]>();
   for (const obs of data) {
@@ -236,7 +237,7 @@ function compileChart(data: Observation[], question: string, pref: VaultChartPre
   if (selected.length === 1) return;
   const chosen = selected.length ? selected : ordered;
   const relevant = [first.metric, ...chosen.flatMap(o => [o.period,o.entity,o.source.name])].join(' ');
-  if (terms(question).some(t => !searchTerms(relevant).includes(t) && !/^(by|year|quarter|monthly|quarterly|annual|month|region|each|period|per|category|breakdown)$/.test(t))) return;
+  if ([...queryTerms].some(t => !searchTerms(relevant).includes(t) && !/^(by|year|quarter|monthly|quarterly|annual|month|region|each|period|per|category|breakdown)$/.test(t))) return;
   const dateKey = (o: Observation) => Number(o.period.match(/\d{4}/)?.[0] ?? 0)*100 + Number(o.period.match(/Q(\d)/i)?.[1] ?? 0);
   const chronological = time && chosen.every(o => /^(?:Q[1-4](?:\s+\d{4})?|\d{4})(?:\s*\((?:fcst|forecast|est|projected|actual|e|a)\))?$/i.test(o.period));
   if (chronological) chosen.sort((a,b)=>dateKey(a)-dateKey(b));
@@ -271,18 +272,27 @@ export function chartFromQuotes(plan: unknown, sources: Source[], question: stri
   const data: Observation[] = [];
   for (const item of plan) {
     if (!item || typeof item !== 'object') return;
-    const {sourceId,metric,label,raw,quote} = item;
+    const { sourceId, metric, label, raw, quote, period = '' } = item;
     const source = sources.find(s => s.id === sourceId);
     if (!source || parseArtifactType(source.cells) !== 'text_passage' ||
-        ![metric,label,raw,quote].every(s => typeof s === 'string' && s.trim() && s.length <= 260) ||
-        !source.content.includes(quote) || !quote.includes(label) || !overlap(metric,quote) ||
-        nonMeasure.test(metric + ' ' + label) || approx.test(quote) || /^\d+$/.test(label) && !/^(19|20)\d\d$/.test(label)) return;
+        ![metric, label, raw, quote].every(s => typeof s === 'string' && s.trim() && s.length <= 260) ||
+        typeof period !== 'string' || period.length > 80 || !source.content.includes(quote) ||
+        nonMeasure.test(metric + ' ' + label) || approx.test(quote) ||
+        (/^\d+$/.test(label) && !/^(19|20)\d\d$/.test(label))) return;
+    const time = !period && /^(?:Q[1-4](?:\s+\d{4})?|\d{4})$/i.test(label);
+    const heading = source.section_path ?? /^Page\s+\d+\s+·\s+(.+)$/i.exec(source.location)?.[1] ?? '';
+    const section = ' ' + clean(heading) + ' ';
+    const labelInQuote = quote.includes(label);
+    if (!labelInQuote && (time || !section.includes(' ' + clean(label) + ' '))) return;
+    if (period && !quote.includes(period)) return;
+    const quoteTerms = new Set(terms(quote));
+    if (!terms(metric).every(term => quoteTerms.has(term))) return;
     const measure = measured(raw, quote);
     if (!measure || measure.value === undefined) return;
-    const remainder = quote.replace(label,'').replace(raw,'');
+    const remainder = quote.replace(label, '').replace(period, '').replace(raw, '');
     if (/\d/.test(remainder)) return;
-    const time = /^(?:Q[1-4](?:\s+\d{4})?|\d{4})$/i.test(label);
-    data.push({source,metric,entity:time?'':label,period:time?label:'',value:measure.value,unit:measure.unit || ''});
+    data.push({ source, metric, entity: time ? '' : label, period: time ? label : period,
+      value: measure.value, unit: measure.unit || '' });
   }
   return compileChart(data,question,pref);
 }

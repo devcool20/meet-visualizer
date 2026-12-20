@@ -50,6 +50,40 @@ it('requires verbatim label and amount in cited prose',()=>{
   expect(chartFromQuotes(plan,[source],'Sales by region','auto')).toBeUndefined();
 });
 
+it('plots quoted figures under different section headings even when the draft selects a table', async () => {
+  const evidence: Source[] = [
+    { id: 1, name: 'Report', location: 'Page 1 · North distribution',
+      content: 'January shipped units: 120. February shipped units: 180.' },
+    { id: 2, name: 'Report', location: 'Page 2 · South distribution',
+      content: 'January shipped units: 90. February shipped units: 120.' },
+  ];
+  const measurements = [
+    { sourceId: 1, metric: 'shipped units', label: 'North', raw: '180', quote: 'February shipped units: 180', period: 'February' },
+    { sourceId: 2, metric: 'shipped units', label: 'South', raw: '120', quote: 'February shipped units: 120', period: 'February' },
+  ];
+  const question = 'Create a bar chart of February shipped units by region.';
+  const result = await answerFromVault({ question, evidence, provider: {
+    id: 'bedrock', model: 'fixture', async generateStructured() {
+      return { provider: 'bedrock', model: 'fixture', raw: '',
+        json: { answerKind: 'table_chart', artifactId: null, sourceIds: [1, 2], measurements } };
+    },
+  } });
+  expect(result.visualization?.series).toEqual([{ label: 'North', value: 180 }, { label: 'South', value: 120 }]);
+  expect(result.sources.map(source => source.location)).toEqual(evidence.map(source => source.location));
+  expect(chartFromQuotes([{ ...measurements[0], period: 'January' }, measurements[1]], evidence, question, 'bar')).toBeUndefined();
+  const called: string[] = [];
+  const recovered = await answerFromVault({ question, evidence, provider: {
+    id: 'bedrock', model: 'fixture', async generateStructured(req) {
+      called.push(req.schemaName);
+      const json = req.schemaName === 'vault_chart_measurements' ? { measurements } :
+        { answerKind: 'text', sourceIds: [1, 2], answerText: 'The values are 180 and 120.' };
+      return { provider: 'bedrock', model: 'fixture', raw: '', json };
+    },
+  } });
+  expect(called).toEqual(['universal_vault_answer', 'vault_chart_measurements']);
+  expect(recovered.visualization?.series).toEqual(result.visualization?.series);
+});
+
 it('scores the offline CSV retrieval and answer path across 50 overlapping documents', async ()=>{
   const metrics='Sales Costs Orders Revenue Losses Visitors Registrations Returns Tickets Deliveries Defects Imports Exports Downloads Trials Signups Rentals Payments Shipments Bookings'.split(' ');
   const rows:Source[]=[];
