@@ -1,0 +1,41 @@
+engine/src/test/bedrock-model-alias.test.ts
+  s_13d5ee580d78e8::t_934286b6508730 4,11-19
+engine/src/vaults/service.ts
+  s_13d5ee580d78e8::t_17009f1f1c8939 40,449
+engine/src/vaults/hosted.test.ts
+  s_13d5ee580d78e8::t_934286b6508730 2,43-47,49-55
+  s_13d5ee580d78e8::t_4ad7f869702602 48
+.env.example
+  s_13d5ee580d78e8::t_17009f1f1c8939 52-54
+engine/src/vaults/hosted.ts
+  s_c526f172b632dd::t_c9dc129b7bebbe 13,232
+  s_13d5ee580d78e8::t_934286b6508730 9,19,66,69,72-74,190,195
+  s_13d5ee580d78e8::t_17009f1f1c8939 126-130,132-143,145-146,148-159,165-166,204,212-213,215-228,230,236-237,246-248,259,263,269-270,292
+engine/src/generation/bedrock-provider.ts
+  s_c526f172b632dd::t_12efe3c3814206 40
+  s_13d5ee580d78e8::t_17009f1f1c8939 102-103,106-108,110,116,189,192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2e6e463960beae388c9d20f194592e8ada9bdce6",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_c526f172b632dd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291c5-7475-7a20-91b1-4ce109d262ac",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
