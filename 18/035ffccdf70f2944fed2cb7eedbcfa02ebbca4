@@ -1,0 +1,19 @@
+supabase/migrations/20261219190000_refresh_complete_artifacts.sql
+  s_13d5ee580d78e8::t_090a8632c523d2 3,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18035ffccdf70f2944fed2cb7eedbcfa02ebbca4",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
