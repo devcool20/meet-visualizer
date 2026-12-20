@@ -8,13 +8,14 @@ import { BM25Index } from './search.js';
 
 it('describes a mixed vault from all ready document descriptions', () => {
   const result = vaultOverview('Trial vault', [
-    { name: 'coastal.pdf', status: 'ready', title: 'Coastal reliability', headings: ['Outage timeline', 'Maintenance'] },
+    { name: 'coastal.pdf', status: 'ready', title: 'Coastal reliability', headings: ['Outage timeline', 'Maintenance'],
+      summary: 'Coastal reliability Explains the causes of recent outages and the maintenance response.' },
     { name: 'hiring.docx', status: 'ready', title: 'Hiring workflow', headings: ['Candidate intake', 'Interview stages'] },
     { name: 'unsynced.pdf', status: 'indexing' },
   ]);
   expect(result.card.title).toBe('Trial vault');
   expect(result.card.blocks).toContainEqual({ kind: 'bullets', items: [
-    'Coastal reliability — Outage timeline, Maintenance', 'Hiring workflow — Candidate intake, Interview stages',
+    'Coastal reliability — Explains the causes of recent outages and the maintenance response.', 'Hiring workflow — Candidate intake, Interview stages',
   ] });
   expect(result.sources.map(source => source.name)).toEqual(['coastal.pdf', 'hiring.docx']);
 });

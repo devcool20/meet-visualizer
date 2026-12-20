@@ -85,10 +85,14 @@ export function vaultOverview(name: string, documents: readonly { name: string; 
   const ready = documents.filter(doc => doc.status === 'ready');
   if (!ready.length) return clarificationCard('This vault has no ready documents to summarize yet.');
   const items = ready.slice(0, 5).map(doc => {
-    const summary = doc.summary?.replace(/\s+/g, ' ').trim();
     const topic = doc.title && !/^(?:uploaded pdf|untitled)$/i.test(doc.title) ? doc.title : doc.name;
+    const summary = doc.summary?.replace(/\s+/g, ' ').trim();
+    const titlePrefix = topic.toLowerCase() + ' ';
+    const description = summary?.toLowerCase().startsWith(titlePrefix) ? summary.slice(titlePrefix.length) : summary;
     const sections = doc.headings?.filter(heading => heading.toLowerCase() !== topic.toLowerCase()).slice(0, 3).join(', ');
-    const detail = sections || summary;
+    const hasDescription = description && description.toLowerCase() !== topic.toLowerCase() &&
+      !/^\d+-page PDF document\.?$/i.test(description);
+    const detail = hasDescription ? description : sections || description;
     const clipped = detail && detail.length > 175 ? detail.slice(0, 175).replace(/\s+\S*$/, '') + '…' : detail;
     return `${topic.slice(0, 88)}${clipped ? ` — ${clipped}` : ''}`;
   });
