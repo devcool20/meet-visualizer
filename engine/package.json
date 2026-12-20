@@ -14,7 +14,8 @@
     "test:e2e": "node scripts/e2e-local.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eval": "tsx src/eval/run.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock": "^3.1115.0",

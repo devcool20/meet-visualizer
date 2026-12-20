@@ -1,0 +1,22 @@
+{
+  "set": "single-doc",
+  "provider": "bedrock",
+  "model": "offline",
+  "cases": 10,
+  "metrics": {
+    "recall": 1,
+    "numeric": 1,
+    "text": null,
+    "citation": 0.8571428571428571,
+    "chart": 0.8571428571428571,
+    "refusal": 1
+  },
+  "passed": 8,
+  "escalated": 1,
+  "errors": 0,
+  "latency": {
+    "p50": 0.6,
+    "p95": 21.3,
+    "max": 21.3
+  }
+}

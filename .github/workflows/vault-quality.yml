@@ -19,5 +19,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run prisma:generate --workspace engine
-      - run: npm test --workspace engine -- src/vaults
+      - run: npm test --workspace engine -- src/vaults src/eval
       - run: npm test -- VaultMiniChart
+      # Offline tier: no credentials, no network. Fails on regression
+      # against the recorded baseline in engine/eval/baseline/.
+      - run: npm run eval

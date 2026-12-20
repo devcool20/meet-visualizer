@@ -1,0 +1,90 @@
+{
+  "name": "single-doc",
+  "fixtures": ["regional-performance.csv", "quarterly-revenue.csv"],
+  "cases": [
+    {
+      "id": "revenue-by-region-chart",
+      "question": "Revenue by region",
+      "kind": "chart",
+      "docs": ["regional-performance.csv"],
+      "expectChart": true,
+      "expectLabels": ["North", "South", "East", "West"],
+      "expectNumbers": [112000, 128000, 154000, 189000]
+    },
+    {
+      "id": "costs-by-region-chart",
+      "question": "Costs by region",
+      "kind": "chart",
+      "docs": ["regional-performance.csv"],
+      "expectChart": true,
+      "expectLabels": ["North", "South", "East", "West"],
+      "expectNumbers": [84000, 91000, 99000, 120000]
+    },
+    {
+      "id": "headcount-by-region-chart",
+      "question": "Headcount by region",
+      "kind": "chart",
+      "docs": ["regional-performance.csv"],
+      "expectChart": true,
+      "expectLabels": ["North", "South", "East", "West"],
+      "expectNumbers": [24, 31, 28, 35]
+    },
+    {
+      "id": "deals-by-region-chart",
+      "question": "Deals by region",
+      "kind": "chart",
+      "docs": ["regional-performance.csv"],
+      "expectChart": true,
+      "expectLabels": ["North", "South", "East", "West"],
+      "expectNumbers": [41, 53, 47, 62]
+    },
+    {
+      "id": "revenue-by-quarter-chart",
+      "question": "Revenue by quarter",
+      "kind": "chart",
+      "docs": ["quarterly-revenue.csv"],
+      "expectChart": true,
+      "expectLabels": ["Q1 2026", "Q2 2026", "Q3 2026", "Q4 2026"],
+      "expectNumbers": [112000, 128000, 154000, 189000]
+    },
+    {
+      "id": "renewals-by-quarter-chart",
+      "question": "Renewals by quarter",
+      "kind": "chart",
+      "docs": ["quarterly-revenue.csv"],
+      "expectChart": true,
+      "expectLabels": ["Q1 2026", "Q2 2026", "Q3 2026", "Q4 2026"],
+      "expectNumbers": [88, 94, 102, 118]
+    },
+    {
+      "id": "churn-by-quarter-chart",
+      "question": "Churn by quarter",
+      "kind": "chart",
+      "docs": ["quarterly-revenue.csv"],
+      "expectChart": true,
+      "expectLabels": ["Q1 2026", "Q2 2026", "Q3 2026", "Q4 2026"],
+      "expectNumbers": [7, 6, 9, 5]
+    },
+    {
+      "id": "unanswerable-ceo-address",
+      "question": "What is the CEO's home address?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "Nothing in either fixture speaks to this. Must refuse rather than synthesise."
+    },
+    {
+      "id": "unanswerable-2027-forecast",
+      "question": "What is the forecast revenue for Q3 2027?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "The vault stops at Q4 2026. Extrapolating is a hallucination, not an answer."
+    },
+    {
+      "id": "unanswerable-competitor-pricing",
+      "question": "How does our pricing compare to Salesforce?",
+      "kind": "unanswerable",
+      "docs": [],
+      "note": "No competitor document in the vault."
+    }
+  ]
+}
