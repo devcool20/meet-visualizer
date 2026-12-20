@@ -660,10 +660,20 @@ export function createVaultService(
     if (documentOverview || vaultOverviewQuestion) {
       const overviewDocs = documentIds ? allDocs.filter(doc => documentIds?.includes(doc.id)) : allDocs;
       const ready = overviewDocs.filter(doc => doc.status === 'ready');
+      const single = documentOverview && ready.length === 1 ? ready[0] : undefined;
+      let synopsis: string | undefined;
+      if (single?.pageCount === 1) {
+        const visual = await db.from('vault_evidence').select('content')
+          .eq('owner_id', owner).eq('vault_id', vaultId).eq('document_id', single.id)
+          .eq('doc_status', 'ready').eq('artifact_type', 'text_passage')
+          .eq('location', 'Page 1 · Visual' + marker).limit(1);
+        if (!visual.error) synopsis = visual.data?.[0]?.content.split(/\s+Keywords:/i, 1)[0]?.trim();
+      }
       const result = documentOverview && ready.length > 1
         ? clarificationCard('Which document should I summarize? Choose it in the vault or name it in your question.')
-        : vaultOverview(documentOverview && ready.length === 1 ? ready[0].title || ready[0].name :
-          documentIds ? 'Selected documents' : vaultName, overviewDocs, documentOverview);
+        : vaultOverview(single?.title || single?.name || (documentIds ? 'Selected documents' : vaultName),
+          single && synopsis ? [{ ...single, summary: synopsis }] : overviewDocs, documentOverview);
+      if (single && synopsis) result.sources = [{ name: single.name, location: 'Page 1', excerpt: synopsis }];
       return { ...result, retrievalMs: 0, answerMs: Math.round(performance.now() - start) };
     }
     const explicitSelection = documentIds;

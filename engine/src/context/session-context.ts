@@ -8,6 +8,7 @@ export interface ContextParticipant {
 }
 
 export interface ContextVaultDoc {
+  pageCount?: number;
   updated_at?: string;
   effective_date?: string | null;
   source_priority?: number;

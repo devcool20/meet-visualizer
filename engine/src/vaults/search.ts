@@ -342,7 +342,7 @@ export class VaultSearch {
         status: d.status,
         effective_date: d.effective_date,
         source_priority: d.source_priority,
-        ...(ov ? { title: ov.title, summary: ov.summary, headings: ov.headings, figures: ov.figures, tables: ov.tables } : {}),
+        ...(ov ? { title: ov.title, pageCount: ov.pageCount, summary: ov.summary, headings: ov.headings, figures: ov.figures, tables: ov.tables } : {}),
       };
     });
     this.manifestCache.set(key, { revision, docs: result });
