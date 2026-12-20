@@ -1,0 +1,19 @@
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_75be3cf90cd8b0 96-97,100,102-109,123-125,127-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f73505e70ea2db7618b6dd2c5eed15a5c22f866b",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
