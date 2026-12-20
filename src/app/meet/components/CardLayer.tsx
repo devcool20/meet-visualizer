@@ -132,7 +132,7 @@ export function CardLayer({
   const [draft, setDraft] = useState<CardUpdate | null>(null);
   const gesture = useRef<Gesture | null>(null),
     draftRef = useRef<CardUpdate | null>(null),
-    rawScale = useRef(1),
+    spanRatio = useRef(1),
     lastSend = useRef(0);
   const own = cards.find((card) => card.isSelf && !card.pending);
   // Sync companion Insight card movement/resize/dismissal on the card itself so peers stay aligned.
@@ -174,9 +174,9 @@ export function CardLayer({
     else if (commit && gesture.current && draftRef.current) {
       const presentation =
         gesture.current.mode === "resize"
-          ? rawScale.current < 0.82
+          ? spanRatio.current < 0.82
             ? "minimized"
-            : rawScale.current > 1.24
+            : spanRatio.current > 1.24
               ? "expanded"
               : "normal"
           : draftRef.current.roomPresentation;
@@ -322,7 +322,7 @@ export function CardLayer({
       const current = gesture.current;
       let next: CardUpdate;
       if (current.mode === "resize" && span !== undefined) {
-        rawScale.current = (current.scale * span) / current.span;
+        spanRatio.current = span / current.span;
         next = {
           roomScale: resizeFromSpan(current.span, span, current.scale),
           roomPresentation: "normal",
