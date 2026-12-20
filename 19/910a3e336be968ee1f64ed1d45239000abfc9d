@@ -1,0 +1,40 @@
+engine/src/vaults/service.ts
+  s_13d5ee580d78e8::t_3d244231839e99 28,647-650,663-677,804,972,994,997,1005,1008-1010,1044-1048
+src/app/meet/components/ScreenAsk.tsx
+  s_13d5ee580d78e8::t_c9adb59b5fc42d 1,13,100,102,147-161,168
+engine/src/vaults/answer.ts
+  s_13d5ee580d78e8::t_9a252fa36032f5 89-90,92,798-804
+  s_13d5ee580d78e8::t_3d244231839e99 84-88,91,93-102
+src/app/dashboard/vaults.css
+  s_13d5ee580d78e8::t_9a252fa36032f5 349-353
+src/app/meet/components/CardLayer.tsx
+  s_13d5ee580d78e8::t_c9adb59b5fc42d 91
+engine/src/server.ts
+  s_13d5ee580d78e8::t_3d244231839e99 149
+src/app/meet/components/MeetingStage.tsx
+  s_13d5ee580d78e8::t_c9adb59b5fc42d 14,44,47-48,130-164
+src/app/meet/components/screen-ask.css
+  s_13d5ee580d78e8::t_c9adb59b5fc42d 6-7
+engine/src/vaults/vaults.test.ts
+  s_13d5ee580d78e8::t_9a252fa36032f5 4,9-19
+src/app/meet/live-stage.css
+  s_13d5ee580d78e8::t_c9adb59b5fc42d 533-551
+src/app/dashboard/VaultAnswerView.tsx
+  s_13d5ee580d78e8::t_c9adb59b5fc42d 73-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19910a3e336be968ee1f64ed1d45239000abfc9d",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
