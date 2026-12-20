@@ -146,6 +146,7 @@ export async function buildApp() {
       credentials: true,
     }),
   );
+  app.use('/api/vaults/meeting/screen-answer', express.json({ limit: '192kb' }));
   app.use(express.json());
 
   app.use('/api/vaults', vaults.router);

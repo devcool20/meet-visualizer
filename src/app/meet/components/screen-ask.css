@@ -3,3 +3,5 @@
 .screen-ask__selection[data-armed="true"] { visibility: visible; }
 .screen-ask__shortcut { position: absolute; right: .75rem; top: .75rem; padding: .2rem .45rem; background: #17131bea; color: #eee8f7; border-radius: .35rem; font-size: .7rem; }
 .screen-ask__card { position: absolute; left: .75rem; top: 3rem; width: min(23rem, calc(100% - 1.5rem)); max-height: 80%; overflow: auto; padding: 0; border-radius: .85rem; background: var(--card); color: var(--foreground); pointer-events: auto; }
+
+.screen-ask__card { top: max(3.5rem, var(--top-dock, 0px)); max-height: 42%; }

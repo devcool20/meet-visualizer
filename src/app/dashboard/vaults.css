@@ -346,3 +346,8 @@
 .chart-values dl {margin:6px 0;font-variant-numeric:tabular-nums}
 .chart-values dl>div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:3px 0}
 .chart-values dd {margin:0;font-weight:600}
+
+.vault-answer-flow { display: grid; gap: 7px; list-style: none; padding: 0; margin: 10px 0; }
+.vault-answer-flow li { display: flex; align-items: center; gap: 8px; position: relative; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; }
+.vault-answer-flow li + li::before { content: ''; position: absolute; top: -8px; left: 17px; width: 1px; height: 7px; background: var(--brand); }
+.vault-answer-flow li > span { color: var(--brand); font-weight: 700; }

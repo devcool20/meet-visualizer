@@ -81,6 +81,25 @@ export function clarificationCard(text: string): VaultAnswerResult {
   };
 }
 
+export function documentFlow(title: string, source: Source): VaultAnswerResult | undefined {
+  const entries = [...source.content.matchAll(/(?:^|\s)([1-8])[.)]\s+(?=[\p{Lu}])/gu)];
+  if (entries.length < 3 || entries.some((entry, index) => Number(entry[1]) !== index + 1)) return;
+  const steps = entries.map((entry, index) => {
+    const body = source.content.slice(entry.index + entry[0].length, entries[index + 1]?.index).trim();
+    const heading = /^([^:]{5,65}):/.exec(body)?.[1];
+    if (heading) return heading.trim();
+    const words = body.split(/\s+/);
+    const boundary = words.findIndex((word, i) => i >= 2 && /^\p{Lu}\p{Ll}/u.test(word) &&
+      /\p{Ll}$/u.test(words[i - 1]) && !/^(?:your|the|a|an|and|to)$/i.test(words[i - 1]));
+    return words.slice(0, boundary > 0 ? Math.min(boundary, 7) : 5).join(' ').replace(/[:;,.]$/, '').slice(0, 120);
+  });
+  if (steps.some(step => !step)) return;
+  return {
+    card: makeCard(title, [{ kind: 'status_list', rows: steps.map(text => ({ state: 'info', text })) }]),
+    sources: [{ name: source.name, location: source.location, excerpt: source.content.slice(0, 800) }],
+  };
+}
+
 export function vaultOverview(name: string, documents: readonly { name: string; status: string; summary?: string; title?: string; headings?: string[] }[], documentOnly = false): VaultAnswerResult {
   const ready = documents.filter(doc => doc.status === 'ready');
   if (!ready.length) return clarificationCard('This vault has no ready documents to summarize yet.');
@@ -776,6 +795,13 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
         .slice(0, 6)
         .map((b) => b.trim().replace(/^d+[.)]s+/, ''))
     : [];
+  if (effectiveChartIntent && (answerText || bullets.length)) {
+    const sources = sourcesForIds(effectiveIds);
+    return {
+      ...clarificationCard('I could not verify a comparable series for this chart. Which measure or labeled table should I plot?'),
+      sources,
+    };
+  }
   const blocks: CardBlock[] = [];
   if (answerText) blocks.push({ kind: 'text', paragraphs: [answerText] });
   if (bullets.length) blocks.push({ kind: 'bullets', items: bullets });

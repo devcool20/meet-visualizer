@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CardSpec } from '@stash/card-spec';
 import { AnswerReveal } from '@/app/components/AnswerReveal';
 import { vaultRequest, VaultRequestError, type AccessToken, type VaultAnswer } from '@/lib/vaults';
@@ -10,6 +10,7 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId, recordAnswe
   token: AccessToken; owner?: string; seat?: string | null; vaultId?: string; documentId?: string; recordAnswer?: (answer: VaultAnswer, question: string) => void;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   const [pending, setPending] = useState(false);
   const [answer, setAnswer] = useState<CardSpec>();
@@ -96,9 +97,9 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId, recordAnswe
       let image = '';
       for (const quality of [0.85, 0.72, 0.56, 0.42, 0.30]) {
         image = crop.toDataURL('image/jpeg', quality).split(',')[1] ?? '';
-        if (image && image.length <= 90_000) break;
+        if (image && image.length <= 180_000) break;
       }
-      if (!image || image.length > 90_000) {
+      if (!image || image.length > 180_000) {
         setError('This area is too detailed to send. Try pointing at a quieter part of the shared screen.');
         return;
       }
@@ -143,13 +144,28 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId, recordAnswe
     };
   }, [owner, token, seat, vaultId, documentId, recordAnswer]);
 
+  const hasPanel = Boolean(pending || answer || error);
+  useLayoutEffect(() => {
+    const card = panel.current;
+    const stage = card?.closest<HTMLElement>('.call-canvas');
+    if (!card || !stage || !hasPanel) return;
+    const reserve = () => {
+      const bottom = card.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+      stage.style.setProperty('--screen-answer-bottom', Math.ceil(bottom + 12) + 'px');
+    };
+    reserve();
+    const observer = new ResizeObserver(reserve);
+    observer.observe(card);
+    observer.observe(stage);
+    return () => { observer.disconnect(); stage.style.removeProperty('--screen-answer-bottom'); };
+  }, [hasPanel]);
   if (!owner) return null;
   return (
     <div ref={anchor} className="screen-ask">
       <canvas ref={overlay} className="screen-ask__selection" data-armed={armed} aria-hidden="true" />
       <kbd className="screen-ask__shortcut" aria-label="Hold Alt and Q to ask about the shared screen">Alt + Q</kbd>
       {(pending || answer || error) && (
-        <div className="screen-ask__card" aria-live="polite" aria-busy={pending}>
+        <div ref={panel} className="screen-ask__card" aria-live="polite" aria-busy={pending}>
           <AnswerReveal pending={pending} label="Reading the shared screen">
             {answer && <VaultAnswerView answer={{ card: answer, sources: [], answerMs: 0, retrievalMs: 0 }} compact />}
             {error && <p>{error}</p>}

@@ -88,7 +88,7 @@ function CardSeat({owner, children}: {owner:string; children:ReactNode}) {
     observe();
     return ()=>{size.disconnect();changes.disconnect()};
   },[owner]);
-  return <div className="card-seat" ref={seat}>{children}</div>;
+  return <div className="card-seat" data-local={!owner || undefined} ref={seat}>{children}</div>;
 }
 
 export function CardLayer({

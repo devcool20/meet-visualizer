@@ -11,7 +11,7 @@
  * behaviour people expect, and it is also the only layout that gives a slide
  * enough pixels to be readable.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { MicOff } from '@/app/components/InkIcons';
 import { MeetingTile } from './MeetingTile';
 import { ScreenAsk } from './ScreenAsk';
@@ -41,9 +41,11 @@ export function MeetingStage() {
 
 
   if (sharer) {
+    const self = ordered.find(p => p.id === ctx.selfId);
     return <div className="native-stage native-sharing">
       <div className="native-lead"><ShareTile id={sharer.id} name={sharer.name} isSelf={sharer.id===ctx.selfId}/></div>
-      <div className="native-filmstrip">{ordered.map(p=><div key={p.id}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/></div>)}</div>
+      {self && <MovableShareCamera><ParticipantTile participant={self} speaking={speakingIds.has(self.id)} hideNameplate /></MovableShareCamera>}
+      <div className="native-filmstrip">{ordered.filter(p => p.id !== ctx.selfId).map(p=><div key={p.id}><ParticipantTile participant={p} speaking={speakingIds.has(p.id)}/></div>)}</div>
       <MeetingDebugOverlay/>
     </div>;
   }
@@ -123,6 +125,41 @@ function MeetingDebugOverlay() {
       })}
     </div>
   );
+}
+
+function MovableShareCamera({ children }: { children: ReactNode }) {
+  const [position, setPosition] = useState({ x: 50, y: 100 });
+  const drag = useRef<{ id: number; x: number; y: number; left: number; top: number } | null>(null);
+  const clamp = (value: number) => Math.max(0, Math.min(100, value));
+  return <div className="share-camera-bounds">
+    <div className="movable-share-camera" tabIndex={0} role="group" aria-label="Move your camera preview with the arrow keys"
+      style={{ left: 'calc((100% - var(--share-camera-width)) * ' + position.x / 100 + ')',
+        top: 'calc((100% - var(--share-camera-height)) * ' + position.y / 100 + ')' }}
+      onPointerDown={event => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left: position.x, top: position.y };
+      }}
+      onPointerMove={event => {
+        const start = drag.current;
+        if (!start || start.id !== event.pointerId) return;
+        const { currentTarget: camera } = event;
+        const bounds = camera.parentElement;
+        if (!bounds) return;
+        setPosition({
+          x: clamp(start.left + (event.clientX - start.x) * 100 / Math.max(1, bounds.clientWidth - camera.offsetWidth)),
+          y: clamp(start.top + (event.clientY - start.y) * 100 / Math.max(1, bounds.clientHeight - camera.offsetHeight)),
+        });
+      }}
+      onLostPointerCapture={() => { drag.current = null; }}
+      onKeyDown={event => {
+        const x = event.key === 'ArrowLeft' ? -5 : event.key === 'ArrowRight' ? 5 : 0;
+        const y = event.key === 'ArrowUp' ? -5 : event.key === 'ArrowDown' ? 5 : 0;
+        if (!x && !y) return;
+        event.preventDefault();
+        setPosition(current => ({ x: clamp(current.x + x), y: clamp(current.y + y) }));
+      }}>{children}</div>
+  </div>;
 }
 
 function ShareTile({ id, name, isSelf }: { id: string; name: string; isSelf: boolean }) {

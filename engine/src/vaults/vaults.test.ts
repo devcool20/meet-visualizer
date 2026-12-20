@@ -1,10 +1,21 @@
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import type { GenerationProvider } from '../generation/provider.js';
-import { answerFromVault, vaultOverview, type Source } from './answer.js';
+import { answerFromVault, documentFlow, vaultOverview, type Source } from './answer.js';
 import { figureToEvidence, tableToEvidence, type FigureArtifact, type TableSchema } from './artifacts.js';
 import { extractDocumentArtifacts, extractEvidence, extractTextTables, typedCell } from './extract.js';
 import { BM25Index } from './search.js';
+
+it('renders a numbered procedure as a sourced flow without assigning numeric values', () => {
+  const result = documentFlow('Maintenance plan', { id: 1, name: 'Guide.pdf', location: 'Page 1',
+    content: '1. Inspect the equipment: Review each panel. 2. Schedule the repair: Book a technician. 3. Verify operation: Document the result.' });
+  expect(result?.card.blocks).toEqual([{ kind: 'status_list', rows: [
+    { state: 'info', text: 'Inspect the equipment' },
+    { state: 'info', text: 'Schedule the repair' },
+    { state: 'info', text: 'Verify operation' },
+  ] }]);
+  expect(result?.sources[0].location).toBe('Page 1');
+});
 
 it('describes a mixed vault from all ready document descriptions', () => {
   const result = vaultOverview('Trial vault', [

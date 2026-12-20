@@ -70,7 +70,9 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
       </Suspense></ChartBoundary></div></>}
       {!collapsed && !visualization && answer.card.blocks.map((block, index) => block.kind === 'text'
         ? block.paragraphs.map((text, paragraph) => <p className="vault-answer-note" key={index + ':' + paragraph}>{text}</p>)
-        : block.kind === 'bullets' ? <AnswerPoints key={index} items={block.items} /> : null)}
+        : block.kind === 'bullets' ? <AnswerPoints key={index} items={block.items} />
+          : block.kind === 'status_list' ? <ol key={index} className="vault-answer-flow">{block.rows.map((row, i) =>
+            <li key={i}><span>{i + 1}</span>{row.text}</li>)}</ol> : null)}
       {!collapsed && !visualization && chart && <dl className="vault-answer-metrics">{chart.series.map(point =>
         <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {chart.unit}</dd></div>)}</dl>}
       {!collapsed && feedbackToken && <VaultAnswerFeedback key={answer.card.id} cardId={answer.card.id} token={feedbackToken} question={question} card={answer.card} />}
