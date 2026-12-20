@@ -1,0 +1,31 @@
+engine/src/context/session-context.ts
+  s_13d5ee580d78e8::t_09eeb4da51240d 11
+engine/src/vaults/search.ts
+  s_a6cd64d1999b29::t_1e9344369edafc 345
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_8dd13ef59dd210 663-671,674-676
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7842ae148ea273dd80583c0c242c84e53371d3f9",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
