@@ -88,11 +88,11 @@ it('uses verified identities and isolates anonymous workspaces and rejects cross
     expect((await request('/meeting/screen-answer', 'account-a', host, { image: '/9j/AA==', vaultId: privateOther }, 'POST')).status).toBe(409);
     expect(fixture.vision).not.toHaveBeenCalled();
     fixture.vision.mockResolvedValueOnce({ json: { title: 'Revenue', answer: 'The chart shows revenue.', terms: 'quarterly revenue' } })
-      .mockResolvedValueOnce({ json: { title: 'Revenue', answer: 'The Q3 series represents subscription revenue.' } });
+      .mockResolvedValueOnce({ json: { sourceIndex: 0, contextQuote: 'Q3 revenue is subscription revenue.' } });
     fixture.search.mockResolvedValueOnce({ error: null, data: [{ id: -8, name: 'Finance report', location: 'Page 2', content: 'Q3 revenue is subscription revenue.' }] });
     const screen = await request('/meeting/screen-answer', 'account-a', host, { image: '/9j/AA==', vaultId: owned }, 'POST');
     expect(screen.status).toBe(200);
-    expect(await screen.json()).toMatchObject({ visibility: 'private', blocks: [{ kind: 'text', paragraphs: ['The Q3 series represents subscription revenue.'] }] });
+    expect(await screen.json()).toMatchObject({ visibility: 'private', blocks: [{ kind: 'text', paragraphs: ['The chart shows revenue.', 'From Finance report, Page 2: Q3 revenue is subscription revenue.'] }] });
     expect(fixture.search).toHaveBeenCalledWith('search_vault', expect.objectContaining({ owner_key: 'account-a', vault_key: owned, question: 'quarterly revenue' }));
     expect(fixture.vision.mock.calls[1]?.[0].prompt).toContain('Q3 revenue is subscription revenue.');
     expect((await request('/' + privateOther, 'account-a', undefined, { name: 'Mine' }, 'PATCH')).status).toBe(404);
