@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { describePage, expandQuery, fastVaultGenerator, vaultGenerator, visionModel } from './hosted.js';
+import { describePage, expandQuery, fastVaultGenerator, vaultAnswerGenerator, vaultGenerator, visionModel } from './hosted.js';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -39,4 +39,17 @@ it('keeps keyword search usable without a model', async () => {
   vi.stubEnv('OPENROUTER_API_KEY','test-router');
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:false,status:402,text:async()=>''}));
   expect(await expandQuery('earnings',vaultGenerator())).toBe('');
+});
+
+it('uses the authorized text model for grounded answers without Mantle JSON mode', async () => {
+  vi.stubEnv('AWS_BEARER_TOKEN_BEDROCK', 'test-aws');
+  vi.stubEnv('STASH_MANTLE_ANSWER_MODEL', '');
+  vi.stubEnv('STASH_VAULT_CHAT_MODEL', '');
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ choices: [{ message: { content: JSON.stringify({ answer: "Ready" }) } }] }));
+  vi.stubGlobal('fetch', fetcher);
+  const answer = await vaultAnswerGenerator().generateStructured({
+    schemaName: 'fixture', schema: {}, system: 'Return JSON', user: 'Test', maxOutputTokens: 300, timeoutMs: 7000,
+  });
+  expect(answer.model).toBe('openai.gpt-oss-120b');
+  expect(JSON.parse(fetcher.mock.calls[0][1].body)).not.toHaveProperty('response_format');
 });

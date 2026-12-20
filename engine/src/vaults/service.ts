@@ -37,7 +37,7 @@ import {
 } from './extract.js';
 import { embed, embedDocuments, marker } from './gemini.js';
 import { extractDocumentFacts } from './facts.js';
-import { extractVisionStructured, fastVaultGenerator } from './hosted.js';
+import { extractVisionStructured, vaultAnswerGenerator } from './hosted.js';
 import { dedupeEvidence, normalizeVaultQuestion, searchTerms, VaultSearch } from './search.js';
 import { indexVisualPages } from './visual.js';
 
@@ -446,7 +446,7 @@ export function createVaultService(
     }
   };
 
-  const generator = fastVaultGenerator();
+  const generator = vaultAnswerGenerator();
   const selectionBySeat = new Map<string, Selection>();
   const ownerBySeat = new Map<string, string>();
   const questions = new RateLimiter(20, 60_000);

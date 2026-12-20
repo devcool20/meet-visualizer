@@ -1,23 +1,22 @@
 import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
 import type { GenerationProvider, StructuredRequest, StructuredResult } from '../generation/provider.js';
-import { routerRequest } from './openrouter.js';
 
 export function geminiApiKey(): string {
   return (process.env.STASH_GEMINI_EMBED_KEY || process.env.GEMINI_API_KEY || '').trim();
 }
 
 export function fastGeminiModel(): string {
-  return process.env.STASH_GEMINI_FAST_MODEL?.trim() || 'gemini-3.8-flash';
+  return process.env.STASH_GEMINI_FAST_MODEL?.trim() || 'gemini-3.5-flash-lite';
 }
 
 export function fastVisionModel(): string {
-  return process.env.STASH_GEMINI_VISION_MODEL?.trim() || 'gemini-2.5-flash-lite';
+  return fastGeminiModel();
 }
 
 const geminiCooldownUntil = new Map<string, number>();
 
 function candidateGeminiModels(preferred: string): string[] {
-  const pool = [...new Set([preferred, 'gemini-3.5-flash-lite', 'gemini-2.5-flash'])];
+  const pool = [...new Set([preferred, 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])];
   const now = Date.now();
   const ready = pool.filter((m) => (geminiCooldownUntil.get(m) ?? 0) <= now);
   return ready.length ? ready : pool;
@@ -64,13 +63,15 @@ export async function callGeminiFlashLite(opts: {
         },
       );
       if (!res.ok) {
-        const errText = await res.text().catch(() => '');
+        await res.body?.cancel().catch(() => undefined);
         if (res.status === 429 || res.status === 503) {
           geminiCooldownUntil.set(model, Date.now() + 60_000);
-          lastError = new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 160)}`);
+          lastError = new Error(`Gemini HTTP ${res.status}`);
           continue;
         }
-        throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 160)}`);
+        lastError = new Error(`Gemini HTTP ${res.status}`);
+        if (res.status === 404) continue;
+        throw lastError;
       }
       const payload = (await res.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -122,20 +123,47 @@ export class GeminiFlashGenerationProvider implements GenerationProvider {
   }
 }
 
+function mantleToken(): string | undefined {
+  return [process.env.AWS_BEARER_TOKEN_BEDROCK, process.env.AWS_BEDROCK_API_KEY, process.env.BEDROCK_API_KEY]
+    .find(value => value?.trim())?.trim();
+}
+
 export function vaultGenerator(): GenerationProvider {
-  const aws = new BedrockGenerationProvider(process.env.STASH_VAULT_CHAT_MODEL || '');
+  const model = process.env.STASH_MANTLE_ANSWER_MODEL?.trim()
+    || process.env.STASH_VAULT_CHAT_MODEL?.trim()
+    || (mantleToken() ? 'openai.gpt-oss-120b' : '');
+  return new BedrockGenerationProvider(model);
+}
+
+export function vaultAnswerGenerator(): GenerationProvider {
+  const fallback = fastVaultGenerator();
+  if (!mantleToken()) return fallback;
+
+  const primary = vaultGenerator();
+  if (!geminiApiKey()) return primary;
   return {
-    id: aws.id,
-    model: aws.model,
+    id: primary.id,
+    model: primary.model,
     async generateStructured(req: StructuredRequest) {
-      return aws.generateStructured({ ...req, user: req.user + '\n/no_think' });
+      const deadline = performance.now() + req.timeoutMs;
+      const canFallback = req.timeoutMs >= 3000;
+      try {
+        return await primary.generateStructured(canFallback
+          ? { ...req, timeoutMs: Math.floor(req.timeoutMs * 0.7) }
+          : req);
+      } catch (error) {
+        const remaining = Math.floor(deadline - performance.now());
+        if (!canFallback || remaining < 1000) throw error;
+        console.warn('[vaults] Bedrock answer failed; trying Gemini', { model: primary.model });
+        return new GeminiFlashGenerationProvider().generateStructured({ ...req, timeoutMs: remaining });
+      }
     },
   };
 }
 
 /**
- * Preserve part of the request budget for a lighter Gemini model when the
- * primary Gemini model stalls or returns a transient error.
+ * Use fast Gemini for document facts and other lightweight tasks.
+ * Keep its existing lighter fallback within the request deadline.
  */
 export function fastVaultGenerator(): GenerationProvider {
   const fallback = vaultGenerator();
@@ -159,12 +187,12 @@ export function fastVaultGenerator(): GenerationProvider {
           return lighter.generateStructured({ ...req, timeoutMs: remaining });
         }
         if (req.timeoutMs && req.timeoutMs < 2000) throw err;
-        if (process.env.AWS_BEARER_TOKEN_BEDROCK || process.env.AWS_ACCESS_KEY_ID) {
+        if (remaining >= 1000 && (mantleToken() || process.env.AWS_ACCESS_KEY_ID)) {
           console.warn(
             '[vaults] Fast Gemini failed, falling back to Bedrock:',
             err instanceof Error ? err.message : 'unknown',
           );
-          return fallback.generateStructured(req);
+          return fallback.generateStructured({ ...req, timeoutMs: remaining });
         }
         throw err;
       }
@@ -173,9 +201,7 @@ export function fastVaultGenerator(): GenerationProvider {
 }
 
 export function visionModel() {
-  return process.env.AWS_BEARER_TOKEN_BEDROCK
-    ? process.env.STASH_MANTLE_VISION_MODEL || 'qwen.qwen3-vl-235b-a22b-instruct'
-    : process.env.STASH_OPENROUTER_VISION_MODEL || 'qwen/qwen3-vl-8b-instruct';
+  return process.env.STASH_MANTLE_VISION_MODEL?.trim() || 'qwen.qwen3-vl-235b-a22b-instruct';
 }
 
 export async function describePage(body: {
@@ -183,43 +209,32 @@ export async function describePage(body: {
   messages: unknown[];
   temperature: number;
   max_tokens: number;
-}) {
-  const token = process.env.AWS_BEARER_TOKEN_BEDROCK;
+}, timeoutMs = 45_000) {
+  const token = mantleToken();
   if (token) {
-    try {
-      const region = process.env.AWS_REGION || 'us-east-1';
-      const response = await fetch(
-        'https://bedrock-mantle.' + region + '.api.aws/v1/chat/completions',
-        {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(45000),
-        },
-      );
-      if (!response.ok) throw new Error('Mantle vision HTTP ' + response.status);
-      const result = await response.json();
-      if (!result.choices?.[0]?.message?.content?.trim()) {
-        throw new Error('Empty Mantle vision response');
-      }
-      return result;
-    } catch (error) {
-      if (!process.env.OPENROUTER_API_KEY) throw error;
+    const region = process.env.AWS_REGION || 'us-east-1';
+    const response = await fetch(
+      'https://bedrock-mantle.' + region + '.api.aws/v1/chat/completions',
+      {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+    );
+    if (!response.ok) throw new Error('Mantle vision HTTP ' + response.status);
+    const result = await response.json();
+    if (!result.choices?.[0]?.message?.content?.trim()) {
+      throw new Error('Empty Mantle vision response');
     }
+    return result;
   }
-  return routerRequest(
-    'chat/completions',
-    {
-      ...body,
-      model: process.env.STASH_OPENROUTER_VISION_MODEL || 'qwen/qwen3-vl-8b-instruct',
-    },
-    30000,
-  );
+  throw new Error('Bedrock Mantle is not configured');
 }
 
 /**
- * Structured multimodal extraction: runs Gemini 2.5 Flash-Lite (~1.5-3s)
- * when configured, falling back to Mantle / OpenRouter vision.
+ * Structured multimodal extraction: runs Gemini Flash
+ * when configured, falling back to Mantle vision within the remaining deadline.
  */
 export async function extractVisionStructured(opts: {
   imageBase64: string;
@@ -228,6 +243,9 @@ export async function extractVisionStructured(opts: {
   maxTokens?: number;
   timeoutMs?: number;
 }): Promise<{ json: unknown; model: string }> {
+  const budget = opts.timeoutMs ?? 18_000;
+  const deadline = performance.now() + budget;
+  const canUseMantle = Boolean(mantleToken());
   if (geminiApiKey()) {
     try {
       const res = await callGeminiFlashLite({
@@ -238,16 +256,18 @@ export async function extractVisionStructured(opts: {
         ],
         maxOutputTokens: opts.maxTokens ?? 2048,
         temperature: 0,
-        timeoutMs: opts.timeoutMs ?? 18_000,
+        timeoutMs: canUseMantle ? Math.floor(budget * 0.65) : budget,
       });
       return { json: res.json, model: res.model };
     } catch (err) {
-      if (!process.env.AWS_BEARER_TOKEN_BEDROCK && !process.env.OPENROUTER_API_KEY) {
+      if (!canUseMantle) {
         throw err;
       }
     }
   }
 
+  const remaining = Math.floor(deadline - performance.now());
+  if (remaining < 1) throw new DOMException('Vision deadline elapsed', 'TimeoutError');
   const model = visionModel();
   const result = await describePage({
     model,
@@ -269,7 +289,7 @@ export async function extractVisionStructured(opts: {
         ],
       },
     ],
-  });
+  }, remaining);
   const raw = String(result.choices?.[0]?.message?.content ?? '').trim();
   const cleaned = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '');
   const match = cleaned.match(/\{[\s\S]*\}/);

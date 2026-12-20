@@ -37,7 +37,7 @@ export class BedrockGenerationProvider implements GenerationProvider {
     },
     deps?: BedrockProviderDeps,
   ) {
-    this.model = model || process.env.BEDROCK_MODEL_ID || 'qwen.qwen3-32b-v1:0';
+    this.model = model || process.env.STASH_MANTLE_MODEL || process.env.BEDROCK_MODEL_ID || 'qwen.qwen3-vl-235b-a22b-instruct';
     this.region = credentials?.region || process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1';
     this.fetchFn = deps?.fetchImpl ?? globalThis.fetch;
 
@@ -99,20 +99,21 @@ ${JSON.stringify(req.schema, null, 2)}`;
             signal: controller.signal,
           });
 
-        const useJsonMode = !jsonModeUnsupported.has(this.model);
+        // GPT-OSS can prepend an extra opening brace when Mantle enforces JSON mode.
+        const useJsonMode = !this.model.startsWith('openai.gpt-oss-') && !jsonModeUnsupported.has(this.model);
         let res = await sendMantle(useJsonMode);
 
-        if (!res.ok && useJsonMode) {
-          if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+        if (!res.ok && useJsonMode && (res.status === 400 || res.status === 422)) {
+          const errorBody = await res.text();
+          if (/response[_ ]format/i.test(errorBody) && /unsupported|not support|not allowed/i.test(errorBody)) {
             jsonModeUnsupported.add(this.model);
+            res = await sendMantle(false);
           }
-          res = await sendMantle(false);
         }
 
         if (!res.ok) {
-          const errBody = await res.text();
           throw new GenerationProviderError(
-            `Bedrock Mantle API error (${res.status}): ${errBody}`,
+            `Bedrock Mantle API error (${res.status})`,
             res.status >= 500 || res.status === 429,
             res.status,
           );
@@ -185,10 +186,10 @@ ${JSON.stringify(req.schema, null, 2)}`;
         try {
           parsed = JSON.parse(match[0]);
         } catch {
-          throw new GenerationProviderError(`AWS Bedrock returned invalid JSON: ${rawText.slice(0, 200)}`, true);
+          throw new GenerationProviderError('AWS Bedrock returned invalid JSON', true);
         }
       } else {
-        throw new GenerationProviderError(`AWS Bedrock returned non-JSON: ${rawText.slice(0, 200)}`, true);
+        throw new GenerationProviderError('AWS Bedrock returned non-JSON', true);
       }
     }
 
