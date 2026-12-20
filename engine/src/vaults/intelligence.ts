@@ -139,6 +139,27 @@ export function observations(source: Source): Observation[] {
   return out;
 }
 
+/** Pick one coherent indexed series for a document-wide visual. */
+export function representativeChart(rows: Source[], preference: VaultChartPreference) {
+  const series = new Map<string, Observation[]>();
+  for (const row of rows) {
+    for (const point of observations(row)) {
+      const key = JSON.stringify([row.document_id ?? row.name, clean(point.metric), point.unit,
+        Boolean(/\b(forecast|projected|budget|estimate)\b/i.test(row.content))]);
+      const group = series.get(key) ?? [];
+      group.push(point);
+      series.set(key, group);
+    }
+  }
+  const ranked = [...series.values()].sort((a, b) =>
+    new Set(b.map(point => point.period + '/' + point.entity)).size -
+    new Set(a.map(point => point.period + '/' + point.entity)).size);
+  for (const points of ranked) {
+    const candidate = compileChart(points, points[0].metric, preference);
+    if (candidate?.visualization) return candidate;
+  }
+}
+
 export function automaticChart(rows: Source[], question: string, pref: VaultChartPreference): VaultAnswerResult | undefined {
   if (!allowSeries(question)) return;
   const data = rows.flatMap(observations);

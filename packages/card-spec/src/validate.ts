@@ -71,6 +71,7 @@ export const cardBlockSchema = z.discriminatedUnion('kind', [
     kind: z.literal('status_list'),
     rows: z.array(statusRowSchema).min(1).max(8),
     monospace: z.boolean().optional(),
+    ordered: z.boolean().optional(),
   }),
   z.object({ kind: z.literal('bullets'), items: z.array(z.string().min(1).max(8192)).min(1).max(6) }),
   z.object({

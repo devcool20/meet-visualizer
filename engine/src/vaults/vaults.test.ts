@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import type { GenerationProvider } from '../generation/provider.js';
-import { answerFromVault, documentFlow, vaultOverview, type Source } from './answer.js';
+import { answerFromVault, deckBrief, documentFlow, documentVisual, vaultOverview, type Source } from './answer.js';
 import { figureToEvidence, tableToEvidence, type FigureArtifact, type TableSchema } from './artifacts.js';
 import { extractDocumentArtifacts, extractEvidence, extractTextTables, typedCell } from './extract.js';
 import { BM25Index } from './search.js';
@@ -15,6 +15,40 @@ it('renders a numbered procedure as a sourced flow without assigning numeric val
     { state: 'info', text: 'Verify operation' },
   ] }]);
   expect(result?.sources[0].location).toBe('Page 1');
+});
+
+it('keeps steps across pages and renders unnumbered topics without implying order', () => {
+  const doc = { name: 'Guide.pdf', title: 'Maintenance plan' };
+  const pages = [
+    { id: 1, name: doc.name, location: 'Page 1 · Preparation',
+      content: '1. Inspect the equipment: review the panels.' },
+    { id: 2, name: doc.name, location: 'Page 2 · Follow-up',
+      content: '2. Schedule the repair: book a technician. 3. Verify operation: record the result.' },
+  ];
+  const flow = documentVisual(doc, pages, 'Visualize this document', 'auto');
+  expect(flow?.sources.map(row => row.location)).toEqual(pages.map(row => row.location));
+  expect(flow?.card.blocks[0]).toMatchObject({ kind: 'status_list', rows: [
+    { text: 'Inspect the equipment' }, { text: 'Schedule the repair' }, { text: 'Verify operation' },
+  ] });
+  const map = documentVisual(doc, pages.map(page => ({ ...page, content: 'Reference material only.' })),
+    'Visualize this document', 'auto');
+  expect(map?.card.blocks[0]).toMatchObject({ kind: 'status_list', ordered: false,
+    rows: [{ text: 'Preparation' }, { text: 'Follow-up' }] });
+});
+
+it('uses legacy slide synopses when briefing a pitch deck', () => {
+  const name = 'examplepitchdeck.pdf';
+  const brief = deckBrief({ name }, [
+    { id: 1, name, location: 'Page 2 · Problem', content: 'Orders are lost when warehouse schedules diverge.' },
+    { id: 2, name, location: 'Page 3 · Solution', content: 'Short extracted slide text.' },
+    { id: 3, name, location: 'Page 3 · Visual', content: 'A shared inventory system sends alerts before items sell out. Keywords: inventory',
+      cells: [{ heading: '__vault_image', text: 'pages/3.jpg' }] },
+    { id: 4, name, location: 'Page 5 · Rollout', content: 'Two distribution centers will pilot the shared system.' },
+  ]);
+  expect(brief?.card.blocks[0]).toMatchObject({ kind: 'bullets', items: expect.arrayContaining([
+    'The proposal: A shared inventory system sends alerts before items sell out.',
+  ]) });
+  expect(brief?.sources.map(row => row.location)).toContain('Page 3 · Visual');
 });
 
 it('describes a mixed vault from all ready document descriptions', () => {

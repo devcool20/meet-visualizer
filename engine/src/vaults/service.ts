@@ -25,7 +25,7 @@ import {
 import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
 import { automaticChart, dependsOnPrior, explicitlyNamedDocuments, rankEvidence, resolveTurn } from './intelligence.js';
-import { directFigure, answerEstimate, answerFromVault, documentFlow, asksForPercentage, clarificationCard, vaultOverview, type VaultAnswerResult, type Source } from './answer.js';
+import { directFigure, answerEstimate, answerFromVault, documentVisual, deckBrief, asksForPercentage, clarificationCard, vaultOverview, type VaultAnswerResult, type Source } from './answer.js';
 import { figureToEvidence, overviewToEvidence, overviewWithVisuals, parseArtifactType, type FigureArtifact } from './artifacts.js';
 import {
   DocumentError,
@@ -402,7 +402,7 @@ export function createVaultService(
     try {
       const {data,error} = await db.from('vault_evidence')
         .select('id,document_id,location,content,cells').eq('vault_id',vault).eq('owner_id',owner)
-        .eq('doc_status','ready').in('artifact_type',['structured_table','extracted_figure']).limit(201);
+        .eq('doc_status','ready').in('artifact_type',['structured_table','extracted_figure','atomic_fact']).limit(201);
       if (error || !data || data.length > 200) return;
       const rows: Source[] = [];
       for (const row of data) {
@@ -644,10 +644,12 @@ export function createVaultService(
     };
     const documentOverview = /^(?:(?:please|can you|could you)\s+)*(?:what (?:do you (?:understand|make) (?:by|of)|is)|what's|(?:summari[sz]e|describe|explain|tell me about|give me an overview of))\s+(?:this|the|my)\s+(?:(?:whole|entire|selected|current)\s+)?(?:document|pdf|file|report)(?:\s+about)?[?.!\s]*$/i.test(cleanQuestion);
     const vaultOverviewQuestion = /\b(?:what(?: is|'s) (?:in|inside) (?:this|the|my) vault|what(?: is|'s) (?:this|the|my) vault (?:about|for)|(?:summari[sz]e|describe|overview of|tell me about) (?:this|the|my) vault|(?:explain|summari[sz]e|describe|list)\b[^?!]{0,140}\b(?:documents|files)\b[^?!]{0,100}\b(?:in|inside) (?:this|the|my) vault)\b/i.test(cleanQuestion);
-    const wholeDocumentGraph = /\b(?:graph|flowchart|diagram|visuali[sz]e|chart)\b/i.test(cleanQuestion) &&
-      /\b(?:all (?:the )?data|whole document|entire document|(?:this|the selected) (?:document|file|pdf)|roadmap|steps)\b/i.test(cleanQuestion) &&
+    const graphRequest = /\b(?:graph|flowchart|diagram|visuali[sz]e|chart)\b/i.test(cleanQuestion);
+    const documentGraph = graphRequest &&
+      /\b(?:all (?:the )?data|whole document|entire document|overview|(?:this|the selected) (?:document|file|pdf)|roadmap|steps)\b/i.test(cleanQuestion) &&
       !/\b(?:bar|pie|line|donut|scatter|histogram|percent|rate|trend|compare)\b/i.test(cleanQuestion);
-    const pendingVector = meeting && !wholeDocumentGraph && !documentOverview && !vaultOverviewQuestion &&
+    const pitchOverview = /^(?:please\s+)?(?:explain|summari[sz]e|describe|tell me about|what is)\s+.{0,100}\b(?:pitch(?:\s+deck)?|investor deck)[?.!\s]*$/i.test(cleanQuestion);
+    const pendingVector = meeting && !pitchOverview && !graphRequest && !documentOverview && !vaultOverviewQuestion &&
       !tables.has(owner + ':' + vaultId) && !dependsOnPrior(cleanQuestion) ? vectorFor(cleanQuestion) : undefined;
     const allDocs = manifest ?? await search.manifest(owner, vaultId);
     let documentIds: string[] | undefined;
@@ -660,28 +662,41 @@ export function createVaultService(
       documentIds = [...new Set<string>(documentSelection)].sort();
       if (documentIds.some(id => !allowed.has(id))) throw new HttpError(404, 'A selected document is not in this vault.');
     }
-    const readyForGraph = allDocs.filter(doc => doc.status === 'ready' && (!documentIds || documentIds?.includes(doc.id)));
-    if (wholeDocumentGraph && readyForGraph.length === 1 && readyForGraph[0].pageCount === 1) {
-      const doc = readyForGraph[0];
-      const cachedRows = tables.get(owner + ':' + vaultId);
-      let passages: Source[] = [];
-      if (cachedRows?.proseComplete && cachedRows.revision === revisionOf(allDocs)) {
-        const matchingRows = cachedRows.rows.filter(row => row.document_id === doc.id);
-        if (matchingRows.every(row => parseArtifactType(row.cells) === 'text_passage')) passages = matchingRows;
+    const readyDocs = allDocs.filter(doc => doc.status === 'ready' && (!documentIds || documentIds?.includes(doc.id)));
+    const namedBeforeRetrieval = explicitlyNamedDocuments(cleanQuestion, readyDocs);
+    const subject = cleanQuestion.replace(/\b(?:please|explain|summari[sz]e|describe|tell me about|what is|the|this|my|pitch(?:\s+deck)?|investor deck)\b/gi, '')
+      .replace(/[^\p{L}\p{N} ]/gu, ' ').trim().toLowerCase();
+    const pitchMatches = pitchOverview && subject.length >= 3 ? readyDocs.filter(doc => {
+      const terms = subject.split(/\s+/);
+      const names = [doc.name.replace(/\.[a-z\d]+$/i, ''), doc.title ?? '', ...(doc.headings ?? [])];
+      return terms.every(term => names.some(name => name.toLowerCase().split(/[^\p{L}\p{N}]+/u)
+        .some(token => token === term || (term.length >= 4 && token.startsWith(term)))));
+    }) : [];
+    const wholeDocumentGraph = documentGraph || graphRequest && namedBeforeRetrieval.length === 1 &&
+      /^(?:please\s+)?(?:graph|visuali[sz]e|diagram)\s+/i.test(cleanQuestion) &&
+      !/\b(?:bar|pie|line|donut|scatter|histogram|percent|rate|trend|compare)\b/i.test(cleanQuestion);
+    const broadMatches = namedBeforeRetrieval.length
+      ? readyDocs.filter(doc => namedBeforeRetrieval.includes(doc.id))
+      : pitchMatches.length ? pitchMatches : readyDocs;
+    const doc = broadMatches.length === 1 ? broadMatches[0] : undefined;
+    if (doc && (wholeDocumentGraph || pitchOverview && (!subject || pitchMatches.length || namedBeforeRetrieval.length))) {
+      const warm = tables.get(owner + ':' + vaultId);
+      let rows: Source[];
+      if (warm?.proseComplete && warm.revision === revisionOf(allDocs)) {
+        rows = warm.rows.filter(row => row.document_id === doc.id).sort((a, b) => a.id - b.id);
       } else {
-        const { data, error } = await db.from('vault_evidence').select('id,location,content,artifact_type')
+        const { data, error } = await db.from('vault_evidence').select('id,location,content,cells,section_path')
           .eq('owner_id', owner).eq('vault_id', vaultId).eq('document_id', doc.id).eq('doc_status', 'ready')
-          .in('artifact_type', ['text_passage', 'structured_table', 'extracted_figure']).limit(24);
-        if (!error && data && data.length < 24 && data.every(row => row.artifact_type === 'text_passage')) {
-          passages = data.filter(row => row.location.endsWith(marker))
-            .map(row => ({ ...row, name: doc.name, location: row.location.replace(marker, '') }));
-        }
+          .in('artifact_type', pitchOverview ? ['text_passage'] : ['text_passage', 'structured_table', 'extracted_figure', 'atomic_fact'])
+          .order('id').limit(160);
+        rows = error || !data ? [] : data.filter(row => row.location.endsWith(marker))
+          .map(row => ({ ...row, name: doc.name, document_id: doc.id, location: row.location.replace(marker, '') }));
       }
-      for (const row of passages) {
-        if (row.location.includes(' · Visual')) continue;
-        const graph = documentFlow(doc.title || doc.name, row);
-        if (graph) return { ...graph, retrievalMs: 0, answerMs: Math.round(performance.now() - start) };
-      }
+      const result = wholeDocumentGraph
+        ? documentVisual(doc, rows, cleanQuestion, chartPreference.data)
+        : deckBrief(doc, rows);
+      if (result) return { ...result, retrievalMs: Math.round(performance.now() - start),
+        answerMs: Math.round(performance.now() - start) };
     }
     if (!wholeDocumentGraph && (documentOverview || vaultOverviewQuestion)) {
       const overviewDocs = documentIds ? allDocs.filter(doc => documentIds?.includes(doc.id)) : allDocs;
@@ -703,7 +718,7 @@ export function createVaultService(
       return { ...result, retrievalMs: 0, answerMs: Math.round(performance.now() - start) };
     }
     const explicitSelection = documentIds;
-    const named = explicitlyNamedDocuments(cleanQuestion, allDocs);
+    const named = namedBeforeRetrieval.length ? namedBeforeRetrieval : pitchMatches.length === 1 ? [pitchMatches[0].id] : explicitlyNamedDocuments(cleanQuestion, allDocs);
     if (!documentIds && named.length && !/\b(other documents|rest of (?:the|this) vault|across (?:the|this) vault|all documents)\b/i.test(cleanQuestion)) {
       documentIds = [...new Set(named)].sort();
     }
@@ -810,7 +825,7 @@ export function createVaultService(
       .update(scope).update(JSON.stringify([vaultId, docsRevision, documentIds, effectiveQuestion.toLowerCase(), chartPreference.data]))
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:v12:${ansHash}`;
+    const ansCacheKey = `vault:${owner}:ans:v13:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const directCandidate = warmData?.revision === docsRevision && warmData.rows.length
       ? directFigure(warmData.rows,effectiveQuestion,chartPreference.data) ?? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)
@@ -828,6 +843,24 @@ export function createVaultService(
       }
     }
     let retrievalMs = 0;
+    const modelCalls: Array<{ schema: string; model: string; ms: number; success: boolean }> = [];
+    const timedGenerator = {
+      id: generator.id,
+      model: generator.model,
+      async generateStructured(request: Parameters<typeof generator.generateStructured>[0]) {
+        const began = performance.now();
+        let model = generator.model;
+        let success = false;
+        try {
+          const response = await generator.generateStructured(request);
+          model = response.model;
+          success = true;
+          return response;
+        } finally {
+          modelCalls.push({ schema: request.schemaName, model, success, ms: Math.round(performance.now() - began) });
+        }
+      },
+    };
     const recoverySteps: string[] = [];
     const retrieve = async (): Promise<VaultAnswerResult> => {
       onProgress?.('searching');
@@ -857,7 +890,7 @@ export function createVaultService(
       return answerFromVault({
         deadline,
         candidates,
-        provider: generator,
+        provider: timedGenerator,
         question: effectiveQuestion,
         evidence: dedupeEvidence(candidates, 14),
         focus: documentIds ? { documentIds } : undefined,
@@ -899,6 +932,10 @@ export function createVaultService(
     }
     const outcome = result === timeoutCard ? 'deadline' : result.evidenceOutcome ??
       (result.card.kindHint === 'clarify' ? 'clarification' : result.sources.length ? 'grounded' : 'conversation');
+    if (meeting && modelCalls.length && (performance.now() - start > 1500 || result.card.kindHint === 'clarify')) {
+      console.info('[vaults] answer timing', { cardId: result.card.id, retrievalMs, modelCalls,
+        totalMs: Math.round(performance.now() - start), outcome, recoverySteps });
+    }
     if (result === timeoutCard) return { ...result, retrievalMs, answerMs: Math.round(performance.now() - start), outcome, recoverySteps };
     if (result.card.kindHint === 'clarify') {
       ctx.clarificationPending = {

@@ -62,7 +62,7 @@ export type CardBlock =
   | { kind: 'bar_chart'; series: Point[]; seriesGroups?: ChartSeriesGroup[]; unit?: string; maxValue?: number }
   | { kind: 'line_chart'; series: Point[]; seriesGroups?: ChartSeriesGroup[]; area?: boolean; unit?: string }
   | { kind: 'avatar_grid'; people: Person[]; columns?: number }
-  | { kind: 'status_list'; rows: StatusRow[]; monospace?: boolean }
+  | { kind: 'status_list'; rows: StatusRow[]; monospace?: boolean; ordered?: boolean }
   | { kind: 'bullets'; items: string[] }
   | { kind: 'text'; paragraphs: string[] }
   | { kind: 'image'; url: string; alt?: string; aspect?: number; cropUrl?: string; pageUrl?: string };

@@ -1,5 +1,5 @@
 import { focusEvidence, inScope, type MeetingFocus } from './focus.js';
-import { estimateQuote, resolveClaims, approx, precision, exactObservation, chartFromQuotes, allowSeries, automaticChart, dependsOnPrior, originalRequested, overlap, supportedNumbers, usableFigure } from './intelligence.js';
+import { estimateQuote, resolveClaims, approx, precision, exactObservation, chartFromQuotes, allowSeries, automaticChart, representativeChart, dependsOnPrior, originalRequested, overlap, supportedNumbers, usableFigure } from './intelligence.js';
 import { randomUUID } from 'node:crypto';
 import {
   parseCardSpec,
@@ -81,11 +81,17 @@ export function clarificationCard(text: string): VaultAnswerResult {
   };
 }
 
-export function documentFlow(title: string, source: Source): VaultAnswerResult | undefined {
-  const entries = [...source.content.matchAll(/(?:^|\s)([1-8])[.)]\s+(?=[\p{Lu}])/gu)];
-  if (entries.length < 3 || entries.some((entry, index) => Number(entry[1]) !== index + 1)) return;
-  const steps = entries.map((entry, index) => {
-    const body = source.content.slice(entry.index + entry[0].length, entries[index + 1]?.index).trim();
+export function documentFlow(title: string, input: Source | Source[]): VaultAnswerResult | undefined {
+  const rows = Array.isArray(input) ? input : [input];
+  const entries = rows.flatMap(source => {
+    const matches = [...source.content.matchAll(/(?:^|\s)([1-8])[.)]\s+(?=[\p{Lu}])/gu)];
+    return matches.map((entry, index) => ({
+      number: Number(entry[1]), source,
+      body: source.content.slice(entry.index + entry[0].length, matches[index + 1]?.index).trim(),
+    }));
+  });
+  if (entries.length < 3 || entries.some((entry, index) => entry.number !== index + 1)) return;
+  const steps = entries.map(({ body }) => {
     const heading = /^([^:]{5,65}):/.exec(body)?.[1];
     if (heading) return heading.trim();
     const words = body.split(/\s+/);
@@ -96,7 +102,107 @@ export function documentFlow(title: string, source: Source): VaultAnswerResult |
   if (steps.some(step => !step)) return;
   return {
     card: makeCard(title, [{ kind: 'status_list', rows: steps.map(text => ({ state: 'info', text })) }]),
-    sources: [{ name: source.name, location: source.location, excerpt: source.content.slice(0, 800) }],
+    sources: [...new Set(entries.map(entry => entry.source))].map(row => ({
+      name: row.name, location: row.location, excerpt: row.content.slice(0, 800),
+    })),
+  };
+}
+
+function isNarrative(row: Source) {
+  return parseArtifactType(row.cells) === 'text_passage' ||
+    (row.location.includes(' · Visual') && !parseArtifactPayload<FigureArtifact>(row.cells));
+}
+
+export function documentVisual(
+  doc: { title?: string; name: string; headings?: string[] },
+  rows: Source[], question: string, preference: VaultChartPreference,
+): VaultAnswerResult | undefined {
+  const title = doc.title || doc.name;
+  if (!/\b(flow|flowchart|process|steps|sequence|map)\b/i.test(question)) {
+    const charts = rows.flatMap(row => {
+      const figure = parseArtifactType(row.cells) === 'extracted_figure'
+        ? parseArtifactPayload<FigureArtifact>(row.cells) : undefined;
+      if (!figure || !usableFigure(figure, figure.title + " chart")) return [];
+      const chart = buildChartFromFigure(figure, question, preference, undefined, row.name);
+      return chart?.visualization ? [{ ...chart, sources: [
+        { name: row.name, location: row.location, excerpt: row.content.slice(0, 400) },
+      ] }] : [];
+    });
+    if (charts.length) return charts.sort((a, b) => b.visualization!.series.length - a.visualization!.series.length)[0];
+    const series = representativeChart(rows, preference);
+    if (series) return series;
+  }
+
+  const passages = rows.filter(isNarrative);
+  const flow = documentFlow(title, passages.filter(row => !row.location.includes(' · Visual')));
+  if (flow) return flow;
+
+  const topics = new Map<string, { label: string; row?: Source }>();
+  const add = (label: string, row?: Source) => {
+    const clean = label.trim().replace(/\s+/g, ' ');
+    const key = clean.toLowerCase();
+    if (clean.length < 3 || key === title.toLowerCase() || key === doc.name.toLowerCase() ||
+        /^(?:page|section)\s+\d+$/i.test(clean) || !/\p{L}/u.test(clean)) return;
+    if (!topics.has(key) || row && !topics.get(key)?.row) topics.set(key, { label: clean.slice(0, 120), row });
+  };
+  for (const heading of doc.headings ?? []) add(heading);
+  for (const row of passages) {
+    if (row.location.includes(' · Visual')) continue;
+    const heading = row.section_path || /^Page\s+\d+\s+·\s+(.+)$/i.exec(row.location)?.[1];
+    if (heading) add(heading, row);
+  }
+  if (topics.size < 2) {
+    // With no indexed headings, group real passages by page or section and quote their opening idea.
+    const locations = new Set<string>();
+    for (const row of passages) {
+      if (locations.has(row.location)) continue;
+      locations.add(row.location);
+      const prose = row.content.replace(/^\[[^\n]+\]\s*/, '').split(/\s+Keywords:/i, 1)[0].trim();
+      if (prose.length < 30) continue;
+      const excerpt = prose.split(/(?<=[.!?])\s/u, 1)[0];
+      add(excerpt.length > 110 ? excerpt.slice(0, 109).replace(/\s+\S*$/, '') + '…' : excerpt, row);
+    }
+  }
+  const nodes = [...topics.values()].slice(0, 8);
+  if (nodes.length < 2) return;
+  return {
+    card: makeCard(title, [{ kind: 'status_list', ordered: false,
+      rows: nodes.map(node => ({ text: node.label, state: 'info' })) }]),
+    sources: nodes.map(({ label, row }) => ({ name: doc.name, location: row?.location ?? 'Document Overview',
+      excerpt: row?.content.slice(0, 400) ?? label })),
+  };
+}
+
+export function deckBrief(doc: { name: string; title?: string }, rows: Source[]): VaultAnswerResult | undefined {
+  const pageOf = (row: Source) => /^Page (\d+)/i.exec(row.location)?.[1];
+  const passages = rows.filter(isNarrative);
+  const usedPages = new Set<string>();
+  const picks = [
+    { label: 'The problem', headings: /\b(problem|pain points?|status quo|challenges?|market need|in (?:19|20)\d{2})\b/i },
+    { label: 'The proposal', headings: /\b(concept|solution|value proposition|product overview)\b/i },
+    { label: 'What sets it apart', headings: /\b(differentiators?|advantages?|user benefits|why now)\b/i },
+    { label: 'Launch plan', headings: /\b(initial service area|go.to.market|launch|target cities|rollout)\b/i },
+  ].flatMap(({ label, headings }) => {
+    const row = passages.find(item => !item.location.includes(' · Visual') &&
+      headings.test(item.location) && !usedPages.has(pageOf(item) ?? item.location));
+    if (!row) return [];
+    const page = pageOf(row) ?? row.location;
+    usedPages.add(page);
+    const synopsis = passages.find(visual => pageOf(visual) === page && visual.location.includes(' · Visual'));
+    const source = synopsis ?? row;
+    const heading = row.location.split(' · ').at(-1);
+    let text = source.content.replace(/^\[[^\n]+\]\s*/, '').split(/\s+Keywords:/i, 1)[0].trim();
+    if (!synopsis && heading && text.toLowerCase().startsWith(heading.toLowerCase())) text = text.slice(heading.length).trim();
+    if (!synopsis) text = text.replace(/(\p{Ll})(\p{Lu}\p{Ll}{2,})/gu, '$1. $2').replace(/\s*(?:•\s*)+$/, '');
+    const limit = label === 'The proposal' ? 335 : 220;
+    const excerpt = text.slice(0, limit);
+    return excerpt.length >= 30 ? [{ label, excerpt: text.length > limit
+      ? excerpt.replace(/\s+\S*$/, '') + '…' : excerpt, source }] : [];
+  });
+  if (picks.length < 3 || !picks.some(pick => pick.label === 'The proposal')) return;
+  return {
+    card: makeCard('The pitch', [{ kind: 'bullets', items: picks.map(pick => pick.label + ': ' + pick.excerpt) }]),
+    sources: picks.map(({ source, excerpt }) => ({ name: doc.name, location: source.location, excerpt })),
   };
 }
 
