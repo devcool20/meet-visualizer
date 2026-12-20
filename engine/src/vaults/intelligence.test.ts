@@ -1,7 +1,16 @@
 import { expect,it } from 'vitest';
 import { answerEstimate, answerFromVault, type Source } from './answer.js';
 import { factToEvidence, tableToEvidence } from './artifacts.js';
-import { automaticChart, chartFromQuotes, resolveTurn, supportedNumbers, rankEvidence } from './intelligence.js';
+import { automaticChart, chartFromQuotes, explicitlyNamedDocuments, resolveTurn, supportedNumbers, rankEvidence } from './intelligence.js';
+
+it('keeps standalone questions separate and recognizes explicitly named reports', () => {
+  const question = 'Why did service interruptions affect the Coastal Reliability Report?';
+  expect(resolveTurn(question, 'How does talent matching score skills?')).toBe(question);
+  const docs = [{ id: 'coastal', name: 'Coastal Reliability Report.pdf' }, { id: 'talent', name: 'Talent Matching Notes.docx' }];
+  expect(explicitlyNamedDocuments(question, docs)).toEqual(['coastal']);
+  expect(explicitlyNamedDocuments('What happened to reliability across all documents?', docs)).toEqual([]);
+  expect(resolveTurn('Why?', 'How did coastal service reliability change?')).toContain('coastal service reliability');
+});
 import { BM25Index,dedupeEvidence } from './search.js';
 import { extractDocumentArtifacts } from './extract.js';
 

@@ -1,5 +1,5 @@
 import { focusEvidence, inScope, type MeetingFocus } from './focus.js';
-import { estimateQuote, resolveClaims, approx, precision, exactObservation, chartFromQuotes, allowSeries, automaticChart, originalRequested, overlap, supportedNumbers, usableFigure } from './intelligence.js';
+import { estimateQuote, resolveClaims, approx, precision, exactObservation, chartFromQuotes, allowSeries, automaticChart, dependsOnPrior, originalRequested, overlap, supportedNumbers, usableFigure } from './intelligence.js';
 import { randomUUID } from 'node:crypto';
 import {
   parseCardSpec,
@@ -78,6 +78,26 @@ export function clarificationCard(text: string): VaultAnswerResult {
   return {
     card: makeCard('Quick clarification', [{ kind: 'text', paragraphs: [text.slice(0, 400)] }], 'clarify'),
     sources: [],
+  };
+}
+
+export function vaultOverview(name: string, documents: readonly { name: string; status: string; summary?: string; title?: string; headings?: string[] }[]): VaultAnswerResult {
+  const ready = documents.filter(doc => doc.status === 'ready');
+  if (!ready.length) return clarificationCard('This vault has no ready documents to summarize yet.');
+  const items = ready.slice(0, 5).map(doc => {
+    const summary = doc.summary?.replace(/\s+/g, ' ').trim();
+    const topic = doc.title && !/^(?:uploaded pdf|untitled)$/i.test(doc.title) ? doc.title : doc.name;
+    const sections = doc.headings?.filter(heading => heading.toLowerCase() !== topic.toLowerCase()).slice(0, 3).join(', ');
+    const detail = sections || summary;
+    const clipped = detail && detail.length > 175 ? detail.slice(0, 175).replace(/\s+\S*$/, '') + '…' : detail;
+    return `${topic.slice(0, 88)}${clipped ? ` — ${clipped}` : ''}`;
+  });
+  return {
+    card: makeCard(name || 'Vault overview', [
+      { kind: 'text', paragraphs: [`${ready.length} indexed ${ready.length === 1 ? 'document' : 'documents'}${ready.length > items.length ? ` · showing ${items.length}` : ''}`] },
+      { kind: 'bullets', items },
+    ]),
+    sources: ready.slice(0, items.length).map(doc => ({ name: doc.name, location: 'Document Overview', excerpt: doc.summary ?? '' })),
   };
 }
 
@@ -506,7 +526,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
       selectedText: selection,
       chartPreference: requestedChartFormat,
       effectiveChartIntent,
-      context: sessionContext ? compactPromptContext(sessionContext, evidence.map(row => row.name)) : undefined,
+      context: sessionContext ? compactPromptContext(sessionContext, evidence.map(row => row.name), { followUp: dependsOnPrior(question) }) : undefined,
       evidence: serializedEvidence,
     }),
   });
@@ -716,7 +736,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
   }
 
   // 4. Text / bullets answer (attach cropped figure only for explicit visual lookups, never full-page chart fallbacks)
-  const bullets = Array.isArray(draft.bullets)
+  const bullets = (kind !== 'text' || !answerText) && Array.isArray(draft.bullets)
     ? draft.bullets
         .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
         .slice(0, 6)
@@ -744,7 +764,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
         timeoutMs:opts.deadline?Math.max(1,Math.floor(opts.deadline-performance.now())):12000,
         system:sysPrompt,
         user:JSON.stringify({
-          question,context:sessionContext?compactPromptContext(sessionContext,evidence.map(row=>row.name)):undefined,
+          question,context:sessionContext?compactPromptContext(sessionContext,evidence.map(row=>row.name), { followUp: dependsOnPrior(question) }):undefined,
           evidence:serializedEvidence,rejectedDraft:draft,verificationFailure:reason,
           instruction:'Answer the user directly using the relevant evidence. Synthesize the meaning into a concise answer, never substitute source excerpts. Use the exact id values from evidence in sourceIds for every fact used. Remove unsupported numbers or correct them from a cited source. Do not cite document names or array positions as IDs. State only what the evidence establishes.'
         })

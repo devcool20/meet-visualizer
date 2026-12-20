@@ -6,9 +6,12 @@ import { pageExtractionSchema } from './visual.js';
 import { config } from '../config.js';
 import { createVaultService, indexingFailure } from './service.js';
 
-const fixture = vi.hoisted(() => ({ vaults: [] as { id: string; owner_id: string; name: string }[] }));
+const fixture = vi.hoisted(() => ({ vaults: [] as { id: string; owner_id: string; name: string }[], vision: vi.fn(), search: vi.fn() }));
+vi.mock('./hosted.js', async importOriginal => ({ ...await importOriginal<typeof import('./hosted.js')>(), extractVisionStructured: fixture.vision }));
+vi.mock('./gemini.js', async importOriginal => ({ ...await importOriginal<typeof import('./gemini.js')>(), embed: vi.fn(async () => null) }));
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
+    rpc: fixture.search,
     auth: { async getUser(token: string) {
       const user = token === 'account-a' || token === 'account-b'
         ? { id: token, email_confirmed_at: '2026-01-01T00:00:00Z' } : token === 'guest-a' ? { id: token, is_anonymous: true }
@@ -81,6 +84,17 @@ it('uses verified identities and isolates anonymous workspaces and rejects cross
     expect((await request('/meeting/selection', 'account-a', host, { vaultId: owned })).status).toBe(200);
     expect((await request('/meeting/selection', 'account-b', host, { vaultId: privateOther })).status).toBe(403);
     expect((await request('/meeting/answer', 'account-a', host, { vaultId: privateOther, question: 'Q3?' }, 'POST')).status).toBe(409);
+    expect((await request('/meeting/screen-answer', undefined, host, { image: '/9j/AA==' }, 'POST')).status).toBe(401);
+    expect((await request('/meeting/screen-answer', 'account-a', host, { image: '/9j/AA==', vaultId: privateOther }, 'POST')).status).toBe(409);
+    expect(fixture.vision).not.toHaveBeenCalled();
+    fixture.vision.mockResolvedValueOnce({ json: { title: 'Revenue', answer: 'The chart shows revenue.', terms: 'quarterly revenue' } })
+      .mockResolvedValueOnce({ json: { title: 'Revenue', answer: 'The Q3 series represents subscription revenue.' } });
+    fixture.search.mockResolvedValueOnce({ error: null, data: [{ id: -8, name: 'Finance report', location: 'Page 2', content: 'Q3 revenue is subscription revenue.' }] });
+    const screen = await request('/meeting/screen-answer', 'account-a', host, { image: '/9j/AA==', vaultId: owned }, 'POST');
+    expect(screen.status).toBe(200);
+    expect(await screen.json()).toMatchObject({ visibility: 'private', blocks: [{ kind: 'text', paragraphs: ['The Q3 series represents subscription revenue.'] }] });
+    expect(fixture.search).toHaveBeenCalledWith('search_vault', expect.objectContaining({ owner_key: 'account-a', vault_key: owned, question: 'quarterly revenue' }));
+    expect(fixture.vision.mock.calls[1]?.[0].prompt).toContain('Q3 revenue is subscription revenue.');
     expect((await request('/' + privateOther, 'account-a', undefined, { name: 'Mine' }, 'PATCH')).status).toBe(404);
     expect((await request('/' + privateOther, 'account-a', undefined, undefined, 'DELETE')).status).toBe(404);
     expect((await request('/' + owned, 'account-a', undefined, { name: '  ' }, 'PATCH')).status).toBe(400);

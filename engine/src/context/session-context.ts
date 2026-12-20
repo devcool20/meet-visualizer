@@ -15,6 +15,8 @@ export interface ContextVaultDoc {
   name: string;
   status: string;
   summary?: string;
+  title?: string;
+  headings?: string[];
   figures?: string[];
   tables?: string[];
 }
@@ -250,7 +252,7 @@ export function appendCardToContext(
   };
 }
 
-export function compactPromptContext(ctx: MeetingSessionContext, sources: string[] = []) {
+export function compactPromptContext(ctx: MeetingSessionContext, sources: string[] = [], vaultGrounding?: { followUp: boolean }) {
   const rank = (name:string) => sources.includes(name) ? sources.indexOf(name) : sources.length;
   return {
     assistant: ctx.identity.name,
@@ -260,15 +262,19 @@ export function compactPromptContext(ctx: MeetingSessionContext, sources: string
     activeVault: ctx.activeVault
       ? {
           name: ctx.activeVault.name,
-          documents: [...ctx.activeVault.documents].sort((a,b) => rank(a.name)-rank(b.name)).slice(0, 10).map((d) => ({
+          documents: ctx.activeVault.documents.filter(doc => !vaultGrounding || sources.includes(doc.name))
+            .sort((a,b) => rank(a.name)-rank(b.name)).slice(0, 10).map((d) => ({
             name: d.name,
             status: d.status,
+            title: d.title,
+            headings: d.headings?.slice(0, 6),
             summary: d.summary?.slice(0, 200),
             figures: d.figures?.slice(0, 8),
           })),
         }
       : null,
-    recentCards: ctx.cardLedger.slice(-5).map((c) => ({
+    recentCards: ctx.cardLedger.filter(card => !vaultGrounding ||
+      (vaultGrounding.followUp && card.sourceNames.some(source => sources.includes(source)))).slice(-5).map((c) => ({
       mode: c.sourceMode,
       question: c.question,
       title: c.title,
@@ -276,7 +282,7 @@ export function compactPromptContext(ctx: MeetingSessionContext, sources: string
       sources: c.sourceNames,
     })),
     recentSpokenContext: ctx.recentUtterances.slice(-5).map((u) => `${u.speaker}: ${u.text}`),
-    runningSummary: ctx.runningSummary || undefined,
+    runningSummary: vaultGrounding ? undefined : ctx.runningSummary || undefined,
   };
 }
 

@@ -40,8 +40,11 @@ export async function callGeminiFlashLite(opts: {
   const preferred = opts.model || fastGeminiModel();
   const candidates = candidateGeminiModels(preferred);
   let lastError: Error | null = null;
+  const deadline = performance.now() + (opts.timeoutMs ?? 20_000);
 
   for (const model of opts.timeoutMs && opts.timeoutMs < 2000 ? candidates.slice(0, 1) : candidates) {
+    const remaining = Math.floor(deadline - performance.now());
+    if (remaining < 1) throw new DOMException('Gemini deadline elapsed', 'TimeoutError');
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -57,7 +60,7 @@ export async function callGeminiFlashLite(opts: {
               responseMimeType: 'application/json',
             },
           }),
-          signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
+          signal: AbortSignal.timeout(remaining),
         },
       );
       if (!res.ok) {
@@ -131,20 +134,30 @@ export function vaultGenerator(): GenerationProvider {
 }
 
 /**
- * Fast-tier structured generator: prefers Gemini 2.5 Flash-Lite (~500-900ms)
- * when a Gemini key is configured, falling back seamlessly to Bedrock Mantle.
+ * Preserve part of the request budget for a lighter Gemini model when the
+ * primary Gemini model stalls or returns a transient error.
  */
 export function fastVaultGenerator(): GenerationProvider {
   const fallback = vaultGenerator();
   if (!geminiApiKey()) return fallback;
   const primary = new GeminiFlashGenerationProvider();
+  const lighter = new GeminiFlashGenerationProvider('gemini-2.5-flash-lite');
   return {
     id: primary.id,
     model: primary.model,
     async generateStructured(req: StructuredRequest) {
+      const started = performance.now();
+      const budget = req.timeoutMs ?? 12_000;
+      const canTryLighter = primary.model !== lighter.model && budget >= 5000;
       try {
-        return await primary.generateStructured(req);
+        return await primary.generateStructured(canTryLighter ? { ...req, timeoutMs: Math.floor(budget * .65) } : req);
       } catch (err) {
+        const transient = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError' ||
+          /Gemini HTTP (?:429|5\d\d)\b/.test(err.message));
+        const remaining = Math.floor(budget - (performance.now() - started));
+        if (canTryLighter && transient && remaining >= 1000) {
+          return lighter.generateStructured({ ...req, timeoutMs: remaining });
+        }
         if (req.timeoutMs && req.timeoutMs < 2000) throw err;
         if (process.env.AWS_BEARER_TOKEN_BEDROCK || process.env.AWS_ACCESS_KEY_ID) {
           console.warn(

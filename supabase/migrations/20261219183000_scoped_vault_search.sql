@@ -1,4 +1,4 @@
-create function public.search_vault_scoped(
+create or replace function public.search_vault_scoped(
   owner_key text,
   vault_key uuid,
   question text,

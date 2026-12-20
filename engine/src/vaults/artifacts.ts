@@ -98,6 +98,27 @@ export function overviewToEvidence(overview: DocOverview): Evidence {
   };
 }
 
+export function overviewWithVisuals(overview: DocOverview, evidence: Evidence[]): DocOverview {
+  const figures = new Set(overview.figures);
+  const descriptions: string[] = [];
+  const pages = new Set<number>();
+  for (const entry of evidence) {
+    const figure = parseArtifactPayload<FigureArtifact>(entry.cells);
+    if (figure) figures.add(`p.${figure.pageNumber}: ${figure.title}`);
+    const page = entry.page_num;
+    if (page === undefined || pages.has(page) || !entry.content.trim()) continue;
+    pages.add(page);
+    const description = (figure?.caption || figure?.title || entry.content).replace(/\s+/g, ' ').trim();
+    if (description) descriptions.push(description.slice(0, 180));
+  }
+  const existing = /^\d+-page PDF document\.?$/i.test(overview.summary.trim()) ? '' : overview.summary;
+  return {
+    ...overview,
+    figures: [...figures].slice(0, 30),
+    summary: [existing, ...descriptions.slice(0, 3)].filter(Boolean).join(' ').slice(0, 650),
+  };
+}
+
 export function tableUnit(table: TableSchema, row: TableSchema['rows'][number], column: string, rowIndex?: number) {
   const explicit = table.cellUnits?.[rowIndex ?? table.rows.indexOf(row)]?.[column];
   if (explicit) return explicit;

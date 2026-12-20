@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import './answer-reveal.css';
 
 export function AnswerReveal({ pending, label = 'Checking the evidence', children }: {
@@ -6,16 +6,17 @@ export function AnswerReveal({ pending, label = 'Checking the evidence', childre
   label?: string;
   children?: ReactNode;
 }) {
+  const loadingLabel = useRef<string>();
+  if (pending) loadingLabel.current = label;
   return (
-    <div className="answer-reveal" aria-busy={pending} aria-live="polite">
-      {pending ? (
-        <div className="answer-reveal__skeleton" role="status" aria-label={label}>
-          <small aria-hidden="true">{label}</small>
+    <div className="answer-reveal" data-pending={pending} data-replacing={!pending && !!loadingLabel.current} aria-busy={pending} aria-live="polite">
+      {(pending || loadingLabel.current) && (
+        <div className="answer-reveal__skeleton" role={pending ? 'status' : undefined} aria-label={pending ? label : undefined} aria-hidden={!pending || undefined}>
+          <small aria-hidden="true">{loadingLabel.current}</small>
           <span /><span /><span />
         </div>
-      ) : (
-        <div className="answer-reveal__result"><div>{children}</div></div>
       )}
+      {!pending && <div className="answer-reveal__result"><div>{children}</div></div>}
     </div>
   );
 }

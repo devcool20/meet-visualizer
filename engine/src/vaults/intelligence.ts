@@ -12,8 +12,8 @@ export const allowSeries = (q: string) => !precision.test(q) && !originalRequest
   !/\b(text only|no chart|without a chart|just the (?:total|answer)|single number)\b/i.test(q);
 
 export function dependsOnPrior(question: string) {
-  const correction = /^(no\b|actually\b|instead\b|what about\b|how about\b|and\b|why\b|are you sure|where did|make (it|that)|show (it|that)|what if)/i.test(question);
-  const depends = correction || /^(?:in |for )?(?:Q[1-4]|(?:FY)?20\d{2})[?.! ]*$/i.test(question) || /\b(it|that|those|same|previous|them|its|instead|this|these)\b/i.test(question) ||
+  const correction = /^(no\b|actually\b|instead\b|what about\b|how about\b|and\b|are you sure|make (it|that)|show (it|that)|what if)/i.test(question);
+  const depends = correction || /^(?:why|where did (?:that|it) come from)\W*$/i.test(question) || /^(?:in |for )?(?:Q[1-4]|(?:FY)?20\d{2})[?.! ]*$/i.test(question) || /\b(it|those|same|previous|them|its|instead|these)\b|\b(?:that|this)\s+(?:chart|result|report|document|platform|figure|number|table)\b|\b(?:this|that)\W*$/i.test(question) ||
     (!terms(question).length && (precision.test(question) || wantsChart(question)));
   return depends;
 }
@@ -29,9 +29,18 @@ export function resolveTurn(question: string, prior?: string) {
   const context = history.map(p => comparison ? p : p.replace(period, token =>
     next.some(n => /^Q/i.test(n) === /^Q/i.test(token)) ? '' : token))
     .map(p => p.replace(/\s+/g,' ').trim()).filter(Boolean);
-  const procedural=/\b(steps?|process|workflow)\b/i.test(question) && /\b(build|built|create|develop)\b/i.test(question)
-    ? 'Approach methods tools architecture data sourcing matching' : '';
-  return [...context,question,procedural].filter(Boolean).join(' | Follow-up: ');
+  return [...context, question].filter(Boolean).join(' | Follow-up: ');
+}
+
+export function explicitlyNamedDocuments(question: string, documents: readonly { id: string; name: string }[]) {
+  const normalize = (value: string) => ' ' + value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+  const query = normalize(question);
+  return documents.filter(doc => {
+    const title = doc.name.replace(/\.[a-z\d]{2,6}$/i, '');
+    const phrase = normalize(title).trim();
+    const namedWithExtension = title !== doc.name && query.includes(normalize(doc.name));
+    return namedWithExtension || (phrase.length >= 7 && phrase.includes(' ') && query.includes(` ${phrase} `));
+  }).map(doc => doc.id);
 }
 
 export function overlap(query: string, text: string) {

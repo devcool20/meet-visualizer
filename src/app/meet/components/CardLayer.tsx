@@ -41,6 +41,7 @@ export interface StageCard {
   prompt?: string;
   isSelf: boolean;
   pending?: boolean;
+  fixedAnswerAnchor?: boolean;
   renderContent?: (collapsed: boolean) => ReactNode;
 }
 type Gesture =
@@ -572,6 +573,7 @@ export function CardLayer({
             )}
             <MovableRoomCard
               card={entry.card}
+              fixedAnswerAnchor={entry.fixedAnswerAnchor}
               paired={paired}
               renderContent={collapsed => <AnswerReveal pending={!!entry.pending} label={entry.pending ? entry.card.title : undefined}>
                 {entry.renderContent ? entry.renderContent(collapsed) : chart ?

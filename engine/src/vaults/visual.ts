@@ -226,12 +226,13 @@ function buildEntriesFromExtraction(
       pageKey,
       ...(cropKeys[idx] ? { cropKey: cropKeys[idx] } : {}),
     };
-    out.push(figureToEvidence(artifact, extraction.pageSummary, extraction.keywords));
+    out.push({ ...figureToEvidence(artifact, extraction.pageSummary, extraction.keywords), page_num: pageNumber });
   });
 
   if (!out.length && extraction.pageSummary) {
     out.push({
       location: `Page ${pageNumber} · Visual`,
+      page_num: pageNumber,
       content: [
         extraction.pageSummary,
         extraction.keywords.length ? `Keywords: ${extraction.keywords.join(', ')}` : '',
@@ -326,7 +327,7 @@ export async function indexVisualPages(
             parsedCache.model === activeModel
           ) {
             const valid = pageExtractionSchema.safeParse(parsedCache.extraction);
-            if (valid.success) {
+            if (valid.success && (valid.data.figures.length || valid.data.pageSummary.trim())) {
               done++;
               onProgress?.(done, pages.length);
               return buildEntriesFromExtraction(
@@ -356,7 +357,7 @@ export async function indexVisualPages(
         });
         const raw = Array.isArray(vision.json) ? vision.json[0] : vision.json;
         const parsed = pageExtractionSchema.safeParse(raw);
-        if (parsed.success && (parsed.data.figures.length || parsed.data.pageSummary)) {
+        if (parsed.success && (parsed.data.figures.length || parsed.data.pageSummary.trim())) {
           extraction = parsed.data;
           break;
         }

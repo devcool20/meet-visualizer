@@ -90,6 +90,7 @@ export function MovableRoomCard({
   onUpdate,
   override,
   renderContent,
+  fixedAnswerAnchor,
 }: {
   card: CardSpec;
   editable: boolean;
@@ -100,6 +101,7 @@ export function MovableRoomCard({
   onUpdate?: (patch: CardUpdate) => void;
   override?: CardUpdate | null;
   renderContent?: (collapsed: boolean) => ReactNode;
+  fixedAnswerAnchor?: boolean;
 }) {
   const node = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<RoomPlacement | null>(null);
@@ -121,6 +123,7 @@ export function MovableRoomCard({
     ? Math.min(preferred, Math.max(1, (area.width - 14) / 2)) : preferred;
   const freeX = Math.max(0, area.width - width),
     freeY = Math.max(0, area.height - area.cardHeight);
+  const answerAnchor = fixedAnswerAnchor && !draft && placement.x === .03 && placement.y === .24;
   const drag = useRef<{
     id: number;
     x: number;
@@ -162,11 +165,13 @@ export function MovableRoomCard({
       aria-label={
         editable ? (prompt || card.title) + ". Arrow keys move, plus expands, minus minimizes, Delete removes." : undefined
       }
-      style={{ width, maxHeight:area.height > 1 ? area.height : undefined, left: placement.x * freeX, top: placement.y * freeY }}
+      style={{ width, maxHeight:area.height > 1 ? area.height : undefined,
+        left: answerAnchor ? Math.min(freeX, placement.x * area.width) : placement.x * freeX,
+        top: answerAnchor ? Math.min(freeY, placement.y * area.height) : placement.y * freeY }}
       onBlur={e => { delete e.currentTarget.dataset.pointerFocus; }}
       onPointerDown={(e) => {
         if (!editable || e.button !== 0) return;
-        const target = (e.target as Element).closest<HTMLElement>(".vault-answer-compact, .chart-insight");
+        const target = (e.target as Element).closest<HTMLElement>(".vault-answer-scroll, .chart-insight");
         if (e.pointerType === "touch" && target && target.scrollHeight > target.clientHeight &&
           !(e.target as Element).closest("h3")) return;
         e.preventDefault();

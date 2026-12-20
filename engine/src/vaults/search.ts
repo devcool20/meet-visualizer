@@ -317,12 +317,16 @@ export class VaultSearch {
 
     const readyIds = docs.data.filter((d) => d.status === 'ready').map((d) => d.id);
     const overviews = new Map<string, DocOverview>();
-    if (readyIds.length) {
+    for (let offset = 0; offset < readyIds.length; offset += 100) {
       const ev = await this.db
         .from('vault_evidence')
-        .select('document_id,cells,content')
-        .in('document_id', readyIds)
-        .eq('location', 'Document Overview');
+        .select('document_id,cells')
+        .eq('owner_id', owner)
+        .eq('vault_id', vault)
+        .eq('doc_status', 'ready')
+        .in('document_id', readyIds.slice(offset, offset + 100))
+        .eq('artifact_type', 'doc_overview');
+      if (ev.error) throw ev.error;
       for (const row of ev.data ?? []) {
         const parsed = parseArtifactPayload<DocOverview>(row.cells as Source['cells']);
         if (parsed) overviews.set(row.document_id, parsed);
@@ -338,7 +342,7 @@ export class VaultSearch {
         status: d.status,
         effective_date: d.effective_date,
         source_priority: d.source_priority,
-        ...(ov ? { summary: ov.summary, figures: ov.figures, tables: ov.tables } : {}),
+        ...(ov ? { title: ov.title, summary: ov.summary, headings: ov.headings, figures: ov.figures, tables: ov.tables } : {}),
       };
     });
     this.manifestCache.set(key, { revision, docs: result });

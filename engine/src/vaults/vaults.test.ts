@@ -1,10 +1,52 @@
 import ExcelJS from 'exceljs';
 import { describe, expect, it } from 'vitest';
 import type { GenerationProvider } from '../generation/provider.js';
-import { answerFromVault, type Source } from './answer.js';
+import { answerFromVault, vaultOverview, type Source } from './answer.js';
 import { figureToEvidence, tableToEvidence, type FigureArtifact, type TableSchema } from './artifacts.js';
 import { extractDocumentArtifacts, extractEvidence, extractTextTables, typedCell } from './extract.js';
 import { BM25Index } from './search.js';
+
+it('describes a mixed vault from all ready document descriptions', () => {
+  const result = vaultOverview('Trial vault', [
+    { name: 'coastal.pdf', status: 'ready', title: 'Coastal reliability', headings: ['Outage timeline', 'Maintenance'] },
+    { name: 'hiring.docx', status: 'ready', title: 'Hiring workflow', headings: ['Candidate intake', 'Interview stages'] },
+    { name: 'unsynced.pdf', status: 'indexing' },
+  ]);
+  expect(result.card.title).toBe('Trial vault');
+  expect(result.card.blocks).toContainEqual({ kind: 'bullets', items: [
+    'Coastal reliability — Outage timeline, Maintenance', 'Hiring workflow — Candidate intake, Interview stages',
+  ] });
+  expect(result.sources.map(source => source.name)).toEqual(['coastal.pdf', 'hiring.docx']);
+});
+
+it('routes unrelated imported documents to the right answer evidence', async () => {
+  const xlsx = new ExcelJS.Workbook();
+  xlsx.addWorksheet('Farmland').addRows([['Plot', 'Irrigation litres'], ['North', 410], ['South', 370]]);
+  const inputs = [
+    { format: 'xlsx' as const, name: 'Irrigation.xlsx', id: 'orchard', bytes: Buffer.from(await xlsx.xlsx.writeBuffer()) },
+    { format: 'csv' as const, name: 'Warehouse.csv', id: 'warehouse', bytes: Buffer.from('Week,Incoming pallets\nWeek 1,240\nWeek 2,260\n') },
+    { format: 'notion' as const, name: 'Cold chain incident notes', id: 'incident', bytes: Buffer.from(JSON.stringify([
+      'Why the cold chain alarm stopped. During a storm, rain seeped into the relay enclosure and tripped the alarm circuit. The backup battery remained fully charged.',
+    ])) },
+  ];
+  const extracted = await Promise.all(inputs.map(async input => ({
+    ...input, artifacts: await extractDocumentArtifacts(input.format, input.bytes, input.name),
+  })));
+  let nextId = 0;
+  const rows: Source[] = extracted.flatMap(input => input.artifacts.entries.map(entry => ({
+    ...entry, id: ++nextId, document_id: input.id, name: input.name,
+  })));
+  const question = 'Why did the cold chain alarm stop during the storm?';
+  const evidence = new BM25Index(rows).search(question, 14);
+  expect(evidence[0]?.document_id).toBe('incident');
+  const cited = evidence.find(row => row.document_id === 'incident' && row.location !== 'Document Overview');
+  expect(cited?.content).toContain('rain seeped into the relay enclosure');
+  const result = await answerFromVault({ question, evidence, provider: mockAnswer({
+    answerKind: 'text', title: 'Relay fault', answerText: 'Rain seeped into the relay enclosure and tripped the alarm circuit.', sourceIds: [cited?.id],
+  }) });
+  expect(result.sources.map(source => source.name)).toEqual(['Cold chain incident notes']);
+  expect(result.card.blocks).toContainEqual({ kind: 'text', paragraphs: ['Rain seeped into the relay enclosure and tripped the alarm circuit.'] });
+});
 
 function mockAnswer(json: unknown): GenerationProvider {
   return {

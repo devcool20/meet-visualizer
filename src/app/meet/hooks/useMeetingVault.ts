@@ -156,13 +156,14 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
       pendingPaint.current = { id:result.card.id,start };
-      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: result.companion ? { x: .03, y: .08 } : lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
+      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
   } : undefined, [requested, selected, changing, token, seat, identity, owner, focusId]);
 
   return {
+    pendingPlacement: lastPlacement.current ?? { x: .03, y: .24 },
     listing, refresh: () => setReload(n=>n+1), target,
-    token, owner, requested, setRequested, chartPreference, setChartPreference,
+    token, owner, seat, requested, setRequested, chartPreference, setChartPreference,
     speechTerms: selected && vocabulary?.scope === identity + '/' + selected.id ? vocabulary.terms : [],
     enabled: !!identity, selected, changing, error, answer, question:answer ? state?.question : undefined, select, privateAsk,
     progress, focusId, documents: documentList?.vaultId === selected?.id ? documentList?.items ?? [] : [],

@@ -1,19 +1,19 @@
 import { expect, it, vi } from 'vitest';
-import { sharedFrameCrop } from './screen-crop';
+import { gestureFrameCrop } from './screen-crop';
 
-it('maps the release point into the shared frame and excludes letterbox pixels', () => {
-  const video = document.createElement('video');
-  Object.defineProperties(video, {
-    videoWidth: { value: 1920 }, videoHeight: { value: 1080 }, readyState: { value: 2 },
-  });
-  vi.spyOn(video, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 30, 960, 640));
+it('crops the padded rectangle surrounding the entire gesture from the clean frame', () => {
+  const frame = document.createElement('canvas');
+  frame.width = 1280;
+  frame.height = 720;
   const drawImage = vi.fn();
   const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
     .mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D);
   try {
-    expect(sharedFrameCrop(video, 500, 55)).toBeNull();
-    expect(sharedFrameCrop(video, 600, 350)?.width).toBe(960);
-    expect(drawImage).toHaveBeenCalledExactlyOnceWith(video, 680, 220, 960, 640, 0, 0, 960, 640);
+    expect(gestureFrameCrop(frame, [])).toBeNull();
+    const crop = gestureFrameCrop(frame, [{ x: 100, y: 200 }, { x: 300, y: 400 }, { x: 120, y: 220 }]);
+    expect(crop?.width).toBe(236);
+    expect(crop?.height).toBe(236);
+    expect(drawImage).toHaveBeenCalledExactlyOnceWith(frame, 82, 182, 236, 236, 0, 0, 236, 236);
   } finally {
     context.mockRestore();
   }
