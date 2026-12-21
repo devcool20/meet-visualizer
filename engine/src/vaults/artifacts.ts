@@ -19,6 +19,8 @@ export interface FactRecord {
   sourceSpan: string;
 }
 
+export type TableBasis = 'actual' | 'forecast' | 'budget' | 'projected' | 'target' | 'mixed' | 'unspecified';
+
 export interface TableSchema {
   title: string;
   headers: string[];
@@ -26,8 +28,32 @@ export interface TableSchema {
   units?: Record<string, string>;
   cellUnits?: Array<Record<string,string>>;
   qualification?: string;
+  basis?: TableBasis;
   pageNumber?: number;
   location: string;
+}
+
+export interface FullTableRecord extends TableSchema {
+  rowCount: number;
+}
+
+export interface PageIndexRecord {
+  pageNumber: number;
+  title: string;
+  synopsis: string;
+  headings: string[];
+  hasVisual: boolean;
+  wordCount: number;
+}
+
+export interface DocCatalog {
+  docType: string;
+  entities: string[];
+  metrics: string[];
+  periods: string[];
+  tableCount: number;
+  figureCount: number;
+  pageCount: number;
 }
 
 export interface FigureSeries {

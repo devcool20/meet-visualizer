@@ -1,6 +1,7 @@
 import type { GenerationProvider, StructuredResult } from '../generation/provider.js';
 import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
 import { providerFactory } from '../generation/provider-factory.js';
+import { GeminiFlashGenerationProvider } from '../vaults/hosted.js';
 import { OpenRouterVaultProvider } from '../vaults/openrouter.js';
 
 /** Not a failure: the deterministic path cannot settle this case alone. */
@@ -58,20 +59,39 @@ const PROVIDERS: Record<string, Candidate> = {
     build: () => {
       const apiKey = firstKey('AWS_BEARER_TOKEN_BEDROCK', 'AWS_BEDROCK_API_KEY', 'BEDROCK_API_KEY');
       return new BedrockGenerationProvider(
-        envOr('STASH_VAULT_CHAT_MODEL', 'qwen.qwen3-32b-v1:0'),
+        envOr('STASH_MANTLE_ANSWER_MODEL', envOr('STASH_VAULT_CHAT_MODEL', 'openai.gpt-oss-120b')),
         apiKey ? { apiKey } : undefined,
       );
+    },
+  },
+  'bedrock-fast': {
+    build: () => {
+      const apiKey = firstKey('AWS_BEARER_TOKEN_BEDROCK', 'AWS_BEDROCK_API_KEY', 'BEDROCK_API_KEY');
+      return new BedrockGenerationProvider(
+        envOr('STASH_AGENT_ROUTER_MODEL', 'qwen.qwen3-32b'),
+        apiKey ? { apiKey } : undefined,
+      );
+    },
+  },
+  'bedrock-vision': {
+    build: () => {
+      const apiKey = firstKey('AWS_BEARER_TOKEN_BEDROCK', 'AWS_BEDROCK_API_KEY', 'BEDROCK_API_KEY');
+      return new BedrockGenerationProvider(
+        envOr('STASH_MANTLE_VISION_MODEL', 'qwen.qwen3-vl-235b-a22b-instruct'),
+        apiKey ? { apiKey } : undefined,
+      );
+    },
+  },
+  'bedrock-deepseek': {
+    build: () => {
+      const apiKey = firstKey('AWS_BEARER_TOKEN_BEDROCK', 'AWS_BEDROCK_API_KEY', 'BEDROCK_API_KEY');
+      return new BedrockGenerationProvider('deepseek.v3.2', apiKey ? { apiKey } : undefined);
     },
   },
   gemini: {
     requires: ['STASH_GEMINI_EMBED_KEY', 'GEMINI_API_KEY'],
     build: () =>
-      providerFactory({
-        provider: 'gemini',
-        apiKey: firstKey('STASH_GEMINI_EMBED_KEY', 'GEMINI_API_KEY'),
-        model: envOr('STASH_GEMINI_FAST_MODEL', 'gemini-3.8-flash'),
-        origin: 'env',
-      }),
+      new GeminiFlashGenerationProvider(envOr('STASH_GEMINI_FAST_MODEL', 'gemini-3.5-flash-lite')),
   },
   anthropic: {
     requires: ['ANTHROPIC_API_KEY'],

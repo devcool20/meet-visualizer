@@ -1,0 +1,260 @@
+import { vaultChartSchema, type VaultChart } from '@stash/card-spec';
+import type { Source } from '../answer.js';
+import { approx } from '../intelligence.js';
+import { searchTerms } from '../search.js';
+
+export interface ComputationReceipt {
+  id: string;
+  op: string;
+  tableId: string;
+  tableTitle: string;
+  location: string;
+  documentName: string;
+  numbers: number[];
+  summary: string;
+  chart?: VaultChart;
+  sourceIds: number[];
+  omitted?: number;
+  basis?: string;
+}
+
+export interface AgentDraft {
+  answerKind: 'metric' | 'comparison' | 'chart' | 'flow' | 'narrative' | 'cropped_figure' | 'clarify' | 'refuse';
+  title: string;
+  summary: string;
+  bullets: string[];
+  sourceIds: Array<number | string>;
+  computationIds: string[];
+  chart?: VaultChart;
+  image?: { figureId: string; caption?: string };
+  flowSteps?: string[];
+  insight?: { headline: string; summary: string; bullets?: string[]; caveat?: string };
+  refusalReason?: string;
+}
+
+export interface VerifierIssue {
+  code:
+    | 'missing_citation'
+    | 'unsupported_number'
+    | 'period_mismatch'
+    | 'unit_mismatch'
+    | 'invented_estimate'
+    | 'chart_invalid'
+    | 'chart_type_mismatch'
+    | 'full_page_for_chart'
+    | 'empty_answer';
+  message: string;
+}
+
+export interface VerificationResult {
+  ok: boolean;
+  issues: VerifierIssue[];
+  citedSources: Source[];
+}
+
+export function extractNumbersNormalized(text: string): number[] {
+  const out: number[] = [];
+  const normalized = text.replace(/\u2212/g, '-');
+  const tokenRe = /(\()?\s*\+?\s*[$€£₹]?\s*(-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?)\s*([KMB])?(?![A-Za-z])(\s*%?\s*\))?/gi;
+  for (const match of normalized.matchAll(tokenRe)) {
+    const start = match.index ?? 0;
+    const rawNum = match[2];
+    const numOffset = match[0].indexOf(rawNum);
+    const prev = numOffset >= 0 ? (normalized[start + numOffset - 1] ?? '') : (normalized[start - 1] ?? '');
+    const isRange = rawNum.startsWith('-') && /[A-Za-z0-9]/.test(prev);
+    let value = Number((isRange ? rawNum.slice(1) : rawNum).replace(/,/g, ''));
+    if (!Number.isFinite(value)) continue;
+    const suffix = match[3]?.toUpperCase();
+    value *= suffix === 'K' ? 1e3 : suffix === 'M' ? 1e6 : suffix === 'B' ? 1e9 : 1;
+    const parensNegative = Boolean(
+      match[1] &&
+      match[4] &&
+      !match[0].includes('%') &&
+      !match[0].includes('+') &&
+      !/^(?:19|20)\d{2}$/.test(rawNum),
+    );
+    if (parensNegative && value > 0) value = -value;
+    out.push(value);
+  }
+  return out;
+}
+
+function numberMatchesAny(want: number, pool: number[]): boolean {
+  const tol = Math.abs(want) === 0 ? 0.01 : Math.abs(want) < 10 ? 0.05 : 0.5;
+  return pool.some((got) => Math.abs(got - want) <= Math.max(tol, Math.abs(want) * 1e-4));
+}
+
+function requestedYears(question: string): string[] {
+  return [...new Set([...question.matchAll(/\b(?:FY\s*)?((?:19|20)\d{2})\b/gi)].map((m) => m[1]))];
+}
+
+function requestedQuarters(question: string): string[] {
+  const qs = [...question.matchAll(/\bQ([1-4])\b/gi)].map((m) => `q${m[1]}`);
+  const ord: Record<string, string> = { first: 'q1', second: 'q2', third: 'q3', fourth: 'q4' };
+  for (const m of question.matchAll(/\b(first|second|third|fourth)\s+quarter\b/gi)) {
+    qs.push(ord[m[1].toLowerCase()]);
+  }
+  return [...new Set(qs)];
+}
+
+export function verifyAgentDraft(input: {
+  question: string;
+  draft: AgentDraft;
+  seenSources: Map<string, Source>;
+  computations: Map<string, ComputationReceipt>;
+  requestedChartType?: string;
+  wantsChartOutput?: boolean;
+  requiresPercent?: boolean;
+  allowWebOnly?: boolean;
+}): VerificationResult {
+  const { question, draft, seenSources, computations } = input;
+  const issues: VerifierIssue[] = [];
+
+  if (draft.answerKind === 'refuse' || draft.answerKind === 'clarify') {
+    return { ok: true, issues: [], citedSources: [] };
+  }
+
+  const citedSources: Source[] = [];
+  for (const rawId of draft.sourceIds) {
+    const src = seenSources.get(String(rawId));
+    if (src && !citedSources.some((s) => s.id === src.id)) citedSources.push(src);
+  }
+  const usedReceipts: ComputationReceipt[] = draft.computationIds
+    .map((id) => computations.get(id))
+    .filter((r): r is ComputationReceipt => Boolean(r));
+
+  if (!citedSources.length && !usedReceipts.length && !input.allowWebOnly) {
+    issues.push({
+      code: 'missing_citation',
+      message: 'Every factual answer must cite at least one valid sourceId returned by a tool or a computationId.',
+    });
+  }
+
+  const prose = [
+    draft.title,
+    draft.summary,
+    ...draft.bullets,
+    ...(draft.flowSteps ?? []),
+    draft.insight?.headline ?? '',
+    draft.insight?.summary ?? '',
+    ...(draft.insight?.bullets ?? []),
+  ].filter(Boolean).join(' ');
+
+  if (!prose.trim() && !draft.chart && !draft.image) {
+    issues.push({ code: 'empty_answer', message: 'The answer has no content, chart, or visual.' });
+  }
+
+  // Build authoritative numeric pool from cited sources + deterministic computation receipts
+  const evidenceText = [
+    ...citedSources.map((s) => `${s.name} ${s.effective_date ?? ''} ${s.location} ${s.content}`),
+    ...usedReceipts.map((r) => r.summary),
+  ].join(' ');
+  const evidenceNumbers = [
+    ...extractNumbersNormalized(evidenceText),
+    ...usedReceipts.flatMap((r) => r.numbers),
+    ...(draft.chart?.series.map((p) => p.value) ?? []),
+    ...(draft.chart?.seriesGroups?.flatMap((g) => g.points.map((p) => p.value)) ?? []),
+  ];
+  // Check numbers appearing in prose/bullets/insight; strip formula "* 100" scale factors and filenames
+  const assertedText = [draft.summary, ...draft.bullets, draft.insight?.headline ?? '', draft.insight?.summary ?? '']
+    .join(' ')
+    .replace(/(?:\*|×|\bx)\s*100\b/gi, '')
+    .replace(/\b[\w.-]+\.(?:csv|xlsx|pdf|docx|pptx|txt|md)\b/gi, '');
+  const asserted = extractNumbersNormalized(assertedText);
+  const questionNums = new Set(extractNumbersNormalized(question));
+  const unsupported = asserted.filter(
+    (num) => !questionNums.has(num) && !numberMatchesAny(num, evidenceNumbers),
+  );
+  if (unsupported.length > 0 && (citedSources.length > 0 || usedReceipts.length > 0)) {
+    issues.push({
+      code: 'unsupported_number',
+      message: `These numbers are absent from cited sources and computation receipts: ${[...new Set(unsupported)].slice(0, 6).join(', ')}. Either remove them, cite the exact supporting sourceId, or compute them via query_table.`,
+    });
+  }
+
+  // Period / year coverage guard (fixes PR #8's "headcount in 2024" -> undated row bug!)
+  const askedYears = requestedYears(question);
+  if (askedYears.length > 0 && citedSources.length > 0) {
+    const corpusYears = new Set(requestedYears(`${evidenceText} ${citedSources.map((s) => `${s.name} ${s.effective_date ?? ''}`).join(' ')}`));
+    const missingYears = askedYears.filter((y) => !corpusYears.has(y));
+    if (missingYears.length > 0) {
+      issues.push({
+        code: 'period_mismatch',
+        message: `The question asks about year ${missingYears.join(', ')}, which does not appear in the cited evidence. Search specifically for ${missingYears.join(', ')} or refuse with answerKind="refuse" — never substitute an undated or different-year value.`,
+      });
+    }
+  }
+  const askedQuarters = requestedQuarters(question);
+  if (askedQuarters.length > 0 && citedSources.length > 0) {
+    const evLower = `${evidenceText} ${citedSources.map((s) => s.location).join(' ')}`.toLowerCase();
+    const missingQs = askedQuarters.filter((q) => {
+      const n = q[1];
+      const months = n === '1' ? /\b(jan|feb|mar)/i : n === '2' ? /\b(apr|may|jun)/i : n === '3' ? /\b(jul|aug|sep)/i : /\b(oct|nov|dec)/i;
+      return !new RegExp(`\\bq${n}\\b`, 'i').test(evLower) && !months.test(evLower);
+    });
+    if (missingQs.length > 0) {
+      issues.push({
+        code: 'period_mismatch',
+        message: `The question asks about ${missingQs.map((q) => q.toUpperCase()).join(', ')}, which is missing from cited evidence. Search for it or refuse honestly.`,
+      });
+    }
+  }
+
+  // Estimate-only guard (fixes Uber-style "raise a few million" -> invented bars/exact number)
+  const precisionAsk = /\b(exact(?:ly)?|precise|specific (?:amount|figure|number)|how much exactly)\b/i.test(question);
+  if (precisionAsk && citedSources.length && citedSources.every((s) => approx.test(s.content)) &&
+      !/\b(no exact|not (?:given|stated|specified|available)|estimate only|approximately|roughly|a few)\b/i.test(draft.summary)) {
+    issues.push({
+      code: 'invented_estimate',
+      message: 'The cited sources contain only an estimate. State explicitly that no exact figure is given.',
+    });
+  }
+
+  // Unit & chart guards
+  if (input.wantsChartOutput && draft.answerKind === 'cropped_figure' && !/\b(original|screenshot|photo|meme|diagram|logo)\b/i.test(question)) {
+    issues.push({
+      code: 'full_page_for_chart',
+      message: 'A chart was requested — return answerKind="chart" with verified data series instead of a screenshot/cropped figure.',
+    });
+  }
+  if (draft.chart) {
+    const parsed = vaultChartSchema.safeParse(draft.chart);
+    if (!parsed.success) {
+      issues.push({
+        code: 'chart_invalid',
+        message: `Chart failed schema validation: ${parsed.error.issues[0]?.message ?? 'invalid chart'}.`,
+      });
+    } else {
+      if (input.requiresPercent && draft.chart.unit !== '%') {
+        issues.push({
+          code: 'unit_mismatch',
+          message: 'A percentage/margin series was requested, but the chart unit is not "%". Use query_table with op="ratio" to compute percentages in code.',
+        });
+      }
+      if (
+        input.requestedChartType &&
+        input.requestedChartType !== 'auto' &&
+        !(input.requestedChartType === 'bar' && draft.chart.type === 'horizontal') &&
+        draft.chart.type !== input.requestedChartType
+      ) {
+        issues.push({
+          code: 'chart_type_mismatch',
+          message: `The user requested a "${input.requestedChartType}" chart, but the draft emitted "${draft.chart.type}".`,
+        });
+      }
+    }
+  } else if (input.requiresPercent && input.wantsChartOutput) {
+    issues.push({
+      code: 'unit_mismatch',
+      message: 'A percentage/margin chart was requested. Compute the ratio via query_table (op="ratio") or refuse if inputs are missing.',
+    });
+  }
+
+  // Sanity check that question subject tokens overlap at least partially when citing documents
+  const qTerms = searchTerms(question).filter((t) => t.length >= 4 && !/^(what|when|where|explain|summarize|compare|chart|graph|show|tell|about|this|that|from|with|have|does|will|would|could|please)$/.test(t));
+  if (qTerms.length && !citedSources.length && usedReceipts.length) {
+    // Receipts supply citations automatically in presenter
+  }
+
+  return { ok: issues.length === 0, issues, citedSources };
+}

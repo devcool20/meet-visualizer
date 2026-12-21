@@ -1,4 +1,5 @@
-const model = 'gemini-embedding-2';
+export const embeddingModel = 'gemini-embedding-2';
+const model = embeddingModel;
 export const marker = ' · embedding:' + model;
 
 export async function embed(text: string, timeout: number, query = false): Promise<number[]> {

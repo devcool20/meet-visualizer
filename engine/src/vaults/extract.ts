@@ -5,6 +5,8 @@ import {
   parseNumericText,
   tableToEvidence,
   type DocOverview,
+  type FullTableRecord,
+  type PageIndexRecord,
   type TableSchema,
 } from './artifacts.js';
 import { extractPdfGeometry } from './pdf-geometry.js';
@@ -25,6 +27,9 @@ export interface Evidence {
   cells?: Cell[];
   section_path?: string;
   page_num?: number;
+  page_end?: number;
+  chunk_index?: number;
+  embedding_model?: string;
   is_footnote?: boolean;
 }
 
@@ -34,6 +39,8 @@ export interface ExtractionOutput {
   pageCount: number;
   overview: DocOverview;
   pageSections?: Array<{ pageNumber: number; sectionPath: string; text: string }>;
+  pages?: PageIndexRecord[];
+  tables?: FullTableRecord[];
 }
 
 export class DocumentError extends Error {}
@@ -200,7 +207,8 @@ function addRows(
   rows: string[][],
   location: (row: number) => string,
   tableTitle = 'Table',
-): TableSchema | null {
+  pageNumber?: number,
+): FullTableRecord | null {
   const first = rows.findIndex((row) => row.some(Boolean));
   if (first < 0) return null;
   const rawHeaders = rows[first];
@@ -213,40 +221,66 @@ function addRows(
   });
 
   const structuredRows: Array<Record<string, string | number>> = [];
+  const cellUnits: Array<Record<string, string>> = [];
   const units: Record<string, string> = {};
+  const dataSlice = rows.slice(first + 1);
+  // Keep legacy per-row entries compact for large spreadsheets so 2,500-row files
+  // never exhaust the 4,800-passage cap; full rows always live in FullTableRecord.
+  const emitLegacyRows = dataSlice.length <= 150;
 
-  rows.slice(first + 1).forEach((row, index) => {
+  dataSlice.forEach((row, index) => {
     const cells = row
       .slice(0, 48)
       .map((text, column) => typedCell(headers[column] || 'Column ' + (column + 1), text));
     if (!cells.some((cell) => cell.text)) return;
     const here = location(first + index + 2);
-    out.push({
-      location: here,
-      content:
-        here + ' | ' + cells.map((cell) => cell.heading + ': ' + cell.text).join(' | '),
-      cells,
-    });
+    if (emitLegacyRows) {
+      out.push({
+        location: here,
+        content:
+          here + ' | ' + cells.map((cell) => cell.heading + ': ' + cell.text).join(' | '),
+        cells,
+      });
+    }
     const rec: Record<string, string | number> = {};
+    const rowUnits: Record<string, string> = {};
     cells.forEach((c) => {
       if (!c.text) return;
       if (c.value !== undefined) {
         rec[c.heading] = c.value;
-        if (c.unit && !units[c.heading]) units[c.heading] = c.unit;
+        if (c.unit) {
+          rowUnits[c.heading] = c.unit;
+          if (!units[c.heading]) units[c.heading] = c.unit;
+        }
       } else {
         rec[c.heading] = c.text;
       }
     });
-    if (Object.keys(rec).length) structuredRows.push(rec);
+    if (Object.keys(rec).length) {
+      structuredRows.push(rec);
+      cellUnits.push(rowUnits);
+    }
   });
 
   if (!structuredRows.length) return null;
   return {
     title: tableTitle,
     headers,
-    rows: structuredRows.slice(0, 200),
+    rows: structuredRows,
+    rowCount: structuredRows.length,
+    cellUnits,
     ...(Object.keys(units).length ? { units } : {}),
+    basis: 'unspecified',
+    ...(pageNumber ? { pageNumber } : {}),
     location: location(first + 1).split(' · Row ')[0],
+  };
+}
+
+function previewTable(table: FullTableRecord): TableSchema {
+  return {
+    ...table,
+    rows: table.rows.slice(0, 200),
+    ...(table.cellUnits ? { cellUnits: table.cellUnits.slice(0, 200) } : {}),
   };
 }
 
@@ -325,6 +359,8 @@ export async function extractDocumentArtifacts(
 ): Promise<ExtractionOutput> {
   const out: Evidence[] = [];
   const pageSections: Array<{ pageNumber: number; sectionPath: string; text: string }> = [];
+  const pageRecords: PageIndexRecord[] = [];
+  const fullTables: FullTableRecord[] = [];
   let visualPages: number[] = [];
   let pageCount = 1;
   let overview: DocOverview = {
@@ -367,11 +403,32 @@ export async function extractDocumentArtifacts(
           pageSections.push({ pageNumber: page.pageNumber, sectionPath: '', text: page.text });
         }
       }
+      const geomSignatures = new Set<string>();
       for (const table of page.tables) {
         out.push({ ...tableToEvidence(table), page_num: page.pageNumber });
+        fullTables.push({ ...table, rowCount: table.rows.length, pageNumber: page.pageNumber });
+        for (const row of table.rows) {
+          const vals = table.headers.map((h) => String(row[h] ?? '')).filter(Boolean).join('|').toLowerCase();
+          if (vals) geomSignatures.add(vals);
+        }
       }
-      // Retain period-tagged rows for crisp monthly/quarterly lookups
-      out.push(...extractTextTables(page.text, location).map((r) => ({ ...r, page_num: page.pageNumber })));
+      // Retain period-tagged rows only when not already captured by geometric table extraction.
+      const textRows = extractTextTables(page.text, location).filter((r) => {
+        const metric = r.cells?.find((c) => c.heading === 'Metric')?.text?.toLowerCase() ?? '';
+        const val = metric ? r.cells?.find((c) => c.heading.toLowerCase() === metric)?.text?.toLowerCase() ?? '' : '';
+        if (!metric || !val) return true;
+        return ![...geomSignatures].some((sig) => sig.includes(metric) && sig.includes(val));
+      });
+      out.push(...textRows.map((r) => ({ ...r, page_num: page.pageNumber })));
+
+      pageRecords.push({
+        pageNumber: page.pageNumber,
+        title: (page.headings[0] || page.figureCaptions[0] || `Page ${page.pageNumber}`).slice(0, 140),
+        synopsis: page.text.replace(/\s+/g, ' ').trim().slice(0, 420),
+        headings: page.headings.slice(0, 8),
+        hasVisual: page.needsVision,
+        wordCount: page.wordCount,
+      });
     }
 
     if (
@@ -396,7 +453,7 @@ export async function extractDocumentArtifacts(
       if(typeof block==='string'){section.push(block);continue;}
       flush();
       const table=addRows(out,block,i=>fileName+' / Row '+i,fileName);
-      if(table){out.push(tableToEvidence(table));overview.tables.push(table.title);}
+      if(table){fullTables.push(table);out.push(tableToEvidence(previewTable(table)));overview.tables.push(table.title);}
     }
     flush();
     overview.summary=blocks.filter(x=>typeof x==='string').join(' ').slice(0,450);
@@ -412,7 +469,10 @@ export async function extractDocumentArtifacts(
     }) as string[][];
     if (rows.length > 2500) throw new DocumentError('CSV files can contain up to 2,500 rows.');
     const table = addRows(out, rows, (row) => `CSV · Row ${row}`, fileName);
-    if (table) out.unshift(tableToEvidence(table));
+    if (table) {
+      fullTables.push(table);
+      out.unshift(tableToEvidence(previewTable(table)));
+    }
     overview = {
       title: fileName,
       pageCount: 1,
@@ -455,7 +515,8 @@ export async function extractDocumentArtifacts(
           sheet.name,
         );
         if (table) {
-          out.push(tableToEvidence(table));
+          fullTables.push(table);
+          out.push(tableToEvidence(previewTable(table)));
           tableNames.push(sheet.name);
         }
       }
@@ -495,7 +556,8 @@ export async function extractDocumentArtifacts(
           `Table ${index + 1}`,
         );
         if (parsed) {
-          out.push(tableToEvidence(parsed));
+          fullTables.push(parsed);
+          out.push(tableToEvidence(previewTable(parsed)));
           tableNames.push(parsed.title);
         }
         DomUtils.removeElement(table);
@@ -545,6 +607,8 @@ export async function extractDocumentArtifacts(
     pageCount,
     overview,
     ...(pageSections.length ? { pageSections } : {}),
+    ...(pageRecords.length ? { pages: pageRecords } : {}),
+    ...(fullTables.length ? { tables: fullTables } : {}),
   };
 }
 

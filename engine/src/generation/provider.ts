@@ -29,10 +29,46 @@ export interface StructuredResult {
   usage?: { inputTokens: number; outputTokens: number };
 }
 
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+}
+
+export type AgentMessage =
+  | { role: 'system' | 'user'; content: string }
+  | { role: 'assistant'; content?: string; toolCalls?: ToolCall[] }
+  | { role: 'tool'; toolCallId: string; name: string; content: string };
+
+export interface ToolTurnRequest {
+  messages: AgentMessage[];
+  tools: ToolDefinition[];
+  maxOutputTokens: number;
+  timeoutMs: number;
+  temperature?: number;
+  toolChoice?: 'auto' | 'required' | 'none';
+}
+
+export interface ToolTurnResult {
+  text?: string;
+  toolCalls: ToolCall[];
+  usage?: { inputTokens: number; outputTokens: number };
+  provider: AiProviderId;
+  model: string;
+  stopReason: 'tool_calls' | 'stop' | 'max_tokens';
+}
+
 export interface GenerationProvider {
   readonly id: AiProviderId;
   readonly model: string;
   generateStructured(req: StructuredRequest): Promise<StructuredResult>;
+  runToolTurn?(req: ToolTurnRequest): Promise<ToolTurnResult>;
 }
 
 export class GenerationTimeoutError extends Error {

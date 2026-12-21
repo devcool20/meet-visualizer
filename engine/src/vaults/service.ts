@@ -26,7 +26,11 @@ import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
 import { automaticChart, dependsOnPrior, documentRequest, explicitlyNamedDocuments, rankEvidence, resolveTurn } from './intelligence.js';
 import { directFigure, answerEstimate, answerFromVault, documentVisual, deckBrief, documentMetadata, asksForPercentage, clarificationCard, vaultOverview, type VaultAnswerResult, type Source } from './answer.js';
-import { figureToEvidence, overviewToEvidence, overviewWithVisuals, parseArtifactType, type FigureArtifact } from './artifacts.js';
+import { figureToEvidence, overviewToEvidence, overviewWithVisuals, parseArtifactType, type DocCatalog, type FigureArtifact, type FullTableRecord, type PageIndexRecord } from './artifacts.js';
+import { runAgentLoop } from './agent/loop.js';
+import { SupabaseAgentStore } from './agent/store.js';
+import type { AgentProgressStage } from './agent/tools.js';
+import { buildDocCatalog, buildPageIndex, generateDocumentSummary } from './doc-catalog.js';
 import {
   DocumentError,
   FILE_LIMIT,
@@ -35,8 +39,8 @@ import {
   type ExtractionOutput,
   type Format,
 } from './extract.js';
-import { embed, embedDocuments, marker } from './gemini.js';
-import { extractDocumentFacts } from './facts.js';
+import { embed, embedDocuments, embeddingModel, marker } from './gemini.js';
+import { extractDocumentFactsDetailed, type FactExtractionStatus } from './facts.js';
 import { extractVisionStructured, vaultAnswerGenerator } from './hosted.js';
 import { dedupeEvidence, normalizeVaultQuestion, searchTerms, VaultSearch } from './search.js';
 import { indexVisualPages } from './visual.js';
@@ -45,7 +49,7 @@ const bucket = 'stash-vault-files';
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const documentFields = 'id,name,status,error,created_at,effective_date,source_priority';
 type Selection = { owner: string; vault: string; revision: number };
-type VaultProgress = 'searching' | 'checking' | 'recovering';
+type VaultProgress = 'searching' | 'checking' | 'recovering' | AgentProgressStage;
 
 function vaultProgress(req: Request, res: Parameters<RequestHandler>[1]) {
   const stream = req.accepts('application/x-ndjson') === 'application/x-ndjson' &&
@@ -67,7 +71,16 @@ type EmbedText = (text: string, timeout: number, query?: boolean) => Promise<num
 export type DocProgress = { stage: string; done: number; total: number };
 
 const liveProgress = new Map<string, DocProgress>();
-const dedupeCache = new LRUCache<string, { entries: Evidence[]; vectors: number[][] }>({
+const dedupeCache = new LRUCache<
+  string,
+  {
+    entries: Evidence[];
+    vectors: number[][];
+    pages: PageIndexRecord[];
+    tables: FullTableRecord[];
+    docMeta: { summary: string; catalog: DocCatalog; factStatus: FactExtractionStatus; pageCount: number };
+  }
+>({
   max: 4,
   ttl: 120_000,
 });
@@ -178,7 +191,8 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
   const refresh = !job;
   if (refresh && process.env.STASH_INDEX_REFRESH !== '0' && Date.now() >= nextRefreshPoll) {
     nextRefreshPoll = Date.now() + 30000;
-    const pending = await db.rpc('claim_refresh_v2');
+    let pending = await db.rpc('claim_refresh_v3');
+    if (pending.error?.code === 'PGRST202') pending = await db.rpc('claim_refresh_v2');
     if (pending.error && pending.error.code !== 'PGRST202') throw pending.error;
     job = (pending.data as Job[] | undefined)?.[0];
   }
@@ -210,17 +224,25 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
     const cachedArtifact = dedupeCache.get(contentHash);
     let entries: Evidence[];
     let vectors: number[][];
+    let pages: PageIndexRecord[];
+    let tables: FullTableRecord[];
+    let docMeta: { summary: string; catalog: DocCatalog; factStatus: FactExtractionStatus; pageCount: number };
 
     if (cachedArtifact) {
       entries = cachedArtifact.entries;
       vectors = cachedArtifact.vectors;
+      pages = cachedArtifact.pages;
+      tables = cachedArtifact.tables;
+      docMeta = cachedArtifact.docMeta;
     } else {
       setProgress('parsing', 0, 1);
       const extracted = await extractInWorker(format, bytes, job.name);
       entries = [...extracted.entries];
+      tables = extracted.tables ?? [];
 
       const needsVision = format === 'pdf' && extracted.visualPages.length > 0;
       let visualEntries: Evidence[] = [];
+      let currentOverview = extracted.overview;
       if (needsVision) {
         if (!hasVisionProvider()) throw new DocumentError('Visual indexing is not configured for this PDF. Contact the workspace administrator.');
         setProgress('vision', 0, extracted.visualPages.length);
@@ -231,24 +253,54 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
         const covered = new Set(visualEntries.map(entry => entry.page_num));
         const missing = extracted.visualPages.find(page => !covered.has(page));
         if (missing !== undefined) throw new DocumentError(`Visual indexing could not read page ${missing}. Retry to resume.`);
-        const revisedOverview = overviewToEvidence(overviewWithVisuals(extracted.overview, visualEntries));
+        currentOverview = overviewWithVisuals(extracted.overview, visualEntries);
+        const revisedOverview = overviewToEvidence(currentOverview);
         entries = entries.map(entry => parseArtifactType(entry.cells) === 'doc_overview' ? revisedOverview : entry);
       }
 
       // Extract atomic facts after visual pass to prevent concurrent RPM bursts and keep heap minimal
       setProgress('facts', 0, 1);
-      const factEntries = await extractDocumentFacts(extracted.pageSections ?? []).catch(error => {
-        console.warn('[vaults] Optional fact extraction unavailable', { code: failureCode(error) });
-        return [] as Evidence[];
+      const factResult = await extractDocumentFactsDetailed(extracted.pageSections ?? []).catch(error => {
+        console.warn('[vaults] Fact extraction failed', { code: failureCode(error) });
+        return { entries: [] as Evidence[], status: 'failed' as FactExtractionStatus };
       });
-      entries.push(...visualEntries, ...factEntries);
+      entries.push(...visualEntries, ...factResult.entries);
 
-      // Group structured table rows together while embedding all passages, overviews, and figures
+      pages = buildPageIndex({
+        pageCount: extracted.pageCount,
+        basePages: extracted.pages,
+        visualEntries,
+        overview: currentOverview,
+        tables,
+      });
+      const catalog = buildDocCatalog({
+        name: job.name,
+        pageCount: extracted.pageCount,
+        overview: currentOverview,
+        entries,
+        tables,
+      });
+      const summary = await generateDocumentSummary({
+        name: job.name,
+        overview: currentOverview,
+        pages,
+        catalog,
+      });
+      docMeta = {
+        summary,
+        catalog,
+        factStatus: factResult.status,
+        pageCount: extracted.pageCount,
+      };
+      // Refresh doc_overview content with synthesized summary so overview queries stay rich
+      if (summary) {
+        const enrichedOverview = overviewToEvidence({ ...currentOverview, summary });
+        entries = entries.map((entry) => parseArtifactType(entry.cells) === 'doc_overview' ? enrichedOverview : entry);
+      }
+
+      // Group legacy table rows together while embedding all passages, overviews, figures, AND atomic facts
       const groups = new Map<string, Evidence[]>();
       entries.forEach((entry, index) => {
-        // finish_vault_document routes atomic facts to vault_facts (FTS only).
-        // Their vectors were discarded, consuming quota needed by the next PDF.
-        if (parseArtifactType(entry.cells) === 'atomic_fact') return;
         const isLegacyRow =
           entry.cells &&
           !entry.cells.some((c) => c.heading.startsWith('__vault_'));
@@ -293,35 +345,48 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
         );
       }
 
-      entries = entries.map((entry) => ({
+      entries = entries.map((entry, idx) => ({
         ...entry,
         location: entry.location + (vectorIndices.has(entry) ? marker : ''),
+        ...(vectorIndices.has(entry) ? { embedding_model: embeddingModel } : {}),
+        chunk_index: idx,
         vector_index: vectorIndices.get(entry),
       })) as Evidence[];
 
       if (
-        Buffer.byteLength(JSON.stringify(entries)) + Buffer.byteLength(JSON.stringify(vectors)) >
-        12 * 1024 * 1024
+        Buffer.byteLength(JSON.stringify(entries)) +
+          Buffer.byteLength(JSON.stringify(vectors)) +
+          Buffer.byteLength(JSON.stringify(pages)) +
+          Buffer.byteLength(JSON.stringify(tables)) >
+        18 * 1024 * 1024
       ) {
-        throw new DocumentError('The extracted index exceeds 12 MB. Split this file into smaller documents.');
+        throw new DocumentError('The extracted index exceeds 18 MB. Split this file into smaller documents.');
       }
 
-      dedupeCache.set(contentHash, { entries, vectors });
+      dedupeCache.set(contentHash, { entries, vectors, pages, tables, docMeta });
     }
 
     setProgress('saving', 0, 1);
     // A statement timeout rolls back the transaction. Reuse the same
     // lease and vectors so retries never repeat extraction or model calls.
     for (let attempt = 0; ; attempt++) {
-      const args = {
+      const legacyArgs = {
         document_key: job.id, job_lease: job.lease, entries, vectors,
       };
-      let completed = await db.rpc('finish_index_v2', args);
-      if (!refresh && completed.error?.code === 'PGRST202') {
-        completed = await db.rpc('finish_index_v1', args);
+      let completed = await db.rpc('finish_index_v3', {
+        ...legacyArgs,
+        pages,
+        tables,
+        doc_meta: docMeta,
+      });
+      if (completed.error?.code === 'PGRST202') {
+        completed = await db.rpc('finish_index_v2', legacyArgs);
       }
       if (!refresh && completed.error?.code === 'PGRST202') {
-        completed = await db.rpc('finish_vault_document', args);
+        completed = await db.rpc('finish_index_v1', legacyArgs);
+      }
+      if (!refresh && completed.error?.code === 'PGRST202') {
+        completed = await db.rpc('finish_vault_document', legacyArgs);
       }
       if (!completed.error) {
         if (completed.data === false) return true; // lease revoked or already committed
@@ -431,8 +496,27 @@ export function createVaultService(
     } finally { warming.delete(key); }
   }
   const queryVectors = new LRUCache<string, number[]>({ max: 256, ttl: 10 * 60_000 });
-  async function searchOwnedEvidence(owner: string, vault: string, question: string, vector: number[] | null, limit: number, documentIds?: string[]) {
+  async function searchOwnedEvidence(
+    owner: string,
+    vault: string,
+    question: string,
+    vector: number[] | null,
+    limit: number,
+    documentIds?: string[],
+    artifactTypes?: string[],
+  ) {
     if (documentIds?.length === 0) return { data: [], error: null };
+    const v2 = await db.rpc('search_vault_v2', {
+      owner_key: owner,
+      vault_key: vault,
+      question,
+      query_vector: vector ? JSON.stringify(vector) : null,
+      take_count: limit,
+      document_keys: documentIds ?? null,
+      expected_embed_model: embeddingModel,
+      artifact_types: artifactTypes?.length ? artifactTypes : null,
+    });
+    if (v2.error?.code !== 'PGRST202') return v2;
     const result = await db.rpc(documentIds ? 'search_vault_scoped' : 'search_vault', {
       owner_key: owner, vault_key: vault, question, query_vector: vector ? JSON.stringify(vector) : null,
       take_count: limit, ...(documentIds ? { document_keys: documentIds } : {}),
@@ -927,7 +1011,67 @@ export function createVaultService(
       },
     };
     const recoverySteps: string[] = [];
+    const agentEnabled = process.env.STASH_AGENT_LOOP === '1';
     const retrieve = async (): Promise<VaultAnswerResult> => {
+      if (agentEnabled) {
+        const agentStore = new SupabaseAgentStore(
+          db,
+          owner,
+          vaultId,
+          async (q) => vectorFor(q),
+          {
+            signUrl: (key) => signStorageKey(owner, vaultId, key),
+            rereadFigure: (fig, row) => rereadCroppedFigure(owner, vaultId, fig, row),
+          },
+        );
+        try {
+          const agentResult = await runAgentLoop({
+            question: effectiveQuestion,
+            store: agentStore,
+            session: ctx,
+            vaultId,
+            vaultName,
+            docs: docsManifest.map((d) => ({
+              id: d.id,
+              name: d.name,
+              status: d.status,
+              title: d.title,
+              pageCount: d.pageCount,
+              summary: d.summary,
+              headings: d.headings,
+              figures: d.figures,
+              tables: d.tables,
+              effectiveDate: d.effective_date,
+              sourcePriority: d.source_priority,
+            })),
+            scopedDocumentIds: documentIds,
+            chartPreference: chartPreference.data,
+            allowWeb: false,
+            budgetMs: meeting ? 18_000 : 22_000,
+            onProgress: (stage) => {
+              if (stage === 'recovering') recoverySteps.push('agent_repair');
+              onProgress?.(stage);
+            },
+          });
+          retrievalMs = Math.round(performance.now() - start);
+          if (meeting) {
+            console.info('[vaults] agent telemetry', {
+              cardId: agentResult.card.id,
+              turns: agentResult.telemetry.turns,
+              tools: agentResult.telemetry.toolTrace.map((t) => `${t.name}:${t.ok ? 'ok' : 'err'}:${t.ms}ms`),
+              models: agentResult.telemetry.modelsUsed,
+              repairUsed: agentResult.telemetry.repairUsed,
+              totalMs: agentResult.telemetry.totalMs,
+              tokens: agentResult.telemetry.usage,
+            });
+          }
+          return agentResult;
+        } catch (err) {
+          console.warn('[vaults] Agent loop unavailable, falling back to single-shot path:', err instanceof Error ? err.message : 'error');
+          recoverySteps.push('agent_fallback');
+        }
+      }
+
       onProgress?.('searching');
       // 2. Unified Postgres Hybrid Retrieval (Partial HNSW + Dual English/Simple FTS + Vault Facts + Figure boosts)
       //    Single SQL round-trip — eliminates Node-RAM BM25 full-vault scans and double RRF.

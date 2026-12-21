@@ -48,14 +48,31 @@ function charts(result: VaultAnswerResult): VaultChart[] {
 
 function assertedNumbers(result: VaultAnswerResult): number[] {
   const out: number[] = [];
-  const prose = cardText(result.card, false);
-  // A comma only groups thousands in runs of three; "ranks 3,4 and 5" is two
-  // numbers, not thirty-four.
-  for (const match of prose.matchAll(/-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?/g)) {
-    // "5-10" and "2019-2021" are ranges, not negatives.
-    const hyphen = match[0].startsWith('-') && /\d/.test(prose[match.index! - 1] ?? '');
-    const value = Number((hyphen ? match[0].slice(1) : match[0]).replace(/,/g, ''));
-    if (Number.isFinite(value)) out.push(value);
+  const prose = cardText(result.card, false).replace(/\u2212/g, '-');
+  // Support accounting parens like ($1,200) or (42.5) and K/M/B magnitudes.
+  const tokenRe = /(\()?\s*\+?\s*[$€£₹]?\s*(-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?)\s*([KMB])?(?![A-Za-z])(\s*%?\s*\))?/gi;
+  for (const match of prose.matchAll(tokenRe)) {
+    const rawNum = match[2];
+    const start = match.index ?? 0;
+    const numOffset = match[0].indexOf(rawNum);
+    const prevChar = numOffset >= 0 ? (prose[start + numOffset - 1] ?? '') : (prose[start - 1] ?? '');
+    // "5-10", "2019-2021", and "pricing-2026" are ranges/slugs, not negatives.
+    const hyphen = rawNum.startsWith('-') && /[A-Za-z0-9]/.test(prevChar);
+    const cleaned = (hyphen ? rawNum.slice(1) : rawNum).replace(/,/g, '');
+    let value = Number(cleaned);
+    if (!Number.isFinite(value)) continue;
+    const suffix = match[3]?.toUpperCase();
+    const scale = suffix === 'K' ? 1e3 : suffix === 'M' ? 1e6 : suffix === 'B' ? 1e9 : 1;
+    value *= scale;
+    const parensNegative = Boolean(
+      match[1] &&
+      match[4] &&
+      !match[0].includes('%') &&
+      !match[0].includes('+') &&
+      !/^(?:19|20)\d{2}$/.test(rawNum),
+    );
+    if (parensNegative && value > 0) value = -value;
+    out.push(value);
   }
   // Chart blocks are skipped by the prose scan so labels like "Q1 2026" cannot
   // pose as figures; their values still count, read structurally.
@@ -93,9 +110,10 @@ export function scoreRecall(testCase: GoldenCase, retrieved: Source[]): number |
 export function scoreNumeric(testCase: GoldenCase, result: VaultAnswerResult): number | null {
   if (!testCase.expectNumbers?.length) return null;
   const asserted = assertedNumbers(result);
-  const hits = testCase.expectNumbers.filter((want) =>
-    asserted.some((got) => Math.abs(got - want) <= Math.max(0.5, Math.abs(want) * 1e-6)),
-  ).length;
+  const hits = testCase.expectNumbers.filter((want) => {
+    const absTol = Math.abs(want) === 0 ? 0.01 : Math.abs(want) < 10 ? 0.05 : 0.5;
+    return asserted.some((got) => Math.abs(got - want) <= Math.max(absTol, Math.abs(want) * 1e-6));
+  }).length;
   return hits / testCase.expectNumbers.length;
 }
 

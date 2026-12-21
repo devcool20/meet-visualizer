@@ -1,5 +1,12 @@
 import { BedrockGenerationProvider } from '../generation/bedrock-provider.js';
-import type { GenerationProvider, StructuredRequest, StructuredResult } from '../generation/provider.js';
+import type {
+  GenerationProvider,
+  StructuredRequest,
+  StructuredResult,
+  ToolCall,
+  ToolTurnRequest,
+  ToolTurnResult,
+} from '../generation/provider.js';
 
 export function geminiApiKey(): string {
   return (process.env.STASH_GEMINI_EMBED_KEY || process.env.GEMINI_API_KEY || '').trim();
@@ -33,7 +40,7 @@ export async function callGeminiFlashLite(opts: {
   maxOutputTokens?: number;
   temperature?: number;
   timeoutMs?: number;
-}): Promise<{ text: string; json: unknown; model: string }> {
+}): Promise<{ text: string; json: unknown; model: string; usage?: { inputTokens: number; outputTokens: number } }> {
   const key = geminiApiKey();
   if (!key) throw new Error('Gemini key not configured');
   const preferred = opts.model || fastGeminiModel();
@@ -75,6 +82,7 @@ export async function callGeminiFlashLite(opts: {
       }
       const payload = (await res.json()) as {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
       };
       const raw = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? '';
       if (!raw) throw new Error('Empty Gemini response');
@@ -87,13 +95,42 @@ export async function callGeminiFlashLite(opts: {
         if (!match) throw new Error('Invalid Gemini JSON');
         json = JSON.parse(match[0]);
       }
-      return { text: raw, json, model };
+      const usage = payload.usageMetadata
+        ? {
+            inputTokens: Number(payload.usageMetadata.promptTokenCount ?? 0),
+            outputTokens: Number(payload.usageMetadata.candidatesTokenCount ?? 0),
+          }
+        : undefined;
+      return { text: raw, json, model, ...(usage ? { usage } : {}) };
     } catch (err) {
       lastError = err instanceof Error ? err : new Error('Gemini request failed');
       if (!/429|503/.test(lastError.message)) break;
     }
   }
   throw lastError ?? new Error('Gemini request failed');
+}
+
+function sanitizeGeminiSchema(schema: unknown): unknown {
+  if (!schema || typeof schema !== 'object') return schema;
+  if (Array.isArray(schema)) return schema.map(sanitizeGeminiSchema);
+  const src = schema as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(src)) {
+    if (key === 'additionalProperties' || key === '$schema') continue;
+    if (key === 'type' && Array.isArray(value)) {
+      const nonNull = value.filter((v) => v !== 'null');
+      out.type = nonNull[0] ?? 'string';
+      if (value.includes('null')) out.nullable = true;
+      continue;
+    }
+    if (key === 'enum' && Array.isArray(value)) {
+      out.enum = value.filter((v) => v !== null);
+      if (value.includes(null)) out.nullable = true;
+      continue;
+    }
+    out[key] = sanitizeGeminiSchema(value);
+  }
+  return out;
 }
 
 export class GeminiFlashGenerationProvider implements GenerationProvider {
@@ -119,7 +156,132 @@ export class GeminiFlashGenerationProvider implements GenerationProvider {
       raw: result.text,
       provider: this.id,
       model: result.model,
+      ...(result.usage ? { usage: result.usage } : {}),
     };
+  }
+
+  async runToolTurn(req: ToolTurnRequest): Promise<ToolTurnResult> {
+    const key = geminiApiKey();
+    if (!key) throw new Error('Gemini key not configured');
+    const candidates = candidateGeminiModels(this.model);
+    const deadline = performance.now() + req.timeoutMs;
+    const systemText = req.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+    const contents: Array<{ role: 'user' | 'model'; parts: unknown[] }> = [];
+    for (const msg of req.messages) {
+      if (msg.role === 'system') continue;
+      if (msg.role === 'user') {
+        contents.push({ role: 'user', parts: [{ text: msg.content }] });
+      } else if (msg.role === 'assistant') {
+        const parts: unknown[] = [];
+        if (msg.content) parts.push({ text: msg.content });
+        for (const call of msg.toolCalls ?? []) {
+          parts.push({ functionCall: { name: call.name, args: call.args } });
+        }
+        if (parts.length) contents.push({ role: 'model', parts });
+      } else if (msg.role === 'tool') {
+        let parsed: Record<string, unknown>;
+        try {
+          const val = JSON.parse(msg.content);
+          parsed = val && typeof val === 'object' && !Array.isArray(val) ? (val as Record<string, unknown>) : { result: val };
+        } catch {
+          parsed = { result: msg.content };
+        }
+        const part = { functionResponse: { name: msg.name, response: parsed } };
+        const prev = contents.at(-1);
+        if (prev?.role === 'user' && prev.parts.some((p) => typeof p === 'object' && p !== null && 'functionResponse' in p)) {
+          prev.parts.push(part);
+        } else {
+          contents.push({ role: 'user', parts: [part] });
+        }
+      }
+    }
+
+    const mode = req.toolChoice === 'required' ? 'ANY' : req.toolChoice === 'none' ? 'NONE' : 'AUTO';
+    let lastError: Error | null = null;
+    for (const model of req.timeoutMs < 2000 ? candidates.slice(0, 1) : candidates) {
+      const remaining = Math.floor(deadline - performance.now());
+      if (remaining < 1) throw new DOMException('Gemini deadline elapsed', 'TimeoutError');
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
+              contents,
+              ...(req.tools.length
+                ? {
+                    tools: [
+                      {
+                        functionDeclarations: req.tools.map((tool) => ({
+                          name: tool.name,
+                          description: tool.description,
+                          parameters: sanitizeGeminiSchema(tool.parameters),
+                        })),
+                      },
+                    ],
+                    toolConfig: { functionCallingConfig: { mode } },
+                  }
+                : {}),
+              generationConfig: {
+                temperature: req.temperature ?? 0.1,
+                maxOutputTokens: req.maxOutputTokens,
+              },
+            }),
+            signal: AbortSignal.timeout(remaining),
+          },
+        );
+        if (!res.ok) {
+          await res.body?.cancel().catch(() => undefined);
+          if (res.status === 429 || res.status === 503) {
+            geminiCooldownUntil.set(model, Date.now() + 60_000);
+            lastError = new Error(`Gemini HTTP ${res.status}`);
+            continue;
+          }
+          lastError = new Error(`Gemini HTTP ${res.status}`);
+          if (res.status === 404) continue;
+          throw lastError;
+        }
+        const payload = (await res.json()) as {
+          candidates?: Array<{
+            finishReason?: string;
+            content?: { parts?: Array<{ text?: string; functionCall?: { name?: string; args?: unknown } }> };
+          }>;
+          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+        };
+        const parts = payload.candidates?.[0]?.content?.parts ?? [];
+        const text = parts.map((p) => p.text).filter(Boolean).join('\n').trim() || undefined;
+        const toolCalls: ToolCall[] = parts.flatMap((p, index) => {
+          const name = p.functionCall?.name;
+          if (!name) return [];
+          const rawArgs = p.functionCall?.args;
+          return [
+            {
+              id: `gem_${Date.now()}_${index}`,
+              name,
+              args: rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? (rawArgs as Record<string, unknown>) : {},
+            },
+          ];
+        });
+        const usage = payload.usageMetadata
+          ? {
+              inputTokens: Number(payload.usageMetadata.promptTokenCount ?? 0),
+              outputTokens: Number(payload.usageMetadata.candidatesTokenCount ?? 0),
+            }
+          : undefined;
+        const stopReason: ToolTurnResult['stopReason'] = toolCalls.length
+          ? 'tool_calls'
+          : payload.candidates?.[0]?.finishReason === 'MAX_TOKENS'
+            ? 'max_tokens'
+            : 'stop';
+        return { text, toolCalls, usage, provider: 'gemini', model, stopReason };
+      } catch (err) {
+        lastError = err instanceof Error ? err : new Error('Gemini tool request failed');
+        if (!/429|503/.test(lastError.message)) break;
+      }
+    }
+    throw lastError ?? new Error('Gemini tool request failed');
   }
 }
 

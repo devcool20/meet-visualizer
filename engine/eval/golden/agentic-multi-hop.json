@@ -1,0 +1,51 @@
+{
+  "name": "agentic-multi-hop",
+  "fixtures": [
+    { "name": "q4-profit-pnl.csv", "effective_date": "2026-12-15", "source_priority": 2 },
+    { "name": "regional-performance.csv", "effective_date": "2026-12-01", "source_priority": 1 },
+    { "name": "pricing-2025.csv", "effective_date": "2025-01-01", "source_priority": 0 },
+    { "name": "pricing-2026.csv", "effective_date": "2026-06-01", "source_priority": 2 }
+  ],
+  "cases": [
+    {
+      "id": "mh-q4-profits",
+      "question": "Explain our Q4 2026 profits and how they changed from Q3",
+      "kind": "numeric",
+      "docs": ["q4-profit-pnl.csv"],
+      "expectNumbers": [150000, 100000]
+    },
+    {
+      "id": "mh-q4-rev-vs-cost",
+      "question": "Compare Q4 2026 revenue and operating expenses",
+      "kind": "numeric",
+      "docs": ["q4-profit-pnl.csv"],
+      "expectNumbers": [520000, 175000]
+    },
+    {
+      "id": "mh-q4-margin-ratio",
+      "question": "What was net profit margin percentage in Q4 2026?",
+      "kind": "numeric",
+      "docs": ["q4-profit-pnl.csv"],
+      "expectNumbers": [28.85]
+    },
+    {
+      "id": "mh-growth-conflict-latest",
+      "question": "What is the current monthly price of the Growth plan?",
+      "kind": "numeric",
+      "docs": ["pricing-2026.csv"],
+      "expectNumbers": [99]
+    },
+    {
+      "id": "mh-unans-2024-headcount",
+      "question": "How many people were in the East region in 2024?",
+      "kind": "unanswerable",
+      "docs": []
+    },
+    {
+      "id": "mh-unans-2027-profit",
+      "question": "What will Q4 2027 profit be?",
+      "kind": "unanswerable",
+      "docs": []
+    }
+  ]
+}

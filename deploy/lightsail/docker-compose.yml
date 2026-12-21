@@ -3,7 +3,7 @@ services:
     image: ${ORUMI_ENGINE_IMAGE}
     restart: unless-stopped
     working_dir: /app
-    command: ["npx", "tsx", "engine/src/server.ts"]
+    command: ["node", "engine/dist/server.js"]
     env_file:
       - /opt/orumi/engine.env
     expose:

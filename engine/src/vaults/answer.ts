@@ -693,7 +693,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
                 bullets: rawInsight.bullets
                   .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
                   .slice(0, 3)
-                  .map((b) => b.trim().replace(/^d+[.)]s+/, '')),
+                  .map((b) => b.trim().replace(/^\d+[.)]\s+/, '')),
               }
             : {}),
           ...(typeof rawInsight.caveat === 'string' && rawInsight.caveat.trim()
@@ -910,7 +910,7 @@ export async function answerFromVault(opts: AnswerFromVaultOptions): Promise<Vau
     ? draft.bullets
         .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
         .slice(0, 6)
-        .map((b) => b.trim().replace(/^d+[.)]s+/, ''))
+        .map((b) => b.trim().replace(/^\d+[.)]\s+/, ''))
     : [];
   if (effectiveChartIntent && (answerText || bullets.length)) {
     const sources = sourcesForIds(effectiveIds);

@@ -107,6 +107,12 @@ describe('scoreNumeric', () => {
     expect(scoreNumeric(testCase({ expectNumbers: [12500] }), result)).toBe(1);
   });
 
+  it('normalizes K/M/B suffixes, Unicode minus, and accounting parentheses', () => {
+    const scaled = answer({ card: card('Scaled', [{ kind: 'text', paragraphs: ['Revenue hit $154K, profit ($12.5K), delta \u22122.4%.'] }]) });
+    expect(scoreNumeric(testCase({ expectNumbers: [154000, -12500, -2.4] }), scaled)).toBe(1);
+    expect(scoreNumeric(testCase({ expectNumbers: [1.5] }), answer({ card: card('Small', [{ kind: 'text', paragraphs: ['Rate was 1.1%'] }]) }))).toBe(0);
+  });
+
   it('is null when the case expects no figures', () => {
     expect(scoreNumeric(testCase(), answer())).toBeNull();
   });
