@@ -1,0 +1,51 @@
+engine/src/vaults/access.test.ts
+  s_a6cd64d1999b29::t_33bb1e8b030e2e 131-136
+engine/src/vaults/answer.ts
+  s_a6cd64d1999b29::t_d192b88a05e649 696,913
+engine/src/vaults/extract.ts
+  s_a6cd64d1999b29::t_ecf90c4d7ceea8 8-9,30-32,42-43,210-211,224,226-229,231,237-244,246,251-254,259-262,269-271,273-274,279-286,362-363,406,409-413,415-431,456,472-475,518-519,559-560,610-611
+engine/src/vaults/gemini.ts
+  s_a6cd64d1999b29::t_db60ee51e83408 1-2
+engine/src/vaults/hosted.ts
+  s_a6cd64d1999b29::t_576c40577301e4 2-9,43,85,98-104,113-135,159,162-285
+engine/src/vaults/intelligence.ts
+  s_e3147c3b8969b5::t_cafdcafbc15693 136-139
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_d6f2e8200adf9d 29-33,42-43,52,74-83,194-195,227-229,234-236,241,245,256-257,263-265,267,269-301,348,351-352,357-361,363,366,373,376-384,386,389,499-507,509-519,1014,1016-1074
+engine/src/vaults/visual.ts
+  s_a6cd64d1999b29::t_fb91cb2a97cd6a 349,359,406
+src/lib/vaults.ts
+  s_28c65ddc7927ba::t_0c4ede2d913a2e 30-38,43-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d622a577a419c60c01797805430422b6a2e9a42",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
