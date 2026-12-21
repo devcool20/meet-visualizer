@@ -1,0 +1,25 @@
+src/app/dashboard/dashboard-shell.css
+  s_13d5ee580d78e8::t_37f86c706a2b57 32-33
+src/app/dashboard/ImportDocuments.tsx
+  s_13d5ee580d78e8::t_37f86c706a2b57 1,156-157,159,163-164,171,176,183,192,194
+src/app/dashboard/VaultsPage.tsx
+  s_13d5ee580d78e8::t_37f86c706a2b57 1,49,172,184,226,366,410-411,417,419,430
+src/app/dashboard/vaults.css
+  s_13d5ee580d78e8::t_37f86c706a2b57 241,278
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3eb72333e64fef425e8053e5159d731186605cb6",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
