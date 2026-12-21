@@ -2,7 +2,7 @@ import { meetingWsUrl } from './meeting-url';
 
 const formats = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus'];
 const START_TIMEOUT_MS = 6000;
-const FINISH_TIMEOUT_MS = 1800;
+const FINISH_TIMEOUT_MS = 650;
 
 function recordingFormat() {
   return typeof MediaRecorder !== 'undefined' && formats.find(format => MediaRecorder.isTypeSupported(format));
@@ -132,6 +132,6 @@ export function startDeepgramSpeech(options: {
     else if (result.type === 'error') fail();
   };
 
-  try { recorder.start(120); } catch (error) { close(); throw error; }
+  try { recorder.start(80); } catch (error) { close(); throw error; }
   return stop;
 }

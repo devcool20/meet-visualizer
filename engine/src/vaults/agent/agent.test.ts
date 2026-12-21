@@ -77,7 +77,7 @@ describe('Orumi Agentic Loop v2', () => {
 
     const progress: string[] = [];
     const result = await runAgentLoop({
-      question: 'Show total revenue by region as a bar chart',
+      question: 'Aggregate total revenue grouped across each region as a bar chart',
       store,
       docs: [{ id: 'doc-1', name: 'sales-320.csv', status: 'ready' }],
       routerProviders: [provider],
@@ -438,6 +438,8 @@ describe('Orumi Agentic Loop v2', () => {
       synthProviders: [provider],
     });
     expect(res.card.visibility).toBe('room');
+    expect(res.telemetry.modelsUsed).toEqual(['deterministic/fast-chart']);
+    expect(res.telemetry.usage.inputTokens).toBe(0);
     expect(res.visualization?.series.map((p) => p.label)).toEqual(['Starter', 'Growth', 'Scale']);
   });
 });

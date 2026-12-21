@@ -14,10 +14,10 @@ import { canStreamSpeech, startDeepgramSpeech } from '../lib/deepgram-speech';
 
 export type CardPhase = 'idle' | 'listening' | 'generating' | 'live' | 'failed' | 'unsupported';
 
-const SPEECH_SILENCE_MS = 850;
+const SPEECH_SILENCE_MS = 500;
 const INITIAL_SILENCE_MS = 10_000;
 const MIC_RETRY_MS = 2_400;
-const RESULT_FLUSH_MS = 1_500;
+const RESULT_FLUSH_MS = 700;
 
 /** Hard ceiling on one generation. Beyond this the placeholder goes to error. */
 const GENERATE_TIMEOUT_MS = 25_000;
@@ -533,16 +533,22 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           if (released) { release(); return; }
           const track = stream.getAudioTracks()[0];
           if (!track) throw new Error('No microphone track');
+          const combinedTerms = [...new Set([
+            ...speechNames.split(/[,\n]/),
+            ...(sessionContextRef.current?.speakerName ? [sessionContextRef.current.speakerName] : []),
+            ...(participantNames.current ?? []),
+            ...speechTerms.current,
+          ].map(name => name.trim()).filter(Boolean))].slice(0, 80).map(name => name.slice(0, 48));
           const stop = startDeepgramSpeech({
             token, track, language: language === 'hi-IN' ? 'hi' : language,
-            terms: [...new Set([...speechNames.split(/[,\n]/), ...(participantNames.current ?? []), ...speechTerms.current]
-              .map(name => name.trim()).filter(Boolean))].slice(0, 25).map(name => name.slice(0, 48)),
+            terms: combinedTerms,
             onReady: () => setCaptureReady(true),
-            onTranscript: text => setInterim(normalizeVoiceTranscript(text, speechTerms.current)),
+            onTranscript: text => setInterim(normalizeVoiceTranscript(text, combinedTerms)),
             onComplete: (text) => {
               release();
               stopCapture.current = null;
-              if (text.length >= 2) void generateFrom(text, { voice: true });
+              const normalized = normalizeVoiceTranscript(text, combinedTerms);
+              if (normalized.length >= 2) void generateFrom(normalized, { voice: true });
               else {
                 setPhase('failed');
                 setError({ code: 'no-speech', message: 'No words came through. Try again or type your prompt.' });

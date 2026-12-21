@@ -387,22 +387,29 @@ export class VaultSearch {
     const names = rows
       .filter((row) => row.cells?.some((cell) => cell.heading === IMAGE_HEADING))
       .flatMap((row) => row.content.match(/\b[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,2}/g) ?? []);
+    const docTerms = docs.data.flatMap((d) => {
+      const base = String(d.name ?? '').replace(/\.[a-z0-9]{2,5}$/i, '');
+      const clean = base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const parts = clean.split(' ').filter((w) => w.length >= 4 && !/^(?:20\d{2}|final|draft|copy|deck|report|pitch|sheet|data|file|pdf|csv|docx|xlsx)$/i.test(w));
+      return [clean, ...parts.slice(0, 4)];
+    });
     const terms = [
       ...new Set([
         ...(financial
           ? [
               'Q1', 'Q2', 'Q3', 'Q4',
               'quarter one', 'quarter two', 'quarter three', 'quarter four',
-              'EBIT', 'gross profit', 'operating profit', 'losses',
+              'EBIT', 'EBITDA', 'gross profit', 'operating profit', 'net income', 'losses',
             ]
           : []),
+        ...docTerms,
         ...metrics,
         ...figures,
         ...names,
       ]),
     ]
       .filter((value) => value.length > 1 && value.length <= 48 && /[a-z]/i.test(value))
-      .slice(0, 25);
+      .slice(0, 65);
     return { terms, financial };
   }
 

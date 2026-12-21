@@ -38,6 +38,14 @@ export interface ContextSheet {
     hasChart: boolean;
   }>;
   recentCaptions: Array<{ speaker: string; text: string }>;
+  speechBrief?: {
+    topics: string[];
+    entities: string[];
+    metrics: string[];
+    decisions: string[];
+    openQuestions: string[];
+    digest: string;
+  };
 }
 
 export function buildContextSheet(input: {
@@ -105,6 +113,7 @@ export function buildContextSheet(input: {
       speaker: u.speaker.slice(0, 40),
       text: u.text.slice(0, 180),
     })),
+    ...(session?.speechBrief?.digest ? { speechBrief: session.speechBrief } : {}),
   };
 }
 
@@ -136,6 +145,7 @@ export function renderContextSheetForPrompt(sheet: ContextSheet): string {
     screenHint: sheet.screenHint,
     recentCards: sheet.recentCards,
     recentCaptions: sheet.recentCaptions,
+    ...(sheet.speechBrief ? { speechBrief: sheet.speechBrief.digest } : {}),
   };
   return JSON.stringify(payload);
 }

@@ -17,6 +17,14 @@ export interface VaultClientContext {
   speakerRole?: 'host' | 'guest';
   participants?: Array<{ name: string; role: 'host' | 'guest' }>;
   recentCaptions?: Array<{ speaker: string; text: string; at: number }>;
+  speechBrief?: {
+    topics: string[];
+    entities: string[];
+    metrics: string[];
+    decisions: string[];
+    openQuestions: string[];
+    digest: string;
+  };
 }
 export interface VaultAnswer {
   card: CardSpec;

@@ -281,6 +281,7 @@ export class LocalCorpusAgentStore implements AgentStore {
  * is not applied yet.
  */
 export class SupabaseAgentStore implements AgentStore {
+  private inFlightEmbeds = new Map<string, Promise<number[] | null>>();
   constructor(
     private db: SupabaseClient,
     private owner: string,
@@ -291,6 +292,17 @@ export class SupabaseAgentStore implements AgentStore {
       rereadFigure?: (fig: FigureArtifact, row: Source) => Promise<FigureArtifact | null>;
     } = {},
   ) {}
+
+  private embedOnce(query: string): Promise<number[] | null> {
+    const key = query.trim().toLowerCase();
+    const pending = this.inFlightEmbeds.get(key);
+    if (pending) return pending;
+    const promise = this.embedQuery(query).finally(() => {
+      this.inFlightEmbeds.delete(key);
+    });
+    this.inFlightEmbeds.set(key, promise);
+    return promise;
+  }
 
   async getVaultMap(documentIds?: string[]): Promise<AgentVaultDoc[]> {
     let docsResp = await this.db
@@ -418,7 +430,7 @@ export class SupabaseAgentStore implements AgentStore {
     limit?: number;
   }): Promise<Source[]> {
     if (opts.documentIds?.length === 0) return [];
-    const vector = await this.embedQuery(query);
+    const vector = await this.embedOnce(query);
     const take = Math.min(60, Math.max(8, (opts.limit ?? 14) * 2));
     let res = await this.db.rpc('search_vault_v2', {
       owner_key: this.owner,

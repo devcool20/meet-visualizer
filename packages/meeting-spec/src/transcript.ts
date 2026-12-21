@@ -7,6 +7,100 @@ export function cleanQuestionEcho(text: string) {
 }
 
 const ordinals: Record<string, number> = { one:1, first:1, two:2, second:2, three:3, third:3, tree:3, four:4, fourth:4 };
+const COMMON_WORDS = new Set([
+  'about', 'after', 'again', 'could', 'first', 'found', 'great', 'house', 'large', 'never',
+  'other', 'place', 'plant', 'point', 'power', 'price', 'print', 'proof', 'prove', 'quick',
+  'quite', 'right', 'round', 'shall', 'share', 'short', 'shown', 'since', 'small', 'sound',
+  'speak', 'spend', 'start', 'state', 'still', 'story', 'study', 'table', 'thank', 'their',
+  'there', 'these', 'thing', 'think', 'third', 'those', 'three', 'today', 'total', 'trade',
+  'under', 'using', 'value', 'water', 'where', 'which', 'while', 'whole', 'world', 'would',
+  'write', 'years', 'profit', 'report', 'growth', 'market', 'people', 'number', 'margin',
+  'prefer', 'proper', 'buffer', 'offer', 'refer', 'buyer', 'better', 'server', 'owner', 'month',
+  'quarter', 'sales', 'revenue', 'costs', 'deals', 'chart', 'graph', 'table', 'slide', 'brand',
+]);
+
+/** Conservative consonant skeleton for matching spoken brand/name typos (e.g. "prufer" <-> "Proofr"). */
+function consonantSkeleton(word: string): string {
+  const lower = word.toLowerCase().replace(/[^a-z]/g, '');
+  if (!lower) return '';
+  const folded = lower
+    .replace(/ph/g, 'f')
+    .replace(/sh/g, 's')
+    .replace(/ck/g, 'k')
+    .replace(/qu/g, 'k')
+    .replace(/v/g, 'f');
+  const first = folded[0];
+  const rest = folded.slice(1).replace(/[aeiouyh]/g, '');
+  return (first + rest).replace(/(.)\1+/g, '$1');
+}
+
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = i - 1;
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = tmp;
+    }
+  }
+  return dp[b.length];
+}
+
+function applyVocabularyCorrections(text: string, vocabulary: string[]): string {
+  if (!vocabulary.length) return text;
+  // Collect unique single-word custom terms (>= 5 chars, non-common words)
+  const candidates = [...new Set(
+    vocabulary
+      .flatMap((t) => t.trim().split(/\s+/))
+      .map((w) => w.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, ''))
+      .filter((w) => w.length >= 5 && w.length <= 28 && /^[A-Za-z]+$/.test(w) && !COMMON_WORDS.has(w.toLowerCase())),
+  )].slice(0, 80);
+  if (!candidates.length) return text;
+
+  const exactMap = new Map(candidates.map((c) => [c.toLowerCase(), c]));
+  const skeletonMap = new Map<string, string[]>();
+  for (const c of candidates) {
+    const sk = consonantSkeleton(c);
+    if (sk.length >= 3) skeletonMap.set(sk, [...(skeletonMap.get(sk) ?? []), c]);
+  }
+
+  return text.replace(/\b[A-Za-z]{4,28}\b/g, (word) => {
+    const wl = word.toLowerCase();
+    if (COMMON_WORDS.has(wl)) return word;
+    const exact = exactMap.get(wl);
+    if (exact) return word;
+
+    const sk = consonantSkeleton(wl);
+    const skMatches = (skeletonMap.get(sk) ?? []).filter((c) => {
+      const cl = c.toLowerCase();
+      return Math.abs(cl.length - wl.length) <= 2 && editDistance(wl, cl) <= (sk.length >= 4 || cl.length >= 7 ? 3 : 2);
+    });
+    if (skMatches.length === 1) return skMatches[0];
+
+    let best: string | undefined;
+    let bestDist = 99;
+    let tied = false;
+    for (const c of candidates) {
+      const cl = c.toLowerCase();
+      if (cl[0] !== wl[0]) continue;
+      const maxDist = cl.length >= 7 ? 2 : 1;
+      const d = editDistance(wl, cl);
+      if (d > maxDist) continue;
+      if (d < bestDist) {
+        best = c;
+        bestDist = d;
+        tied = false;
+      } else if (d === bestDist) {
+        tied = true;
+      }
+    }
+    return best && !tied ? best : word;
+  });
+}
+
 /** Only explicit phonetic forms are normalized. QT has no unique quarter. */
 export function normalizeVoiceTranscript(text: string, vocabulary: string[] = []) {
   const digit = (word:string) => ["zero","one","two","three","four","five","six","seven","eight","nine"].indexOf(word.toLowerCase());
@@ -26,6 +120,7 @@ export function normalizeVoiceTranscript(text: string, vocabulary: string[] = []
     .replace(/\bq[ .-]+t\b/gi, 'QT')
     .replace(/\be[ .-]*b[ .-]*i[ .-]*t\b/gi, 'EBIT');
   if (vocabulary.some(term => /gross profit/i.test(term))) result = result.replace(/\bcross profit\b/gi, 'gross profit');
+  result = applyVocabularyCorrections(result, vocabulary);
   return result.trim();
 }
 

@@ -1,4 +1,5 @@
 import type { CardSpec, VaultChart } from '@stash/card-spec';
+import { analyzeSpeechContext, type SpeechContextBrief } from '@stash/meeting-spec';
 import type { ICache } from '../services/cache.js';
 import { userKey } from '../services/cache.js';
 
@@ -71,6 +72,7 @@ export interface MeetingSessionContext {
   cardLedger: CardLedgerEntry[];
   runningSummary: string;
   recentUtterances: EphemeralUtterance[];
+  speechBrief?: SpeechContextBrief;
   clarificationPending?: {
     originalQuestion: string;
     prompt: string;
@@ -86,6 +88,7 @@ export interface ClientContextInput {
   speakerRole?: 'host' | 'guest';
   participants?: Array<{ name?: unknown; role?: unknown }>;
   recentCaptions?: Array<{ speaker?: unknown; text?: unknown; at?: unknown }>;
+  speechBrief?: SpeechContextBrief;
   vaultId?: string;
   vaultName?: string;
   vaultDocuments?: ContextVaultDoc[];
@@ -189,6 +192,25 @@ export function mergeClientContext(
         at: typeof c.at === 'number' ? c.at : Date.now(),
       }));
     if (clean.length) next.recentUtterances = clean;
+  }
+
+  if (input.speechBrief && typeof input.speechBrief.digest === 'string' && input.speechBrief.digest.trim()) {
+    next.speechBrief = {
+      topics: (input.speechBrief.topics ?? []).slice(0, 6).map(String),
+      entities: (input.speechBrief.entities ?? []).slice(0, 6).map(String),
+      metrics: (input.speechBrief.metrics ?? []).slice(0, 8).map(String),
+      decisions: (input.speechBrief.decisions ?? []).slice(0, 3).map(String),
+      openQuestions: (input.speechBrief.openQuestions ?? []).slice(0, 2).map(String),
+      digest: input.speechBrief.digest.slice(0, 280),
+    };
+  } else if (next.recentUtterances.length) {
+    const terms = [
+      next.speaker.name,
+      ...next.participants.map((p) => p.name),
+      ...(next.activeVault?.documents.map((d) => d.name.replace(/\.[a-z0-9]{2,5}$/i, '')) ?? []),
+    ];
+    const computed = analyzeSpeechContext(next.recentUtterances, terms);
+    if (computed.digest) next.speechBrief = computed;
   }
 
   if (input.vaultId) {

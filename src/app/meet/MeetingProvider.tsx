@@ -18,8 +18,9 @@ import type { MeetingSketch } from '@stash/meeting-spec';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { DEFAULT_USER_SETTINGS, parseCardSpec, type CardPosition, type CardSpec, type UserSettings } from '@stash/card-spec';
-import type { MeetingParticipant, SignalPayload } from '@stash/meeting-spec';
+import { analyzeSpeechContext, type MeetingParticipant, type SignalPayload } from '@stash/meeting-spec';
 import { useVaultIdentity } from '@/app/auth/useVaultIdentity';
+import { glossaryTerms } from '@/lib/vaultGlossary';
 import { trackEvent } from '@/lib/analytics';
 import { isDemoSession } from '@/lib/auth';
 import { useMeetingVault } from './hooks/useMeetingVault';
@@ -260,10 +261,19 @@ const joinIntent = useMemo<JoinIntent>(() => {
         .slice(0, 11)
         .map((p) => ({ name: p.name, role: p.role })),
     ];
-    const recentCaptions = socket.captions
+    const finalizedCaptions = socket.captions
       .filter((c) => c.final && c.text.trim())
-      .slice(-10)
+      .slice(-30)
       .map((c) => ({ speaker: c.name, text: c.text, at: c.at }));
+    const recentCaptions = finalizedCaptions.slice(-10);
+    const speechBrief = analyzeSpeechContext(
+      finalizedCaptions,
+      [
+        'Orumi',
+        speakerName,
+        ...participants.map((p) => p.name),
+      ],
+    );
     return {
       roomCode: intent.code,
       mode: 'meeting' as const,
@@ -271,6 +281,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       speakerRole,
       participants,
       recentCaptions,
+      ...(speechBrief.digest ? { speechBrief } : {}),
     };
   }, [intent.code, effectiveName, socket.isHost, socket.participants, socket.captions]);
 
@@ -288,8 +299,13 @@ const joinIntent = useMemo<JoinIntent>(() => {
     });
   }, [joined, socket.status, socket.selfId, socket.roomId, socket.code, socket.isHost]);
   const speechTerms = useMemo(
-    () => Array.from(new Set(['Orumi', ...vault.speechTerms])),
-    [vault.speechTerms],
+    () => Array.from(new Set([
+      'Orumi',
+      ...(effectiveName?.trim() ? [effectiveName.trim()] : []),
+      ...glossaryTerms(vaultIdentity.owner, vault.selected?.id),
+      ...vault.speechTerms,
+    ])),
+    [effectiveName, vaultIdentity.owner, vault.selected?.id, vault.speechTerms],
   );
   const stash = useStashLiveCards({
     privateAsk: vault.privateAsk,

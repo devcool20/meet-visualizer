@@ -68,7 +68,7 @@ export function attachMeetingSpeech(
         return;
       }
 
-      if (binary || data.toString().length > 3500) { client.close(1008); return; }
+      if (binary || data.toString().length > 6000) { client.close(1008); return; }
       let request: { token?: unknown; language?: unknown; terms?: unknown } | null;
       try { request = JSON.parse(data.toString()); } catch { client.close(1008); return; }
       const ticket = request?.token;
@@ -81,10 +81,18 @@ export function attachMeetingSpeech(
       active.add(ticket);
       const language = typeof request?.language === 'string' && /^(en(?:-[A-Z]{2})?|hi)$/.test(request.language)
         ? request.language : 'en-IN';
-      const params = new URLSearchParams({ model: 'nova-3', language, smart_format: 'true', interim_results: 'true', endpointing: '850', vad_events: 'true' });
+      // Lower endpointing (450ms vs 850ms) shaves 400ms off voice submit latency while keeping full sentences intact.
+      const params = new URLSearchParams({ model: 'nova-3', language, smart_format: 'true', interim_results: 'true', endpointing: '450', vad_events: 'true' });
       if (Array.isArray(request?.terms)) {
-        for (const term of request.terms.slice(0, 25)) {
-          if (typeof term === 'string' && term.trim()) params.append('keyterm', term.trim().slice(0, 48));
+        const seen = new Set<string>();
+        for (const term of request.terms) {
+          if (typeof term !== 'string') continue;
+          const clean = term.trim().slice(0, 48);
+          const key = clean.toLowerCase();
+          if (!clean || seen.has(key)) continue;
+          seen.add(key);
+          params.append('keyterm', clean);
+          if (seen.size >= 80) break;
         }
       }
       upstream = connect('wss://api.deepgram.com/v1/listen?' + params, {
