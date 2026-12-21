@@ -1,12 +1,13 @@
 import { SpringRail } from '@/app/components/SpringRail';
 import { InkHeading } from "./InkHeading";
 import "../dashboard/vaults.css";
+import "../dashboard/vault-answer-feedback.css";
 import { Elephant } from "../components/Elephant";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, FileText, Hand, LockKeyhole, RotateCcw, Pause } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, FileText, Flag, LockKeyhole, RotateCcw, Pause } from "lucide-react";
 import { Mic, Video, Sparkles } from "../components/InkIcons";
-import { ChartInsight } from "../dashboard/ChartInsight";
+import { chartInsight } from "../dashboard/chartSummary";
 import { VaultMiniChart } from "../dashboard/VaultMiniChart";
 import { chooseVaultChart, type CardSpec } from "@stash/card-spec";
 import { MovableRoomCard } from "../meet/components/RoomCard";
@@ -28,9 +29,67 @@ const examples = [...rows, {metric:"Geometry",question:"Draw a circle and a rect
 const beats = [1850, 380, 540, 2100, 1050, 880, 4400] as const;
 const phases = ["Press Shift to ask", "Shift pressed", "Listening…", "Mira is speaking", "Press Shift to send", "Building cards…", "Drag either card"];
 
+const FEEDBACK_REASONS = [
+  "Wrong subject",
+  "Wrong values",
+  "Missed evidence",
+  "Unclear card",
+] as const;
+
+function DemoCardFooter() {
+  const [sent, setSent] = useState<string | null>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!sent) return;
+    const t = window.setTimeout(() => setSent(null), 2200);
+    return () => window.clearTimeout(t);
+  }, [sent]);
+
+  if (sent) {
+    return (
+      <div className="demo-card-footer">
+        <span className="demo-feedback-sent" role="status">
+          <Check size={12} strokeWidth={2.4} aria-hidden="true" />
+          Feedback noted ({sent.toLowerCase()}).
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="demo-card-footer">
+      <details
+        ref={detailsRef}
+        className="vault-answer-feedback demo-card-details"
+        onPointerDown={e => e.stopPropagation()}
+        onClick={e => e.stopPropagation()}
+      >
+        <summary>
+          <ChevronDown size={12} strokeWidth={2} className="demo-card-caret" aria-hidden="true" />
+          <Flag size={11} strokeWidth={2} aria-hidden="true" />
+          <span>Report an issue</span>
+        </summary>
+        <div>
+          {FEEDBACK_REASONS.map(reason => (
+            <button
+              key={reason}
+              type="button"
+              onClick={() => {
+                if (detailsRef.current) detailsRef.current.open = false;
+                setSent(reason);
+              }}
+            >
+              {reason}
+            </button>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
 export default function MeetingExample() {
   const { ref, active, visible } = useSceneActive<HTMLElement>();
-  const move = useSceneActive<HTMLDivElement>();
   const [step, setStep] = useState(0);
   const [paused, pause] = useState(false);
   const [inView, setInView] = useState(false);
@@ -93,8 +152,12 @@ export default function MeetingExample() {
     const timer=window.setInterval(()=>setWords(n=>Math.min(n+1,count)),1450/count);
     return ()=>window.clearInterval(timer);
   },[step,playing,inView,example.question]);
-  const card:CardSpec = {v:1,id:"sample",revision:selected,title:example.metric,
-    roomScale:.85,roomPlacement:{x:0,y:.3},blocks:[{kind:"text",paragraphs:["An overnight flight that arrives the next morning."]}]};
+  const card:CardSpec = {
+    v:1,id:"sample",revision:selected,title:example.metric,
+    roomScale:.72,
+    roomPlacement:{x:0,y:.04},
+    blocks:[{kind:"text",paragraphs:["An overnight flight that arrives the next morning."]}],
+  };
   return <>
     <section className="sky-demo" id="demo" ref={ref} aria-label="Interactive meeting preview">
       <div className="try-hint" data-visible={revealed}>{row ? "Drag either card" : "Drag the card"}
@@ -113,20 +176,37 @@ export default function MeetingExample() {
           <div className="card-seat" data-play={playing} onPointerDown={()=>{setStep(-1);pause(false)}}>
             {revealed && <MovableRoomCard card={card} prompt={example.question} editable paired={!!row} override={update}
               onUpdate={patch=>{setStep(-1);pause(false);setUpdate(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
-              renderContent={selected===3 ? undefined : collapsed=>
-                <article className="stage-fact stage-fact-live" data-collapsed={collapsed}>
-                  <h3>{example.question}</h3>
+              renderContent={collapsed=>
+                <article className="stage-fact stage-fact-live meeting-exact-card" data-collapsed={collapsed}>
+                  <h3>{selected===3 ? "Red-eye flight" : example.question}</h3>
                   {!collapsed && (row ? <>
                     <strong>{row.total}</strong>
                     <VaultMiniChart chart={row.chart}/>
-                  </> : <svg viewBox="0 0 200 100" fill="#e8dbfa" stroke="#69449d" strokeWidth="3" aria-label="Circle and rectangle"><circle cx="46" cy="50" r="38"/><rect x="100" y="20" width="92" height="60"/></svg>)}
+                  </> : selected===2 ? (
+                    <svg className="meeting-geo-svg" viewBox="0 0 200 100" fill="#e8dbfa" stroke="#69449d" strokeWidth="3" aria-label="Circle and rectangle"><circle cx="46" cy="50" r="36"/><rect x="102" y="20" width="88" height="60" rx="4"/></svg>
+                  ) : (
+                    <p className="meeting-card-body">An overnight flight that departs late at night and arrives early the next morning.</p>
+                  ))}
+                  {!collapsed && <DemoCardFooter />}
                 </article>}/>
             }
             {revealed && row && <MovableRoomCard
-              card={{...card,id:"sample-insight",title:row.metric+" insight",roomPlacement:{x:1,y:.08}}}
+              card={{...card,id:"sample-insight",title:row.metric+" insight",roomScale:.72,roomPlacement:{x:1,y:.04}}}
               editable paired override={insight}
               onUpdate={patch=>{setStep(-1);pause(false);setInsight(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
-              renderContent={collapsed=><ChartInsight chart={row.chart} compact collapsed={collapsed}/>}
+              renderContent={collapsed=>{
+                const summary = chartInsight(row.chart);
+                return (
+                  <article className="stage-fact stage-fact-live meeting-exact-card" data-collapsed={collapsed}>
+                    <h3>{summary.measure}</h3>
+                    {!collapsed && <>
+                      <strong className="meeting-insight-headline">{summary.headline}</strong>
+                      <p className="meeting-card-body">{summary.detail}</p>
+                      <DemoCardFooter />
+                    </>}
+                  </article>
+                );
+              }}
             />}
           </div>
           <div className="demo-dock">
@@ -159,15 +239,6 @@ export default function MeetingExample() {
         </table>
         <p>Ask this report</p>
         {report.map((r,i)=><a key={r.metric} href="#demo" onClick={()=>show(i,-1)}>{r.question}<ArrowUpRight size={14}/></a>)}
-      </div>
-    </section>
-    <section className="sky-story move-story">
-      <div><InkHeading>Make room for the conversation.</InkHeading>
-        <p>Close one hand over a card, move it, then open your hand to let go. Use two hands to resize. A mouse or touchscreen works too.</p>
-        <a href="#demo" onClick={()=>show(0,-1)}>Try moving a card <ArrowUpRight size={16}/></a>
-      </div>
-      <div className="move-stage" ref={move.ref} data-active={move.active} aria-hidden="true">
-        <div><b>Q3 revenue</b><strong>$154,000</strong><i/><i/><i/><Hand size={54}/></div>
       </div>
     </section>
   </>;

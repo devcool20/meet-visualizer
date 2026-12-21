@@ -1,7 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150">
-  <filter id="salt" color-interpolation-filters="sRGB">
-    <feTurbulence baseFrequency=".44" numOctaves="2" stitchTiles="stitch"/>
-    <feColorMatrix values="0 0 0 0 .85  0 0 0 0 .99  0 0 0 0 .97  4 0 0 0 -2.2"/>
-  </filter>
-  <rect width="100%" height="100%" filter="url(#salt)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">
+  <!-- Secondary dense layer of crisp medium-fine carbonated specks rising faster -->
+  <g fill="#0c3b34">
+    <circle cx="8" cy="12" r="1.8" opacity="0.68"/>
+    <circle cx="29" cy="22" r="2.6" opacity="0.76"/>
+    <circle cx="54" cy="8" r="1.5" opacity="0.60"/>
+    <circle cx="76" cy="19" r="2.2" opacity="0.72"/>
+    <circle cx="99" cy="11" r="1.9" opacity="0.66"/>
+    <circle cx="121" cy="24" r="2.9" opacity="0.78"/>
+    <circle cx="141" cy="13" r="1.6" opacity="0.62"/>
+
+    <circle cx="17" cy="44" r="2.4" opacity="0.74"/>
+    <circle cx="42" cy="38" r="1.6" opacity="0.62"/>
+    <circle cx="67" cy="49" r="3.0" opacity="0.80"/>
+    <circle cx="89" cy="41" r="1.9" opacity="0.68"/>
+    <circle cx="113" cy="48" r="2.3" opacity="0.74"/>
+    <circle cx="136" cy="39" r="1.7" opacity="0.64"/>
+
+    <circle cx="11" cy="72" r="2.1" opacity="0.70"/>
+    <circle cx="34" cy="79" r="1.5" opacity="0.60"/>
+    <circle cx="58" cy="69" r="2.7" opacity="0.76"/>
+    <circle cx="82" cy="77" r="1.8" opacity="0.66"/>
+    <circle cx="105" cy="71" r="2.5" opacity="0.75"/>
+    <circle cx="129" cy="80" r="1.6" opacity="0.62"/>
+    <circle cx="145" cy="68" r="2.2" opacity="0.72"/>
+
+    <circle cx="22" cy="103" r="2.8" opacity="0.78"/>
+    <circle cx="47" cy="109" r="1.7" opacity="0.64"/>
+    <circle cx="71" cy="99" r="2.1" opacity="0.70"/>
+    <circle cx="94" cy="108" r="1.6" opacity="0.62"/>
+    <circle cx="118" cy="101" r="2.6" opacity="0.76"/>
+    <circle cx="140" cy="106" r="1.9" opacity="0.66"/>
+
+    <circle cx="13" cy="132" r="1.8" opacity="0.66"/>
+    <circle cx="38" cy="138" r="2.9" opacity="0.80"/>
+    <circle cx="61" cy="129" r="1.6" opacity="0.62"/>
+    <circle cx="85" cy="136" r="2.3" opacity="0.74"/>
+    <circle cx="109" cy="127" r="1.9" opacity="0.68"/>
+    <circle cx="133" cy="137" r="2.7" opacity="0.78"/>
+    <circle cx="147" cy="124" r="1.5" opacity="0.60"/>
+  </g>
 </svg>

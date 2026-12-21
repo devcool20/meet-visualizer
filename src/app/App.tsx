@@ -16,33 +16,69 @@ import { useMotionPrefs } from "./motion";
 import MeetingExample from "./landing/MeetingExample";
 import SketchBench from "./landing/SketchBench";
 import ListeningHero from "./landing/ListeningHero";
+import PeerMeshSection from "./landing/PeerMeshSection";
+import ScreenAskShowcase from "./landing/ScreenAskShowcase";
+import { MeadowFlowers } from "./landing/MeadowFlowers";
 import "./landing/signal.css";
 import "./landing/experience.css";
 import "./landing/landing-film.css";
 import "./landing/sky.css";
 import "./landing/entrances.css";
 import "./landing/friends.css";
+import "./landing/landing-extras.css";
 
-const sections = [["Demo","demo"],["Vaults","features"],["Try voice","voice"],["Sketchpad","sketchpad"]];
+const sections = [["Demo","demo"],["Vaults","features"],["Peer mesh","peer-mesh"],["Screen Ask","screen-ask"],["Sketchpad","sketchpad"]];
+
+function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.querySelectorAll<HTMLElement>("[data-arrive='waiting']").forEach(node => {
+    node.setAttribute("data-arrive", "in");
+  });
+  if (el.getAttribute("data-arrive") === "waiting") el.setAttribute("data-arrive", "in");
+  const nav = document.querySelector<HTMLElement>(".sky-nav");
+  const navBottom = nav ? nav.getBoundingClientRect().bottom : 76;
+  const clearance = Math.ceil(navBottom + 16);
+  const rect = el.getBoundingClientRect();
+  const avail = window.innerHeight - clearance;
+  const top = rect.height < avail - 24
+    ? rect.top + window.scrollY - clearance - Math.max(0, (avail - rect.height) / 2)
+    : rect.top + window.scrollY - clearance;
+  window.scrollTo({ top: Math.max(0, top), behavior });
+}
+
 function Header({workspace}:{workspace:boolean}) {
   const [open,setOpen] = useState(false);
   const [current,setCurrent] = useState("");
   useEffect(()=>{
     const targets = sections.map(([,id])=>document.getElementById(id));
     const update = () => {
-      const y = window.innerHeight * .38;
+      const y = window.innerHeight * .42;
       setCurrent(targets.find(el => el && el.getBoundingClientRect().top <= y && el.getBoundingClientRect().bottom > y)?.id ?? "");
     };
     const close = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     window.addEventListener("keydown",close);
     window.addEventListener("scroll",update,{passive:true});
     update();
+    if (window.location.hash) {
+      const hashId = window.location.hash.slice(1);
+      if (sections.some(([, id]) => id === hashId)) {
+        window.requestAnimationFrame(() => scrollToSection(hashId, "auto"));
+      }
+    }
     return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("keydown",close)};
   },[]);
   return <header className="sky-nav" data-open={open}>
     <a href="/" className="sky-logo" onClick={()=>setOpen(false)}>Orumi</a>
     <nav id="site-links" onClick={()=>setOpen(false)}><SpringRail/>
-      {sections.map(([label,id])=><a key={id} href={"#"+id} aria-current={current===id?"location":undefined}>{label}</a>)}
+      {sections.map(([label,id])=><a key={id} href={"#"+id} aria-current={current===id?"location":undefined} onClick={e=>{
+        e.preventDefault();
+        setOpen(false);
+        setCurrent(id);
+        const reduced = document.documentElement.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        scrollToSection(id, reduced ? "auto" : "smooth");
+        window.history.replaceState(null, "", "#" + id);
+      }}>{label}</a>)}
       <Link to={workspace?"/dashboard":"/login"} onClick={()=>trackEvent("cta_clicked",{cta_name:workspace?"dashboard":"sign_in",location:"header"})}>{workspace?"Dashboard":"Sign in"}</Link>
     </nav>
     <ThemeToggle/>
@@ -100,7 +136,7 @@ function Meadow() {
         <path fill="var(--grass)" d={grassPath}/>
       </svg>
       <MeadowWalk/>
-      {Array.from({length:17},(_,i)=><span key={i} aria-hidden="true" style={{left:(2+i*5.9)+"%",bottom:(4+(i*19)%24)+"%",fontSize:(10+(i*3)%12)+"px"}}>{i%3?"✿":"〃"}</span>)}
+      <MeadowFlowers active={fizz.active}/>
     </div>
     <div className="meadow-links">
       <strong>© {new Date().getFullYear()} Orumi</strong>
@@ -167,6 +203,8 @@ export default function App() {
       </section>
       <MeetingExample/>
       <ListeningHero/>
+      <PeerMeshSection/>
+      <ScreenAskShowcase/>
       <SketchBench/>
       <section className="sky-faq" id="integrations">
         <InkHeading>Before the call</InkHeading>
