@@ -7,7 +7,14 @@ COPY packages ./packages
 COPY engine ./engine
 
 RUN npm ci
-RUN npm run build --workspace engine
+# Explicit aliases ensure esbuild inlines @stash/* on Linux (where --packages=external would otherwise leave them as raw .ts imports).
+RUN cd engine && npx esbuild src/server.ts src/vaults/extract-worker.ts src/vaults/worker.ts \
+  --bundle --platform=node --format=esm --packages=external \
+  --alias:@stash/card-spec=../packages/card-spec/src/index.ts \
+  --alias:@stash/card-core=../packages/card-core/src/index.ts \
+  --alias:@stash/meeting-spec=../packages/meeting-spec/src/index.ts \
+  --outbase=src --outdir=dist \
+  && ! grep -qE 'from ["'\'']@stash/' dist/server.js dist/vaults/worker.js dist/vaults/extract-worker.js
 
 FROM node:20-slim AS runner
 
