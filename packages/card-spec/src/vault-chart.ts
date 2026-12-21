@@ -28,12 +28,13 @@ export type VaultChart = z.infer<typeof vaultChartSchema>;
 function period(label: string): number | null {
   const date = /\b((?:19|20)\d{2})-(\d{2})(?:-(\d{2}))?\b/.exec(label);
   if (date) return Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3] ?? 1));
-  const year = /\b(?:19|20)\d{2}\b/.exec(label);
-  const quarter = /\bq([1-4])\b/i.exec(label);
+  // Support fiscal-year and estimate/actual suffixes like FY2023, FY2027E, 2026A, 2025F, and 2026Q4.
+  const year = /(?<![A-Za-z0-9])(?:FY\s*)?((?:19|20)\d{2})(?![0-9])/i.exec(label);
+  const quarter = /(?<![A-Za-z0-9])Q([1-4])(?![0-9])/i.exec(label);
   const month = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.exec(label);
   if (!year && !quarter && !month) return null;
   const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-  return Date.UTC(year ? Number(year[0]) : 2000, quarter ? (Number(quarter[1]) - 1) * 3 : month ? months.indexOf(month[1].toLowerCase()) : 0);
+  return Date.UTC(year ? Number(year[1]) : 2000, quarter ? (Number(quarter[1]) - 1) * 3 : month ? months.indexOf(month[1].toLowerCase()) : 0);
 }
 
 export function compatibleVaultCharts(chart: Pick<VaultChart, 'chronological' | 'composition' | 'series'>): VaultChartType[] {

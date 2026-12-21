@@ -84,12 +84,13 @@ function numberMatchesAny(want: number, pool: number[]): boolean {
   return pool.some((got) => Math.abs(got - want) <= Math.max(tol, Math.abs(want) * 1e-4));
 }
 
-function requestedYears(question: string): string[] {
-  return [...new Set([...question.matchAll(/\b(?:FY\s*)?((?:19|20)\d{2})\b/gi)].map((m) => m[1]))];
+export function requestedYears(text: string): string[] {
+  // Match fiscal/calendar years even with estimate/actual suffixes like FY2027E, 2026A, 2025F, 2024P, or FY2023-FY2027E.
+  return [...new Set([...text.matchAll(/(?<![A-Za-z0-9])(?:FY\s*)?((?:19|20)\d{2})(?![0-9])/gi)].map((m) => m[1]))];
 }
 
 function requestedQuarters(question: string): string[] {
-  const qs = [...question.matchAll(/\bQ([1-4])\b/gi)].map((m) => `q${m[1]}`);
+  const qs = [...question.matchAll(/(?<![A-Za-z0-9])Q([1-4])(?![0-9])/gi)].map((m) => `q${m[1]}`);
   const ord: Record<string, string> = { first: 'q1', second: 'q2', third: 'q3', fourth: 'q4' };
   for (const m of question.matchAll(/\b(first|second|third|fourth)\s+quarter\b/gi)) {
     qs.push(ord[m[1].toLowerCase()]);
@@ -173,9 +174,10 @@ export function verifyAgentDraft(input: {
   }
 
   // Period / year coverage guard (fixes PR #8's "headcount in 2024" -> undated row bug!)
+  const chartLabels = (draft.chart?.series ?? []).map((p) => p.label).join(' ');
   const askedYears = requestedYears(question);
   if (askedYears.length > 0 && citedSources.length > 0) {
-    const corpusYears = new Set(requestedYears(`${evidenceText} ${citedSources.map((s) => `${s.name} ${s.effective_date ?? ''}`).join(' ')}`));
+    const corpusYears = new Set(requestedYears(`${evidenceText} ${chartLabels} ${citedSources.map((s) => `${s.name} ${s.effective_date ?? ''}`).join(' ')}`));
     const missingYears = askedYears.filter((y) => !corpusYears.has(y));
     if (missingYears.length > 0) {
       issues.push({
@@ -186,11 +188,11 @@ export function verifyAgentDraft(input: {
   }
   const askedQuarters = requestedQuarters(question);
   if (askedQuarters.length > 0 && citedSources.length > 0) {
-    const evLower = `${evidenceText} ${citedSources.map((s) => s.location).join(' ')}`.toLowerCase();
+    const evLower = `${evidenceText} ${chartLabels} ${citedSources.map((s) => s.location).join(' ')}`.toLowerCase();
     const missingQs = askedQuarters.filter((q) => {
       const n = q[1];
       const months = n === '1' ? /\b(jan|feb|mar)/i : n === '2' ? /\b(apr|may|jun)/i : n === '3' ? /\b(jul|aug|sep)/i : /\b(oct|nov|dec)/i;
-      return !new RegExp(`\\bq${n}\\b`, 'i').test(evLower) && !months.test(evLower);
+      return !new RegExp(`(?<![a-z0-9])q${n}(?![0-9])`, 'i').test(evLower) && !months.test(evLower);
     });
     if (missingQs.length > 0) {
       issues.push({

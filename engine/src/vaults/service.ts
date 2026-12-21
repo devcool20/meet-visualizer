@@ -974,7 +974,7 @@ export function createVaultService(
       .update(scope).update(JSON.stringify([vaultId, docsRevision, documentIds, effectiveQuestion.toLowerCase(), chartPreference.data]))
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:${process.env.STASH_AGENT_LOOP === '1' ? 'v15' : 'v14'}:${ansHash}`;
+    const ansCacheKey = `vault:${owner}:ans:${process.env.STASH_AGENT_LOOP === '1' ? 'v16' : 'v14'}:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const directCandidate = warmData?.revision === docsRevision && warmData.rows.length
       ? directFigure(warmData.rows,effectiveQuestion,chartPreference.data) ?? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)

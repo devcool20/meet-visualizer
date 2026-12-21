@@ -670,13 +670,18 @@ export async function executeAgentTool(
         return finish(false, { error: 'Invalid finish_answer payload', issues: parsed.error.issues.slice(0, 4) });
       }
       const isBreakdownAsk = /\bby\s+[a-z][a-z0-9\s]{1,28}\??$/i.test(state.question.trim());
-      const chartReceiptId =
-        parsed.data.chartComputationId ??
-        (parsed.data.answerKind === 'chart' ||
+      const wantsAnyChart =
+        parsed.data.answerKind === 'chart' ||
         parsed.data.answerKind === 'comparison' ||
         wantsChart(state.question) ||
-        (isBreakdownAsk && !['refuse', 'clarify', 'flow', 'cropped_figure'].includes(parsed.data.answerKind))
-          ? parsed.data.computationIds.find((id) => Boolean(state.computations.get(id)?.chart))
+        (isBreakdownAsk && !['refuse', 'clarify', 'flow', 'cropped_figure'].includes(parsed.data.answerKind));
+      const chartReceiptId =
+        parsed.data.chartComputationId ??
+        (wantsAnyChart
+          ? parsed.data.computationIds.find((id) => Boolean(state.computations.get(id)?.chart)) ??
+            [...state.computations.values()].find((r) =>
+              Boolean(r.chart) && r.sourceIds.some((sid) => parsed.data.sourceIds.some((d) => String(d) === String(sid))),
+            )?.id
           : undefined);
       const chart = chartReceiptId ? state.computations.get(chartReceiptId)?.chart : undefined;
       state.finalDraft = {

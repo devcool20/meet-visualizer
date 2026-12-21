@@ -117,6 +117,9 @@ export function normalizeVoiceTranscript(text: string, vocabulary: string[] = []
     .replace(/\b(?:q|cue|queue|quarter)\s*[-:]?\s*(one|two|three|tree|four|first|second|third|fourth|[1-4])\b/gi,
       (_, value: string) => 'Q' + (ordinals[value.toLowerCase()] ?? value))
     .replace(/\b(first|second|third|fourth)\s+quarter\b/gi, (_, value: string) => 'Q' + ordinals[value.toLowerCase()])
+    .replace(/\bfy\s*((?:19|20)\d{2})\s*([efap])\b/gi, (_, yr: string, sfx: string) => `FY${yr}${sfx.toUpperCase()}`)
+    .replace(/\bfy\s+((?:19|20)\d{2})\b/gi, (_, yr: string) => `FY${yr}`)
+    .replace(/^[^.?!]{4,60}\.{3}\s+(?=(?:show|give|graph|chart|plot|draw|compare|explain|what|how|when|where|who|why)\b)/i, '')
     .replace(/\bq[ .-]+t\b/gi, 'QT')
     .replace(/\be[ .-]*b[ .-]*i[ .-]*t\b/gi, 'EBIT');
   if (vocabulary.some(term => /gross profit/i.test(term))) result = result.replace(/\bcross profit\b/gi, 'gross profit');

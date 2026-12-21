@@ -278,10 +278,12 @@ export function parseNumericText(raw: string): { value?: number; unit?: string }
     ({ K: 1e3, M: 1e6, B: 1e9 } as Record<string, number>)[
       match[5]?.toUpperCase() ?? ''
     ] ?? 1;
-  const value =
+  const rawValue =
     Number(match[4].replaceAll(',', '')) *
     scale *
     (match[1] || match[2] ? -1 : 1);
-  if (!Number.isFinite(value)) return {};
+  if (!Number.isFinite(rawValue)) return {};
+  // Strip IEEE-754 scaling artifacts like 16.6 * 1e6 === 16600000.000000002.
+  const value = Number(rawValue.toPrecision(12));
   return { value, unit: match[3] || match[6] || undefined };
 }

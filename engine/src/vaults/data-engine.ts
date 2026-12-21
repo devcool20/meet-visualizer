@@ -73,10 +73,9 @@ export interface TableQueryPlan {
   highlightMetrics?: string[];
 }
 
-export function inferChartPreferenceFromQuestion(
+export function explicitChartPreference(
   question: string,
   preference: VaultChartPreference,
-  points?: Array<{ label: string; value: number }>,
 ): VaultChartPreference {
   if (preference !== 'auto') return preference;
   if (/\b(donut|doughnut)\b/i.test(question)) return 'donut';
@@ -87,12 +86,17 @@ export function inferChartPreferenceFromQuestion(
   if (/\bline\b/i.test(question)) return 'line';
   if (/\btable\b/i.test(question)) return 'table';
   if (/\bbars?\b/i.test(question)) return 'bar';
-  if (wantsChart(question)) {
-    const needsHorizontal =
-      (points?.length ?? 0) > 5 || (points?.some((p) => p.label.length > 14) ?? false);
-    return needsHorizontal ? 'horizontal' : 'bar';
-  }
   return 'auto';
+}
+
+export function inferChartPreferenceFromQuestion(
+  question: string,
+  preference: VaultChartPreference,
+  _points?: Array<{ label: string; value: number }>,
+): VaultChartPreference {
+  // Generic words like "graph" / "chart" / "plot" must stay 'auto' so pie, donut,
+  // line, and area figures keep their natural chart type instead of being forced to bar.
+  return explicitChartPreference(question, preference);
 }
 
 function formatAmount(value: number, unit?: string): string {

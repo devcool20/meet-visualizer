@@ -1,15 +1,16 @@
 import { chooseVaultChart, type VaultChartPreference } from '@stash/card-spec';
+import { normalizeVoiceTranscript } from '@stash/meeting-spec';
 import type { AgentMessage, GenerationProvider } from '../../generation/provider.js';
 import type { MeetingSessionContext } from '../../context/session-context.js';
-import { asksForPercentage, clarificationCard, noEvidence, type VaultAnswerResult } from '../answer.js';
-import { parseNumericText, tableUnit } from '../artifacts.js';
-import { inferChartPreferenceFromQuestion, wantsChart } from '../data-engine.js';
+import { asksForPercentage, clarificationCard, noEvidence, type Source, type VaultAnswerResult } from '../answer.js';
+import { parseArtifactPayload, parseArtifactType, parseNumericText, tableUnit, type FigureArtifact } from '../artifacts.js';
+import { buildChartFromFigure, inferChartPreferenceFromQuestion, wantsChart } from '../data-engine.js';
 import { buildContextSheet, renderContextSheetForPrompt, type VaultDocSummary } from './context-sheet.js';
 import { compactMessagesForTurn, runRoleToolTurn } from './model-router.js';
 import { presentVerifiedDraft } from './presenter.js';
 import type { AgentStore, StoredTableMeta } from './store.js';
 import { executeAgentTool, getAgentTools, type AgentProgressStage, type ToolRuntimeState } from './tools.js';
-import { verifyAgentDraft } from './verifier.js';
+import { requestedYears, verifyAgentDraft } from './verifier.js';
 
 export interface RunAgentLoopInput {
   question: string;
@@ -182,17 +183,153 @@ async function tryFastBreakdownChart(input: {
   };
 }
 
+const FIGURE_FILLER = new Set([
+  'give', 'show', 'plot', 'draw', 'chart', 'graph', 'graphic', 'visual', 'visualize', 'visualise',
+  'display', 'make', 'create', 'build', 'want', 'need', 'please', 'tell', 'about', 'what', 'which',
+  'from', 'into', 'with', 'that', 'this', 'these', 'those', 'including', 'their', 'your', 'our',
+  'the', 'for', 'and', 'all', 'pie', 'bar', 'bars', 'line', 'area', 'donut', 'doughnut', 'table',
+  'horizontal', 'vertical', 'figure', 'fig', 'pdf', 'doc', 'document', 'report', 'deck', 'page',
+  'data', 'over', 'time', 'between', 'across', 'per', 'vs', 'versus',
+  'can', 'you', 'could', 'would', 'should', 'will', 'hey', 'orumi', 'just', 'also', 'only',
+  'some', 'any', 'how', 'are', 'was', 'were', 'has', 'have', 'had', 'its', 'there', 'here',
+]);
+
+function coreSubjectTokens(text: string): string[] {
+  const cleaned = text
+    .toLowerCase()
+    .replace(/(?<![a-z0-9])fy\s*(?:19|20)\d{2}[efap]?(?![0-9])/gi, ' ')
+    .replace(/(?<![a-z0-9])(?:19|20)\d{2}[efap]?(?![0-9])/gi, ' ');
+  return [...new Set(
+    (cleaned.match(/[a-z][a-z0-9]{1,}/g) ?? []).filter((t) => t.length >= 2 && !FIGURE_FILLER.has(t)),
+  )];
+}
+
+/**
+ * Universal zero-LLM fast-path for indexed extracted_figure charts across any PDF/deck.
+ * Requires strong lexical match + full fiscal/calendar year coverage + matching unit.
+ */
+async function tryFastFigureChart(input: {
+  question: string;
+  rows: Source[];
+  store?: AgentStore;
+  chartPreference: VaultChartPreference;
+  started: number;
+}): Promise<AgentLoopResult | null> {
+  const q = input.question.trim();
+  const explicitFig = /\bfigure\s+(\d+)\b/i.exec(q)?.[1];
+  const wantsVisual = wantsChart(q) || /\bby\s+[a-z]/i.test(q) || Boolean(explicitFig);
+  if (!wantsVisual) return null;
+  if (/\b(compare|versus|vs\b|difference|restatement|conflict|why|explain|calculate|ratio of|combine|join|sum across)\b/i.test(q)) {
+    return null;
+  }
+  if (/\b(original|screenshot|full page|photo|meme|architecture diagram)\b/i.test(q)) return null;
+
+  const coreTokens = coreSubjectTokens(q);
+  const askedYears = requestedYears(q);
+  const asksPct = asksForPercentage(q);
+
+  const candidates: Array<{
+    row: Source;
+    fig: FigureArtifact;
+    built: NonNullable<ReturnType<typeof buildChartFromFigure>>;
+    score: number;
+    coverage: number;
+    exactFigMatch: boolean;
+  }> = [];
+
+  for (const row of input.rows) {
+    if (parseArtifactType(row.cells) !== 'extracted_figure') continue;
+    const fig = parseArtifactPayload<FigureArtifact>(row.cells);
+    if (!fig || fig.confidence === 'low' || !fig.series?.length) continue;
+    const built = buildChartFromFigure(fig, q, input.chartPreference, undefined, row.name);
+    if (!built?.visualization || built.visualization.series.length < 2) continue;
+    if (asksPct && built.visualization.unit !== '%') continue;
+
+    const labelText = built.visualization.series.map((p) => p.label).join(' ');
+    const metaText = `${fig.figureId} ${fig.title} ${fig.caption ?? ''} ${fig.series.map((s) => s.name).join(' ')} ${labelText}`;
+    if (askedYears.length > 0) {
+      const figYears = new Set(requestedYears(`${metaText} ${row.content}`));
+      if (askedYears.some((y) => !figYears.has(y))) continue;
+    }
+
+    const exactFigMatch = Boolean(explicitFig && new RegExp(`^figure\\s*${explicitFig}$`, 'i').test(fig.figureId.trim()));
+    const titleTokens = new Set(coreSubjectTokens(`${fig.title} ${fig.series.map((s) => s.name).join(' ')} ${labelText}`));
+    const allTokens = new Set(coreSubjectTokens(metaText));
+    let titleMatches = 0;
+    let totalMatches = 0;
+    for (const tok of coreTokens) {
+      if (titleTokens.has(tok)) { titleMatches++; totalMatches++; }
+      else if (allTokens.has(tok)) totalMatches++;
+    }
+    const coverage = coreTokens.length ? totalMatches / coreTokens.length : 0;
+    const titleCoverage = coreTokens.length ? titleMatches / coreTokens.length : 0;
+    if (!exactFigMatch && (totalMatches < 2 || coverage < 0.7)) continue;
+
+    const score = (exactFigMatch ? 10 : 0) + coverage * 2 + titleCoverage + (fig.confidence === 'high' ? 0.2 : 0) + (row.source_priority ?? 0) * 0.05;
+    candidates.push({ row, fig, built, score, coverage, exactFigMatch });
+  }
+
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.score - a.score);
+  const best = candidates[0];
+  const second = candidates[1];
+  if (second && !best.exactFigMatch && second.coverage >= 0.7 && best.score - second.score < 0.35) {
+    return null;
+  }
+
+  const pts = best.built.visualization.series;
+  const unit = best.built.visualization.unit;
+  const fmtPt = (v: number) => unit && /^[$€£₹]$/.test(unit) ? `${unit}${v}` : unit === '%' ? `${v}%` : `${v}${unit ? ' ' + unit : ''}`;
+  const bullets = pts.slice(0, 6).map((p) => `${p.label}: ${fmtPt(p.value)}`);
+  const qualNote = best.fig.qualification?.trim();
+  const summary = best.fig.caption && !/^figure\s+\d+[:.\s]/i.test(best.fig.caption.trim())
+    ? best.fig.caption.slice(0, 260)
+    : `${best.fig.title}: ${pts.map((p) => `${p.label} ${fmtPt(p.value)}`).join(', ')}${qualNote ? ` (${qualNote})` : ''}.`.slice(0, 280);
+
+  const presented = await presentVerifiedDraft({
+    draft: {
+      answerKind: 'chart',
+      title: best.fig.title.slice(0, 60),
+      summary,
+      bullets,
+      sourceIds: [best.row.id],
+      computationIds: [],
+      chart: best.built.visualization,
+      ...(best.built.visualization.insight
+        ? { insight: { headline: best.built.visualization.insight.headline, summary: best.built.visualization.insight.summary, ...(qualNote ? { caveat: qualNote.slice(0, 120) } : {}) } }
+        : {}),
+    },
+    citedSources: [best.row],
+    computations: new Map(),
+    figures: new Map([[best.fig.figureId, { row: best.row, figure: best.fig }]]),
+    store: input.store,
+  });
+  return {
+    ...presented,
+    telemetry: {
+      turns: 0,
+      toolTrace: [{ name: 'fast_figure_chart', ok: true, ms: Math.round(performance.now() - input.started), note: best.fig.figureId }],
+      modelsUsed: ['deterministic/fast-figure'],
+      repairUsed: false,
+      totalMs: Math.round(performance.now() - input.started),
+      usage: { inputTokens: 0, outputTokens: 0 },
+      verifierIssues: [],
+    },
+  };
+}
+
 export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopResult> {
   const started = performance.now();
+  const normalizedQuestion = normalizeVoiceTranscript(input.question) || input.question;
   const budgetMs = input.budgetMs ?? 15_000;
   const deadline = started + budgetMs;
   const maxTurns = Math.max(2, Math.min(5, input.maxTurns ?? 4));
   const hasVault = Boolean(input.store);
   const allowWeb = Boolean(input.allowWeb);
   const chartPreference = input.chartPreference ?? 'auto';
-  const requestedChartType = inferChartPreferenceFromQuestion(input.question, chartPreference);
-  const wantsChartOutput = wantsChart(input.question) || chartPreference !== 'auto';
-  const requiresPercent = asksForPercentage(input.question);
+  const requestedChartType = inferChartPreferenceFromQuestion(normalizedQuestion, chartPreference);
+  const wantsChartOutput = wantsChart(normalizedQuestion) || chartPreference !== 'auto';
+  const requiresPercent = asksForPercentage(normalizedQuestion);
 
   const sheet = buildContextSheet({
     session: input.session,
@@ -220,7 +357,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
 
   const state: ToolRuntimeState = {
     store: input.store,
-    question: input.question,
+    question: normalizedQuestion,
     chartPreference,
     allowedDocumentIds: input.scopedDocumentIds,
     allowWeb,
@@ -242,7 +379,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
   // (runs BEFORE searchEvidence/searchFacts so pure chart asks skip embedding + LLM completely!)
   if (input.store && rawTables.length) {
     const fastChart = await tryFastBreakdownChart({
-      question: input.question,
+      question: normalizedQuestion,
       tables: rawTables,
       store: input.store,
       allowedDocumentIds: input.scopedDocumentIds,
@@ -256,10 +393,22 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
   // while keeping all tools available for multi-hop, full-table math, and verification repair.
   const [prefetchedRows, prefetchedFactRows] = input.store
     ? await Promise.all([
-        input.store.searchEvidence(input.question, { documentIds: input.scopedDocumentIds, limit: 10 }).catch(() => []),
-        input.store.searchFacts(input.question, { documentIds: input.scopedDocumentIds, limit: 6 }).catch(() => []),
+        input.store.searchEvidence(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: 12 }).catch(() => []),
+        input.store.searchFacts(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: 6 }).catch(() => []),
       ])
     : [[], []];
+
+  // Universal zero-LLM fast-path for high-confidence indexed extracted_figure charts (pie, line, bar, donut, area)
+  if (input.store && prefetchedRows.length) {
+    const fastFigure = await tryFastFigureChart({
+      question: normalizedQuestion,
+      rows: prefetchedRows,
+      store: input.store,
+      chartPreference,
+      started,
+    });
+    if (fastFigure) return fastFigure;
+  }
 
   const compactTables = rawTables
     .slice(0, 16)
@@ -274,13 +423,47 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
 
   const prefetchedEvidence = prefetchedRows.map((row) => {
     state.seenSources.set(String(row.id), row);
+    const kind = parseArtifactType(row.cells);
+    let figMeta: Record<string, unknown> | undefined;
+    if (kind === 'extracted_figure') {
+      const fig = parseArtifactPayload<FigureArtifact>(row.cells);
+      if (fig) {
+        state.figures.set(fig.figureId, { row, figure: fig });
+        state.figures.set(String(row.id), { row, figure: fig });
+        const built = buildChartFromFigure(fig, normalizedQuestion, chartPreference, undefined, row.name);
+        let computationId: string | undefined;
+        if (built?.visualization) {
+          computationId = `comp_${state.computations.size + 1}`;
+          state.computations.set(computationId, {
+            id: computationId,
+            op: 'figure_chart',
+            tableId: fig.figureId,
+            tableTitle: fig.title,
+            location: `Page ${fig.pageNumber} · ${fig.figureId}`,
+            documentName: row.name,
+            numbers: built.visualization.series.map((p) => p.value),
+            summary: built.visualization.series.map((p) => `${p.label}=${p.value}${built.visualization.unit ?? ''}`).join(', '),
+            chart: built.visualization,
+            sourceIds: [row.id],
+          });
+        }
+        figMeta = {
+          figureId: fig.figureId,
+          figureKind: fig.kind,
+          ...(fig.unit ? { unit: fig.unit } : {}),
+          confidence: fig.confidence,
+          ...(computationId ? { computationId } : {}),
+        };
+      }
+    }
     return {
       sourceId: String(row.id),
       file: row.name,
       location: row.location,
       ...(row.effective_date ? { effectiveDate: row.effective_date } : {}),
       ...(row.source_priority ? { priority: row.source_priority } : {}),
-      text: row.content.slice(0, 480),
+      ...(figMeta ?? {}),
+      text: row.content.slice(0, 560),
     };
   }).sort((a, b) =>
     (b.priority ?? 0) - (a.priority ?? 0) ||
@@ -304,7 +487,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     {
       role: 'user',
       content: JSON.stringify({
-        question: input.question,
+        question: normalizedQuestion,
         chartPreference: requestedChartType,
         wantsChartOutput,
         requiresPercent,
@@ -405,7 +588,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     if (state.finalDraft) {
       state.onProgress?.('verifying');
       const verification = verifyAgentDraft({
-        question: input.question,
+        question: normalizedQuestion,
         draft: state.finalDraft,
         seenSources: state.seenSources,
         computations: state.computations,

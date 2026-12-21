@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentMessage, GenerationProvider, ToolTurnRequest, ToolTurnResult } from '../../generation/provider.js';
 import { extractDocumentArtifacts } from '../extract.js';
-import { tableToEvidence } from '../artifacts.js';
+import { tableToEvidence, parseNumericText } from '../artifacts.js';
+import { inferChartPreferenceFromQuestion } from '../data-engine.js';
+import { requestedYears } from './verifier.js';
 import { buildDocCatalog, buildPageIndex } from '../doc-catalog.js';
 import { LocalCorpusAgentStore } from './store.js';
 import { runAgentLoop } from './loop.js';
@@ -441,5 +443,84 @@ describe('Orumi Agentic Loop v2', () => {
     expect(res.telemetry.modelsUsed).toEqual(['deterministic/fast-chart']);
     expect(res.telemetry.usage.inputTokens).toBe(0);
     expect(res.visualization?.series.map((p) => p.label)).toEqual(['Starter', 'Growth', 'Scale']);
+  });
+
+  it('handles FY2027E suffixes, generic graph type auto-selection, float precision, and zero-LLM fast figure charts', async () => {
+    expect(requestedYears('FY2023-FY2027E and 2026A and 2025F')).toEqual(['2023', '2027', '2026', '2025']);
+    expect(requestedYears('order 12026 and id 20265')).toEqual([]);
+    expect(inferChartPreferenceFromQuestion('Give me the graph for ARR by customer tier.', 'auto')).toBe('auto');
+    expect(inferChartPreferenceFromQuestion('Show me a pie chart of ARR by customer tier.', 'auto')).toBe('pie');
+    expect(parseNumericText('$16.6M').value).toBe(16_600_000);
+
+    const figPie = {
+      figureId: 'Figure 7',
+      title: 'ARR by Customer Tier',
+      caption: 'Enterprise accounts (> $50K ACV) contribute 56% of total ARR.',
+      kind: 'pie' as const,
+      bbox: [0, 0, 100, 100] as [number, number, number, number],
+      unit: '%',
+      qualification: 'ARR distribution',
+      confidence: 'high' as const,
+      pageNumber: 6,
+      pageKey: 'p6.jpg',
+      series: [{ name: 'Customer Tier', unit: '%', points: [{ label: 'Enterprise', value: 56 }, { label: 'Mid-Market', value: 29 }, { label: 'SMB', value: 15 }] }],
+    };
+    const figLine = {
+      figureId: 'Figure 8',
+      title: 'Gross Margin Expansion Trajectory (FY2023-FY2027E)',
+      caption: 'Figure 8: Gross Margin Expansion Trajectory (FY2023-FY2027E)',
+      kind: 'line' as const,
+      bbox: [0, 0, 100, 100] as [number, number, number, number],
+      unit: '%',
+      qualification: 'forecast included for FY2026E and FY2027E',
+      confidence: 'high' as const,
+      pageNumber: 7,
+      pageKey: 'p7.jpg',
+      series: [{ name: 'Non-GAAP Gross Margin', unit: '%', points: [{ label: 'FY2023', value: 64 }, { label: 'FY2024', value: 69.5 }, { label: 'FY2025', value: 74.2 }, { label: 'FY2026E', value: 78.8 }, { label: 'FY2027E', value: 82.1 }] }],
+    };
+
+    const mkFigRow = (id: number, fig: typeof figPie | typeof figLine) => ({
+      id,
+      document_id: 'dossier',
+      name: 'dossier.pdf',
+      location: `Page ${fig.pageNumber} · ${fig.figureId}`,
+      page_num: fig.pageNumber,
+      content: `${fig.figureId}: ${fig.title}\n${fig.caption}\n${fig.series[0].points.map((p) => `${p.label}: ${p.value}%`).join(', ')}`,
+      cells: [
+        { heading: '__vault_artifact', text: 'extracted_figure' },
+        { heading: '__vault_payload', text: JSON.stringify(fig) },
+      ],
+    });
+    const store = new LocalCorpusAgentStore(
+      [{ id: 'dossier', name: 'dossier.pdf', status: 'ready' }],
+      [mkFigRow(1, figPie), mkFigRow(2, figLine)],
+    );
+    const shouldNotCall = scriptedProvider([
+      () => { throw new Error('fast_figure_chart should bypass LLM'); },
+    ]);
+
+    const pieRes = await runAgentLoop({
+      question: 'Give me the graph for ARR by customer tier.',
+      store,
+      routerProviders: [shouldNotCall],
+      synthProviders: [shouldNotCall],
+    });
+    expect(pieRes.card.visibility).toBe('room');
+    expect(pieRes.visualization?.type).toBe('pie');
+    expect(pieRes.visualization?.unit).toBe('%');
+    expect(pieRes.visualization?.series.map((p) => p.value)).toEqual([56, 29, 15]);
+    expect(pieRes.telemetry.modelsUsed).toEqual(['deterministic/fast-figure']);
+
+    const lineRes = await runAgentLoop({
+      question: 'Give me the graph for... Graph gross margin expansion trajectory for FY 2023 to FY 2027 e.',
+      store,
+      routerProviders: [shouldNotCall],
+      synthProviders: [shouldNotCall],
+    });
+    expect(lineRes.card.visibility).toBe('room');
+    expect(lineRes.visualization?.type).toBe('line');
+    expect(lineRes.visualization?.unit).toBe('%');
+    expect(lineRes.visualization?.series.map((p) => p.value)).toEqual([64, 69.5, 74.2, 78.8, 82.1]);
+    expect(lineRes.telemetry.modelsUsed).toEqual(['deterministic/fast-figure']);
   });
 });

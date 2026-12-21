@@ -111,14 +111,14 @@ export async function extractDocumentFactsDetailed(
     return { entries: extractDeterministicFacts(pages).map(factToEvidence), status: 'fallback_regex' };
   }
 
-  // Pack up to ~20,000 chars or 10 sections per batched call (4 batches for 42p, 1 batch for <=10p)
+  // Pack up to ~10,000 chars or 5 sections per batched call so dense financial PDFs finish cleanly within timeout.
   const batches: Array<typeof pages> = [];
   let cur: typeof pages = [];
   let curChars = 0;
   for (const p of pages) {
     for (let offset = 0; offset < p.text.length; offset += 3100) {
       const clipped = p.text.slice(offset, offset + 3200);
-      if (cur.length >= 10 || (cur.length > 0 && curChars + clipped.length > 20_000)) {
+      if (cur.length >= 5 || (cur.length > 0 && curChars + clipped.length > 10_000)) {
         batches.push(cur);
         cur = [];
         curChars = 0;
@@ -143,7 +143,7 @@ export async function extractDocumentFactsDetailed(
           schemaName: 'atomic_facts_batch',
           schema: FACTS_SCHEMA,
           maxOutputTokens: 3200,
-          timeoutMs: 12_000,
+          timeoutMs: 18_000,
           system: FACT_PROMPT,
           user: JSON.stringify(
             batch.map((b) => ({
