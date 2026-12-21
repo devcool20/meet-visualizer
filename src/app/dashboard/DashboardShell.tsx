@@ -208,7 +208,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <main id="dashboard-main" className="min-w-0 flex-1 px-[var(--gutter)] py-8 lg:py-10">
         <div className="mx-auto w-full max-w-5xl">
           {signOutAction.error && <StatusMessage tone="danger" className="mb-6">{signOutAction.error}</StatusMessage>}
-          {children}
+          <div className="dashboard-route" key={location.pathname}>{children}</div>
         </div>
       </main>
     </div>

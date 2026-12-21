@@ -3,7 +3,7 @@ import {authorizeDrive,loadDrive} from './googleDrive';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router';
 import {useVaultIdentity} from '@/app/auth/useVaultIdentity';
-import {vaultRequest, invalidateVaultDocumentsCache,setSelectedVaultInCache,type Vault,type AccessToken} from '@/lib/vaults';
+import {vaultRequest, recentVaults, rememberVaults, invalidateVaultDocumentsCache,setSelectedVaultInCache,type Vault,type AccessToken} from '@/lib/vaults';
 import {PageHeader} from './PageHeader';
 import {Button} from '@/app/components/ui/button';
 
@@ -17,8 +17,9 @@ export default function ImportDocuments(){
 }
 function Picker({token,owner}:{token:AccessToken;owner:string}){
   const [configured,configure]=useState<{drive:boolean;notion:boolean}>();
-  const [vaults,setVaults]=useState<Vault[]>([]);
-  const [vault,setVault]=useState('');
+  const [vaults,setVaults]=useState(() => recentVaults(owner));
+  const [vault,setVault]=useState(() => recentVaults(owner)?.[0]?.id ?? '');
+  const [vaultError,setVaultError]=useState('');
   const [key,setKey]=useState('');
   const [provider,setProvider]=useState('');
   const [list,setList]=useState<Listing>();
@@ -62,10 +63,10 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       if(active)configure({...status,drive:browserDrive||status.drive});
     }).catch(()=>{});
     vaultRequest<Vault[]>(token).then(rows=>{
-      if(active){setVaults(rows);setVault(current=>current||rows[0]?.id||'');}
-    }).catch(e=>{if(active)setMessage(e.message)});
+      if(active){rememberVaults(owner,rows);setVaults(rows);setVault(current=>rows.some(row=>row.id===current)?current:rows[0]?.id??'');setVaultError('');}
+    }).catch(e=>{if(active)setVaultError(e.message)});
     return ()=>{active=false};
-  },[token,browserDrive]);
+  },[token,browserDrive,owner]);
   useEffect(()=>()=>{generation.current++},[]);
   async function connect(source:string){
     if(source==='drive' && browserDrive){
@@ -153,12 +154,13 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       </aside>
       <div className="min-w-0 space-y-5 p-6 md:p-8">
       <label className="grid gap-2 text-sm font-medium">Destination vault
-        <Choice aria-label="Destination vault" disabled={!vaults.length||!!busy||Object.keys(imported.current).length>0} value={vault} onValueChange={setVault}>
-          {!vaults.length && <option value="">No vaults available</option>}
-          {vaults.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}
+        <Choice aria-label="Destination vault" disabled={!vaults?.length||!!busy||Object.keys(imported.current).length>0} value={vault} onValueChange={setVault}>
+          {!vaults?.length && <option value="">{vaultError ? 'Could not load vaults' : vaults ? 'No vaults available' : 'Loading vaults…'}</option>}
+          {vaults?.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}
         </Choice>
       </label>
-      {!vault && <Link className="underline" to="/dashboard">Create a vault first</Link>}
+      {vaultError && <p role="alert">{vaultError}</p>}
+      {vaults?.length === 0 && !vaultError && <Link className="underline" to="/dashboard">Create a vault first</Link>}
       {!key ? <div className="flex flex-wrap gap-3">
         <Button className="ink-button" disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
         <Button className="ink-button" disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
