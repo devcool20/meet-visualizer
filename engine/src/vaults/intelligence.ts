@@ -11,9 +11,26 @@ export const originalRequested = (q: string) => /\b(original|screenshot|photo|pi
 export const allowSeries = (q: string) => !precision.test(q) && !originalRequested(q) &&
   !/\b(text only|no chart|without a chart|just the (?:total|answer)|single number)\b/i.test(q);
 
+export function documentRequest(question: string) {
+  const subject = question
+    .replace(/^(?:no[,.! ]+)?(?:i (?:asked|wanted)(?: you)? (?:about |to )?)[,: ]*/i, '')
+    .replace(/[?.!,;\s]+(?:(?:and\s+)?please\s+)?(?:explain(?:\s+(?:it|this|that))?(?:\s+to)?(?:\s+me)?\s+)?(?:in\s+(?:simple|plain|easy)\s+(?:words|language|terms|english)|briefly|simply)[.!?\s]*$/i, '')
+    .replace(/^(?:(?:please|can you|could you)\s+)+/i, '')
+    .replace(/[?.!\s]+$/, '').trim();
+  const document = '(?:(?:this|the|my|that|selected|current|uploaded|entire|whole|sales|pitch)\\s+)*(?:document|pdf|file|report|deck)';
+  const metadata = new RegExp('^(?:what (?:is|was)|what\\x27s|tell me|give me|show me)\\s+(?:the\\s+)?(file\\s*name|name|title|page count)\\s+(?:of|for)\\s+' + document + '$', 'i').exec(subject);
+  const kind = metadata?.[1].toLowerCase().replace(/\s/g, '');
+  if (kind === 'title') return 'title';
+  if (kind === 'pagecount' || new RegExp('^how many pages (?:are in|does) ' + document + '(?: have)?$', 'i').test(subject)) return 'pages';
+  if (kind || /^(?:what(?: is|'s) (?:the )?file\s*name|file\s*name)$/i.test(subject)) return 'filename';
+  const overview = new RegExp('^(?:(?:what (?:is|do you (?:understand|make) (?:by|of))|what\\x27s|summari[sz]e|describe|explain|tell me about|give me an overview of)\\s+' + document + '(?:\\s+about)?)$', 'i');
+  if (overview.test(subject)) return 'overview';
+  if (/^(?:explain|summari[sz]e|describe)(?:\s+(?:it|this|that))?$/i.test(subject)) return 'explain-reference';
+}
+
 export function dependsOnPrior(question: string) {
   const correction = /^(no\b|actually\b|instead\b|what about\b|how about\b|and\b|are you sure|make (it|that)|show (it|that)|what if)/i.test(question);
-  const depends = correction || /^(?:why|where did (?:that|it) come from)\W*$/i.test(question) || /^(?:in |for )?(?:Q[1-4]|(?:FY)?20\d{2})[?.! ]*$/i.test(question) || /\b(it|those|same|previous|them|its|instead|these)\b|\b(?:that|this)\s+(?:chart|result|report|document|deck|pitch|platform|figure|number|table)\b|\b(?:this|that)\W*$/i.test(question) ||
+  const depends = documentRequest(question) === 'explain-reference' || correction || /^(?:why|where did (?:that|it) come from)\W*$/i.test(question) || /^(?:in |for )?(?:Q[1-4]|(?:FY)?20\d{2})[?.! ]*$/i.test(question) || /\b(it|those|same|previous|them|its|instead|these)\b|\b(?:that|this)\s+(?:chart|result|report|document|deck|pitch|platform|figure|number|table)\b|\b(?:this|that)\W*$/i.test(question) ||
     (!terms(question).length && (precision.test(question) || wantsChart(question)));
   return depends;
 }

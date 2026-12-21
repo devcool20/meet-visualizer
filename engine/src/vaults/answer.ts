@@ -206,6 +206,17 @@ export function deckBrief(doc: { name: string; title?: string }, rows: Source[])
   };
 }
 
+export function documentMetadata(doc: { name: string; title?: string; pageCount?: number }, kind: 'filename' | 'title' | 'pages'): VaultAnswerResult {
+  const title = kind === 'filename' ? 'Filename' : kind === 'title' ? 'Document title' : 'Page count';
+  const value = kind === 'filename' ? doc.name : kind === 'title'
+    ? doc.title && doc.title !== doc.name ? doc.title : 'The index has no separate title. The filename is ' + doc.name + '.'
+    : doc.pageCount ? String(doc.pageCount) : 'The index has no page count for this file.';
+  return {
+    card: makeCard(title, [{ kind: 'text', paragraphs: [value] }]),
+    sources: [{ name: doc.name, location: 'Document metadata', excerpt: value }],
+  };
+}
+
 export function vaultOverview(name: string, documents: readonly { name: string; status: string; summary?: string; title?: string; headings?: string[] }[], documentOnly = false): VaultAnswerResult {
   const ready = documents.filter(doc => doc.status === 'ready');
   if (!ready.length) return clarificationCard('This vault has no ready documents to summarize yet.');

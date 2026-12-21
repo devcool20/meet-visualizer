@@ -1,7 +1,7 @@
 import { expect,it } from 'vitest';
 import { answerEstimate, answerFromVault, type Source } from './answer.js';
 import { factToEvidence, tableToEvidence } from './artifacts.js';
-import { automaticChart, chartFromQuotes, explicitlyNamedDocuments, resolveTurn, supportedNumbers, rankEvidence } from './intelligence.js';
+import { automaticChart, chartFromQuotes, documentRequest, explicitlyNamedDocuments, resolveTurn, supportedNumbers, rankEvidence } from './intelligence.js';
 
 it('keeps standalone questions separate and recognizes explicitly named reports', () => {
   const question = 'Why did service interruptions affect the Coastal Reliability Report?';
@@ -183,4 +183,15 @@ it('targets a compressed deck filename when a user returns to its subject by nam
   expect(explicitlyNamedDocuments('Why did Uber pick its first market?', docs)).toEqual(['uber']);
   expect(explicitlyNamedDocuments('Show me the Quarterly plan', docs)).toEqual(['other']);
   expect(resolveTurn('More on this?', 'Why did Uber pick its first market?')).toContain('Uber');
+});
+
+it('separates presentation instructions from document intent and preserves substantive questions', () => {
+  expect(documentRequest('What is this document about? Please explain me in simple words.')).toBe('overview');
+  expect(documentRequest('Explain this report in plain English.')).toBe('overview');
+  expect(documentRequest('Explain it.')).toBe('explain-reference');
+  expect(documentRequest('What is the title of the PDF?')).toBe('title');
+  expect(documentRequest('What is the name of the document?')).toBe('filename');
+  expect(documentRequest('How many pages does this report have?')).toBe('pages');
+  expect(documentRequest('Explain why the forecast changes in Q3, in simple words.')).toBeUndefined();
+  expect(documentRequest('What is this document about, and what does it predict for Q3?')).toBeUndefined();
 });

@@ -24,8 +24,8 @@ import {
 } from '../context/session-context.js';
 import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
-import { automaticChart, dependsOnPrior, explicitlyNamedDocuments, rankEvidence, resolveTurn } from './intelligence.js';
-import { directFigure, answerEstimate, answerFromVault, documentVisual, deckBrief, asksForPercentage, clarificationCard, vaultOverview, type VaultAnswerResult, type Source } from './answer.js';
+import { automaticChart, dependsOnPrior, documentRequest, explicitlyNamedDocuments, rankEvidence, resolveTurn } from './intelligence.js';
+import { directFigure, answerEstimate, answerFromVault, documentVisual, deckBrief, documentMetadata, asksForPercentage, clarificationCard, vaultOverview, type VaultAnswerResult, type Source } from './answer.js';
 import { figureToEvidence, overviewToEvidence, overviewWithVisuals, parseArtifactType, type FigureArtifact } from './artifacts.js';
 import {
   DocumentError,
@@ -646,15 +646,14 @@ export function createVaultService(
       if (vector) queryVectors.set(key, vector);
       return vector;
     };
-    const overviewQuestion = cleanQuestion.replace(/^(?:no[,.! ]+)?(?:i (?:asked|wanted)(?: you)? (?:about |to )?)[,: ]*/i, '');
-    const documentOverview = /^(?:(?:please|can you|could you)\s+)*(?:what (?:do you (?:understand|make) (?:by|of)|is)|what's|(?:summari[sz]e|describe|explain|tell me about|give me an overview of))\s+(?:this|the|my)\s+(?:(?:whole|entire|selected|current|sales|pitch|uploaded)\s+)?(?:document|pdf|file|report|deck)(?:\s+about)?[?.!\s]*$/i.test(overviewQuestion);
+    const requestKind = documentRequest(cleanQuestion);
     const vaultOverviewQuestion = /\b(?:what(?: is|'s) (?:in|inside) (?:this|the|my) vault|what(?: is|'s) (?:this|the|my) vault (?:about|for)|(?:explain|summari[sz]e|describe|overview of|tell me about) (?:this|the|my) vault|(?:explain|summari[sz]e|describe|list)\b[^?!]{0,140}\b(?:documents|files)\b[^?!]{0,100}\b(?:in|inside) (?:this|the|my) vault)\b/i.test(cleanQuestion);
     const graphRequest = /\b(?:graph|flowchart|diagram|visuali[sz]e|chart)\b/i.test(cleanQuestion);
     const documentGraph = graphRequest &&
       /\b(?:all (?:the )?data|whole document|entire document|overview|(?:this|the selected) (?:document|file|pdf)|roadmap|steps)\b/i.test(cleanQuestion) &&
       !/\b(?:bar|pie|line|donut|scatter|histogram|percent|rate|trend|compare)\b/i.test(cleanQuestion);
     const pitchOverview = /^(?:please\s+)?(?:explain|summari[sz]e|describe|tell me about|what is)\s+.{0,100}\b(?:pitch(?:\s+deck)?|investor deck)[?.!\s]*$/i.test(cleanQuestion);
-    const pendingVector = meeting && !pitchOverview && !graphRequest && !documentOverview && !vaultOverviewQuestion &&
+    const pendingVector = meeting && !pitchOverview && !graphRequest && !requestKind && !vaultOverviewQuestion &&
       !tables.has(owner + ':' + vaultId) && !dependsOnPrior(cleanQuestion) ? vectorFor(cleanQuestion) : undefined;
     const allDocs = manifest ?? await search.manifest(owner, vaultId);
     let documentIds: string[] | undefined;
@@ -691,7 +690,10 @@ export function createVaultService(
     const requestedDocs = namedBeforeRetrieval.length ? namedBeforeRetrieval : pitchMatches.map(doc => doc.id);
     const priorDocument = [...ctx.cardLedger].reverse().find(card => card.sourceMode === 'vault' &&
       card.sourceNames.some(name => readyDocs.some(doc => doc.name === name)));
-    if (!requestedDocs.length && !documentIds && (documentOverview || dependsOnPrior(cleanQuestion)) &&
+    const priorKind = priorDocument && documentRequest(priorDocument.question);
+    const documentOverview = requestKind === 'overview' || requestKind === 'explain-reference' &&
+      (!priorDocument || !!priorKind);
+    if (!requestedDocs.length && !documentIds && (requestKind || dependsOnPrior(cleanQuestion)) &&
         priorDocument?.sourceNames.length === 1) {
       documentIds = readyDocs.filter(doc => doc.name === priorDocument.sourceNames[0]).map(doc => doc.id);
       readyDocs = readyDocs.filter(doc => documentIds?.includes(doc.id));
@@ -703,6 +705,13 @@ export function createVaultService(
       ? readyDocs.filter(doc => namedBeforeRetrieval.includes(doc.id))
       : pitchMatches.length ? pitchMatches : readyDocs;
     const doc = broadMatches.length === 1 ? broadMatches[0] : undefined;
+    if (requestKind === 'filename' || requestKind === 'title' || requestKind === 'pages') {
+      const result = doc ? documentMetadata(doc, requestKind) : clarificationCard(readyDocs.length
+        ? 'Which document do you mean? ' + readyDocs.slice(0, 4).map(item => item.name).join(', ')
+        : 'This vault has no ready documents.');
+      await rememberAnswer(result, cleanQuestion, doc ? [doc.name] : []);
+      return { ...result, retrievalMs: 0, answerMs: Math.round(performance.now() - start) };
+    }
     const deckOverview = pitchOverview || documentOverview && !!doc && /(?:pitch|investor)[ _-]*deck/i.test(doc.name);
     if (doc && (wholeDocumentGraph || deckOverview && (!pitchOverview || !subject || pitchMatches.length || namedBeforeRetrieval.length))) {
       const warm = tables.get(owner + ':' + vaultId);
@@ -868,7 +877,11 @@ export function createVaultService(
     if (/^(?:(?:i asked you for|give me|show me|make|please)\s+)*(?:a\s+)?(?:pie\s*chart|bar\s*(?:chart|graph)|line\s*(?:chart|graph))[.!?\s]*$/i.test(cleanQuestion)) {
       return {...clarificationCard('What should the chart show?'),retrievalMs:0,answerMs:Math.round(performance.now()-start)};
     }
-    const prevVaultQ = named.length ? undefined : previousVaultAnswer?.question;
+    const previousRequest = previousVaultAnswer && documentRequest(previousVaultAnswer.question);
+    const prevVaultQ = named.length || !previousVaultAnswer ? undefined
+      : previousRequest && previousRequest !== 'overview' && previousRequest !== 'explain-reference'
+        ? previousVaultAnswer.sourceNames.join(', ')
+        : previousVaultAnswer.question;
     const effectiveQuestion =
       intent.kind === 'knowledge' && intent.isClarificationReply && ctx.clarificationPending
         ? resolveTurn('Instead ' + cleanQuestion, ctx.clarificationPending.originalQuestion)
@@ -877,7 +890,7 @@ export function createVaultService(
       .update(scope).update(JSON.stringify([vaultId, docsRevision, documentIds, effectiveQuestion.toLowerCase(), chartPreference.data]))
       .digest('hex')
       .slice(0, 32);
-    const ansCacheKey = `vault:${owner}:ans:v13:${ansHash}`;
+    const ansCacheKey = `vault:${owner}:ans:v14:${ansHash}`;
     const hasPronounFollowUp = effectiveQuestion !== cleanQuestion || /\b(it|its|that|this|those|same|previous)\b/i.test(cleanQuestion);
     const directCandidate = warmData?.revision === docsRevision && warmData.rows.length
       ? directFigure(warmData.rows,effectiveQuestion,chartPreference.data) ?? automaticChart(warmData.rows,effectiveQuestion,chartPreference.data) ?? answerEstimate(warmData.rows,effectiveQuestion)

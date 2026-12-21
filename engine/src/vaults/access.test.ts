@@ -230,6 +230,13 @@ it('uses the selected vault and remembers document focus through fast answers an
       return response.json();
     };
     expect((await ask('Explain this vault.')).card.title).toBe('Sales materials');
+    const filename = await ask('What is the name of the document?', [other]);
+    expect(filename.card.blocks[0]).toEqual({ kind: 'text', paragraphs: ['Training guide.pdf'] });
+    expect((await ask('Explain it.')).card.title).toBe('Training guide.pdf');
+    expect((await ask('What is this document about? Please explain me in simple words.')).card.title).toBe('Training guide.pdf');
+    const otherFilename = await ask('What is the filename?', [deck]);
+    expect(otherFilename.card.blocks[0]).toEqual({ kind: 'text', paragraphs: ['harborpitchdeck-12345.pdf'] });
+    expect((await ask('Explain.')).sources[0].name).toBe('harborpitchdeck-12345.pdf');
     expect((await ask('Explain the Harbor pitch deck.')).sources[0].name).toBe('harborpitchdeck-12345.pdf');
     expect((await ask('What is this document about?')).sources[0].name).toBe('harborpitchdeck-12345.pdf');
     expect((await ask('What is this document about?', [other])).card.title).toBe('Training guide.pdf');
