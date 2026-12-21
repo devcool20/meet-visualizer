@@ -251,7 +251,7 @@ export class CardGenerator {
       // 3. Cache check (bypassed when explicit/pronoun follow-up context or live facts exist)
       const explicitHistory = opts.history ?? [];
       const contextualHistory = legacyHistoryFromContext(sessionCtx);
-      const history = explicitHistory.length ? explicitHistory : contextualHistory;
+      const history = [...new Set([...explicitHistory, ...contextualHistory])].slice(0, 12);
       const followUpLike =
         explicitHistory.length > 0 ||
         (contextualHistory.length > 0 &&

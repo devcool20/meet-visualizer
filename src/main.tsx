@@ -10,6 +10,7 @@ import MeetGatePage from "./app/meet/MeetGatePage";
 import { DashboardShell } from "./app/dashboard/DashboardShell";
 import SharedDashboard from "./app/dashboard/SharedDashboard";
 import VaultsPage from "./app/dashboard/VaultsPage";
+import SavedMeetingsPage from "./app/dashboard/SavedMeetingsPage";
 import IntegrationsPage from "./app/dashboard/IntegrationsPage";
 import SettingsPage from "./app/dashboard/SettingsPage";
 import AccountPage from "./app/dashboard/AccountPage";
@@ -218,6 +219,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/dashboard" element={<DashboardLayout>{accountsEnabled || isGuestVaultEnabled() ? <VaultsPage /> : <SharedDashboard />}</DashboardLayout>} />
           <Route path="/dashboard/cards/*" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/review" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard/saved" element={accountsEnabled || isGuestVaultEnabled() ? <DashboardLayout><SavedMeetingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/integrations" element={accountsEnabled ? <DashboardLayout><IntegrationsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/settings" element={accountsEnabled ? <DashboardLayout><SettingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
           <Route path="/dashboard/activity" element={<Navigate to="/dashboard" replace />} />

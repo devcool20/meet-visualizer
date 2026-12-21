@@ -25,6 +25,7 @@ import { isDemoSession } from '@/lib/auth';
 import { useMeetingVault } from './hooks/useMeetingVault';
 import { useAuth } from '@/app/auth/AuthContext';
 import { getApiClient } from '@/lib/api';
+import { vaultRequest } from '@/lib/vaults';
 import { useLocalMedia } from './hooks/useLocalMedia';
 import { useMeetingSocket, type JoinIntent } from './hooks/useMeetingSocket';
 import { useWebRtcMesh, type MeshEvent, type PeerMap } from './hooks/useWebRtcMesh';
@@ -138,6 +139,8 @@ outbound: MediaStream | null;
   requestMute: (id: string) => void;
   leave: () => void;
   endMeeting: () => void;
+  saveMeeting: () => Promise<void>;
+  savedMeetingId: string | null;
 }
 
 const MeetingContext = createContext<MeetingContextValue | null>(null);
@@ -233,7 +236,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
   /* Signalling                                                         */
   /* ------------------------------------------------------------------ */
 
-  const broadcastRef = useRef<(spec: CardSpec, topic?: string) => void>(() => {});
+  const broadcastRef = useRef<(spec: CardSpec, topic?: string, askedAt?: number) => void>(() => {});
   const clearRef = useRef<() => void>(() => {});
   // The socket can receive signalling frames before the mesh exists.
   const meshSignalRef = useRef<(from: string, data: SignalPayload) => void>(() => {});
@@ -304,14 +307,14 @@ const joinIntent = useMemo<JoinIntent>(() => {
     getAccessToken,
     userId: session?.user.id,
     settings,
-    onBroadcast: (spec, topic) => broadcastRef.current(spec, topic),
+    onBroadcast: (spec, topic, askedAt) => broadcastRef.current(spec, topic, askedAt),
     onCleared: () => clearRef.current(),
   });
 
   useEffect(() => {
-    broadcastRef.current = (spec, topic) => {
+    broadcastRef.current = (spec, topic, askedAt) => {
       if (spec.visibility === 'private') return;
-      socket.send({ t: 'card', card: spec, topic });
+      socket.send({ t: 'card', card: spec, topic, askedAt });
     };
     clearRef.current = () => {
       socket.send({ t: 'card-cleared' });
@@ -350,6 +353,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
           t: 'card',
           card: answer.card,
           topic: vault.question ?? answer.card.title,
+          askedAt: vault.archiveCards.get(answer.card.id)?.askedAt,
           ...(answer.visualization ? { visualization: answer.visualization } : {}),
           ...(answer.companion ? { companion: answer.companion } : {}),
         });
@@ -654,10 +658,28 @@ const joinIntent = useMemo<JoinIntent>(() => {
   }, [socket.status, socket.error?.code, media.stop, share.stop, stash.stopListening]);
 
   const endMeeting = useCallback(() => { socket.send({ t: 'end' }); }, [socket.send]);
+  const localCards = useRef(new Map<string, { card: CardSpec; topic?: string; at: number; askedAt?: number }>());
+  useEffect(() => { localCards.current.clear(); }, [intent.code]);
+  useEffect(() => {
+    const card = stash.card;
+    if (card && !localCards.current.has(card.id)) {
+      localCards.current.set(card.id, { card, topic: stash.cardTopic ?? undefined, at: Date.now(), askedAt: stash.askedAtByCard.get(card) });
+    }
+  }, [stash.card, stash.cardTopic, stash.askedAtByCard]);
+  const [savedMeetingId, setSavedMeetingId] = useState<string | null>(null);
+  const saveMeeting = useCallback(async () => {
+    if (!vaultSeat) throw new Error('Only the current host can save a meeting.');
+    const cards = [...localCards.current.values(), ...vault.archiveCards.values()];
+    const saved = await vaultRequest<{ id: string }>(vaultIdentity.token, '/meeting/archive', {
+      method: 'POST', headers: { 'x-stash-vault-seat': vaultSeat }, body: JSON.stringify({ cards }),
+    });
+    setSavedMeetingId(saved.id);
+    endMeeting();
+  }, [endMeeting, vaultSeat, vault.archiveCards, vaultIdentity.token]);
 
   const value = useMemo<MeetingContextValue>(
     () => ({
-      layout,setLayout,requireApproval,setRequireApproval,endMeeting,
+      layout,setLayout,requireApproval,setRequireApproval,endMeeting,saveMeeting,savedMeetingId,
       joined,
       setJoined,
       displayName: effectiveName,
@@ -726,7 +748,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       leave,
     }),
     [
-      layout,requireApproval,endMeeting,
+      layout,requireApproval,endMeeting,saveMeeting,savedMeetingId,
       joined,
       effectiveName,
       setDisplayName,

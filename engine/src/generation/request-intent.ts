@@ -10,7 +10,8 @@ export function requestIntent(text:string) {
 
 const modelVersion = /\b(?:gpt|claude|gemini|llama|grok|qwen)[ -]?\d+(?:\.\d+)+\b/i;
 export function resolveRequest(text:string, history:string[], planned?:string) {
-  const referring = /\b(?:it|its|that model|this model|that version|this version|that one|the model)\b/i.test(text);
+  const referring = /\b(?:it|its|that model|this model|that version|this version|that one|the model)\b/i.test(text) ||
+    /^(?:why|tell me more|more (?:on|about) (?:this|that)|go deeper|elaborate|what about (?:this|that))\b/i.test(text);
   const previous = referring ? history[0] : undefined;
   const exact = text.match(modelVersion)?.[0] ??
     (!/\b(?:gpt|claude|gemini|llama|grok|qwen)[ -]?\d+/i.test(text) ? previous?.match(modelVersion)?.[0] : undefined);

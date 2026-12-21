@@ -92,7 +92,7 @@ export interface ClientContextInput {
 }
 
 const CONTEXT_TTL_SECONDS = 4 * 3600;
-const MAX_LEDGER = 15;
+const MAX_LEDGER = 100;
 const MAX_UTTERANCES = 10;
 
 function createEmptyContext(userId: string, scopeKey: string): MeetingSessionContext {

@@ -113,6 +113,7 @@ export interface MeetingCardFrame {
   card: CardSpec;
   /** The utterance or prompt that produced it, for the room's card rail. */
   topic?: string;
+  askedAt?: number;
   visualization?: VaultChart;
   companion?: VaultChart;
   at: number;
@@ -137,7 +138,7 @@ export type MeetingClientMsg =
   | { t: 'chat'; text: string }
   | { t: 'caption'; text: string; final: boolean }
   | { t: 'reaction'; emoji: string }
-  | { t: 'card'; card: unknown; topic?: string; visualization?: VaultChart; companion?: VaultChart }
+  | { t: 'card'; card: unknown; topic?: string; askedAt?: number; visualization?: VaultChart; companion?: VaultChart }
   | { t: 'sketch'; sketch: MeetingSketch | null }
   | { t: 'card-cleared' }
   | { t: 'moderate'; action: 'admit' | 'deny' | 'remove' | 'mute-request'; id: string }

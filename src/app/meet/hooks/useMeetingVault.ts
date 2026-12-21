@@ -37,6 +37,8 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const identity = seat && owner ? seat + ':' + owner : null;
   const [state, setState] = useState<{ identity: string; vault: Vault | null; question?: string; answer?: VaultAnswer }>();
   const [savedAnswers, setSavedAnswers] = useState<{ identity: string; vaultId?: string; question: string; answer: VaultAnswer }[]>([]);
+  const archive = useRef(new Map<string, { at: number; askedAt?: number; topic: string; card: VaultAnswer['card'];
+    visualization?: VaultAnswer['visualization']; companion?: VaultAnswer['companion']; sources: VaultAnswer['sources'] }>());
   const [chartPreference,setChartPreference] = useVaultChartPreference(owner);
   const chartPreferenceRef = useRef(chartPreference);
   chartPreferenceRef.current = chartPreference;
@@ -47,8 +49,12 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
   const activeIdentity = useRef(identity);
   activeIdentity.current = identity;
   const selected = identity && state?.identity === identity ? state.vault : null;
-  const recordAnswer = useCallback((answer: VaultAnswer, question: string) => {
+  const recordAnswer = useCallback((answer: VaultAnswer, question: string, askedAt?: number) => {
     if (!identity) return;
+    if (!archive.current.has(answer.card.id)) archive.current.set(answer.card.id, {
+      at: Date.now(), askedAt, topic: question, card: answer.card, visualization: answer.visualization,
+      companion: answer.companion, sources: answer.sources,
+    });
     setSavedAnswers(previous => [{ identity, vaultId: selected?.id, question, answer },
       ...previous.filter(entry => entry.identity === identity && entry.answer.card.id !== answer.card.id)].slice(0, 50));
   }, [identity, selected?.id]);
@@ -134,6 +140,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     if (!seat || !identity || !selected || selected.id !== requested || changing || activeIdentity.current !== identity) throw new Error('Wait for the vault selection to finish.');
     const revision = generation.current;
     const start = performance.now();
+    const askedAt = Date.now();
     setProgress(undefined);
     const ask = () => askVault(token, selected.id, expandQuestion(owner,selected.id,text), {
       seat,
@@ -163,13 +170,13 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
       pendingPaint.current = { id:result.card.id,start };
       const saved = { ...result, card: { ...result.card, position: 'left' as const, roomPlacement: lastPlacement.current ?? { x: .03, y: .24 } } };
-      recordAnswer(saved, text);
+      recordAnswer(saved, text, askedAt);
       setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
     }
   } : undefined, [requested, selected, changing, token, seat, identity, owner, focusId, recordAnswer]);
 
   return {
-    recordAnswer,
+    recordAnswer, archiveCards: archive.current,
     savedAnswers: savedAnswers.filter(entry => entry.identity === identity && entry.vaultId === selected?.id),
     pendingPlacement: lastPlacement.current ?? { x: .03, y: .24 },
     listing, refresh: () => setReload(n=>n+1), target,

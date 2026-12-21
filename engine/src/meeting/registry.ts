@@ -116,6 +116,10 @@ interface Room {
   captions: CaptionLine[];
   sketches: Map<string, import('@stash/meeting-spec').MeetingSketch>;
   cards: RoomCardEntry[];
+  shownCards: RoomCardEntry[];
+  archiveChat: ChatMessage[];
+  archiveCaptions: CaptionLine[];
+  firstVaultName?: string;
   lastActivityAt: number;
 }
 
@@ -307,6 +311,9 @@ export class MeetingRegistry {
       captions: [],
       sketches: new Map(),
       cards: [],
+      shownCards: [],
+      archiveChat: [],
+      archiveCaptions: [],
       lastActivityAt: now,
     });
     return { ok: true, code: allocated.code };
@@ -413,6 +420,9 @@ create(
         captions: [],
       sketches: new Map(),
         cards: [],
+        shownCards: [],
+        archiveChat: [],
+        archiveCaptions: [],
         lastActivityAt: now,
       };
       this.rooms.set(room.code, room);
@@ -684,6 +694,7 @@ this.detach(room, targetId);
         const name = entry.participant.name;
         const msg: ChatMessage = { id: connId, name, text, at: this.now() };
         room.chat.push(msg);
+        room.archiveChat.push(msg);
         if (room.chat.length > MEETING_LIMITS.chatBuffer) room.chat.shift();
         return [{ t: 'chat', id: connId, name, text, at: msg.at }];
       }
@@ -704,6 +715,7 @@ this.detach(room, targetId);
           }
         }
         room.captions.push(line);
+        if (line.final) room.archiveCaptions.push(line);
         if (room.captions.length > MEETING_LIMITS.captionBuffer) room.captions.shift();
         return [{ t: 'caption', id: connId, name, text, final: frame.final, at: line.at }];
       }
@@ -724,6 +736,8 @@ this.detach(room, targetId);
           this.log(`dropped invalid card from ${connId}: ${parsed.error}`);
           return [];
         }
+        if (parsed.value.visibility === 'private') return [];
+        const at = this.now();
         const rec: RoomCardEntry = {
           byId: connId,
           byName: entry.participant.name,
@@ -731,10 +745,14 @@ this.detach(room, targetId);
           topic: typeof frame.topic === 'string' ? frame.topic.slice(0, 400) : undefined,
           ...(frame.visualization ? { visualization: frame.visualization } : {}),
           ...(frame.companion ? { companion: frame.companion } : {}),
-          at: this.now(),
+          at,
+          askedAt: frame.askedAt === undefined ? undefined : Math.max(room.createdAt, Math.min(at, frame.askedAt)),
         };
         room.cards = room.cards.filter(card => card.byId !== connId);
         room.cards.push(rec);
+        if (!room.shownCards.some(item => item.byId === rec.byId && item.card.id === rec.card.id)) {
+          room.shownCards.push(rec);
+        }
         if (room.cards.length > MEETING_LIMITS.cardBuffer) room.cards.shift();
         return [{
           t: 'card',
@@ -838,6 +856,7 @@ export type ParticipantFrame =
       t: 'card';
       card: unknown;
       topic?: string;
+      askedAt?: number;
       visualization?: import('@stash/card-spec').VaultChart;
       companion?: import('@stash/card-spec').VaultChart;
     }

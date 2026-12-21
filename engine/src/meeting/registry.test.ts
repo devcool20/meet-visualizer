@@ -566,6 +566,21 @@ describe('handle', () => {
     expect(frames[0].card).toMatchObject({ title: REVENUE_CARD.title });
   });
 
+  it('preserves the original shown card for export after edits and dismissal', () => {
+    const h = makeRegistry({ ids: [] });
+    const { selfId } = seatHost(h);
+    h.registry.handle(selfId, { t: 'card', card: REVENUE_CARD, topic: 'How much?', askedAt: 0 });
+    h.registry.handle(selfId, { t: 'card', card: { ...REVENUE_CARD, revision: 2 }, topic: 'How much?' });
+    h.registry.handle(selfId, { t: 'card-cleared' });
+    expect(h.registry.handle(selfId, { t: 'card', card: { ...REVENUE_CARD, visibility: 'private' } })).toEqual([]);
+    const room = h.registry.locateParticipant(selfId)?.room;
+    expect(room?.cards).toEqual([]);
+    expect(room?.shownCards).toHaveLength(1);
+    expect(room?.shownCards[0]).toMatchObject({
+      byName: 'Priya', topic: 'How much?', askedAt: room?.createdAt, card: { revision: REVENUE_CARD.revision },
+    });
+  });
+
   it('removes dismissed cards from the snapshot a later attendee receives', () => {
     const h = makeRegistry({ ids: [] });
     const { selfId, code } = seatHost(h);

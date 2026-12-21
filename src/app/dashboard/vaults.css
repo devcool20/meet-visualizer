@@ -238,7 +238,7 @@
 #root .vault-workspace .vault-hero { padding:0; align-items:center; flex-wrap:wrap; gap:18px }
 #root .vault-workspace .vault-hero h1 { font-size:clamp(28px,3vw,36px); font-weight:600; letter-spacing:-.045em; margin:0 0 7px }
 #root .vault-workspace .vault-hero p { font-size:15px; line-height:1.5; max-width:52ch }
-#root .vault-hero .vault-primary { padding:12px 20px; background:#6843cf; color:white }
+
 .vault-workspace .vault-grid {
   margin-top:28px; grid-template-columns:minmax(215px,24%) minmax(0,1fr); gap:0;
   background:var(--card); border-radius:24px; box-shadow:var(--control-shadow);
@@ -275,7 +275,7 @@
   #root .vault-grid > aside.vault-section { border-radius:24px 24px 0 0; padding:18px 12px; }
   #root .vault-grid aside nav { max-height:170px; overflow:auto; margin-top:10px; }
   .vault-files .vault-preview label:first-child { flex-basis:100%; }
-  .vault-files .vault-preview .vault-primary { flex:1; }
+  .vault-files .vault-preview .ink-button { flex:1; }
   #root .vault-workspace .vault-hero p { font-size:14px; }
 }
 

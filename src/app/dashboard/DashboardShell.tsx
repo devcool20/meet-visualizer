@@ -4,8 +4,8 @@ import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { Archive } from "@/app/components/InkIcons";
-import { Plug, Settings, User, LogOut, Menu, X } from "lucide-react";
-import { isAccountAuthEnabled, isMockMode } from "@/lib/env";
+import { Bookmark, Plug, Settings, User, LogOut, Menu, X } from "lucide-react";
+import { isAccountAuthEnabled, isGuestVaultEnabled, isMockMode } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient } from "@/lib/api";
 import { isDemoSession } from "@/lib/auth";
@@ -18,6 +18,7 @@ import { cn } from "@/app/components/ui/utils";
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Vaults", icon: Archive },
   { to: "/dashboard/integrations", label: "Integrations", icon: Plug },
+  { to: "/dashboard/saved", label: "Saved", icon: Bookmark },
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -71,7 +72,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5"><SpringRail/>
-      {NAV_ITEMS.filter(item => accountsEnabled || item.to === "/dashboard").map(({ to, label, icon: Icon }) => (
+      {NAV_ITEMS.filter(item => accountsEnabled || item.to === "/dashboard" || (isGuestVaultEnabled() && item.to === "/dashboard/saved")).map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}

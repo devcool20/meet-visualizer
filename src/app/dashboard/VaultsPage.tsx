@@ -1,3 +1,4 @@
+import { Choice } from '@/app/components/Choice';
 import { glossaryKey, expandQuestion } from '@/lib/vaultGlossary';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -45,7 +46,7 @@ export default function VaultsPage() {
   const { token, owner, error, retry } = useVaultIdentity(true);
   if (error) return <section className="vault-workspace vault-section">
     <h1>Vaults</h1><p role="alert">{error}</p>
-    <button className="vault-primary" type="button" onClick={retry}>Try again</button>
+    <button className="ink-button" type="button" onClick={retry}>Try again</button>
   </section>;
   if (!owner) return <p role="status">Opening your vault workspace…</p>;
   return <VaultWorkspace key={owner} owner={owner} token={token} />;
@@ -168,7 +169,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
         setError('');
         setName('');
       }}>
-        <Dialog.Trigger className="vault-primary"><Plus size={17}/>New vault</Dialog.Trigger>
+        <Dialog.Trigger className="ink-button"><Plus size={16}/>New vault</Dialog.Trigger>
         <Dialog.Portal>
           <Dialog.Overlay className="vault-edit-overlay"/>
           <Dialog.Content className="vault-edit-dialog">
@@ -180,7 +181,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
               {error && <p role="alert">{error}</p>}
               <footer>
                 <Dialog.Close type="button" disabled={creating}>Cancel</Dialog.Close>
-                <button className="vault-primary" disabled={creating || !name.trim()}>{creating ? 'Creating…' : 'Create vault'}</button>
+                <button className="ink-button" disabled={creating || !name.trim()}>{creating ? 'Creating…' : 'Create vault'}</button>
               </footer>
             </form>
           </Dialog.Content>
@@ -222,7 +223,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
                 {editError && <p role="alert">{editError}</p>}
                 <footer>
                   <Dialog.Close type="button" disabled={saving}>Cancel</Dialog.Close>
-                  <button className="vault-primary" data-danger={edit?.mode === 'delete'}
+                  <button className="ink-button" data-danger={edit?.mode === 'delete'}
                     disabled={saving || (edit?.mode === 'rename' && !draft.trim())}>
                     {saving ? 'Working…' : edit?.mode === 'delete' ? 'Delete vault' : 'Save changes'}
                   </button>
@@ -362,7 +363,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDropping(false)}}
     onDrop={event=>{event.preventDefault();setDropping(false);if(!busy)upload(Array.from(event.dataTransfer.files))}}>
     <div className="vault-doc-header"><div><h2>{vault.name}</h2><p>{docs.length ? docs.filter(doc => doc.status === 'ready').length + ' of ' + docs.length + ' ready for questions' : 'Add files to get started'}</p></div>
-      <label className="vault-upload"><Upload size={16} /> {busy ? 'Working…' : 'Upload documents'}
+      <label className="vault-upload ink-button"><Upload size={16} /> {busy ? 'Working…' : 'Upload documents'}
         <input type="file" accept=".pdf,.docx,.csv,.xlsx" multiple disabled={busy} onChange={event => {
           const files = [...(event.target.files ?? [])];
           event.target.value = '';
@@ -406,16 +407,16 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     {!!docs.length && <form className="vault-preview" onSubmit={preview}>
       <label>Ask this vault<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
         placeholder="How did Q3 revenue compare across years?" required /></label>
-      <label>Source<select value={focusedDocument} disabled={asking} onChange={event => {
-        setFocusedDocument(event.target.value);
+      <label>Source<Choice aria-label="Source" value={focusedDocument} disabled={asking} onValueChange={value => {
+        setFocusedDocument(value);
         history.current = [];
         setAnswer(undefined);
       }}>
         <option value="">All ready documents</option>
         {docs.filter(doc => doc.status === 'ready').map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
-      </select></label>
+      </Choice></label>
       <VaultChartSelect value={chartPreference} onChange={setChartPreference} />
-      <button className="vault-primary" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
+      <button className="ink-button" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
         {asking ? 'Searching…' : 'Preview answer'} <ArrowRight size={16} />
       </button>
     </form>}
@@ -426,7 +427,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
       <textarea className="w-full rounded-xl bg-secondary p-3" aria-label="Vault vocabulary" rows={3}
         placeholder="ARR = annual recurring revenue" value={glossary} maxLength={1800}
         onChange={e=>{setGlossary(e.target.value);setSaved(false);}} />
-      <button type="button" className="vault-primary" onClick={()=>{
+      <button type="button" className="ink-button" onClick={()=>{
         const lines = glossary.split('\n').filter(line => line.trim());
         if (lines.length > 30 || lines.some(line => !/^\s*[\p{L}\p{N}_-]+\s*=\s*[^=\s][^=]*$/u.test(line))) {
           setError('Use one word per shortcut, followed by = and its meaning.');return;

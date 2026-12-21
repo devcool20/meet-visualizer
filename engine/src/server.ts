@@ -138,7 +138,11 @@ export async function buildApp() {
   const vaults = createVaultService(token => {
     const id = vaultSeats.get(token);
     return !!id && meetingRegistry.locateParticipant(id)?.room.hostId === id;
-  }, authProvider);
+  }, authProvider, token => {
+    const id = vaultSeats.get(token);
+    const found = id && meetingRegistry.locateParticipant(id);
+    return found && found.room.hostId === id ? { room: found.room, host: found.entry.participant.name } : undefined;
+  });
   const app = express();
   app.use(
     cors({
@@ -147,6 +151,7 @@ export async function buildApp() {
     }),
   );
   app.use('/api/vaults/meeting/screen-answer', express.json({ limit: '192kb' }));
+  app.use('/api/vaults/meeting/archive', express.json({ limit: '4mb' }));
   app.use(express.json());
 
   app.use('/api/vaults', vaults.router);

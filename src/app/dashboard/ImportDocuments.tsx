@@ -1,3 +1,4 @@
+import { Choice } from '@/app/components/Choice';
 import {authorizeDrive,loadDrive} from './googleDrive';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router';
@@ -152,33 +153,34 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       </aside>
       <div className="min-w-0 space-y-5 p-6 md:p-8">
       <label className="grid gap-2 text-sm font-medium">Destination vault
-        <select disabled={!!busy||Object.keys(imported.current).length>0} className="rounded-xl bg-secondary p-3" value={vault} onChange={e=>setVault(e.target.value)}>
+        <Choice aria-label="Destination vault" disabled={!vaults.length||!!busy||Object.keys(imported.current).length>0} value={vault} onValueChange={setVault}>
+          {!vaults.length && <option value="">No vaults available</option>}
           {vaults.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}
-        </select>
+        </Choice>
       </label>
       {!vault && <Link className="underline" to="/dashboard">Create a vault first</Link>}
       {!key ? <div className="flex flex-wrap gap-3">
-        <Button disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
-        <Button disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
+        <Button className="ink-button" disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
+        <Button className="ink-button" disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
         {browserDrive && <p className="w-full text-sm">Google grants access only to files you choose for Orumi. Only selected files are uploaded to Orumi.</p>}
         {configured && (!configured.drive || !configured.notion) && <p className="w-full text-sm" role="status">
           { [!configured.drive && 'Drive',!configured.notion && 'Notion'].filter(Boolean).join(' and ') } account setup is pending. You can upload files directly in your vault.
         </p>}
       </div>:<>
         <div className="flex justify-between items-center"><strong>{provider==='drive'?'Google Drive':'Notion'}</strong>
-        <Button variant="ghost" disabled={!!busy} onClick={async()=>{
+        <Button className="ink-button" disabled={!!busy} onClick={async()=>{
           try{if(drive.current){localStorage.removeItem('orumi-drive:'+owner);activeDrive=undefined;drive.current=undefined;}else await request('disconnect',{session:key});setMessage('Import session ended.');}
           catch(e){setMessage((e as Error).message);}
           setList(undefined);setSelected([]);setKey('');setQuery('');setSearched('');
         }}>End session</Button></div>
-        {drive.current && <Button disabled={!!busy} onClick={async()=>{
+        {drive.current && <Button className="ink-button" disabled={!!busy} onClick={async()=>{
           setBusy('Selecting files…');
           try{setList(await drive.current!.pick());}catch(e){setMessage((e as Error).message);}
           finally{setBusy('');}
         }}>Choose files from Google Drive</Button>}
         <form className="flex gap-2"  onSubmit={e=>{e.preventDefault();void search()}}>
           <input className="min-w-0 flex-1 rounded-xl bg-secondary px-3" aria-label="Search by name" placeholder="Search by name" value={query} onChange={e=>setQuery(e.target.value)} maxLength={120}/>
-          <Button disabled={!!busy}>Search</Button>
+          <Button className="ink-button" disabled={!!busy}>Search</Button>
         </form>
         <p className="text-sm">{provider==='drive'?'Docs, Sheets, Slides, PDF, DOCX, CSV and XLSX':'Shared pages with text and tables. Select nested pages separately. Images are excluded.'}</p>
         <div className="max-h-80 overflow-auto">
@@ -187,9 +189,9 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
             <span className="break-all">{item.name}</span>
           </label>)}
           {!list?.items.length && <p>No matching documents. Check account permissions or search again.</p>}
-          {list?.more && <Button variant="ghost" disabled={!!busy} onClick={()=>search(true)}>Show more</Button>}
+          {list?.more && <Button className="ink-button" disabled={!!busy} onClick={()=>search(true)}>Show more</Button>}
         </div>
-        <Button disabled={!!busy||(!selected.length&&!Object.keys(imported.current).length)} onClick={start}>Apply selection ({selected.length})</Button>
+        <Button className="ink-button" disabled={!!busy||(!selected.length&&!Object.keys(imported.current).length)} onClick={start}>Apply selection ({selected.length})</Button>
       </>}
       <p className="text-sm" role="status">{busy||message}</p>
       <Link to="/dashboard" className="text-sm underline">View vault and indexing progress</Link>

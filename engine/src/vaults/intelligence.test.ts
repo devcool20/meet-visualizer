@@ -177,3 +177,10 @@ it('merges repeated estimate clauses from captions and body text',()=>{
   const b={...a,id:2,content:'Next steps: hire staff, raise a few million, test the product.'};
   expect(answerEstimate([a,b],'What funding did Cargo require?')?.sources[0].excerpt).toBe('Raise a few million');
 });
+
+it('targets a compressed deck filename when a user returns to its subject by name', () => {
+  const docs = [{ id: 'uber', name: 'uberpitchdeck-170823132244.pdf' }, { id: 'other', name: 'Quarterly plan.pdf' }];
+  expect(explicitlyNamedDocuments('Why did Uber pick its first market?', docs)).toEqual(['uber']);
+  expect(explicitlyNamedDocuments('Show me the Quarterly plan', docs)).toEqual(['other']);
+  expect(resolveTurn('More on this?', 'Why did Uber pick its first market?')).toContain('Uber');
+});

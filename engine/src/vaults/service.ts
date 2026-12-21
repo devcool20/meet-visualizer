@@ -1,10 +1,11 @@
+import type { MeetingRegistry } from '../meeting/registry.js';
 import * as cloud from './connectors.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { fork } from 'node:child_process';
 import { Router, raw, type Request, type RequestHandler } from 'express';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { LRUCache } from 'lru-cache';
-import { parseCardSpec, vaultChartPreferenceSchema } from '@stash/card-spec';
+import { parseCardSpec, vaultChartSchema, vaultChartPreferenceSchema } from '@stash/card-spec';
 import type { AuthProvider } from '../auth/supabase.js';
 import { captureServerEvent } from '../analytics/posthog.js';
 import { config } from '../config.js';
@@ -20,7 +21,6 @@ import {
   mergeClientContext,
   saveSessionContext,
   type ClientContextInput,
-  type MeetingSessionContext,
 } from '../context/session-context.js';
 import { cacheService } from '../services/cache.js';
 import { RateLimiter } from '../util/rate-limiter.js';
@@ -367,6 +367,10 @@ export async function indexNext(db: SupabaseClient): Promise<boolean> {
 export function createVaultService(
   isHost: (seat: string) => boolean,
   authProvider?: AuthProvider,
+  meetingForSeat?: (seat: string) => {
+    room: NonNullable<ReturnType<MeetingRegistry['locateParticipant']>>['room'];
+    host: string;
+  } | undefined,
 ) {
   const router = Router();
   const disabled =
@@ -643,7 +647,7 @@ export function createVaultService(
       return vector;
     };
     const documentOverview = /^(?:(?:please|can you|could you)\s+)*(?:what (?:do you (?:understand|make) (?:by|of)|is)|what's|(?:summari[sz]e|describe|explain|tell me about|give me an overview of))\s+(?:this|the|my)\s+(?:(?:whole|entire|selected|current)\s+)?(?:document|pdf|file|report)(?:\s+about)?[?.!\s]*$/i.test(cleanQuestion);
-    const vaultOverviewQuestion = /\b(?:what(?: is|'s) (?:in|inside) (?:this|the|my) vault|what(?: is|'s) (?:this|the|my) vault (?:about|for)|(?:summari[sz]e|describe|overview of|tell me about) (?:this|the|my) vault|(?:explain|summari[sz]e|describe|list)\b[^?!]{0,140}\b(?:documents|files)\b[^?!]{0,100}\b(?:in|inside) (?:this|the|my) vault)\b/i.test(cleanQuestion);
+    const vaultOverviewQuestion = /\b(?:what(?: is|'s) (?:in|inside) (?:this|the|my) vault|what(?: is|'s) (?:this|the|my) vault (?:about|for)|(?:explain|summari[sz]e|describe|overview of|tell me about) (?:this|the|my) vault|(?:explain|summari[sz]e|describe|list)\b[^?!]{0,140}\b(?:documents|files)\b[^?!]{0,100}\b(?:in|inside) (?:this|the|my) vault)\b/i.test(cleanQuestion);
     const graphRequest = /\b(?:graph|flowchart|diagram|visuali[sz]e|chart)\b/i.test(cleanQuestion);
     const documentGraph = graphRequest &&
       /\b(?:all (?:the )?data|whole document|entire document|overview|(?:this|the selected) (?:document|file|pdf)|roadmap|steps)\b/i.test(cleanQuestion) &&
@@ -662,7 +666,18 @@ export function createVaultService(
       documentIds = [...new Set<string>(documentSelection)].sort();
       if (documentIds.some(id => !allowed.has(id))) throw new HttpError(404, 'A selected document is not in this vault.');
     }
-    const readyDocs = allDocs.filter(doc => doc.status === 'ready' && (!documentIds || documentIds?.includes(doc.id)));
+    const scope = createHash('sha256').update(JSON.stringify([scopeKey, vaultId])).digest('hex');
+    let ctx = mergeClientContext(await loadSessionContext(cacheService, owner, scope), owner, {
+      ...clientCtx, vaultId, vaultName, vaultDocuments: allDocs,
+    });
+    const rememberAnswer = async (result: VaultAnswerResult, question: string, sourceNames: string[]) => {
+      if (result.card.kindHint === 'clarify') return;
+      ctx = appendCardToContext(ctx, { cardId: result.card.id, sourceMode: 'vault', question,
+        title: result.card.title, keyFacts: extractCardFacts(result.card, result.visualization), sourceNames,
+        chartSnapshot: result.visualization });
+      await saveSessionContext(cacheService, owner, ctx);
+    };
+    let readyDocs = allDocs.filter(doc => doc.status === 'ready' && (!documentIds || documentIds?.includes(doc.id)));
     const namedBeforeRetrieval = explicitlyNamedDocuments(cleanQuestion, readyDocs);
     const subject = cleanQuestion.replace(/\b(?:please|explain|summari[sz]e|describe|tell me about|what is|the|this|my|pitch(?:\s+deck)?|investor deck)\b/gi, '')
       .replace(/[^\p{L}\p{N} ]/gu, ' ').trim().toLowerCase();
@@ -672,6 +687,14 @@ export function createVaultService(
       return terms.every(term => names.some(name => name.toLowerCase().split(/[^\p{L}\p{N}]+/u)
         .some(token => token === term || (term.length >= 4 && token.startsWith(term)))));
     }) : [];
+    const requestedDocs = namedBeforeRetrieval.length ? namedBeforeRetrieval : pitchMatches.map(doc => doc.id);
+    const priorDocument = [...ctx.cardLedger].reverse().find(card => card.sourceMode === 'vault' &&
+      card.sourceNames.some(name => readyDocs.some(doc => doc.name === name)));
+    if (!requestedDocs.length && !documentIds && (documentOverview || dependsOnPrior(cleanQuestion)) &&
+        priorDocument?.sourceNames.length === 1) {
+      documentIds = readyDocs.filter(doc => doc.name === priorDocument.sourceNames[0]).map(doc => doc.id);
+      readyDocs = readyDocs.filter(doc => documentIds?.includes(doc.id));
+    }
     const wholeDocumentGraph = documentGraph || graphRequest && namedBeforeRetrieval.length === 1 &&
       /^(?:please\s+)?(?:graph|visuali[sz]e|diagram)\s+/i.test(cleanQuestion) &&
       !/\b(?:bar|pie|line|donut|scatter|histogram|percent|rate|trend|compare)\b/i.test(cleanQuestion);
@@ -679,7 +702,8 @@ export function createVaultService(
       ? readyDocs.filter(doc => namedBeforeRetrieval.includes(doc.id))
       : pitchMatches.length ? pitchMatches : readyDocs;
     const doc = broadMatches.length === 1 ? broadMatches[0] : undefined;
-    if (doc && (wholeDocumentGraph || pitchOverview && (!subject || pitchMatches.length || namedBeforeRetrieval.length))) {
+    const deckOverview = pitchOverview || documentOverview && !!doc && /(?:pitch|investor)[ _-]*deck/i.test(doc.name);
+    if (doc && (wholeDocumentGraph || deckOverview && (!pitchOverview || !subject || pitchMatches.length || namedBeforeRetrieval.length))) {
       const warm = tables.get(owner + ':' + vaultId);
       let rows: Source[];
       if (warm?.proseComplete && warm.revision === revisionOf(allDocs)) {
@@ -687,7 +711,7 @@ export function createVaultService(
       } else {
         const { data, error } = await db.from('vault_evidence').select('id,location,content,cells,section_path')
           .eq('owner_id', owner).eq('vault_id', vaultId).eq('document_id', doc.id).eq('doc_status', 'ready')
-          .in('artifact_type', pitchOverview ? ['text_passage'] : ['text_passage', 'structured_table', 'extracted_figure', 'atomic_fact'])
+          .in('artifact_type', deckOverview ? ['text_passage'] : ['text_passage', 'structured_table', 'extracted_figure', 'atomic_fact'])
           .order('id').limit(160);
         rows = error || !data ? [] : data.filter(row => row.location.endsWith(marker))
           .map(row => ({ ...row, name: doc.name, document_id: doc.id, location: row.location.replace(marker, '') }));
@@ -695,11 +719,14 @@ export function createVaultService(
       const result = wholeDocumentGraph
         ? documentVisual(doc, rows, cleanQuestion, chartPreference.data)
         : deckBrief(doc, rows);
-      if (result) return { ...result, retrievalMs: Math.round(performance.now() - start),
+      if (result) {
+        await rememberAnswer(result, cleanQuestion, [doc.name]);
+        return { ...result, retrievalMs: Math.round(performance.now() - start),
         answerMs: Math.round(performance.now() - start) };
+      }
     }
     if (!wholeDocumentGraph && (documentOverview || vaultOverviewQuestion)) {
-      const overviewDocs = documentIds ? allDocs.filter(doc => documentIds?.includes(doc.id)) : allDocs;
+      const overviewDocs = documentOverview && documentIds ? allDocs.filter(doc => documentIds?.includes(doc.id)) : allDocs;
       const ready = overviewDocs.filter(doc => doc.status === 'ready');
       const single = documentOverview && ready.length === 1 ? ready[0] : undefined;
       let synopsis: string | undefined;
@@ -712,9 +739,10 @@ export function createVaultService(
       }
       const result = documentOverview && ready.length > 1
         ? clarificationCard('Which document should I summarize? Choose it in the vault or name it in your question.')
-        : vaultOverview(single?.title || single?.name || (documentIds ? 'Selected documents' : vaultName),
+        : vaultOverview(single?.title || single?.name || vaultName,
           single && synopsis ? [{ ...single, summary: synopsis }] : overviewDocs, documentOverview);
       if (single && synopsis) result.sources = [{ name: single.name, location: 'Page 1', excerpt: synopsis }];
+      await rememberAnswer(result, cleanQuestion, single ? [single.name] : []);
       return { ...result, retrievalMs: 0, answerMs: Math.round(performance.now() - start) };
     }
     const explicitSelection = documentIds;
@@ -726,20 +754,18 @@ export function createVaultService(
     const docsRevision = revisionOf(docsManifest);
     const warmData = documentIds ? undefined : tables.get(owner + ':' + vaultId);
     if (!documentIds && warmData?.revision !== docsRevision) void warm(owner,vaultId,docsManifest).catch(()=>{});
-    const scope = createHash('sha256').update(JSON.stringify([
-      scopeKey, vaultId, explicitSelection ? docsRevision : revisionOf(allDocs), explicitSelection,
-    ])).digest('hex');
-    let ctx: MeetingSessionContext = await loadSessionContext(cacheService, owner, scope);
     ctx = mergeClientContext(ctx, owner, {
-      ...clientCtx,
-      vaultId,
-      vaultName,
-      vaultDocuments: docsManifest,
+      ...clientCtx, vaultId, vaultName, vaultDocuments: docsManifest,
     });
 
     // 1. Route conversational / meta / deterministic chart transforms BEFORE hitting RAG
-    const intent = classifyIntent(cleanQuestion, ctx);
-    const priorChart=[...ctx.cardLedger].reverse().find(c=>c.chartSnapshot && c.sourceMode==='vault');
+    const sourceNames = new Set(docsManifest.filter(doc => doc.status === 'ready').map(doc => doc.name));
+    const scopedHistory = ctx.cardLedger.filter(card => card.sourceMode === 'vault' &&
+      card.sourceNames.length > 0 && card.sourceNames.every(name => sourceNames.has(name)));
+    const intent = classifyIntent(cleanQuestion, {
+      ...ctx, cardLedger: scopedHistory, clarificationPending: named.length ? undefined : ctx.clarificationPending,
+    });
+    const priorChart = [...scopedHistory].reverse().find(card => card.chartSnapshot);
     if(priorChart?.chartSnapshot && /\b(explain|average|mean)\b/i.test(cleanQuestion) &&
         /\b(this|these|those|chart|quarters?|Qs|per quarter)\b/i.test(cleanQuestion)){
       const snapshot=priorChart.chartSnapshot;
@@ -774,7 +800,7 @@ export function createVaultService(
     }
 
     if (intent.kind === 'chart_transform') {
-      const lastChart = [...ctx.cardLedger].reverse().find((c) => c.chartSnapshot);
+      const lastChart = priorChart;
       if (lastChart?.chartSnapshot) {
         const transformed = applyChartTransform(lastChart.chartSnapshot, intent);
         if (transformed) {
@@ -812,7 +838,7 @@ export function createVaultService(
       }
     }
 
-    const previousVaultAnswer = [...ctx.cardLedger].reverse().find(c=>c.sourceMode==='vault');
+    const previousVaultAnswer = scopedHistory.at(-1);
     if (/^(?:(?:i asked you for|give me|show me|make|please)\s+)*(?:a\s+)?(?:pie\s*chart|bar\s*(?:chart|graph)|line\s*(?:chart|graph))[.!?\s]*$/i.test(cleanQuestion)) {
       return {...clarificationCard('What should the chart show?'),retrievalMs:0,answerMs:Math.round(performance.now()-start)};
     }
@@ -1148,6 +1174,89 @@ export function createVaultService(
     }),
   );
 
+  router.get('/archives', wrap(async (_req, owner, res) => {
+    const result = await db.from('meeting_archives').select('id,name,started_at,ended_at')
+      .eq('owner_id', owner).order('started_at', { ascending: false }).limit(100);
+    if (result.error) throw result.error;
+    res.json(result.data);
+  }));
+
+  router.get('/archives/:id', wrap(async (req, owner, res) => {
+    if (!/^[a-f0-9]{16}$/.test(String(req.params.id))) throw new HttpError(404, 'Saved meeting not found.');
+    const result = await db.from('meeting_archives').select('id,name,started_at,ended_at,context')
+      .eq('owner_id', owner).eq('id', req.params.id).maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data) throw new HttpError(404, 'Saved meeting not found.');
+    res.json(result.data);
+  }));
+
+  router.patch('/archives/:id', wrap(async (req, owner, res) => {
+    if (!/^[a-f0-9]{16}$/.test(String(req.params.id))) throw new HttpError(404, 'Saved meeting not found.');
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    if (!name || name.length > 180) throw new HttpError(400, 'Enter a name between 1 and 180 characters.');
+    const result = await db.from('meeting_archives').update({ name })
+      .eq('owner_id', owner).eq('id', req.params.id).select('id,name').maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data) throw new HttpError(404, 'Saved meeting not found.');
+    res.json(result.data);
+  }));
+
+  router.delete('/archives/:id', wrap(async (req, owner, res) => {
+    if (!/^[a-f0-9]{16}$/.test(String(req.params.id))) throw new HttpError(404, 'Saved meeting not found.');
+    const result = await db.from('meeting_archives').delete().eq('owner_id', owner).eq('id', req.params.id);
+    if (result.error) throw result.error;
+    res.json({ ok: true });
+  }));
+
+  router.post('/meeting/archive', wrap(async (req, owner, res) => {
+    const seat = hostSeat(req, owner);
+    const meeting = meetingForSeat?.(seat);
+    if (!meeting) throw new HttpError(409, 'This meeting has already ended.');
+    const { room, host } = meeting;
+    const ended = Date.now();
+    const privateCards: unknown = req.body?.cards;
+    if (!Array.isArray(privateCards)) throw new HttpError(400, 'Invalid meeting cards.');
+    const personal = privateCards.map(item => {
+      const parsed = parseCardSpec(item?.card);
+      if (!parsed.ok || typeof item.at !== 'number' || !Number.isFinite(item.at)) {
+        throw new HttpError(400, 'A meeting card could not be saved.');
+      }
+      const visualization = vaultChartSchema.safeParse(item.visualization);
+      const companion = vaultChartSchema.safeParse(item.companion);
+      return {
+        card: parsed.value, topic: typeof item.topic === 'string' ? item.topic.slice(0, 400) : undefined,
+        byId: room.hostId, byName: host, at: Math.min(ended, Math.max(room.createdAt, item.at)),
+        askedAt: typeof item.askedAt === 'number' && Number.isFinite(item.askedAt) ?
+          Math.min(ended, Math.max(room.createdAt, item.askedAt)) : undefined,
+        visualization: visualization.success ? visualization.data : undefined,
+        companion: companion.success ? companion.data : undefined,
+        sources: Array.isArray(item.sources) ? item.sources.slice(0, 20).flatMap((source: unknown) => {
+          if (!source || typeof source !== 'object') return [];
+          const { name, location, excerpt } = source as Record<string, unknown>;
+          return typeof name === 'string' && typeof location === 'string' && typeof excerpt === 'string'
+            ? [{ name: name.slice(0, 300), location: location.slice(0, 300), excerpt: excerpt.slice(0, 1000) }] : [];
+        }) : undefined,
+      };
+    });
+    const shared = new Set(room.shownCards.map(entry => entry.card.id));
+    const cards = [...room.shownCards.map(entry => ({
+      ...entry, sources: entry.byId === room.hostId ? personal.find(card => card.card.id === entry.card.id)?.sources : undefined,
+    })), ...personal.filter(entry => !shared.has(entry.card.id))]
+      .sort((a, b) => a.at - b.at);
+    const day = new Date(room.createdAt).toISOString().slice(0, 10);
+    const name = [day, room.firstVaultName].filter(Boolean).join(' · ');
+    const result = await db.from('meeting_archives').upsert({
+      id: room.id, owner_id: owner, name, started_at: new Date(room.createdAt).toISOString(),
+      ended_at: new Date(ended).toISOString(),
+      context: { cards, chat: room.archiveChat, captions: room.archiveCaptions },
+    }, { onConflict: 'id', ignoreDuplicates: true });
+    if (result.error) throw result.error;
+    const saved = await db.from('meeting_archives').select('id,name')
+      .eq('owner_id', owner).eq('id', room.id).single();
+    if (saved.error) throw saved.error;
+    res.json(saved.data);
+  }));
+
   router.put(
     '/meeting/selection',
     wrap(async (req, owner, res) => {
@@ -1156,6 +1265,8 @@ export function createVaultService(
       hostSeat(req, owner);
       if (vault) {
         selectionBySeat.set(seat, { owner, vault: vault.id, revision: 0 });
+        const room = meetingForSeat?.(seat)?.room;
+        if (room) room.firstVaultName ??= vault.name;
         void search.manifest(owner,vault.id).then(docs => warm(owner,vault.id,docs)).catch(()=>{});
       }
       else selectionBySeat.delete(seat);
@@ -1182,7 +1293,7 @@ export function createVaultService(
         ownVault(owner, selection.vault),search.manifest(owner,selection.vault),
       ]);
       const clientCtx = (req.body?.context as ClientContextInput | undefined) ?? undefined;
-      const scopeKey = clientCtx?.roomCode || seat;
+      const scopeKey = meetingForSeat?.(seat)?.room.id ?? seat;
       const progress = vaultProgress(req, res);
       const result = await answer(
         owner,

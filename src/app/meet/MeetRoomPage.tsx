@@ -16,7 +16,7 @@ import { ThemeToggle } from "../components/Appearance";
  * it at their own viewport size without reducing the camera's frame rate.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/app/auth/AuthContext';
 import { isDemoSession } from '@/lib/auth';
 import { isAccountAuthEnabled } from '@/lib/env';
@@ -123,7 +123,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
   }
 
   if (ctx.status === 'ended') {
-    return <EndedScreen reason={ctx.endedBy ?? 'the host'} />;
+    return <EndedScreen reason={ctx.endedBy ?? 'the host'} saved={ctx.savedMeetingId} />;
   }
 
   if (ctx.failure) {
@@ -390,12 +390,13 @@ function WaitingRoom({ name }: { name: string }) {
   );
 }
 
-function EndedScreen({ reason }: { reason: string }) {
+function EndedScreen({ reason, saved }: { reason: string; saved?: string | null }) {
   return (
     <MeetingNotice eyebrow="Room closed" title={reason === 'removed' ? 'You have left this meeting' : 'The meeting has ended'} icon={<LogOut />}>
           <p>
             {reason === 'removed' ? 'The host removed you from this meeting.' : reason === 'the host' ? 'The host ended this meeting for everyone.' : `${reason} ended the meeting.`}
           </p>
+        {saved && <Link className="flow-primary" to={`/dashboard/saved?meeting=${encodeURIComponent(saved)}`}>Open saved meeting</Link>}
         <LinkHome />
     </MeetingNotice>
   );

@@ -127,6 +127,7 @@ export const meetingClientMsgSchema = z.discriminatedUnion('t', [
     t: z.literal('card'),
     card: z.unknown(),
     topic: z.string().max(MEETING_LIMITS.captionMax * 2).optional(),
+    askedAt: z.number().finite().optional(),
     visualization: vaultChartSchema.optional(),
     companion: vaultChartSchema.optional(),
   }),

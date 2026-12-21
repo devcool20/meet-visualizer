@@ -46,7 +46,7 @@ export interface UseStashLiveCardsOptions {
   /** Auth token supplier from `useAuth`. */
   getAccessToken: () => Promise<string | null>;
   /** Mirrored to the room so other participants know a card went up. */
-  onBroadcast: (spec: CardSpec, topic?: string) => void;
+  onBroadcast: (spec: CardSpec, topic?: string, askedAt?: number) => void;
   /** Mirrored to the room when the card comes off air. */
   onCleared: () => void;
   /** Resolves once the compositor can accept a card. */
@@ -101,6 +101,7 @@ export interface SpeechRecognitionResultEventLike extends Event {
 }
 
 export interface UseStashLiveCardsResult extends StashCardState {
+  askedAtByCard: WeakMap<CardSpec, number>;
   voiceDraft: string | null;
   clearVoiceDraft: () => void;
   supported: boolean;
@@ -182,19 +183,24 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   );
 
   const [card, setCard] = useState<CardSpec | null>(null);
+  const askedAtByCard = useRef(new WeakMap<CardSpec, number>());
   const memory = useRef(new Map<string, string>());
   const [savedCards, setSavedCards] = useState<CardSpec[]>([]);
   const remember = useCallback((card: CardSpec, topic = card.title) => {
     if (card.blocks.some(block => block.kind === 'status_list' && block.rows.some(row => row.text === 'Clarification needed'))) return;
     const details = card.blocks.flatMap(block => {
       if (block.kind === 'text') return block.paragraphs;
+      if (block.kind === 'bullets') return block.items;
+      if (block.kind === 'status_list') return block.rows.map(row => row.text);
+      if (block.kind === 'bar_chart' || block.kind === 'line_chart') {
+        return block.series.slice(0, 5).map(point => point.label + ': ' + point.value + (block.unit ?? ''));
+      }
       if (block.kind === 'metric_row') return block.items.map(item => item.label + ': ' + item.value);
       return [];
     }).join(' ').slice(0, 150);
     const summary = [topic.slice(0, 100), card.title, card.subtitle, details].filter(Boolean).join(' | ').slice(0, 320);
     if (memory.current.get(card.id) === summary) return;
     setSavedCards(previous => [card, ...previous.filter(saved => saved.id !== card.id)].slice(0, 50));
-    memory.current.delete(card.id);
     memory.current.set(card.id, summary);
     if (memory.current.size > 12) {
       const oldest = memory.current.keys().next().value;
@@ -313,6 +319,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
       // A newer request supersedes an older one. Without this, two speakers
       // produce two cards and the slower one wins.
+      const askedAt = Date.now();
       const capture = ++captureRef.current;
       inFlight.current?.abort();
       const request = new AbortController();
@@ -355,7 +362,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
         const api = getApiClient(opts.getAccessToken);
         const token = await opts.getAccessToken();
         if (captureRef.current !== capture || scope !== privateScope.current) return null;
-        const context = corrected ? [] : history;
+        const context = history;
         const result = token
           ? await api.generateCard(requestText, 'meeting', request.signal, context, sessionContextRef.current)
           : await generateGuestCard(requestText, request.signal, context, sessionContextRef.current);
@@ -385,11 +392,12 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           remember(placed, options.topicLabel ?? corrected ?? text);
         }
         publishedVoiceCard.current = options.voice ? placed.id : null;
+        askedAtByCard.current.set(placed, askedAt);
         setCard(placed);
         setPhase('live');
         setInterim('');
         if (placed.visibility !== 'private') {
-          callbacksRef.current.onBroadcast(placed, options.topicLabel ?? corrected ?? text);
+          callbacksRef.current.onBroadcast(placed, options.topicLabel ?? text, askedAt);
         }
         try {
           recordGeneratedCard(
@@ -890,6 +898,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   }, [clearTimers]);
 
   return {
+    askedAtByCard: askedAtByCard.current,
     voiceDraft,
     clearVoiceDraft: () => setVoiceDraft(null),
     card,

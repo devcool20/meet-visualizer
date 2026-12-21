@@ -29,3 +29,5 @@
 @media(max-width:420px){
   .dashboard-shell .workspace-mobile{padding:6px 6px 6px 14px;gap:4px}
 }
+
+#root .dashboard-shell .ink-button:disabled { opacity: .53; cursor: default; }
