@@ -139,8 +139,8 @@ outbound: MediaStream | null;
   requestMute: (id: string) => void;
   leave: () => void;
   endMeeting: () => void;
-  saveMeeting: () => Promise<void>;
-  savedMeetingId: string | null;
+  prepareAndEndMeeting: () => Promise<void>;
+  meetingDraftId: string | null;
 }
 
 const MeetingContext = createContext<MeetingContextValue | null>(null);
@@ -666,20 +666,20 @@ const joinIntent = useMemo<JoinIntent>(() => {
       localCards.current.set(card.id, { card, topic: stash.cardTopic ?? undefined, at: Date.now(), askedAt: stash.askedAtByCard.get(card) });
     }
   }, [stash.card, stash.cardTopic, stash.askedAtByCard]);
-  const [savedMeetingId, setSavedMeetingId] = useState<string | null>(null);
-  const saveMeeting = useCallback(async () => {
+  const [meetingDraftId, setMeetingDraftId] = useState<string | null>(null);
+  const prepareAndEndMeeting = useCallback(async () => {
     if (!vaultSeat) throw new Error('Only the current host can save a meeting.');
     const cards = [...localCards.current.values(), ...vault.archiveCards.values()];
     const saved = await vaultRequest<{ id: string }>(vaultIdentity.token, '/meeting/archive', {
-      method: 'POST', headers: { 'x-stash-vault-seat': vaultSeat }, body: JSON.stringify({ cards }),
+      method: 'POST', headers: { 'x-stash-vault-seat': vaultSeat }, body: JSON.stringify({ cards, prepare: true }),
     });
-    setSavedMeetingId(saved.id);
+    setMeetingDraftId(saved.id);
     endMeeting();
   }, [endMeeting, vaultSeat, vault.archiveCards, vaultIdentity.token]);
 
   const value = useMemo<MeetingContextValue>(
     () => ({
-      layout,setLayout,requireApproval,setRequireApproval,endMeeting,saveMeeting,savedMeetingId,
+      layout,setLayout,requireApproval,setRequireApproval,endMeeting,prepareAndEndMeeting,meetingDraftId,
       joined,
       setJoined,
       displayName: effectiveName,
@@ -748,7 +748,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       leave,
     }),
     [
-      layout,requireApproval,endMeeting,saveMeeting,savedMeetingId,
+      layout,requireApproval,endMeeting,prepareAndEndMeeting,meetingDraftId,
       joined,
       effectiveName,
       setDisplayName,

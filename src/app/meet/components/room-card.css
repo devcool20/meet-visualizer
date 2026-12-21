@@ -322,3 +322,5 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
   box-shadow:none;
   background:transparent;
 }
+
+.card-seat .room-card-position > .stage-fact-live.chart-insight { padding-bottom: 14px; overflow-y: auto; }

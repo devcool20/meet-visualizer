@@ -9,18 +9,18 @@ export function EndMeetingDialog({ onClose }: { onClose: () => void }) {
   async function save() {
     setSaving(true);
     setError('');
-    try { await ctx.saveMeeting(); }
+    try { await ctx.prepareAndEndMeeting(); }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not save this meeting.'); }
     finally { setSaving(false); }
   }
   return <dialog ref={ref} className="meeting-room room-device-dialog room-end-dialog" aria-labelledby="end-room-title" onClose={onClose}>
     <h2 id="end-room-title">End this meeting?</h2>
-    <p>Save the meeting to keep its cards, chat, and available captions in Saved.</p>
+    <p>This closes the room for everyone. You can save the meeting on the next screen.</p>
     {error && <p role="alert">{error}</p>}
     <div>
       <button type="button" className="flow-secondary" disabled={saving} onClick={onClose}>Keep meeting</button>
-      <button type="button" className="flow-secondary" disabled={saving} onClick={ctx.endMeeting}>End without saving</button>
-      <button type="button" className="flow-primary" disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save and end'}</button>
+      {error && <button type="button" className="flow-secondary" disabled={saving} onClick={ctx.endMeeting}>End without saving</button>}
+      <button type="button" className="flow-primary" disabled={saving} onClick={() => void save()}>{saving ? 'Ending…' : 'End meeting'}</button>
     </div>
   </dialog>;
 }

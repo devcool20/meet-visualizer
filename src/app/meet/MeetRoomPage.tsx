@@ -1,3 +1,4 @@
+import { EndMeetingDialog } from './components/EndMeetingDialog';
 import { ThemeToggle } from "../components/Appearance";
 /**
  * `/meet/:code` — the lobby and the call, on one route.
@@ -16,13 +17,13 @@ import { ThemeToggle } from "../components/Appearance";
  * it at their own viewport size without reducing the camera's frame rate.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAuth } from '@/app/auth/AuthContext';
 import { isDemoSession } from '@/lib/auth';
 import { isAccountAuthEnabled } from '@/lib/env';
 import { AnimatePresence, motion } from 'motion/react';
 import { Users, Settings2, UserPlus } from "@/app/components/InkIcons";
-import { AlertTriangle, ChevronDown, Loader2, LogOut, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, Loader2, X } from "lucide-react";
 import { Button } from '@/app/components/ui/button';
 import { cn } from '@/app/components/ui/utils';
 import { EASE } from '@/app/motion';
@@ -86,6 +87,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
   const ctx = useMeetingContext();
   const navigate = useNavigate();
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [drawingDock, setDrawingDock] = useState<HTMLDivElement | null>(null);
   const outage = useJoinStall(ctx.joined, ctx.status, ctx.selfId);
 
@@ -113,9 +115,9 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
   // Leaving is a hard stop: this client must stop sending media and stop
   // holding the camera indicator before it navigates anywhere else.
   const onLeave = useCallback(() => {
+    if (ctx.isHost) { setEnding(true); return; }
+    navigate('/meet/ended', { replace: true, state: { code: ctx.code, elapsed: ctx.elapsedMs } });
     ctx.leave();
-    ctx.setJoined(false);
-    navigate('/meet/ended', {state:{code:ctx.code,elapsed:ctx.elapsedMs}});
   }, [ctx, navigate]);
 
   if (outage && !ctx.selfId) {
@@ -123,7 +125,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
   }
 
   if (ctx.status === 'ended') {
-    return <EndedScreen reason={ctx.endedBy ?? 'the host'} saved={ctx.savedMeetingId} />;
+    return <Navigate to="/meet/ended" replace state={{ ended: true, elapsed: ctx.elapsedMs, draft: ctx.meetingDraftId }} />;
   }
 
   if (ctx.failure) {
@@ -155,6 +157,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
         <CaptionsOverlay />
       </div>
       {/* Leaving from the bar must tear the camera down, not just navigate. */}
+      {ending && <EndMeetingDialog onClose={() => setEnding(false)} />}
       <MeetingControls onOpenInvite={() => setInviteOpen(true)} onLeave={onLeave} drawingDockRef={setDrawingDock} />
       <MeetingPrivateAnswer />
       <SidePanel />
@@ -301,7 +304,7 @@ function SidePanel() {
             data-panel={ctx.panel}
             className="room-side-panel absolute inset-y-0 right-0 z-20 flex shrink-0 flex-col overflow-hidden border-l border-border bg-background"
           >
-            <div className="flex h-full w-[340px] max-w-[88vw] flex-col">
+            <div className="flex h-full min-h-0 w-[340px] max-w-[88vw] flex-col">
               <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-2.5">
                 <h2 className="text-[0.875rem] font-medium text-foreground">{panelLabel(ctx.panel)}</h2>
                 <button
@@ -385,18 +388,6 @@ function WaitingRoom({ name }: { name: string }) {
           <p>
             {name} asked to join this meeting. The host has to admit you — they will see a notification.
           </p>
-        <LinkHome />
-    </MeetingNotice>
-  );
-}
-
-function EndedScreen({ reason, saved }: { reason: string; saved?: string | null }) {
-  return (
-    <MeetingNotice eyebrow="Room closed" title={reason === 'removed' ? 'You have left this meeting' : 'The meeting has ended'} icon={<LogOut />}>
-          <p>
-            {reason === 'removed' ? 'The host removed you from this meeting.' : reason === 'the host' ? 'The host ended this meeting for everyone.' : `${reason} ended the meeting.`}
-          </p>
-        {saved && <Link className="flow-primary" to={`/dashboard/saved?meeting=${encodeURIComponent(saved)}`}>Open saved meeting</Link>}
         <LinkHome />
     </MeetingNotice>
   );

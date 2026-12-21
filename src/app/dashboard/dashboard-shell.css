@@ -39,3 +39,5 @@ html:has(.dashboard-shell) { scrollbar-gutter: stable; }
   .dashboard-route { animation: dashboard-route-fade 140ms ease-out both; }
 }
 @keyframes dashboard-route-fade { from { opacity: .85; } to { opacity: 1; } }
+
+html:has(.dashboard-shell) body[data-scroll-locked] { margin-right:0 !important; padding-right:0 !important; }

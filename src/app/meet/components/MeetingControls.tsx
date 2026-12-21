@@ -89,7 +89,7 @@ export function MeetingControls({
         />
         <div className="drawing-dock" ref={drawingDockRef} />
         <MoreMenu mascot={mascot} toggleMascot={toggleMascot} onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />
-        <Button type="button" onClick={onLeave} aria-label="Leave meeting"
+        <Button type="button" onClick={onLeave} aria-label={ctx.isHost ? "End meeting" : "Leave meeting"}
           className="end-call inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive p-0 text-destructive-foreground sm:size-11">
           <PhoneOff size={17} />
         </Button>

@@ -1,3 +1,4 @@
+import MeetingEndedPageView from "./app/meet/MeetingEndedPage";
 import LegalPage from './app/LegalPage';
 import { Appearance } from "./app/components/Appearance";
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
@@ -134,7 +135,7 @@ const StudioPage = lazy(() => import("./app/studio/StudioPage"));
 // Orumi's own meeting platform. Deliberately NOT behind ProtectedRoute:
 // the landing nav's "Join Meet" is a stranger-facing entry point, and requiring
 // an account before someone can see what the product is would defeat it.
-const MeetingEndedPage = lazy(() => import("./app/meet/MeetingEndedPage"));
+
 const MeetRoomPage = lazy(() => import("./app/meet/MeetRoomPage"));
 
 /**
@@ -196,7 +197,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
           <Route path="/studio" element={<Page><StudioPage /></Page>} />
           <Route path="/meet" element={<MeetGatePage />} />
-          <Route path="/meet/ended" element={<Page><MeetingEndedPage /></Page>} />
+          <Route path="/meet/ended" element={<MeetingEndedPageView />} />
           <Route path="/meet/:code" element={<Page><MeetRoomPage /></Page>} />
 
           <Route

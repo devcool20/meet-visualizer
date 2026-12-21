@@ -233,6 +233,7 @@ it('uses the selected vault and remembers document focus through fast answers an
     expect((await ask('Explain the Harbor pitch deck.')).sources[0].name).toBe('harborpitchdeck-12345.pdf');
     expect((await ask('What is this document about?')).sources[0].name).toBe('harborpitchdeck-12345.pdf');
     expect((await ask('What is this document about?', [other])).card.title).toBe('Training guide.pdf');
+    expect((await ask('No. I asked you about what is this sales document about.', [other])).card.title).toBe('Training guide.pdf');
     expect((await ask('What is this document about?')).card.title).toBe('Training guide.pdf');
     expect((await ask('Explain the Harbor pitch deck.')).sources[0].name).toBe('harborpitchdeck-12345.pdf');
     expect((await ask('What is this document about?')).sources[0].name).toBe('harborpitchdeck-12345.pdf');
