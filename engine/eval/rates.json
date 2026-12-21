@@ -1,0 +1,3 @@
+{
+  "_comment": "Per-million-token rates for the bake-off's cost column. Ships empty on purpose: a guessed price is worse than no price. Add an entry per model, e.g. \"gemini-2.5-flash\": { \"inputPerMTok\": 0, \"outputPerMTok\": 0, \"currency\": \"INR\" }. Models with no entry report tokens only."
+}

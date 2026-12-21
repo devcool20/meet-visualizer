@@ -1,0 +1,5 @@
+Plan,MonthlyPrice,AnnualPrice,SeatsIncluded,StorageGB
+Starter,29,290,3,10
+Growth,99,990,10,50
+Scale,249,2490,25,200
+Enterprise,599,5990,75,1000

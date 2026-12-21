@@ -24,6 +24,9 @@ export interface StructuredResult {
   raw: string; // for the repair prompt
   provider: AiProviderId;
   model: string;
+  /** Token counts when the provider reports them. Used by the eval bake-off
+   *  to compare cost; nothing in the request path reads it. */
+  usage?: { inputTokens: number; outputTokens: number };
 }
 
 export interface GenerationProvider {

@@ -15,7 +15,8 @@
     "build:engine": "npm run build --workspace engine",
     "start:engine": "node engine/dist/server.js",
     "virtualcam": "python virtualcam-bridge/app.py",
-    "virtualcam:install": "cmd /c scripts\\install-virtualcam.bat"
+    "virtualcam:install": "cmd /c scripts\\install-virtualcam.bat",
+    "eval": "tsx engine/src/eval/run.ts"
   },
   "dependencies": {
     "@clerk/react": "^6.22.1",

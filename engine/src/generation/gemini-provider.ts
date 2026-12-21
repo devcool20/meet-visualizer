@@ -101,7 +101,21 @@ export class GeminiGenerationProvider implements GenerationProvider {
       } catch {
         throw new GenerationProviderError(`Gemini returned non-JSON: ${raw.slice(0, 200)}`, true);
       }
-      return { json: parsed, raw, provider: 'gemini', model: this.model };
+      const usage = response?.usageMetadata ?? response?.response?.usageMetadata;
+      return {
+        json: parsed,
+        raw,
+        provider: 'gemini',
+        model: this.model,
+        ...(usage
+          ? {
+              usage: {
+                inputTokens: Number(usage.promptTokenCount ?? 0),
+                outputTokens: Number(usage.candidatesTokenCount ?? 0),
+              },
+            }
+          : {}),
+      };
     } catch (err: any) {
       if (err instanceof GenerationProviderError) throw err;
       if (err?.name === 'AbortError' || controller.signal.aborted) {
