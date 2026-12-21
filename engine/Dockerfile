@@ -7,12 +7,7 @@ COPY packages ./packages
 COPY engine ./engine
 
 RUN npm ci
-RUN npm --prefix packages/card-spec run build || true
-RUN npm --prefix packages/card-core run build || true
-RUN npm --prefix packages/card-canvas run build || true
-RUN npm --prefix packages/card-react run build || true
-# Bundle workspace packages; --packages=external leaves @stash/* as .ts on Linux.
-RUN npm --prefix engine exec -- esbuild src/server.ts src/vaults/extract-worker.ts src/vaults/worker.ts --bundle --platform=node --format=esm --outbase=src --outdir=dist
+RUN npm run build --workspace engine
 
 FROM node:20-slim AS runner
 
