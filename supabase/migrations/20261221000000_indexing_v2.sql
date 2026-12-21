@@ -54,12 +54,25 @@ create table if not exists public.vault_pages (
   headings text[] not null default '{}',
   has_visual boolean not null default false,
   word_count integer not null default 0,
-  search_en tsvector generated always as (
-    setweight(to_tsvector('english', coalesce(title, '') || ' ' || array_to_string(headings, ' ')), 'A') ||
-    setweight(to_tsvector('english', coalesce(synopsis, '')), 'B')
-  ) stored,
+  search_en tsvector,
   unique (document_id, page_num)
 );
+
+create or replace function public.vault_pages_set_search_en()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.search_en :=
+    setweight(to_tsvector('english', coalesce(new.title, '') || ' ' || coalesce(array_to_string(new.headings, ' '), '')), 'A') ||
+    setweight(to_tsvector('english', coalesce(new.synopsis, '')), 'B');
+  return new;
+end $$;
+
+revoke execute on function public.vault_pages_set_search_en() from public, anon, authenticated;
+
+drop trigger if exists vault_pages_search_en_trg on public.vault_pages;
+create trigger vault_pages_search_en_trg
+  before insert or update of title, headings, synopsis on public.vault_pages
+  for each row execute function public.vault_pages_set_search_en();
 
 alter table public.vault_pages enable row level security;
 revoke all on public.vault_pages from anon, authenticated;
