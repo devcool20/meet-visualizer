@@ -62,8 +62,8 @@ create or replace function public.vault_pages_set_search_en()
 returns trigger language plpgsql set search_path = '' as $$
 begin
   new.search_en :=
-    setweight(to_tsvector('english', coalesce(new.title, '') || ' ' || coalesce(array_to_string(new.headings, ' '), '')), 'A') ||
-    setweight(to_tsvector('english', coalesce(new.synopsis, '')), 'B');
+    pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.english'::regconfig, coalesce(new.title, '') || ' ' || coalesce(pg_catalog.array_to_string(new.headings, ' '), '')), 'A') ||
+    pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.english'::regconfig, coalesce(new.synopsis, '')), 'B');
   return new;
 end $$;
 
