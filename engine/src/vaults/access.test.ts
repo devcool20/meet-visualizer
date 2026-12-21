@@ -128,7 +128,12 @@ it('uses verified identities and isolates anonymous workspaces and rejects cross
     const screen = await request('/meeting/screen-answer', 'account-a', host, { image: '/9j/AA==', vaultId: owned }, 'POST');
     expect(screen.status).toBe(200);
     expect(await screen.json()).toMatchObject({ visibility: 'private', blocks: [{ kind: 'text', paragraphs: ['The chart shows revenue.', 'From Finance report, Page 2: Q3 revenue is subscription revenue.'] }] });
-    expect(fixture.search).toHaveBeenCalledWith('search_vault', expect.objectContaining({ owner_key: 'account-a', vault_key: owned, question: 'quarterly revenue' }));
+    expect(fixture.search).toHaveBeenCalledWith('search_vault_v2', expect.objectContaining({
+      owner_key: 'account-a',
+      vault_key: owned,
+      question: 'quarterly revenue',
+      expected_embed_model: 'gemini-embedding-2',
+    }));
     expect(fixture.vision.mock.calls[1]?.[0].prompt).toContain('Q3 revenue is subscription revenue.');
     expect((await request('/' + privateOther, 'account-a', undefined, { name: 'Mine' }, 'PATCH')).status).toBe(404);
     expect((await request('/' + privateOther, 'account-a', undefined, undefined, 'DELETE')).status).toBe(404);

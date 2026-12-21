@@ -2,6 +2,7 @@ import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {
   parseNumericText,
   type DocOverview,
+  type TableBasis,
   type TableSchema,
 } from './artifacts.js';
 
@@ -291,7 +292,22 @@ function buildTableFromBlock(
   }
 
   const contextText = precedingLines.map((l) => l.text).join(' · ');
-  const qualMatch = contextText.match(/\b(forecast(?:ed)?|budget(?:ed)?|projected|actuals?|target)\b/i);
+  const hasActual = /\bactuals?\b/i.test(contextText);
+  const hasProjected = /\b(forecast(?:ed)?|budget(?:ed)?|projected|target)\b/i.test(contextText);
+  const basis: TableBasis = hasActual && hasProjected
+    ? 'mixed'
+    : hasActual
+      ? 'actual'
+      : /\bforecast(?:ed)?\b/i.test(contextText)
+        ? 'forecast'
+        : /\bbudget(?:ed)?\b/i.test(contextText)
+          ? 'budget'
+          : /\bprojected\b/i.test(contextText)
+            ? 'projected'
+            : /\btarget\b/i.test(contextText)
+              ? 'target'
+              : 'unspecified';
+  const qualMatch = hasActual || hasProjected;
   const title =
     precedingLines.at(-1)?.text.slice(0, 120) || `Page ${pageNumber} Table ${tableNum}`;
 
@@ -302,6 +318,7 @@ function buildTableFromBlock(
     cellUnits,
     ...(Object.keys(units).length ? { units } : {}),
     ...(qualMatch ? { qualification: contextText.slice(0, 140) } : {}),
+    basis,
     pageNumber,
     location: `Page ${pageNumber} · Table ${tableNum}`,
   };
@@ -451,9 +468,10 @@ export async function extractPdfGeometry(data: Uint8Array): Promise<PdfGeometryR
       const tables = extractGeometricTables(bodyLines, pageNumber, medianH);
       const wordCount = (text.match(/[\p{L}\p{N}]+/gu) ?? []).length;
 
+      // Avoid sending text pages with simple slide borders/logos (24-59 pathOps) to Vision.
       const needsVision =
         imgOps > 0 ||
-        pathOps >= 24 ||
+        pathOps >= 60 ||
         wordCount < 25 ||
         figureCaptions.length > 0;
 

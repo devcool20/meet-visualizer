@@ -45,6 +45,7 @@ import { requestIntent, resolveRequest, overviewRequest } from './request-intent
 import { calculateQuestion, planQuestion } from './question-tools.js';
 import { shapeCard } from './shapes.js';
 import { publicFact, liveFact, searchPublicWeb, unsupportedCount } from './web-search.js';
+import { runAgentLoop } from '../vaults/agent/loop.js';
 
 export type GenerateOutcome =
   | {
@@ -289,6 +290,40 @@ export class CardGenerator {
       }
 
       const provider = (this.deps.providerFactory ?? providerFactory)(key);
+
+      // Unified off-vault bounded agent loop when STASH_AGENT_LOOP=1 (meeting mode with web/context awareness)
+      if (process.env.STASH_AGENT_LOOP === '1' && opts.context?.mode === 'meeting' && !config.useMockGeneration) {
+        try {
+          const agentRes = await runAgentLoop({
+            question: utterance,
+            session: sessionCtx,
+            allowWeb: Boolean(web),
+            budgetMs: Math.min(12_000, Math.max(3_000, deadline - this.now())),
+            maxTurns: 3,
+          });
+          if (agentRes.card.kindHint !== 'clarify' && agentRes.evidenceOutcome !== 'missing') {
+            sessionCtx = appendCardToContext(sessionCtx, {
+              cardId: agentRes.card.id,
+              sourceMode: 'web',
+              question: utterance,
+              title: agentRes.card.title,
+              keyFacts: extractCardFacts(agentRes.card, agentRes.visualization),
+              sourceNames: agentRes.sources.map((s) => s.name),
+            });
+            await saveSessionContext(this.deps.cache, userId, sessionCtx);
+            return {
+              kind: 'card',
+              card: agentRes.card,
+              fromCache: false,
+              provider: agentRes.telemetry.modelsUsed[0]?.split('/')[0] ?? provider.id,
+              model: agentRes.telemetry.modelsUsed.at(-1)?.split('/')[1] ?? provider.model,
+              grounded: agentRes.sources.length > 0,
+            };
+          }
+        } catch (err) {
+          console.warn('[CardGenerator] Agent loop fallback:', err instanceof Error ? err.message : 'error');
+        }
+      }
       const intent = requestIntent(utterance);
       const visual = intent === 'visual' || intent === 'sample';
       const explicit = resolveRequest(utterance, history);

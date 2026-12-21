@@ -27,11 +27,24 @@ export interface VaultAnswer {
   answerMs: number;
 }
 export type AccessToken = () => Promise<string | null>;
-export type VaultProgress = 'searching' | 'checking' | 'recovering';
+export type VaultProgress =
+  | 'searching'
+  | 'checking'
+  | 'recovering'
+  | 'mapping'
+  | 'reading_table'
+  | 'checking_figure'
+  | 'computing'
+  | 'verifying';
 export const vaultProgressLabel: Record<VaultProgress, string> = {
   searching: 'Searching the vault',
   checking: 'Checking the evidence',
   recovering: 'Looking for more evidence',
+  mapping: 'Checking document map',
+  reading_table: 'Reading full table',
+  checking_figure: 'Inspecting chart figure',
+  computing: 'Running verified calculation',
+  verifying: 'Verifying citations & numbers',
 };
 
 export class VaultRequestError extends Error {

@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { GenerationProvider, StructuredRequest, StructuredResult } from '../generation/provider.js';
+import type {
+  GenerationProvider,
+  StructuredRequest,
+  StructuredResult,
+  ToolTurnRequest,
+  ToolTurnResult,
+} from '../generation/provider.js';
 import { EVAL_DIR } from './corpus.js';
 
 export interface Usage {
@@ -37,6 +43,19 @@ export function meteredProvider(inner: GenerationProvider): { provider: Generati
       }
       return result;
     },
+    ...(inner.runToolTurn
+      ? {
+          async runToolTurn(req: ToolTurnRequest): Promise<ToolTurnResult> {
+            const result = await inner.runToolTurn!(req);
+            usage.calls += 1;
+            if (result.usage) {
+              usage.inputTokens += result.usage.inputTokens;
+              usage.outputTokens += result.usage.outputTokens;
+            }
+            return result;
+          },
+        }
+      : {}),
   };
   return { provider, usage };
 }

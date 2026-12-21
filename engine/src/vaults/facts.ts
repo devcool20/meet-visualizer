@@ -96,17 +96,19 @@ export function extractDeterministicFacts(
   return out.slice(0, 120);
 }
 
+export type FactExtractionStatus = 'ok' | 'fallback_regex' | 'skipped' | 'failed';
+
 /**
  * Extract typed atomic facts in parallel batched fast LLM passes (~1-2.5s total)
- * so exact numerical lookups ("how many hours saved?", "what share?") hit a precision layer.
+ * while reporting honest degradation status instead of hiding rate limits.
  */
-export async function extractDocumentFacts(
+export async function extractDocumentFactsDetailed(
   pages: Array<{ pageNumber: number; sectionPath: string; text: string }>,
-): Promise<Evidence[]> {
-  if (!pages.length) return [];
+): Promise<{ entries: Evidence[]; status: FactExtractionStatus }> {
+  if (!pages.length) return { entries: [], status: 'skipped' };
 
   if (!hasLlmKey()) {
-    return extractDeterministicFacts(pages).map(factToEvidence);
+    return { entries: extractDeterministicFacts(pages).map(factToEvidence), status: 'fallback_regex' };
   }
 
   // Pack up to ~20,000 chars or 10 sections per batched call (4 batches for 42p, 1 batch for <=10p)
@@ -131,6 +133,7 @@ export async function extractDocumentFacts(
   const collected: FactRecord[] = [];
   const concurrency = batches.length > 3 ? 2 : 3;
   let cursor = 0;
+  let fallbackBatches = 0;
 
   async function worker() {
     while (cursor < batches.length) {
@@ -153,6 +156,7 @@ export async function extractDocumentFacts(
         const rawObj = Array.isArray(res.json) ? res.json[0] : res.json;
         const parsed = batchFactsSchema.safeParse(rawObj);
         if (!parsed.success) {
+          fallbackBatches++;
           collected.push(...extractDeterministicFacts(batch));
           continue;
         }
@@ -174,7 +178,8 @@ export async function extractDocumentFacts(
           });
         }
       } catch {
-        // Fallback deterministically for this batch so coverage stays complete even under transient rate limits
+        // Fallback deterministically for this batch so coverage stays usable, while recording degraded status
+        fallbackBatches++;
         collected.push(...extractDeterministicFacts(batch));
       }
     }
@@ -190,5 +195,15 @@ export async function extractDocumentFacts(
       fact.valueText, fact.sourceSpan]).toLowerCase();
     if (!deduped.has(k)) deduped.set(k, fact);
   }
-  return [...deduped.values()].slice(0, 180).map(factToEvidence);
+  const entries = [...deduped.values()].slice(0, 260).map(factToEvidence);
+  const status: FactExtractionStatus = fallbackBatches === 0
+    ? 'ok'
+    : 'fallback_regex';
+  return { entries, status };
+}
+
+export async function extractDocumentFacts(
+  pages: Array<{ pageNumber: number; sectionPath: string; text: string }>,
+): Promise<Evidence[]> {
+  return (await extractDocumentFactsDetailed(pages)).entries;
 }

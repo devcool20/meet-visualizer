@@ -6,6 +6,9 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Source } from '../vaults/answer.js';
+import type { FullTableRecord, PageIndexRecord } from '../vaults/artifacts.js';
+import type { AgentVaultDoc } from '../vaults/agent/store.js';
+import { buildDocCatalog, buildPageIndex } from '../vaults/doc-catalog.js';
 import type { FixtureSpec } from './types.js';
 import { extractDocumentArtifacts, formats, type Format } from '../vaults/extract.js';
 import { BM25Index, dedupeEvidence } from '../vaults/search.js';
@@ -25,6 +28,9 @@ function formatOf(fileName: string): Format {
 export interface Corpus {
   rows: Source[];
   index: BM25Index;
+  docs: AgentVaultDoc[];
+  pagesByDoc: Map<string, PageIndexRecord[]>;
+  tables: Array<{ documentId: string; documentName: string; table: FullTableRecord }>;
 }
 
 export interface Retrieved {
@@ -34,6 +40,9 @@ export interface Retrieved {
 
 export async function loadCorpus(fixtures: FixtureSpec[], dir = FIXTURE_DIR): Promise<Corpus> {
   const rows: Source[] = [];
+  const docs: AgentVaultDoc[] = [];
+  const pagesByDoc = new Map<string, PageIndexRecord[]>();
+  const tables: Array<{ documentId: string; documentName: string; table: FullTableRecord }> = [];
 
   for (const fixture of fixtures) {
     const spec = typeof fixture === 'string' ? { name: fixture } : fixture;
@@ -41,8 +50,8 @@ export async function loadCorpus(fixtures: FixtureSpec[], dir = FIXTURE_DIR): Pr
     // rather than an ENOENT from a file nothing could have parsed anyway.
     const format = formatOf(spec.name);
     const bytes = await readFile(path.join(dir, spec.name));
-    const { entries } = await extractDocumentArtifacts(format, bytes, spec.name);
-    for (const entry of entries) {
+    const extracted = await extractDocumentArtifacts(format, bytes, spec.name);
+    for (const entry of extracted.entries) {
       rows.push({
         ...entry,
         id: rows.length + 1,
@@ -53,10 +62,43 @@ export async function loadCorpus(fixtures: FixtureSpec[], dir = FIXTURE_DIR): Pr
         source_priority: spec.source_priority ?? 0,
       });
     }
+    const docTables = extracted.tables ?? [];
+    for (const table of docTables) {
+      tables.push({ documentId: spec.name, documentName: spec.name, table });
+    }
+    const pages = buildPageIndex({
+      pageCount: extracted.pageCount,
+      basePages: extracted.pages,
+      visualEntries: [],
+      overview: extracted.overview,
+      tables: docTables,
+    });
+    pagesByDoc.set(spec.name, pages);
+    const catalog = buildDocCatalog({
+      name: spec.name,
+      pageCount: extracted.pageCount,
+      overview: extracted.overview,
+      entries: extracted.entries,
+      tables: docTables,
+    });
+    docs.push({
+      id: spec.name,
+      name: spec.name,
+      status: 'ready',
+      title: extracted.overview.title,
+      pageCount: extracted.pageCount,
+      summary: extracted.overview.summary,
+      headings: extracted.overview.headings,
+      tables: extracted.overview.tables,
+      figures: extracted.overview.figures,
+      effectiveDate: spec.effective_date ?? null,
+      sourcePriority: spec.source_priority ?? 0,
+      catalog,
+    });
   }
 
   if (!rows.length) throw new Error('Fixture corpus is empty — check eval/fixtures/');
-  return { rows, index: new BM25Index(rows) };
+  return { rows, index: new BM25Index(rows), docs, pagesByDoc, tables };
 }
 
 /** Mirrors service.ts: the planner gets ranked candidates plus deduped evidence. */

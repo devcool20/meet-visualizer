@@ -3,6 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { answerFromVault } from '../vaults/answer.js';
+import { runAgentLoop } from '../vaults/agent/loop.js';
+import { LocalCorpusAgentStore } from '../vaults/agent/store.js';
 import { EVAL_DIR, loadCorpus, retrieve, type Corpus } from './corpus.js';
 import { applyRate, meteredProvider } from './metering.js';
 import { EscalationRequired, resolveProvider } from './providers.js';
@@ -24,12 +26,13 @@ interface Args {
   json: boolean;
   rpm: number;
   judge: boolean;
+  agent: boolean;
   /** Providers to bench side by side, in place of a single --provider run. */
   compare: string[];
 }
 
 export function parseArgs(argv: string[]): Args {
-  const args: Args = { set: 'single-doc', provider: 'offline', saveBaseline: false, json: false, rpm: 0, judge: false, compare: [] };
+  const args: Args = { set: 'single-doc', provider: 'offline', saveBaseline: false, json: false, rpm: 0, judge: false, agent: false, compare: [] };
   let rpmGiven = false;
   const value = (i: number): string => {
     const next = argv[i + 1];
@@ -40,6 +43,7 @@ export function parseArgs(argv: string[]): Args {
     const flag = argv[i];
     if (flag === '--save-baseline') args.saveBaseline = true;
     else if (flag === '--judge') args.judge = true;
+    else if (flag === '--agent') args.agent = true;
     else if (flag === '--json') args.json = true;
     else if (flag === '--set') args.set = value(i++);
     else if (flag === '--provider') args.provider = value(i++);
@@ -146,29 +150,43 @@ async function runSet(args: Args, set: GoldenSet, corpus: Corpus, providerName: 
   const spacingMs = args.rpm ? Math.ceil(60_000 / args.rpm) : 0;
   const results: CaseResult[] = [];
   let nextSlot = 0;
+  const agentStore = args.agent ? new LocalCorpusAgentStore(corpus.docs, corpus.rows, corpus.pagesByDoc, corpus.tables) : undefined;
   for (const testCase of cases) {
+    const retrieveStart = performance.now();
     const { candidates, evidence } = retrieve(corpus, testCase.question);
+    const retrieveMs = performance.now() - retrieveStart;
     let error: unknown;
     let latencyMs = 0;
     let scored: ReturnType<typeof scoreCase> | undefined;
     let answer: Awaited<ReturnType<typeof answerFromVault>> | undefined;
     // Retries do not count towards the case's latency; only the attempt that
-    // produced the answer does, or the scoreboard would measure the quota.
+    // produced the answer plus retrieval does, or the scoreboard hides ranking regressions.
     for (let attempt = 0; attempt < 4; attempt++) {
       const wait = nextSlot - Date.now();
       if (wait > 0) await sleep(wait);
       nextSlot = Date.now() + spacingMs;
       const started = performance.now();
       try {
-        const result = await answerFromVault({ question: testCase.question, evidence, candidates, provider });
-        latencyMs = performance.now() - started;
+        const result = args.agent && agentStore
+          ? await runAgentLoop({
+              question: testCase.question,
+              store: agentStore,
+              docs: corpus.docs,
+              vaultId: 'eval-vault',
+              vaultName: set.name,
+              budgetMs: 20_000,
+              routerProviders: [provider],
+              synthProviders: [provider],
+            })
+          : await answerFromVault({ question: testCase.question, evidence, candidates, provider });
+        latencyMs = args.agent ? (performance.now() - started) : retrieveMs + (performance.now() - started);
         scored = scoreCase(testCase, candidates, result);
         answer = result;
         error = undefined;
         break;
       } catch (thrown) {
         error = thrown;
-        latencyMs = performance.now() - started;
+        latencyMs = args.agent ? (performance.now() - started) : retrieveMs + (performance.now() - started);
         if (thrown instanceof EscalationRequired) break;
         const backoff = attempt < 3 ? retryAfterMs(thrown instanceof Error ? thrown.message : String(thrown), attempt) : null;
         if (backoff === null) break;

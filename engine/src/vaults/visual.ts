@@ -346,6 +346,7 @@ export async function indexVisualPages(
       const pageJpeg = await renderOnePageJpeg(pageNumber);
 
       let extraction: PageExtraction | undefined;
+      let usedModel = activeModel;
       let feedback = '';
       for (let attempt = 0; attempt < 2; attempt++) {
         const vision = await extractVisionStructured({
@@ -355,6 +356,7 @@ export async function indexVisualPages(
           maxTokens: attempt ? 6000 : 4000,
           timeoutMs: attempt ? 40_000 : 25_000,
         });
+        usedModel = vision.model || activeModel;
         const raw = Array.isArray(vision.json) ? vision.json[0] : vision.json;
         const parsed = pageExtractionSchema.safeParse(raw);
         if (parsed.success && (parsed.data.figures.length || parsed.data.pageSummary.trim())) {
@@ -401,7 +403,7 @@ export async function indexVisualPages(
         checkpointKey,
         JSON.stringify({
           version: VISUAL_EXTRACTOR_VERSION,
-          model: activeModel,
+          model: usedModel,
           extraction,
           cropKeys,
         }),

@@ -133,7 +133,10 @@ export function observations(source: Source): Observation[] {
     if (parsed) add(f.metric,f.entity ?? '',f.period ?? '',parsed.raw,parsed.unit || f.unit);
   } else if (kind === 'structured_table') {
     const t = parseArtifactPayload<TableSchema>(source.cells);
-    if (!t?.headers?.length || !t.rows?.length || t.qualification) return [];
+    const nonActual = t?.basis
+      ? !['actual', 'mixed', 'unspecified'].includes(t.basis)
+      : Boolean(t?.qualification && !/\bactuals?\b/i.test(t.qualification));
+    if (!t?.headers?.length || !t.rows?.length || nonActual) return [];
     const [key,...metrics] = t.headers;
     for (const row of t.rows) {
       const label = String(row[key] ?? '').trim();

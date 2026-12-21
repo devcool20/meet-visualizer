@@ -28,12 +28,12 @@ describe('resolveProvider', () => {
   it('falls back to the default model when an override is blank', () => {
     vi.stubEnv('STASH_GEMINI_FAST_MODEL', '   ');
     vi.stubEnv('STASH_GEMINI_EMBED_KEY', 'key');
-    expect(resolveProvider('gemini').model).toBe('gemini-3.8-flash');
+    expect(resolveProvider('gemini').model).toBe('gemini-3.5-flash-lite');
   });
 
   it('lists every candidate DEV-17 asks about', () => {
     expect(providerNames()).toEqual(
-      expect.arrayContaining(['offline', 'mock', 'bedrock', 'gemini', 'anthropic', 'openrouter']),
+      expect.arrayContaining(['offline', 'mock', 'bedrock', 'bedrock-fast', 'bedrock-vision', 'bedrock-deepseek', 'gemini', 'anthropic', 'openrouter']),
     );
   });
 });
