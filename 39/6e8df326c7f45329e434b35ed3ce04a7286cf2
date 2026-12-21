@@ -1,0 +1,16 @@
+src/app/App.tsx
+  h_19ce13e54ae879 32-41,49,51-67,221-227
+src/app/landing/landing-extras.css
+  h_19ce13e54ae879 6,8-10,14,365-366
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "396e8df326c7f45329e434b35ed3ce04a7286cf2",
+  "prompts": {},
+  "humans": {
+    "h_19ce13e54ae879": {
+      "author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
