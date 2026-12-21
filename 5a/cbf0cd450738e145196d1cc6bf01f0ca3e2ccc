@@ -1,0 +1,14 @@
+supabase/migrations/20261221000000_indexing_v2.sql
+  h_19ce13e54ae879 57,61-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5acbf0cd450738e145196d1cc6bf01f0ca3e2ccc",
+  "prompts": {},
+  "humans": {
+    "h_19ce13e54ae879": {
+      "author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
