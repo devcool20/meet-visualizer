@@ -1,0 +1,76 @@
+src/app/meet/MeetingProvider.tsx
+  s_13d5ee580d78e8::t_bf3814ba399010 143,669,673,676,682,751
+  s_13d5ee580d78e8::t_babbd4e36baf84 28,142,662-665,667,670-672,674-675,677-678
+  s_13d5ee580d78e8::t_786586fd880fa7 239,310,315,317,356,661,666,668
+src/app/meet/MeetRoomPage.tsx
+  s_13d5ee580d78e8::t_bf3814ba399010 126,393
+  s_13d5ee580d78e8::t_6ae85c5956857a 19,399
+src/app/dashboard/SavedMeetingsPage.tsx
+  s_13d5ee580d78e8::t_3c9457c312d748 3-99
+  s_13d5ee580d78e8::t_d72df4be87d827 1-2,100-101
+supabase/migrations/20261221000000_meeting_archives.sql
+  s_13d5ee580d78e8::t_72ba5d7d8516b8 1,3-12
+  s_13d5ee580d78e8::t_21744e8c03fa01 2
+src/app/meet/hooks/useStashLiveCards.ts
+  s_13d5ee580d78e8::t_babbd4e36baf84 193-197,365
+  s_13d5ee580d78e8::t_bf3814ba399010 104
+  s_13d5ee580d78e8::t_c49c7e11a91464 49,186,322,395,400,901
+engine/src/vaults/intelligence.ts
+  s_13d5ee580d78e8::t_a6768f5f9c35e6 16
+  s_13d5ee580d78e8::t_cd7cca21316a64 42-45
+src/app/meet/hooks/useMeetingVault.ts
+  s_13d5ee580d78e8::t_babbd4e36baf84 41,54,56-57,179
+  s_13d5ee580d78e8::t_9430222fa133de 40,52,55,143,173
+src/app/meet/components/EndMeetingDialog.tsx
+  s_13d5ee580d78e8::t_babbd4e36baf84 1,6-7,9-15,17-19,21-23
+engine/src/vaults/access.test.ts
+  s_13d5ee580d78e8::t_b3cc747d99e209 10,40-60,168-195,239-240,243-246
+  s_13d5ee580d78e8::t_ec15b9bee36d28 6,11-13,26-39,196-238,241-242
+engine/src/meeting/registry.ts
+  s_13d5ee580d78e8::t_72ba5d7d8516b8 119-122,423,753-755
+  s_13d5ee580d78e8::t_bf3814ba399010 314-316
+  s_13d5ee580d78e8::t_f449404bc8f4aa 424-425,697,718,739-740,748-749,859
+engine/src/server.ts
+  s_13d5ee580d78e8::t_72ba5d7d8516b8 141-145,154
+engine/src/vaults/intelligence.test.ts
+  s_13d5ee580d78e8::t_6c0f7cf6e4a7ae 180-186
+src/app/dashboard/meeting-archive.ts
+  s_13d5ee580d78e8::t_649eeef6b7501c 49-57
+  s_13d5ee580d78e8::t_cce37d2411f483 1-48,58-154
+engine/src/vaults/service.ts
+  s_13d5ee580d78e8::t_72ba5d7d8516b8 1,8,370-373,1177-1184,1186-1193,1195-1204,1206-1241,1245-1250,1252-1259,1268-1269
+  s_13d5ee580d78e8::t_a6768f5f9c35e6 650,669-680,690-697,722-724,726,742,745,758
+  s_13d5ee580d78e8::t_5dd7db989e2db7 705-706,714,729,762-768,803,841,1185,1194,1205,1242-1244,1251,1296
+engine/src/context/session-context.ts
+  s_13d5ee580d78e8::t_bf3814ba399010 95
+engine/src/meeting/registry.test.ts
+  s_13d5ee580d78e8::t_6c0f7cf6e4a7ae 569-583
+engine/src/generation/card-generator.ts
+  s_13d5ee580d78e8::t_e37f76451a312d 254
+engine/src/generation/request-intent.ts
+  s_13d5ee580d78e8::t_6a144b5c3d2063 13-14
+packages/meeting-spec/src/types.ts
+  s_13d5ee580d78e8::t_feb089b47cb321 116,141
+packages/meeting-spec/src/validate.ts
+  s_13d5ee580d78e8::t_fb3cc3588ad528 130
+src/app/dashboard/DashboardShell.tsx
+  s_13d5ee580d78e8::t_e426c7779f0f15 7-8,21,75
+src/main.tsx
+  s_13d5ee580d78e8::t_a1787729a1efa6 13,222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b01adb39e0c35ab707b4b71870eabc513ea91ece",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
