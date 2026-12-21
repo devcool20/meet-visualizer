@@ -1,0 +1,19 @@
+src/app/landing/MeetingExample.tsx
+  s_6b6c307a1ff96a::t_106198d7f033ac 157-158,194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d43e1b2fa63d040469e81f34e4a917c0bbbd405d",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
