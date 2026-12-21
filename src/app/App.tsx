@@ -29,6 +29,16 @@ import "./landing/landing-extras.css";
 
 const sections = [["Demo","demo"],["Vaults","features"],["Peer mesh","peer-mesh"],["Screen Ask","screen-ask"],["Sketchpad","sketchpad"]];
 
+function layoutTop(el: HTMLElement) {
+  let top = 0;
+  let node: HTMLElement | null = el;
+  while (node) {
+    top += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return top;
+}
+
 function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
   const el = document.getElementById(id);
   if (!el) return;
@@ -36,15 +46,25 @@ function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
     node.setAttribute("data-arrive", "in");
   });
   if (el.getAttribute("data-arrive") === "waiting") el.setAttribute("data-arrive", "in");
+
   const nav = document.querySelector<HTMLElement>(".sky-nav");
-  const navBottom = nav ? nav.getBoundingClientRect().bottom : 76;
-  const clearance = Math.ceil(navBottom + 16);
-  const rect = el.getBoundingClientRect();
-  const avail = window.innerHeight - clearance;
-  const top = rect.height < avail - 24
-    ? rect.top + window.scrollY - clearance - Math.max(0, (avail - rect.height) / 2)
-    : rect.top + window.scrollY - clearance;
-  window.scrollTo({ top: Math.max(0, top), behavior });
+  const navBottom = nav ? nav.offsetTop + nav.offsetHeight : 76;
+  const topGap = 20;
+  const bottomGap = 20;
+  const avail = window.innerHeight - navBottom - topGap - bottomGap;
+
+  // Use offsetTop / offsetHeight so entrance transforms (`surface-in` translate) never skew the target.
+  const cs = getComputedStyle(el);
+  const padTop = parseFloat(cs.paddingTop) || 0;
+  const padBottom = parseFloat(cs.paddingBottom) || 0;
+  const contentTop = layoutTop(el) + padTop;
+  const contentHeight = Math.max(1, el.offsetHeight - padTop - padBottom);
+
+  const desiredTop = contentHeight <= avail
+    ? contentTop - navBottom - topGap - (avail - contentHeight) / 2
+    : contentTop - navBottom - topGap;
+
+  window.scrollTo({ top: Math.max(0, Math.round(desiredTop)), behavior });
 }
 
 function Header({workspace}:{workspace:boolean}) {
@@ -198,7 +218,13 @@ export default function App() {
         <p><span>Ask out loud.</span> <span>See the answer in your call.</span></p>
         <div className="sky-actions">
           <Link to="/meet" className="ink-button" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"hero"})}><Video size={20}/> Open meeting room</Link>
-          <a href="#demo" className="snow-button" onClick={()=>trackEvent("cta_clicked",{cta_name:"try_demo",location:"hero"})}><Play size={15} fill="currentColor"/> Try the demo</a>
+          <a href="#demo" className="snow-button" onClick={e=>{
+            e.preventDefault();
+            trackEvent("cta_clicked",{cta_name:"try_demo",location:"hero"});
+            const reduced = document.documentElement.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            scrollToSection("demo", reduced ? "auto" : "smooth");
+            window.history.replaceState(null, "", "#demo");
+          }}><Play size={15} fill="currentColor"/> Try the demo</a>
         </div>
       </section>
       <MeetingExample/>

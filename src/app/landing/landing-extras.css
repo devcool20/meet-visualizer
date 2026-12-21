@@ -3,12 +3,15 @@
    Exact Meeting Card UI, Botanical Meadow Flowers, and Sparkling Wordmark
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* Reliable anchor clearance beneath the floating fixed navbar (beats sky.css & first-call.css) */
+/* Let CSS-hash fallback land content right below the fixed navbar, while JS centers it exactly. */
 .signal-home.sky-home :is(#demo, #features, #voice, #peer-mesh, #screen-ask, #sketchpad, #integrations) {
+  scroll-margin-top: 0;
+}
+.signal-home.sky-home #demo {
   scroll-margin-top: 96px;
 }
 @media (max-width: 650px) {
-  .signal-home.sky-home :is(#demo, #features, #voice, #peer-mesh, #screen-ask, #sketchpad, #integrations) {
+  .signal-home.sky-home #demo {
     scroll-margin-top: 76px;
   }
 }
@@ -359,6 +362,8 @@
   display: block;
   width: 100%;
   height: auto;
+  max-height: min(395px, 56vh);
+  margin: 0 auto;
 }
 
 .pm-halo-core {
