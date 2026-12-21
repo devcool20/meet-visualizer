@@ -154,8 +154,8 @@ export default function MeetingExample() {
   },[step,playing,inView,example.question]);
   const card:CardSpec = {
     v:1,id:"sample",revision:selected,title:example.metric,
-    roomScale:.72,
-    roomPlacement:{x:0,y:.04},
+    roomScale:row ? .88 : .76,
+    roomPlacement:{x:0,y:.03},
     blocks:[{kind:"text",paragraphs:["An overnight flight that arrives the next morning."]}],
   };
   return <>
@@ -191,7 +191,7 @@ export default function MeetingExample() {
                 </article>}/>
             }
             {revealed && row && <MovableRoomCard
-              card={{...card,id:"sample-insight",title:row.metric+" insight",roomScale:.72,roomPlacement:{x:1,y:.04}}}
+              card={{...card,id:"sample-insight",title:row.metric+" insight",roomScale:.76,roomPlacement:{x:1,y:.03}}}
               editable paired override={insight}
               onUpdate={patch=>{setStep(-1);pause(false);setInsight(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
               renderContent={collapsed=>{
