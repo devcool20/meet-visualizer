@@ -1,0 +1,31 @@
+engine/src/vaults/search.ts
+  s_a6cd64d1999b29::t_613258303d1951 390-395,402,405,412
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_14c5e3e2f5991a 977,1050
+src/lib/vaultGlossary.ts
+  s_e3147c3b8969b5::t_18e96752d95da0 3-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "875864e82bbb3dfaedb02c22ed30f514cf301e38",
+  "prompts": {},
+  "sessions": {
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
