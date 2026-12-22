@@ -34,6 +34,18 @@ export interface VaultAnswer {
   retrievalMs: number;
   answerMs: number;
 }
+export interface VaultPartial {
+  title: string;
+  summary: string;
+}
+export interface PriorMeetingSummary {
+  title: string;
+  endedAt: string;
+  keyCards: string[];
+  decisions: string[];
+  openQuestions: string[];
+  entities: string[];
+}
 export type AccessToken = () => Promise<string | null>;
 export type VaultProgress =
   | 'searching'
@@ -59,7 +71,13 @@ export class VaultRequestError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
-export async function vaultRequest<T>(token: AccessToken, path = '', init: RequestInit = {}, onProgress?: (stage: VaultProgress) => void): Promise<T> {
+export async function vaultRequest<T>(
+  token: AccessToken,
+  path = '',
+  init: RequestInit = {},
+  onProgress?: (stage: VaultProgress) => void,
+  onPartial?: (partial: VaultPartial) => void,
+): Promise<T> {
   const access = await token();
   if (!access) throw new Error('Log in to use private vaults.');
   const headers = new Headers(init.headers);
@@ -67,7 +85,7 @@ export async function vaultRequest<T>(token: AccessToken, path = '', init: Reque
   const distinctId = getAnalyticsDistinctId();
   if (distinctId) headers.set('X-PostHog-Distinct-Id', distinctId);
   if (typeof init.body === 'string') headers.set('Content-Type', 'application/json');
-  if (onProgress) headers.set('Accept', 'application/x-ndjson, application/json');
+  if (onProgress || onPartial) headers.set('Accept', 'application/x-ndjson, application/json');
   const response = await fetch(apiBaseUrl() + '/api/vaults' + path, { ...init, headers, cache: 'no-store' });
   if (response.status === 204) return undefined as T;
   if (response.ok && response.body && response.headers.get('Content-Type')?.includes('application/x-ndjson')) {
@@ -86,7 +104,11 @@ export async function vaultRequest<T>(token: AccessToken, path = '', init: Reque
           const frame = JSON.parse(line);
           if (frame.error) throw new VaultRequestError(frame.error.status, frame.error.message);
           if ('result' in frame) return frame.result;
-          if (Object.hasOwn(vaultProgressLabel, frame.stage)) onProgress?.(frame.stage);
+          if (frame.partial && typeof frame.partial.title === 'string') {
+            onPartial?.({ title: frame.partial.title, summary: String(frame.partial.summary ?? '') });
+          } else if (Object.hasOwn(vaultProgressLabel, frame.stage)) {
+            onProgress?.(frame.stage);
+          }
         }
         if (done) throw new VaultRequestError(502, 'The vault connection ended before the answer arrived.');
       }
@@ -111,6 +133,7 @@ export async function askVault(
     context?: VaultClientContext;
     documentIds?: string[];
     onProgress?: (stage: VaultProgress) => void;
+    onPartial?: (partial: VaultPartial) => void;
   } = {},
 ) {
   const result = await vaultRequest<VaultAnswer>(token, options.seat ? '/meeting/answer' : '/' + vaultId + '/answer', {
@@ -125,7 +148,7 @@ export async function askVault(
     }),
     signal: options.signal,
     ...(options.seat ? { headers: { 'x-stash-vault-seat': options.seat } } : {}),
-  }, options.onProgress);
+  }, options.onProgress, options.onPartial);
   const parsed = parseCardSpec(result.card);
   if (!parsed.ok) throw new Error('The private answer could not be displayed.');
   const visual = vaultChartSchema.safeParse(result.visualization);

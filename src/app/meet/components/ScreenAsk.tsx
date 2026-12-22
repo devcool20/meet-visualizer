@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CardSpec } from '@stash/card-spec';
 import { AnswerReveal } from '@/app/components/AnswerReveal';
-import { vaultRequest, VaultRequestError, type AccessToken, type VaultAnswer } from '@/lib/vaults';
+import { vaultRequest, VaultRequestError, type AccessToken, type VaultAnswer, type VaultClientContext } from '@/lib/vaults';
 import { gestureBounds, gestureFrameCrop, type ScreenPoint } from '../lib/screen-crop';
 import { VaultAnswerView } from '@/app/dashboard/VaultAnswerView';
 import './screen-ask.css';
 
-export function ScreenAsk({ token, owner, seat, vaultId, documentId, recordAnswer }: {
-  token: AccessToken; owner?: string; seat?: string | null; vaultId?: string; documentId?: string; recordAnswer?: (answer: VaultAnswer, question: string) => void;
+export function ScreenAsk({ token, owner, seat, vaultId, documentId, sessionContext, recordAnswer }: {
+  token: AccessToken; owner?: string; seat?: string | null; vaultId?: string; documentId?: string; sessionContext?: VaultClientContext; recordAnswer?: (answer: VaultAnswer, question: string) => void;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -111,7 +111,7 @@ export function ScreenAsk({ token, owner, seat, vaultId, documentId, recordAnswe
       void vaultRequest<CardSpec>(token, '/meeting/screen-answer', {
         method: 'POST', signal: controller.signal,
         ...(seat && vaultId ? { headers: { 'x-stash-vault-seat': seat } } : {}),
-        body: JSON.stringify({ image, vaultId, documentId: documentId || undefined }),
+        body: JSON.stringify({ image, vaultId, documentId: documentId || undefined, context: sessionContext }),
       }).then(card => {
         if (controller.signal.aborted) return;
         setAnswer(card);

@@ -18,10 +18,12 @@ RUN cd engine && npx esbuild src/server.ts src/vaults/extract-worker.ts src/vaul
 
 FROM node:20-slim AS runner
 
+ARG GIT_SHA=dev
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=5000
+ENV ORUMI_RELEASE=${GIT_SHA}
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
 

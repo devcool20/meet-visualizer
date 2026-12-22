@@ -37,6 +37,7 @@ import { RoomDevices } from './components/RoomDevices';
 import { MeetingNotice } from './components/MeetingNotice';
 import { RemoteAudio } from './components/RemoteAudio';
 import { MeetingPrivateAnswer, MeetingVaultSelector } from './components/MeetingVault';
+import { ContextBoardPill } from './components/ContextBoardPill';
 import { NativeCardLayer } from './components/NativeCardLayer';
 import { MeetingStage } from './components/MeetingStage';
 import { MeetingControls } from './components/MeetingControls';
@@ -170,6 +171,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
       {ending && <EndMeetingDialog onClose={() => setEnding(false)} />}
       <MeetingControls onOpenInvite={() => setInviteOpen(true)} onLeave={onLeave} drawingDockRef={setDrawingDock} />
       <MeetingPrivateAnswer />
+      <ContextBoardPill />
       <SidePanel />
       <AnimatePresence>{inviteOpen ? <InviteDialog onClose={() => setInviteOpen(false)} /> : null}</AnimatePresence>
     </MeetFrame>

@@ -51,8 +51,9 @@ export async function presentVerifiedDraft(input: {
   figures: Map<string, { row: Source; figure: import('../artifacts.js').FigureArtifact }>;
   store?: AgentStore;
   webSources?: Map<string, { title: string; url: string; excerpt: string }>;
+  conflictNotes?: string[];
 }): Promise<VaultAnswerResult> {
-  const { draft, citedSources, computations, figures, store, webSources } = input;
+  const { draft, citedSources, computations, figures, store, webSources, conflictNotes } = input;
 
   if (draft.answerKind === 'refuse') {
     const msg = draft.refusalReason || draft.summary || 'I could not find enough evidence in this vault for that question.';
@@ -166,6 +167,16 @@ export async function presentVerifiedDraft(input: {
   const cleanBullets = draft.bullets.map(cleanBullet).filter(Boolean).slice(0, visualization ? 3 : 6);
   if (cleanBullets.length) {
     blocks.push({ kind: 'bullets', items: cleanBullets });
+  }
+  const allConflicts = [
+    ...(draft.conflictNote?.trim() ? [draft.conflictNote.trim()] : []),
+    ...(conflictNotes ?? []),
+  ].slice(0, 2);
+  if (allConflicts.length) {
+    blocks.push({
+      kind: 'status_list',
+      rows: allConflicts.map((text) => ({ state: 'warn', text: text.slice(0, 140) })),
+    });
   }
 
   return {

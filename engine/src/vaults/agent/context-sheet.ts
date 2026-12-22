@@ -1,5 +1,15 @@
 import type { ContextVaultDoc, MeetingSessionContext } from '../../context/session-context.js';
 import type { DocCatalog } from '../artifacts.js';
+import type { VaultCheatSheet } from '../doc-catalog.js';
+
+export interface PriorMeetingMemory {
+  title: string;
+  endedAt: string;
+  keyCards: string[];
+  decisions: string[];
+  openQuestions: string[];
+  entities: string[];
+}
 
 export interface VaultDocSummary {
   id: string;
@@ -46,6 +56,8 @@ export interface ContextSheet {
     openQuestions: string[];
     digest: string;
   };
+  vaultCheatSheet?: VaultCheatSheet;
+  priorMeetings?: PriorMeetingMemory[];
 }
 
 export function buildContextSheet(input: {
@@ -56,6 +68,8 @@ export function buildContextSheet(input: {
   scopedDocumentIds?: string[];
   selectedText?: string;
   screenHint?: string;
+  vaultCheatSheet?: VaultCheatSheet;
+  priorMeetings?: PriorMeetingMemory[];
 }): ContextSheet {
   const session = input.session;
   const rawDocs = input.docs ?? session?.activeVault?.documents ?? [];
@@ -114,6 +128,8 @@ export function buildContextSheet(input: {
       text: u.text.slice(0, 180),
     })),
     ...(session?.speechBrief?.digest ? { speechBrief: session.speechBrief } : {}),
+    ...(input.vaultCheatSheet ? { vaultCheatSheet: input.vaultCheatSheet } : {}),
+    ...(input.priorMeetings?.length ? { priorMeetings: input.priorMeetings.slice(0, 3) } : {}),
   };
 }
 
@@ -139,6 +155,9 @@ export function renderContextSheetForPrompt(sheet: ContextSheet): string {
             ...(d.effectiveDate ? { effectiveDate: d.effectiveDate } : {}),
             ...(d.sourcePriority ? { priority: d.sourcePriority } : {}),
           })),
+          ...(sheet.vaultCheatSheet?.overlaps.length
+            ? { metricOverlaps: sheet.vaultCheatSheet.overlaps.slice(0, 6) }
+            : {}),
         }
       : null,
     selectedText: sheet.selectedText,
@@ -146,6 +165,16 @@ export function renderContextSheetForPrompt(sheet: ContextSheet): string {
     recentCards: sheet.recentCards,
     recentCaptions: sheet.recentCaptions,
     ...(sheet.speechBrief ? { speechBrief: sheet.speechBrief.digest } : {}),
+    ...(sheet.priorMeetings?.length
+      ? {
+          priorMeetings: sheet.priorMeetings.map((m) => ({
+            title: m.title,
+            endedAt: m.endedAt,
+            ...(m.decisions.length ? { decisions: m.decisions.slice(0, 2) } : {}),
+            ...(m.openQuestions.length ? { openQuestions: m.openQuestions.slice(0, 2) } : {}),
+          })),
+        }
+      : {}),
   };
   return JSON.stringify(payload);
 }

@@ -2,6 +2,7 @@ import type { CardSpec, VaultChart } from '@stash/card-spec';
 import { analyzeSpeechContext, type SpeechContextBrief } from '@stash/meeting-spec';
 import type { ICache } from '../services/cache.js';
 import { userKey } from '../services/cache.js';
+import type { DocCatalog } from '../vaults/artifacts.js';
 
 export interface ContextParticipant {
   name: string;
@@ -21,6 +22,8 @@ export interface ContextVaultDoc {
   headings?: string[];
   figures?: string[];
   tables?: string[];
+  factStatus?: string | null;
+  catalog?: DocCatalog;
 }
 
 export interface ChartSnapshot {

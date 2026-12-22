@@ -5,12 +5,13 @@ import type { MeetingSessionContext } from '../../context/session-context.js';
 import { asksForPercentage, clarificationCard, noEvidence, type Source, type VaultAnswerResult } from '../answer.js';
 import { parseArtifactPayload, parseArtifactType, parseNumericText, tableUnit, type FigureArtifact } from '../artifacts.js';
 import { buildChartFromFigure, inferChartPreferenceFromQuestion, wantsChart } from '../data-engine.js';
-import { buildContextSheet, renderContextSheetForPrompt, type VaultDocSummary } from './context-sheet.js';
+import { buildContextSheet, renderContextSheetForPrompt, type PriorMeetingMemory, type VaultDocSummary } from './context-sheet.js';
+import type { VaultCheatSheet } from '../doc-catalog.js';
 import { compactMessagesForTurn, runRoleToolTurn } from './model-router.js';
 import { presentVerifiedDraft } from './presenter.js';
 import type { AgentStore, StoredTableMeta } from './store.js';
 import { executeAgentTool, getAgentTools, type AgentProgressStage, type ToolRuntimeState } from './tools.js';
-import { requestedYears, verifyAgentDraft } from './verifier.js';
+import { detectCrossDocConflicts, requestedYears, verifyAgentDraft } from './verifier.js';
 
 export interface RunAgentLoopInput {
   question: string;
@@ -28,7 +29,11 @@ export interface RunAgentLoopInput {
   budgetMs?: number;
   routerProviders?: GenerationProvider[];
   synthProviders?: GenerationProvider[];
+  vaultCheatSheet?: VaultCheatSheet;
+  priorMeetings?: PriorMeetingMemory[];
   onProgress?: (stage: AgentProgressStage, detail?: string) => void;
+  /** Streams an unverified draft headline/summary immediately so the card paints before verification completes. */
+  onPartial?: (partial: { title: string; summary: string }) => void;
 }
 
 export interface AgentLoopResult extends VaultAnswerResult {
@@ -353,6 +358,8 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     scopedDocumentIds: input.scopedDocumentIds,
     selectedText: input.selectedText,
     screenHint: input.screenHint,
+    vaultCheatSheet: input.vaultCheatSheet,
+    priorMeetings: input.priorMeetings,
   });
 
   const state: ToolRuntimeState = {
@@ -389,12 +396,21 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     if (fastChart) return fastChart;
   }
 
+  // Tier 1 speedup: skip noisy searchFacts prefetch when every scoped ready doc only has fallback_regex facts.
+  const scopedReadyDocs = (input.docs ?? []).filter(
+    (d) => d.status === 'ready' && (!input.scopedDocumentIds?.length || input.scopedDocumentIds.includes(d.id)),
+  );
+  const skipFactsPrefetch =
+    scopedReadyDocs.length > 0 && scopedReadyDocs.every((d) => d.factStatus === 'fallback_regex' || d.factStatus === 'skipped');
+
   // Speculative parallel prefetch before Turn 0: eliminates a full LLM round-trip for 80%+ of vault questions
   // while keeping all tools available for multi-hop, full-table math, and verification repair.
   const [prefetchedRows, prefetchedFactRows] = input.store
     ? await Promise.all([
         input.store.searchEvidence(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: 12 }).catch(() => []),
-        input.store.searchFacts(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: 6 }).catch(() => []),
+        skipFactsPrefetch
+          ? Promise.resolve([])
+          : input.store.searchFacts(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: 6 }).catch(() => []),
       ])
     : [[], []];
 
@@ -482,6 +498,36 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     };
   });
 
+  // Tier 2 smart fallback: inline the top 2 ranked candidate figures with structured series & computationIds
+  // so ambiguous or multi-metric questions (e.g. "compare gross margin with cohort retention") finish in 1 turn.
+  const qCore = new Set(coreSubjectTokens(normalizedQuestion));
+  const candidateFigures = [...state.figures.entries()]
+    .filter(([key]) => !/^\d+$/.test(key))
+    .map(([, entry]) => {
+      const { row, figure } = entry;
+      const figTokens = coreSubjectTokens(`${figure.figureId} ${figure.title} ${figure.caption ?? ''} ${figure.series.map((s) => s.name).join(' ')}`);
+      const overlap = figTokens.filter((t) => qCore.has(t)).length;
+      const comp = [...state.computations.values()].find((c) => c.op === 'figure_chart' && c.tableId === figure.figureId);
+      return { row, figure, comp, overlap };
+    })
+    .filter((x) => x.figure.series.length > 0 && x.overlap > 0)
+    .sort((a, b) => b.overlap - a.overlap || (b.figure.confidence === 'high' ? 1 : 0) - (a.figure.confidence === 'high' ? 1 : 0))
+    .slice(0, 2)
+    .map(({ row, figure, comp }) => ({
+      sourceId: String(row.id),
+      figureId: figure.figureId,
+      title: figure.title,
+      kind: figure.kind,
+      ...(figure.unit ? { unit: figure.unit } : {}),
+      ...(figure.qualification ? { qualification: figure.qualification } : {}),
+      ...(comp ? { computationId: comp.id } : {}),
+      series: figure.series.slice(0, 3).map((s) => ({
+        name: s.name,
+        ...(s.unit ? { unit: s.unit } : {}),
+        points: s.points.slice(0, 12),
+      })),
+    }));
+
   const messages: AgentMessage[] = [
     { role: 'system', content: buildSystemPrompt(hasVault, allowWeb) },
     {
@@ -495,6 +541,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
         ...(compactTables.length ? { tables: compactTables } : {}),
         ...(prefetchedEvidence.length ? { prefetchedEvidence } : {}),
         ...(prefetchedFacts.length ? { prefetchedFacts } : {}),
+        ...(candidateFigures.length ? { candidateFigures } : {}),
       }),
     },
   ];
@@ -586,6 +633,13 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     }
 
     if (state.finalDraft) {
+      // Tier 1 perceived-speed win: stream unverified headline + summary while verification runs
+      if (state.finalDraft.answerKind !== 'refuse' && state.finalDraft.title.trim()) {
+        input.onPartial?.({
+          title: state.finalDraft.title.trim().slice(0, 64),
+          summary: state.finalDraft.summary.trim().slice(0, 260),
+        });
+      }
       state.onProgress?.('verifying');
       const verification = verifyAgentDraft({
         question: normalizedQuestion,
@@ -598,6 +652,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
         allowWebOnly: !hasVault && allowWeb,
       });
       if (verification.ok) {
+        const conflictNotes = detectCrossDocConflicts(verification.citedSources);
         const presented = await presentVerifiedDraft({
           draft: state.finalDraft,
           citedSources: verification.citedSources,
@@ -605,6 +660,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
           figures: state.figures,
           store: state.store,
           webSources: state.webSources,
+          conflictNotes,
         });
         return {
           ...presented,

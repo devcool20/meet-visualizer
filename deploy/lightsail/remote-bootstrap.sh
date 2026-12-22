@@ -26,8 +26,9 @@ fi
 
 rm -rf "${SRC_DIR}"
 git clone --depth 1 --branch "${REF}" "${REPO_URL}" "${SRC_DIR}"
+GIT_SHA="$(git -C "${SRC_DIR}" rev-parse --short HEAD)"
 
-docker build -f "${SRC_DIR}/engine/Dockerfile" -t orumi-engine:latest "${SRC_DIR}"
+docker build --build-arg GIT_SHA="${GIT_SHA}" -f "${SRC_DIR}/engine/Dockerfile" -t orumi-engine:latest "${SRC_DIR}"
 
 cp "${SRC_DIR}/deploy/lightsail/docker-compose.yml" "${APP_DIR}/"
 cp "${SRC_DIR}/deploy/lightsail/Caddyfile" "${APP_DIR}/"
@@ -37,5 +38,9 @@ cd "${APP_DIR}"
 /usr/local/bin/docker-compose --env-file .env up -d --force-recreate
 
 sleep 5
-curl -fsS "http://127.0.0.1/health" || curl -fsS "http://127.0.0.1:5000/health" || true
-echo "Bootstrap done."
+HEALTH="$(curl -fsS "http://127.0.0.1/health" || curl -fsS "http://127.0.0.1:5000/health" || true)"
+echo "${HEALTH}"
+if [[ -n "${HEALTH}" ]] && ! echo "${HEALTH}" | grep -q "\"release\":\"${GIT_SHA:0:8}\""; then
+  echo "WARNING: /health release did not match expected GIT_SHA ${GIT_SHA}" >&2
+fi
+echo "Bootstrap done (release=${GIT_SHA})."

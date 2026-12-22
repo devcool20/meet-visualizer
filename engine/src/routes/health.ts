@@ -11,7 +11,7 @@ export function createHealthRouter(): Router {
   router.get('/health', (_req, res) => {
     res.json({
       status: 'ok',
-      release: (process.env.ORUMI_RELEASE || process.env.RENDER_GIT_COMMIT)?.slice(0, 8),
+      release: (process.env.ORUMI_RELEASE || process.env.GIT_SHA || process.env.RENDER_GIT_COMMIT)?.slice(0, 8),
       mode: config.isLocal ? 'local' : 'production',
       mocks: {
         notion: config.useMockNotion,

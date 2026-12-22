@@ -301,16 +301,24 @@ export class VaultSearch {
   }
 
   async manifest(owner: string, vault: string): Promise<ContextVaultDoc[]> {
-    const docs = await this.db
+    let docs: { data: any[] | null; error: any } = await this.db
       .from('vault_documents')
-      .select('id,name,status,updated_at,effective_date,source_priority,knowledge_vaults!inner(owner_id)')
+      .select('id,name,status,updated_at,effective_date,source_priority,fact_status,doc_catalog,knowledge_vaults!inner(owner_id)')
       .eq('vault_id', vault)
       .eq('knowledge_vaults.owner_id', owner)
       .order('created_at', { ascending: false });
+    if (docs.error?.code === '42703') {
+      docs = await this.db
+        .from('vault_documents')
+        .select('id,name,status,updated_at,effective_date,source_priority,knowledge_vaults!inner(owner_id)')
+        .eq('vault_id', vault)
+        .eq('knowledge_vaults.owner_id', owner)
+        .order('created_at', { ascending: false });
+    }
     if (docs.error) throw docs.error;
     if (!docs.data?.length) return [];
 
-    const revision = JSON.stringify(docs.data.map((d) => [d.id, d.status, d.updated_at, d.effective_date, d.source_priority]));
+    const revision = JSON.stringify(docs.data.map((d) => [d.id, d.status, d.updated_at, d.effective_date, d.source_priority, d.fact_status ?? null]));
     const key = owner + ':' + vault;
     const hit = this.manifestCache.get(key);
     if (hit?.revision === revision) return hit.docs;
@@ -342,6 +350,8 @@ export class VaultSearch {
         status: d.status,
         effective_date: d.effective_date,
         source_priority: d.source_priority,
+        ...(d.fact_status != null ? { factStatus: d.fact_status } : {}),
+        ...(d.doc_catalog ? { catalog: d.doc_catalog } : {}),
         ...(ov ? { title: ov.title, pageCount: ov.pageCount, summary: ov.summary, headings: ov.headings, figures: ov.figures, tables: ov.tables } : {}),
       };
     });

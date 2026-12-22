@@ -290,6 +290,9 @@ export class SupabaseAgentStore implements AgentStore {
     private opts: {
       signUrl?: (key: string) => Promise<string | null>;
       rereadFigure?: (fig: FigureArtifact, row: Source) => Promise<FigureArtifact | null>;
+      /** Preloaded RAM cache for listTables() keyed by (owner, vault, docsRevision) to skip a Postgres round-trip. */
+      cachedTables?: StoredTableMeta[];
+      onTablesLoaded?: (tables: StoredTableMeta[]) => void;
     } = {},
   ) {}
 
@@ -520,6 +523,11 @@ export class SupabaseAgentStore implements AgentStore {
   }
 
   async listTables(documentIds?: string[]): Promise<StoredTableMeta[]> {
+    if (this.opts.cachedTables) {
+      return documentIds?.length
+        ? this.opts.cachedTables.filter((t) => documentIds.includes(t.documentId))
+        : this.opts.cachedTables;
+    }
     let q = this.db
       .from('vault_tables')
       .select('id,document_id,title,location,page_num,headers,units,qualification,basis,row_count,vault_documents!inner(name,effective_date,source_priority)')
@@ -530,7 +538,7 @@ export class SupabaseAgentStore implements AgentStore {
     if (documentIds?.length) q = q.in('document_id', documentIds);
     const { data, error } = await q;
     if (error || !data) return [];
-    return data.map((t: any) => ({
+    const mapped = data.map((t: any) => ({
       tableId: t.id,
       documentId: t.document_id,
       documentName: t.vault_documents?.name ?? 'Document',
@@ -545,6 +553,8 @@ export class SupabaseAgentStore implements AgentStore {
       effectiveDate: t.vault_documents?.effective_date ?? null,
       sourcePriority: t.vault_documents?.source_priority ?? 0,
     }));
+    if (!documentIds?.length) this.opts.onTablesLoaded?.(mapped);
+    return mapped;
   }
 
   async loadTable(tableId: string, allowedDocumentIds?: string[]): Promise<StoredTableData | null> {

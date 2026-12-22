@@ -29,7 +29,45 @@ export interface AgentDraft {
   image?: { figureId: string; caption?: string };
   flowSteps?: string[];
   insight?: { headline: string; summary: string; bullets?: string[]; caveat?: string };
+  conflictNote?: string;
   refusalReason?: string;
+}
+
+/**
+ * Detect when two cited sources (different files or dates) disagree on values for the
+ * same query context so the presenter can render a clear side-by-side resolution callout.
+ */
+export function detectCrossDocConflicts(citedSources: Source[]): string[] {
+  if (citedSources.length < 2) return [];
+  const byFile = new Map<string, Source[]>();
+  for (const src of citedSources) {
+    const key = src.name.toLowerCase();
+    byFile.set(key, [...(byFile.get(key) ?? []), src]);
+  }
+  if (byFile.size < 2) return [];
+
+  const ranked = [...byFile.values()]
+    .map((group) => group[0])
+    .sort((a, b) =>
+      (b.source_priority ?? 0) - (a.source_priority ?? 0) ||
+      String(b.effective_date ?? '').localeCompare(String(a.effective_date ?? '')),
+    );
+  const notes: string[] = [];
+  const winner = ranked[0];
+  const winnerNums = new Set(extractNumbersNormalized(winner.content).filter((n) => Math.abs(n) >= 1 && !(n >= 1900 && n <= 2099)));
+  for (const other of ranked.slice(1)) {
+    const otherNums = extractNumbersNormalized(other.content).filter((n) => Math.abs(n) >= 1 && !(n >= 1900 && n <= 2099));
+    const differs = otherNums.some((n) => ![...winnerNums].some((w) => Math.abs(w - n) <= Math.max(0.5, Math.abs(w) * 1e-3)));
+    const dateDiff = Boolean(winner.effective_date && other.effective_date && winner.effective_date !== other.effective_date);
+    const prioDiff = (winner.source_priority ?? 0) !== (other.source_priority ?? 0);
+    if (differs && (dateDiff || prioDiff)) {
+      const reason = prioDiff ? 'higher priority' : 'newer effective date';
+      const wDate = winner.effective_date ? ` (${winner.effective_date})` : '';
+      const oDate = other.effective_date ? ` (${other.effective_date})` : '';
+      notes.push(`Conflict resolved (${reason}): ${winner.name}${wDate} vs ${other.name}${oDate}`);
+    }
+  }
+  return notes.slice(0, 2);
 }
 
 export interface VerifierIssue {

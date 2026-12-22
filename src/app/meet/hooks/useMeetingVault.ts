@@ -2,7 +2,7 @@ import { expandQuestion } from '@/lib/vaultGlossary';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVaultChartPreference } from '@/lib/useVaultChartPreference';
 import type { CardUpdate } from '../lib/card-layout';
-import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type Vault, type VaultAnswer, type VaultClientContext, type VaultDocument, type VaultProgress } from '@/lib/vaults';
+import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type PriorMeetingSummary, type Vault, type VaultAnswer, type VaultClientContext, type VaultDocument, type VaultPartial, type VaultProgress } from '@/lib/vaults';
 
 export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken, sessionContext?: VaultClientContext) {
   const [requested, setRequested] = useState<string | null>(null);
@@ -124,7 +124,9 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     return () => cancelAnimationFrame(frame);
   }, [answer]);
   const [documentList, setDocumentList] = useState<{ vaultId: string; items: VaultDocument[] }>();
+  const [priorMemory, setPriorMemory] = useState<{ vaultId: string; items: PriorMeetingSummary[] }>();
   const [progress, setProgress] = useState<VaultProgress>();
+  const [partial, setPartial] = useState<VaultPartial>();
   const [documentFocus, setDocumentFocus] = useState<{ vaultId: string; id: string }>();
   const focusId = documentFocus && documentFocus.vaultId === selected?.id ? documentFocus.id : '';
   const focusVaultId = selected?.id;
@@ -134,6 +136,9 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     void vaultRequest<VaultDocument[]>(token, `/${focusVaultId}/documents`, { signal: abort.signal })
       .then(items => { if (!abort.signal.aborted) setDocumentList({ vaultId: focusVaultId, items }); })
       .catch(() => { if (!abort.signal.aborted) setDocumentList(undefined); });
+    void vaultRequest<{ items: PriorMeetingSummary[] }>(token, `/${focusVaultId}/memory`, { signal: abort.signal })
+      .then(res => { if (!abort.signal.aborted) setPriorMemory({ vaultId: focusVaultId, items: res.items ?? [] }); })
+      .catch(() => { if (!abort.signal.aborted) setPriorMemory(undefined); });
     return () => abort.abort();
   }, [focusVaultId, token]);
   const privateAsk = useMemo(() => requested || selected || changing ? async (text: string, signal: AbortSignal) => {
@@ -142,6 +147,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     const start = performance.now();
     const askedAt = Date.now();
     setProgress(undefined);
+    setPartial(undefined);
     const ask = () => askVault(token, selected.id, expandQuestion(owner,selected.id,text), {
       seat,
       signal,
@@ -150,6 +156,9 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
       documentIds: focusId ? [focusId] : undefined,
       onProgress: stage => {
         if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) setProgress(stage);
+      },
+      onPartial: draft => {
+        if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) setPartial(draft);
       },
     });
     const result = await ask().catch(async err => {
@@ -166,6 +175,8 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
       } else throw err;
       if (!current()) throw err;
       return ask();
+    }).finally(() => {
+      if (generation.current === revision && activeIdentity.current === identity) setPartial(undefined);
     });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
       pendingPaint.current = { id:result.card.id,start };
@@ -183,7 +194,8 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     token, owner, seat, requested, setRequested, chartPreference, setChartPreference,
     speechTerms: selected && vocabulary?.scope === identity + '/' + selected.id ? vocabulary.terms : [],
     enabled: !!identity, selected, changing, error, answer, question:answer ? state?.question : undefined, select, privateAsk,
-    progress, focusId, documents: documentList?.vaultId === selected?.id ? documentList?.items ?? [] : [],
+    progress, partial, priorMeetings: selected && priorMemory?.vaultId === selected.id ? priorMemory.items : [],
+    focusId, documents: documentList?.vaultId === selected?.id ? documentList?.items ?? [] : [],
     focusDocument: (id: string) => {
       if (!selected) return;
       generation.current++;

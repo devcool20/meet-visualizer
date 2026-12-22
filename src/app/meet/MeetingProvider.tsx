@@ -83,6 +83,22 @@ export interface MeetingContextValue {
   /* ---- Orumi ---- */
   stash: ReturnType<typeof useStashLiveCards>;
   vault: ReturnType<typeof useMeetingVault>;
+  sessionContext: {
+    roomCode?: string;
+    mode: 'meeting';
+    speakerName: string;
+    speakerRole: 'host' | 'guest';
+    participants: Array<{ name: string; role: 'host' | 'guest' }>;
+    recentCaptions: Array<{ speaker: string; text: string; at: number }>;
+    speechBrief?: {
+      topics: string[];
+      entities: string[];
+      metrics: string[];
+      decisions: string[];
+      openQuestions: string[];
+      digest: string;
+    };
+  };
   sketches: Record<string, MeetingSketch>;
   publishSketch: (sketch: MeetingSketch | null) => boolean;
   /** The stream other participants receive. */
@@ -300,14 +316,17 @@ const joinIntent = useMemo<JoinIntent>(() => {
       room_code: socket.code,
     });
   }, [joined, socket.status, socket.selfId, socket.roomId, socket.code, socket.isHost]);
+  // Adaptive Deepgram keyterm refresh mid-call: boost newly spoken client/product entities automatically.
   const speechTerms = useMemo(
     () => Array.from(new Set([
       'Orumi',
       ...(effectiveName?.trim() ? [effectiveName.trim()] : []),
+      ...(sessionContext.speechBrief?.entities ?? []),
+      ...(sessionContext.speechBrief?.topics ?? []).filter((t) => t.length >= 4),
       ...glossaryTerms(vaultIdentity.owner, vault.selected?.id),
       ...vault.speechTerms,
     ])),
-    [effectiveName, vaultIdentity.owner, vault.selected?.id, vault.speechTerms],
+    [effectiveName, sessionContext.speechBrief, vaultIdentity.owner, vault.selected?.id, vault.speechTerms],
   );
   const stash = useStashLiveCards({
     privateAsk: vault.privateAsk,
@@ -731,6 +750,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
       stash,
       vault,
+      sessionContext,
       sketches: socket.sketches,
       publishSketch: sketch => socket.send({ t: 'sketch', sketch }),
       outbound,
@@ -784,6 +804,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       toggleShare,
       stash,
       vault,
+      sessionContext,
       socket.sketches,
       socket.send,
       outbound,

@@ -198,6 +198,7 @@ const TOOL_DEFS_BASE: ToolDefinition[] = [
           required: ['headline', 'summary'],
         },
         refusalReason: { type: 'string' },
+        conflictNote: { type: 'string', description: 'Optional 1-line conflict note when two files disagree (e.g., "pricing-2026.csv ($99) overrides pricing-2025.csv ($79)").' },
       },
       required: ['answerKind', 'title', 'summary', 'bullets', 'sourceIds'],
     },
@@ -348,6 +349,7 @@ const finishSchema = z.object({
     bullets: z.array(z.string().max(140)).max(3).optional(),
     caveat: z.string().max(140).optional(),
   }).optional(),
+  conflictNote: z.string().max(180).optional(),
   refusalReason: z.string().max(300).optional(),
 });
 
@@ -695,6 +697,7 @@ export async function executeAgentTool(
         ...(parsed.data.imageFigureId ? { image: { figureId: parsed.data.imageFigureId } } : {}),
         ...(parsed.data.flowSteps?.length ? { flowSteps: parsed.data.flowSteps } : {}),
         ...(parsed.data.insight ? { insight: parsed.data.insight } : {}),
+        ...(parsed.data.conflictNote ? { conflictNote: parsed.data.conflictNote } : {}),
         ...(parsed.data.refusalReason ? { refusalReason: parsed.data.refusalReason } : {}),
       };
       return finish(true, { accepted: true });

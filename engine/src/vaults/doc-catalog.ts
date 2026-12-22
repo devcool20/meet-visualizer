@@ -181,3 +181,87 @@ export async function generateDocumentSummary(input: {
   }
   return deterministic;
 }
+
+export interface VaultCheatSheet {
+  generatedAt: string;
+  docCount: number;
+  docs: Array<{
+    id: string;
+    name: string;
+    docType?: string;
+    metrics: string[];
+    periods: string[];
+    entities: string[];
+    tableCount: number;
+    figureCount: number;
+    effectiveDate?: string | null;
+    sourcePriority?: number;
+  }>;
+  overlaps: Array<{
+    metric: string;
+    files: string[];
+  }>;
+}
+
+/**
+ * Instant (<1ms) deterministic cross-document index built at write time / cache time
+ * so the agent immediately knows which document owns each metric, period, and entity
+ * and where multiple versions/documents overlap.
+ */
+export function buildVaultCheatSheet(
+  docs: Array<{
+    id: string;
+    name: string;
+    status: string;
+    effective_date?: string | null;
+    effectiveDate?: string | null;
+    source_priority?: number;
+    sourcePriority?: number;
+    catalog?: DocCatalog | null;
+    doc_catalog?: DocCatalog | null;
+  }>,
+): VaultCheatSheet {
+  const ready = docs.filter((d) => d.status === 'ready');
+  const metricOwners = new Map<string, { label: string; files: Set<string> }>();
+  const summaries = ready.slice(0, 30).map((d) => {
+    const cat = d.catalog ?? d.doc_catalog ?? undefined;
+    const metrics = (cat?.metrics ?? []).slice(0, 12);
+    const periods = (cat?.periods ?? []).slice(0, 8);
+    const entities = (cat?.entities ?? []).slice(0, 8);
+    for (const m of metrics) {
+      const k = m.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (k.length < 3 || /^(?:value|total|name|item|date|note|row|page|type|id|metric)$/.test(k)) continue;
+      const cur = metricOwners.get(k) ?? { label: m, files: new Set<string>() };
+      cur.files.add(d.name);
+      metricOwners.set(k, cur);
+    }
+    return {
+      id: d.id,
+      name: d.name,
+      ...(cat?.docType ? { docType: cat.docType } : {}),
+      metrics,
+      periods,
+      entities,
+      tableCount: cat?.tableCount ?? 0,
+      figureCount: cat?.figureCount ?? 0,
+      effectiveDate: d.effective_date ?? d.effectiveDate ?? null,
+      sourcePriority: d.source_priority ?? d.sourcePriority ?? 0,
+    };
+  });
+
+  const overlaps = [...metricOwners.values()]
+    .filter((entry) => entry.files.size >= 2)
+    .sort((a, b) => b.files.size - a.files.size)
+    .slice(0, 10)
+    .map((entry) => ({
+      metric: entry.label,
+      files: [...entry.files].slice(0, 5),
+    }));
+
+  return {
+    generatedAt: new Date().toISOString(),
+    docCount: ready.length,
+    docs: summaries,
+    overlaps,
+  };
+}

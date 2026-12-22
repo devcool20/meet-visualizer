@@ -2,6 +2,8 @@ import { BedrockGenerationProvider } from '../../generation/bedrock-provider.js'
 import type {
   AgentMessage,
   GenerationProvider,
+  StructuredRequest,
+  StructuredResult,
   ToolCall,
   ToolDefinition,
   ToolTurnRequest,
@@ -12,6 +14,115 @@ import { fastGeminiModel, geminiApiKey, GeminiFlashGenerationProvider, visionMod
 export type AgentModelRole = 'router' | 'synthesizer' | 'vision';
 
 const cooldownUntil = new Map<string, number>();
+
+/**
+ * Zero-dependency OpenAI-compatible fast tool-calling adapter for sub-second
+ * Turn 0 routers (Groq / Cerebras) when configured via environment variables.
+ */
+class OpenAiCompatToolProvider implements GenerationProvider {
+  readonly id: GenerationProvider['id'] = 'openai';
+  constructor(
+    private readonly label: string,
+    private readonly baseUrl: string,
+    private readonly apiKey: string,
+    readonly model: string,
+  ) {}
+
+  async generateStructured(_req: StructuredRequest): Promise<StructuredResult> {
+    throw new Error(`${this.label} adapter is configured for tool turns only.`);
+  }
+
+  async runToolTurn(req: ToolTurnRequest): Promise<ToolTurnResult> {
+    const messages = req.messages.map((m) => {
+      if (m.role === 'tool') {
+        return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
+      }
+      if (m.role === 'assistant' && m.toolCalls?.length) {
+        return {
+          role: 'assistant',
+          content: m.content ?? null,
+          tool_calls: m.toolCalls.map((tc) => ({
+            id: tc.id,
+            type: 'function',
+            function: { name: tc.name, arguments: JSON.stringify(tc.args) },
+          })),
+        };
+      }
+      return { role: m.role, content: m.content ?? '' };
+    });
+    const tools = req.tools.map((t) => ({
+      type: 'function',
+      function: { name: t.name, description: t.description, parameters: t.parameters },
+    }));
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), req.timeoutMs);
+    try {
+      const resp = await fetch(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: this.model,
+          messages,
+          tools,
+          tool_choice: req.toolChoice === 'required' ? 'required' : 'auto',
+          max_tokens: req.maxOutputTokens ?? 900,
+          temperature: 0,
+        }),
+        signal: controller.signal,
+      });
+      if (!resp.ok) throw new Error(`${this.label} HTTP ${resp.status}`);
+      const json = (await resp.json()) as {
+        choices?: Array<{
+          message?: {
+            content?: string | null;
+            tool_calls?: Array<{ id?: string; function?: { name?: string; arguments?: string } }>;
+          };
+          finish_reason?: string;
+        }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      };
+      const msg = json.choices?.[0]?.message;
+      const toolCalls: ToolCall[] = (msg?.tool_calls ?? []).flatMap((tc, idx) => {
+        const name = tc.function?.name;
+        if (!name) return [];
+        let args: Record<string, unknown> = {};
+        try { args = JSON.parse(tc.function?.arguments || '{}'); } catch { args = {}; }
+        return [{ id: tc.id || `call_${idx}`, name, args }];
+      });
+      return {
+        text: typeof msg?.content === 'string' ? msg.content : undefined,
+        toolCalls,
+        usage: json.usage
+          ? { inputTokens: json.usage.prompt_tokens ?? 0, outputTokens: json.usage.completion_tokens ?? 0 }
+          : undefined,
+        provider: this.id,
+        model: `${this.label}:${this.model}`,
+        stopReason: toolCalls.length ? 'tool_calls' : 'stop',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+function fastPaidRouterProviders(): GenerationProvider[] {
+  const out: GenerationProvider[] = [];
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (groqKey) {
+    out.push(new OpenAiCompatToolProvider('groq', 'https://api.groq.com/openai/v1', groqKey, process.env.STASH_GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile'));
+  }
+  const cerebrasKey = process.env.CEREBRAS_API_KEY?.trim();
+  if (cerebrasKey) {
+    out.push(new OpenAiCompatToolProvider('cerebras', 'https://api.cerebras.ai/v1', cerebrasKey, process.env.STASH_CEREBRAS_MODEL?.trim() || 'llama-3.3-70b'));
+  }
+  if (process.env.STASH_PAID_GEMINI_FAST === '1' && geminiApiKey()) {
+    out.push(new GeminiFlashGenerationProvider(fastGeminiModel()));
+  }
+  return out;
+}
 
 function hasBedrockCreds(): boolean {
   return Boolean(
@@ -24,16 +135,16 @@ function hasBedrockCreds(): boolean {
 
 function defaultRouterCandidates(): GenerationProvider[] {
   const override = process.env.STASH_AGENT_ROUTER_MODEL?.trim();
-  const out: GenerationProvider[] = [];
+  const out: GenerationProvider[] = [...fastPaidRouterProviders()];
   if (hasBedrockCreds()) {
-    // Benchmarked live on DEV-17 multi-hop: qwen.qwen3-32b p50 3.82s / p95 5.35s, openai.gpt-oss-120b p50 3.83s / p95 5.79s
+    // Benchmarked live: qwen.qwen3-32b ~1.07s/turn; openai.gpt-oss-120b ~1.51s/turn
     out.push(new BedrockGenerationProvider(override || 'qwen.qwen3-32b'));
     if (!override || override !== 'openai.gpt-oss-120b') {
       out.push(new BedrockGenerationProvider('openai.gpt-oss-120b'));
     }
   }
-  if (geminiApiKey()) {
-    // Benchmarked live: gemini-3.5-flash-lite ~0.86s, gemini-2.5-flash-lite ~0.70s (free-tier 429 risk)
+  if (geminiApiKey() && process.env.STASH_PAID_GEMINI_FAST !== '1') {
+    // Free-tier fallback (5 RPM cap risk, so keep behind Mantle unless STASH_PAID_GEMINI_FAST=1)
     out.push(new GeminiFlashGenerationProvider(fastGeminiModel()));
   }
   return out;

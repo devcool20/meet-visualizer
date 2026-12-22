@@ -28,7 +28,8 @@ it("waits for a host seat and keeps private questions private after a failed rec
   expect(request).not.toHaveBeenCalled();
   expect(vault.privateAsk).toBeDefined();
   request.mockResolvedValueOnce({id:"report", name:"Report"}).mockResolvedValueOnce({terms:[]})
-    .mockResolvedValueOnce([{id:"document",name:"Quarterly report",status:"ready"}]);
+    .mockResolvedValueOnce([{id:"document",name:"Quarterly report",status:"ready"}])
+    .mockResolvedValueOnce({items:[]});
   await act(async () => root.render(<Harness seat="host"/>));
   expect(vault.selected?.id).toBe("report");
   expect(vault.documents).toHaveLength(1);
