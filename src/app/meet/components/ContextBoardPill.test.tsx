@@ -39,10 +39,13 @@ it('renders streaming partial preview, expands signals, and triggers one-click a
   await act(async () => root.render(<ContextBoardPill />));
   expect(container.querySelector('[data-testid="vault-partial-preview"]')?.textContent).toContain('Gross margin trend');
 
-  const pillButton = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('Context · 5 signals'));
+  const pillButton = [...container.querySelectorAll('button')].find(
+    (b) => b.textContent?.includes('Context') && b.textContent?.includes('5 signals'),
+  );
   expect(pillButton).toBeDefined();
 
   await act(async () => { pillButton!.click(); });
+  expect(container.textContent).toContain('Gross Margin');
   const qButton = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('What is enterprise churn?'));
   expect(qButton).toBeDefined();
 

@@ -12,9 +12,8 @@
  * settle into a rolling transcript so a presenter who reads the captions can
  * actually find what was said.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { cn } from '@/app/components/ui/utils';
 import { useMeetingContext } from '../MeetingProvider';
 import type { ReactionEntry } from '../hooks/useMeetingSocket';
 
@@ -25,13 +24,7 @@ import type { ReactionEntry } from '../hooks/useMeetingSocket';
 export function CaptionsOverlay() {
   const ctx = useMeetingContext();
 
-  const { interim, finals } = useMemo(() => {
-    const lastInterim = [...ctx.captions].reverse().find((c) => !c.final) ?? null;
-    return {
-      interim: lastInterim,
-      finals: ctx.captions.filter((c) => c.final).slice(-3),
-    };
-  }, [ctx.captions]);
+  const latest = ctx.captions.length ? ctx.captions[ctx.captions.length - 1] : null;
 
   if (!ctx.captionsOn) return null;
 
@@ -39,42 +32,19 @@ export function CaptionsOverlay() {
   // from a server would be badly misled if they did not.
   const note = 'Transcribed on this device only — your audio never leaves the peer connection.';
 
-  const lines = interim
-    ? [...finals, interim]
-    : finals.slice(-2);
-
-  if (lines.length === 0) {
+  if (!latest) {
     return (
-      <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4">
-        <p className="rounded-full bg-background/75 px-3.5 py-1.5 text-[0.75rem] text-muted-foreground backdrop-blur-md">
-          {note}
-        </p>
+      <div className="room-captions-layer" aria-live="polite" aria-label="Live captions">
+        <p className="room-captions-note">{note}</p>
       </div>
     );
   }
 
   return (
-    <div
-      className="pointer-events-none absolute inset-x-0 bottom-4 flex flex-col items-center gap-1.5 px-4"
-      aria-live="polite"
-      aria-label="Live captions"
-    >
-      <div className="flex max-w-[min(46rem,90vw)] flex-col items-center gap-1">
-        {lines.map((line) => (
-          <p
-            key={line.key}
-            className={cn(
-              'max-w-full rounded-lg px-3 py-1 text-center text-[0.9375rem] leading-snug backdrop-blur-md',
-              line.final ? 'bg-background/70 text-foreground/80' : 'bg-background/88 text-foreground font-medium',
-            )}
-          >
-            <span className="mr-1.5 text-[0.75rem] font-medium text-brand">{line.name}</span>
-            {line.text}
-          </p>
-        ))}
-      </div>
-      <p className="rounded-full bg-background/60 px-2.5 py-1 text-[0.6875rem] text-muted-foreground backdrop-blur-md">
-        {note}
+    <div className="room-captions-layer" aria-live="polite" aria-label="Live captions">
+      <p key={latest.key} className="room-caption-pill" data-final={latest.final ? 'true' : 'false'}>
+        <span className="room-caption-speaker">{latest.name}</span>
+        <span className="room-caption-text">{latest.text}</span>
       </p>
     </div>
   );
