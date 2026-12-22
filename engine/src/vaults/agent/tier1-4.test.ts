@@ -3,7 +3,9 @@ import type { AgentMessage, GenerationProvider, ToolTurnRequest, ToolTurnResult 
 import type { FigureArtifact } from '../artifacts.js';
 import type { Source } from '../answer.js';
 import { buildVaultCheatSheet } from '../doc-catalog.js';
+import { GeminiFlashGenerationProvider } from '../hosted.js';
 import { runAgentLoop } from './loop.js';
+import { resetModelCooldowns, runRoleToolTurn } from './model-router.js';
 import { presentVerifiedDraft } from './presenter.js';
 import { LocalCorpusAgentStore, SupabaseAgentStore, type StoredTableMeta } from './store.js';
 import { detectCrossDocConflicts } from './verifier.js';
@@ -335,5 +337,98 @@ describe('Tier 1-4 agent upgrades', () => {
     expect(result).toHaveLength(1);
     expect(result[0].tableId).toBe('t9');
     expect(onTablesLoaded).toHaveBeenCalledWith(result);
+  });
+
+  it('GeminiFlashGenerationProvider preserves thoughtSignature, flattens unsigned tool history, omits empty tool parameters, and skips 400 models', async () => {
+    const prevKey = process.env.STASH_GEMINI_EMBED_KEY;
+    process.env.STASH_GEMINI_EMBED_KEY = 'test-key-only';
+    const bodies: Array<{ url: string; body: any }> = [];
+    let callIdx = 0;
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      bodies.push({ url, body });
+      callIdx++;
+      if (callIdx === 1) {
+        return new Response(JSON.stringify({
+          candidates: [{
+            finishReason: 'STOP',
+            content: {
+              parts: [{
+                functionCall: { id: 'call_sig_1', name: 'get_vault_map', args: {} },
+                thoughtSignature: 'sig_abc123',
+              }],
+            },
+          }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (callIdx === 2) {
+        return new Response(JSON.stringify({ error: { code: 400, message: 'bad arg' } }), { status: 400 });
+      }
+      return new Response(JSON.stringify({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'done' }] } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const provider = new GeminiFlashGenerationProvider('gemini-3.5-flash-lite');
+      const turn0 = await provider.runToolTurn({
+        messages: [{ role: 'user', content: 'List docs' }],
+        tools: [{
+          name: 'get_vault_map',
+          description: 'List docs',
+          parameters: { type: 'object', properties: {}, additionalProperties: false, $schema: 'http://json-schema.org/draft-07/schema#' },
+        }],
+        timeoutMs: 5000,
+      });
+      expect(turn0.toolCalls[0]).toMatchObject({ id: 'call_sig_1', name: 'get_vault_map', thoughtSignature: 'sig_abc123' });
+      expect(bodies[0].body.tools[0].functionDeclarations[0].parameters).toBeUndefined();
+
+      // Turn 1 with signed call replays thoughtSignature; first model returns 400 and skips cleanly to fallback model.
+      const turn1 = await provider.runToolTurn({
+        messages: [
+          { role: 'user', content: 'List docs' },
+          { role: 'assistant', toolCalls: turn0.toolCalls },
+          { role: 'tool', toolCallId: 'call_sig_1', name: 'get_vault_map', content: '{"docs":[]}' },
+        ],
+        tools: [],
+        timeoutMs: 5000,
+      });
+      expect(turn1.text).toBe('done');
+      expect(bodies[1].body.contents[1].parts[0].thoughtSignature).toBe('sig_abc123');
+      expect(bodies[2].url).not.toBe(bodies[1].url);
+
+      // Unsigned cross-provider tool history (e.g., Turn 0 from Bedrock) is flattened to plain text so Gemini never gets unsigned functionCall parts.
+      await provider.runToolTurn({
+        messages: [
+          { role: 'user', content: 'List docs' },
+          { role: 'assistant', toolCalls: [{ id: 'bed_1', name: 'get_vault_map', args: {} }] },
+          { role: 'tool', toolCallId: 'bed_1', name: 'get_vault_map', content: '{"docs":["a.pdf"]}' },
+        ],
+        tools: [],
+        timeoutMs: 5000,
+      });
+      const lastContents = bodies.at(-1)!.body.contents;
+      expect(lastContents.every((c: any) => c.parts.every((p: any) => !p.functionCall && !p.functionResponse))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      if (prevKey === undefined) delete process.env.STASH_GEMINI_EMBED_KEY;
+      else process.env.STASH_GEMINI_EMBED_KEY = prevKey;
+    }
+  });
+
+  it('runRoleToolTurn skips a provider returning HTTP 400 and succeeds on the next provider', async () => {
+    resetModelCooldowns();
+    const bad400 = scriptedProvider([() => { throw new Error('Gemini HTTP 400'); }]);
+    const good = scriptedProvider([() => ({
+      text: 'ok',
+      toolCalls: [],
+      provider: 'mock',
+      model: 'good-fallback',
+      stopReason: 'stop',
+    })]);
+    const res = await runRoleToolTurn('router', { messages: [{ role: 'user', content: 'hi' }], tools: [], timeoutMs: 4000 }, [bad400, good]);
+    expect(res.text).toBe('ok');
+    expect(res.model).toBe('good-fallback');
+    resetModelCooldowns();
   });
 });

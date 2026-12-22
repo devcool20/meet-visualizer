@@ -116,7 +116,15 @@ function sanitizeGeminiSchema(schema: unknown): unknown {
   const src = schema as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(src)) {
-    if (key === 'additionalProperties' || key === '$schema') continue;
+    if (
+      key === 'additionalProperties' ||
+      key === '$schema' ||
+      key === 'exclusiveMinimum' ||
+      key === 'exclusiveMaximum'
+    ) continue;
+    if (key === 'properties' && value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) {
+      continue;
+    }
     if (key === 'type' && Array.isArray(value)) {
       const nonNull = value.filter((v) => v !== 'null');
       out.type = nonNull[0] ?? 'string';
@@ -167,18 +175,47 @@ export class GeminiFlashGenerationProvider implements GenerationProvider {
     const deadline = performance.now() + req.timeoutMs;
     const systemText = req.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
     const contents: Array<{ role: 'user' | 'model'; parts: unknown[] }> = [];
+    // Track toolCallIds whose assistant functionCall was flattened (missing thoughtSignature, e.g. from Bedrock/Groq)
+    // so Gemini 2.5/3.x never receives an unsigned functionCall or orphan functionResponse (HTTP 400).
+    const flattenedToolCallIds = new Set<string>();
+    const pushText = (role: 'user' | 'model', text: string) => {
+      const prev = contents.at(-1);
+      if (prev?.role === role && prev.parts.every((p) => typeof p === 'object' && p !== null && 'text' in p)) {
+        prev.parts.push({ text });
+      } else {
+        contents.push({ role, parts: [{ text }] });
+      }
+    };
     for (const msg of req.messages) {
       if (msg.role === 'system') continue;
       if (msg.role === 'user') {
-        contents.push({ role: 'user', parts: [{ text: msg.content }] });
+        pushText('user', msg.content);
       } else if (msg.role === 'assistant') {
+        const calls = msg.toolCalls ?? [];
+        const allSigned = calls.length > 0 && calls.every((call) => typeof call.thoughtSignature === 'string' && call.thoughtSignature.length > 0);
+        if (calls.length && !allSigned) {
+          for (const call of calls) flattenedToolCallIds.add(call.id);
+          const summary = [
+            msg.content ? msg.content : '',
+            ...calls.map((c) => `[Prior tool call ${c.name}(${JSON.stringify(c.args)})]`),
+          ].filter(Boolean).join('\n');
+          if (summary) pushText('model', summary);
+          continue;
+        }
         const parts: unknown[] = [];
         if (msg.content) parts.push({ text: msg.content });
-        for (const call of msg.toolCalls ?? []) {
-          parts.push({ functionCall: { name: call.name, args: call.args } });
+        for (const call of calls) {
+          parts.push({
+            functionCall: { name: call.name, args: call.args },
+            ...(call.thoughtSignature ? { thoughtSignature: call.thoughtSignature } : {}),
+          });
         }
         if (parts.length) contents.push({ role: 'model', parts });
       } else if (msg.role === 'tool') {
+        if (flattenedToolCallIds.has(msg.toolCallId)) {
+          pushText('user', `[Tool result ${msg.name}]: ${msg.content}`);
+          continue;
+        }
         let parsed: Record<string, unknown>;
         try {
           const val = JSON.parse(msg.content);
@@ -214,11 +251,21 @@ export class GeminiFlashGenerationProvider implements GenerationProvider {
                 ? {
                     tools: [
                       {
-                        functionDeclarations: req.tools.map((tool) => ({
-                          name: tool.name,
-                          description: tool.description,
-                          parameters: sanitizeGeminiSchema(tool.parameters),
-                        })),
+                        functionDeclarations: req.tools.map((tool) => {
+                          const params = sanitizeGeminiSchema(tool.parameters) as Record<string, unknown> | undefined;
+                          const hasProps = Boolean(
+                            params &&
+                              typeof params === 'object' &&
+                              params.properties &&
+                              typeof params.properties === 'object' &&
+                              Object.keys(params.properties as Record<string, unknown>).length > 0,
+                          );
+                          return {
+                            name: tool.name,
+                            description: tool.description,
+                            ...(hasProps ? { parameters: params } : {}),
+                          };
+                        }),
                       },
                     ],
                     toolConfig: { functionCallingConfig: { mode } },
@@ -233,20 +280,30 @@ export class GeminiFlashGenerationProvider implements GenerationProvider {
           },
         );
         if (!res.ok) {
-          await res.body?.cancel().catch(() => undefined);
+          const errDetail = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 220);
           if (res.status === 429 || res.status === 503) {
             geminiCooldownUntil.set(model, Date.now() + 60_000);
             lastError = new Error(`Gemini HTTP ${res.status}`);
             continue;
           }
+          if (res.status === 400 || res.status === 404) {
+            console.warn(`[gemini] ${model} HTTP ${res.status}${errDetail ? `: ${errDetail}` : ''}`);
+            lastError = new Error(`Gemini HTTP ${res.status}`);
+            continue;
+          }
           lastError = new Error(`Gemini HTTP ${res.status}`);
-          if (res.status === 404) continue;
           throw lastError;
         }
         const payload = (await res.json()) as {
           candidates?: Array<{
             finishReason?: string;
-            content?: { parts?: Array<{ text?: string; functionCall?: { name?: string; args?: unknown } }> };
+            content?: {
+              parts?: Array<{
+                text?: string;
+                thoughtSignature?: string;
+                functionCall?: { id?: string; name?: string; args?: unknown };
+              }>;
+            };
           }>;
           usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
         };
@@ -258,9 +315,10 @@ export class GeminiFlashGenerationProvider implements GenerationProvider {
           const rawArgs = p.functionCall?.args;
           return [
             {
-              id: `gem_${Date.now()}_${index}`,
+              id: typeof p.functionCall?.id === 'string' && p.functionCall.id ? p.functionCall.id : `gem_${Date.now()}_${index}`,
               name,
               args: rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? (rawArgs as Record<string, unknown>) : {},
+              ...(typeof p.thoughtSignature === 'string' && p.thoughtSignature ? { thoughtSignature: p.thoughtSignature } : {}),
             },
           ];
         });
@@ -278,7 +336,7 @@ export class GeminiFlashGenerationProvider implements GenerationProvider {
         return { text, toolCalls, usage, provider: 'gemini', model, stopReason };
       } catch (err) {
         lastError = err instanceof Error ? err : new Error('Gemini tool request failed');
-        if (!/429|503/.test(lastError.message)) break;
+        if (!/400|404|429|503/.test(lastError.message)) break;
       }
     }
     throw lastError ?? new Error('Gemini tool request failed');

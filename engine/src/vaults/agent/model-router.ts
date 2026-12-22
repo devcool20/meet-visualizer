@@ -279,6 +279,9 @@ export async function runRoleToolTurn(
       const msg = error instanceof Error ? error.message : String(error);
       if (/429|503|timed? out|TimeoutError|AbortError/i.test(msg)) {
         cooldownUntil.set(`${provider.id}:${provider.model}`, Date.now() + 60_000);
+      } else if (/\b400\b/.test(msg)) {
+        cooldownUntil.set(`${provider.id}:${provider.model}`, Date.now() + 30_000);
+        console.warn(`[agent-router] skipping ${provider.id}:${provider.model} after 400: ${msg.slice(0, 160)}`);
       }
       // Continue to next failover model within remaining deadline
     }

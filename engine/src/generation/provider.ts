@@ -39,6 +39,8 @@ export interface ToolCall {
   id: string;
   name: string;
   args: Record<string, unknown>;
+  /** Opaque provider reasoning signature (e.g. Gemini 2.5/3.x thoughtSignature) required when replaying functionCall turns. */
+  thoughtSignature?: string;
 }
 
 export type AgentMessage =
