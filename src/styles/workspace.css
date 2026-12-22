@@ -116,8 +116,14 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .live-stage-room .room-controls-compact>.voice-card-toggle{background:var(--primary);color:var(--primary-foreground);border:0}
 #root .live-stage-room .room-controls-compact>.voice-card-toggle[aria-pressed=true]{background:var(--accent-brand);color:var(--card)}
 #root .live-stage-room .room-controls-compact>.end-call{background:#cb354c;border-color:transparent;color:white}
-#root .live-stage-room .room-controls-compact .room-elephant{position:absolute;left:50%;right:auto;transform:translateX(-50%);bottom:calc(100% + 2px);width:46px;pointer-events:auto}
-#root .live-stage-room .room-controls-compact:has(.room-voice-popover) .room-elephant{display:none}
+#root .live-stage-room .room-controls-compact .room-elephant{position:absolute;left:16px;right:auto;transform:none;bottom:calc(100% + 2px);width:46px;pointer-events:auto;cursor:grab;touch-action:none;user-select:none}
+#root .room-elephant-floating{position:fixed;z-index:14;width:46px;pointer-events:auto;cursor:grab;touch-action:none;user-select:none}
+#root .room-elephant-floating[data-dragging=true]{cursor:grabbing}
+#root .room-elephant-floating .ell svg{width:100%;height:auto}
+#root .room-elephant .ell button{background:transparent;border:0;padding:0;width:100%;height:auto;box-shadow:none;touch-action:none;cursor:inherit}
+@media(max-width:760px){#root .room-elephant-floating{width:42px}}
+@media(max-width:649px){#root .room-elephant-floating{width:38px}}
+#root .live-stage-room .room-controls-compact:has(.room-voice-popover) .room-elephant:not([data-moved=true]){display:none}
 #root .live-stage-room .room-controls-compact .ell svg{width:100%;height:auto}
 .room-more-panel .ell{width:18px}
 
@@ -269,7 +275,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .native-room :is(.call-tools,.call-identity,.room-controls.room-controls-compact){border:0}
 
 #root .room-elephant .ell{display:block;width:100%}
-#root .room-elephant .ell button{background:transparent;border:0;padding:0;width:100%;height:auto;box-shadow:none;touch-action:manipulation}
+#root .room-elephant .ell button{background:transparent;border:0;padding:0;width:100%;height:auto;box-shadow:none;touch-action:none;cursor:inherit}
 #root .room-elephant svg{transition:filter .18s ease}
 #root .room-elephant[data-private=true] svg{filter:hue-rotate(42deg) saturate(1.4)}
 #root .room-elephant[aria-busy=true]{cursor:progress;opacity:.75}
