@@ -7,14 +7,14 @@ import { RoomBrand } from './RoomBrand';
 
 /** The same quiet frame for a waiting room, invalid link and ended call. */
 export function MeetingNotice({ eyebrow, title, icon, children }: {
-  eyebrow: string; title: string; icon: ReactNode; children: ReactNode;
+  eyebrow?: string; title: string; icon?: ReactNode; children: ReactNode;
 }) {
   return <MeetFrame className="meeting-notice-flow">
     <MeetScrim />
     <header className="flow-header"><RoomBrand /><ThemeToggle/><Link to="/meet"><BackArrow /> Back to meetings</Link></header>
     <main className="meeting-notice">
-      <div className="meeting-notice-icon">{icon}</div>
-      <span className="flow-eyebrow">{eyebrow}</span>
+      {icon ? <div className="meeting-notice-icon">{icon}</div> : null}
+      {eyebrow ? <span className="flow-eyebrow">{eyebrow}</span> : null}
       <h1>{title}</h1>
       {children}
     </main>

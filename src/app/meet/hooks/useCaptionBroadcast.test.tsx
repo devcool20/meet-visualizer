@@ -158,6 +158,33 @@ describe('useCaptionBroadcast', () => {
     expect(onCaption).toHaveBeenCalledWith('our revenue is up', true);
   });
 
+  it('never re-broadcasts earlier finalized sentences when event.results grows', () => {
+    const onCaption = vi.fn();
+    render(true, onCaption);
+    const rec = current();
+
+    act(() => rec.emit({ text: 'first sentence', final: true }));
+    act(() => rec.emit({ text: 'first sentence', final: true }, { text: 'second sentence', final: true }));
+    act(() => rec.emit(
+      { text: 'first sentence', final: true },
+      { text: 'second sentence', final: true },
+      { text: 'third partial', final: false },
+    ));
+    // Duplicate interim is suppressed
+    act(() => rec.emit(
+      { text: 'first sentence', final: true },
+      { text: 'second sentence', final: true },
+      { text: 'third partial', final: false },
+    ));
+
+    expect(onCaption).toHaveBeenCalledTimes(3);
+    expect(onCaption.mock.calls).toEqual([
+      ['first sentence', true],
+      ['second sentence', true],
+      ['third partial', false],
+    ]);
+  });
+
   it('ignores lines too short to be speech', () => {
     const onCaption = vi.fn();
     render(true, onCaption);

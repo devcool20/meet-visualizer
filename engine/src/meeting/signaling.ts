@@ -154,7 +154,17 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
         framesThisSecond = 0;
       }
       if (++framesThisSecond > MEETING_LIMITS.rateLimitPerSecond) {
-        log(`[meeting] rate limit tripped for ${session.id}`);
+        const isCaptionBurst =
+          framesThisSecond <= MEETING_LIMITS.rateLimitPerSecond * 3 &&
+          /"t"\s*:\s*"caption"/.test(data.toString('utf8', 0, Math.min(data instanceof Buffer ? data.length : 120, 120)));
+        if (isCaptionBurst) {
+          if (framesThisSecond === MEETING_LIMITS.rateLimitPerSecond + 1) {
+            log(`[meeting] throttling caption burst for ${session.id} (${framesThisSecond}/s)`);
+          }
+          // Shed excess caption frames during transient bursts instead of killing a live meeting.
+          return;
+        }
+        log(`[meeting] rate limit tripped for ${session.id} (${framesThisSecond}/s)`);
         fail('internal', 'Too many messages');
         return;
       }

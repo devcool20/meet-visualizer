@@ -108,19 +108,37 @@ export function useCaptionBroadcast(opts: UseCaptionBroadcastOptions): void {
       rec.interimResults = true;
       rec.lang = lang;
 
+      // Web Speech API keeps all earlier finalized entries inside `event.results`,
+      // so without tracking sent indices every spoken word re-broadcasts the entire
+      // session transcript and trips the WebSocket rate limit.
+      const sentFinalIndices = new Set<number>();
+      let lastInterim = '';
+      let lastInterimAt = 0;
+      const INTERIM_THROTTLE_MS = 180;
+
       rec.onresult = (event) => {
         let interim = '';
         for (let i = 0; i < event.results.length; i++) {
           const result = event.results[i];
           if (result.isFinal) {
+            if (sentFinalIndices.has(i)) continue;
+            sentFinalIndices.add(i);
             const text = result[0].transcript.trim();
-            if (text.length >= MIN_LINE_CHARS) onCaptionRef.current(text, true);
+            if (text.length >= MIN_LINE_CHARS) {
+              lastInterim = '';
+              onCaptionRef.current(text, true);
+            }
           } else {
             interim += result[0].transcript;
           }
         }
         const partial = interim.trim();
-        if (partial.length >= MIN_LINE_CHARS) onCaptionRef.current(partial, false);
+        const now = Date.now();
+        if (partial.length >= MIN_LINE_CHARS && partial !== lastInterim && now - lastInterimAt >= INTERIM_THROTTLE_MS) {
+          lastInterim = partial;
+          lastInterimAt = now;
+          onCaptionRef.current(partial, false);
+        }
       };
 
       rec.onerror = (event) => {

@@ -80,6 +80,7 @@ export interface PendingJoiner {
 export interface MeetingSocketFailure {
   code: string;
   message: string;
+  wasInMeeting?: boolean;
 }
 
 /**
@@ -192,6 +193,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
   const [sketches, setSketches] = useState<Record<string, MeetingSketch>>({});
   const admissionRef = useRef<string | null>(null);
   const fallbackRef = useRef(false);
+  const hadSessionRef = useRef(false);
   const [cards, setCards] = useState<RoomCardEntry[]>([]);
   const [reactions, setReactions] = useState<ReactionEntry[]>([]);
   const [pendingJoiners, setPendingJoiners] = useState<PendingJoiner[]>([]);
@@ -243,6 +245,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       case 'admitted': {
         if (selfIdRef.current !== msg.selfId) { setSketches({}); setCards([]); }
         admissionRef.current = msg.code;
+        fallbackRef.current = false;
+        hadSessionRef.current = true;
         attemptRef.current = 0;
         seatedRef.current = true;
         terminalRef.current = false;
@@ -386,7 +390,11 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
             /* already closing */
           }
         }
-        setError({ code: msg.code, message: msg.message });
+        setError({
+          code: msg.code,
+          message: msg.message,
+          ...(hadSessionRef.current ? { wasInMeeting: true } : {}),
+        });
         setStatus('error');
         return;
       }

@@ -410,7 +410,7 @@ function JoinFailure({
   code,
   outage,
 }: {
-  failure: { code: string; message: string };
+  failure: { code: string; message: string; wasInMeeting?: boolean };
   code: string;
   /** Present when we diagnosed the failure ourselves and know the remedy. */
   outage?: MeetingUnavailableError;
@@ -419,20 +419,37 @@ function JoinFailure({
 
   const isDenied = failure.code === 'denied';
   const isOutage = !!outage;
+  const wasDropped = !!failure.wasInMeeting && !isDenied;
+
+  const title = isDenied
+    ? 'You were not let in'
+    : isOutage
+      ? 'Could not start the meeting'
+      : wasDropped
+        ? 'Meeting ended unexpectedly'
+        : 'Could not join this meeting';
+
+  const detail = wasDropped
+    ? failure.code === 'room_not_found'
+      ? 'The meeting ended because the connection to the server was lost and this room is no longer active.'
+      : `The meeting ended because of a problem: ${failure.message || 'connection lost.'}`
+    : failure.message;
 
   return (
-    <MeetingNotice eyebrow="Let's get you connected" icon={<AlertTriangle />} title={isDenied ? 'You were not let in' : isOutage ? 'Could not start the meeting' : 'Could not join this meeting'}>
-          <p>{failure.message}</p>
+    <MeetingNotice title={title}>
+          <p>{detail}</p>
           {outage ? (
             <p className="mx-auto max-w-[52ch] rounded-lg border border-border bg-card/60 px-4 py-3 text-[0.8125rem] leading-relaxed text-foreground">
               {outage.remedy}
             </p>
           ) : null}
-          <p className="telemetry text-[0.75rem] text-muted-foreground">{code}</p>
+          <p className="telemetry text-[0.75rem] text-muted-foreground">
+            {wasDropped ? `Error: ${failure.code} · ${code}` : code}
+          </p>
         <div className="flex items-center gap-2">
           <Button type="button" variant="secondary" onClick={() => navigate('/meet')} className="rounded-full">
             <Users className="size-4" />
-            Enter another code
+            {wasDropped ? 'Start a new meeting' : 'Enter another code'}
           </Button>
           <Button type="button" onClick={() => navigate('/')} className="rounded-full">
             Back to site
