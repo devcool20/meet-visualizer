@@ -79,15 +79,40 @@
   .demo-friend{width:40px;right:calc(100% + 4px)}
   .demo-dock>button{font-size:12px;padding:7px 9px}
 }
+@keyframes unfold-nav {
+  from { clip-path: inset(30% calc(50% - 23px) round 50px); }
+  24% { clip-path: inset(0 calc(50% - 40px) round 50px); }
+  to { clip-path: inset(-45px -60px round 50px); }
+}
+@keyframes nav-content-arrival {
+  from { opacity: 0; translate: 0 28px; scale: .966; }
+  to { opacity: 1; translate: 0; scale: 1; }
+}
 @keyframes landing-arrival {
   from { opacity: .78; translate: 0 5px; }
   to { opacity: 1; translate: 0 0; }
 }
+@keyframes landing-copy-arrival {
+  from { opacity: .64; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion=reduced]) .sky-home :is(.sky-hero h1, .sky-actions, [data-arrive=in]:not(#voice, #voice *)) {
-    animation: landing-arrival 220ms ease-out both;
+  html:not([data-motion=reduced]) .sky-home {
+    & .sky-nav { animation: unfold-nav .55s cubic-bezier(.3,.78,.2,1) backwards; }
+    & .sky-nav > * { animation: nav-content-arrival .64s cubic-bezier(.19,1,.26,1) .23s backwards; }
+    & .sky-nav:focus-within, & .sky-nav:focus-within > * { animation: none; }
+    & :is(.sky-hero h1, .sky-actions, [data-arrive=in]:not(h2, :has(> h2), #voice, #voice *)) {
+      animation: landing-arrival 220ms ease-out both;
+    }
+    & :is(h2[data-arrive=in], [data-arrive=in] > h2) {
+      animation: landing-copy-arrival 420ms cubic-bezier(.22,1,.36,1) both;
+    }
+    & [data-arrive=in]:has(> h2) > p {
+      animation: landing-copy-arrival 390ms cubic-bezier(.22,1,.36,1) 65ms both;
+    }
   }
 }
+
 .try-hint[data-visible=false]{visibility:hidden}
 @media(max-width:650px){
   .demo-stage{height:460px}
