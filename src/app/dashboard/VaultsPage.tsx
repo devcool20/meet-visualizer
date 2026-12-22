@@ -1,3 +1,4 @@
+import { SkeletonRows } from '@/app/components/primitives';
 import { Choice } from '@/app/components/Choice';
 import { glossaryKey, expandQuestion } from '@/lib/vaultGlossary';
 import * as Menu from '@radix-ui/react-dropdown-menu';
@@ -37,7 +38,7 @@ import './vaults.css';
 
 function VaultLoading({ documents = false }: { documents?: boolean }) {
   return <div className="vault-loading" role="status">
-    <Elephant />
+    <SkeletonRows count={documents ? 2 : 3} />
     <span>{documents ? 'Opening your documents…' : 'Getting your vaults ready…'}</span>
   </div>;
 }
@@ -195,7 +196,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
         {isGuestVaultEnabled() && <p>Use this browser to return to your vaults. Clearing site data removes access.</p>}
         <nav aria-label="Your vaults">
           {vaults.map(item => <div key={item.id} className="vault-nav-row" data-active={item.id === selected}>
-            <button type="button" aria-pressed={item.id === selected} onClick={() => select(item.id)}>
+            <button type="button" aria-pressed={item.id === selected} title={item.name} onClick={() => select(item.id)}>
               <Archive size={16} /> <span>{item.name}</span>
             </button>
             <Menu.Root>
@@ -406,7 +407,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     {!docs.length && <p className="vault-empty-note">Drop files here or choose Upload documents above.</p>}
     {!!docs.length && <form className="vault-preview" onSubmit={preview}>
       <label>Ask this vault<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
-        placeholder="How did Q3 revenue compare across years?" required /></label>
+        placeholder="Compare Q3 revenue" required /></label>
       <label>Source<Choice aria-label="Source" value={focusedDocument} disabled={asking} onValueChange={value => {
         setFocusedDocument(value);
         history.current = [];

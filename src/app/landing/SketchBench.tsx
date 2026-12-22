@@ -70,7 +70,29 @@ export default function SketchBench() {
         const render = () => {
           if (!disposed) renderer.render(scene, camera);
         };
+        let animation = 0;
+        const stop = () => { cancelAnimationFrame(animation); animation = 0; mesh.scale.z = 1; };
+        const reduced = () => document.documentElement.dataset.motion === 'reduced' ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const animate = (duration: number, update: (progress: number) => void) => {
+          stop();
+          if (reduced()) {
+            update(1);
+            render();
+            return;
+          }
+          const start = performance.now();
+          const tick = (at: number) => {
+            const progress = Math.min(1, (at - start) / duration);
+            update(1 - (1 - progress) ** 3);
+            render();
+            animation = progress < 1 ? requestAnimationFrame(tick) : 0;
+          };
+          animation = requestAnimationFrame(tick);
+        };
+        controls.addEventListener('start', stop);
         controls.addEventListener("change", render);
+        let previousOutline: SketchPoint[] | undefined;
         const shape = (points: SketchPoint[], value: number) => {
           const contour = new THREE.Shape();
           points.forEach(([x, y], i) => {
@@ -93,7 +115,18 @@ export default function SketchBench() {
           mesh.geometry.dispose();
           mesh.geometry = geometry;
           edges.geometry.dispose(); edges.geometry = new THREE.EdgesGeometry(geometry, 35);
-          render();
+          if (points !== previousOutline) {
+            const origin = camera.position.clone().sub(controls.target);
+            const axis = new THREE.Vector3(0, 1, 0);
+            animate(580, progress => {
+              mesh.scale.z = Math.max(.001, progress);
+              if (!reduced()) {
+                camera.position.copy(origin).applyAxisAngle(axis, progress * Math.PI / 14).add(controls.target);
+                camera.lookAt(controls.target);
+              }
+            });
+            previousOutline = points;
+          } else render();
         };
         const resize = new ResizeObserver(() => {
           const rect = root.getBoundingClientRect();
@@ -106,10 +139,15 @@ export default function SketchBench() {
         model.current = {
           shape,
           turn: () => {
-            mesh.rotation.y += Math.PI / 8;
-            render();
+            const origin = camera.position.clone().sub(controls.target);
+            const axis = new THREE.Vector3(0, 1, 0);
+            animate(420, progress => {
+              camera.position.copy(origin).applyAxisAngle(axis, progress * Math.PI / 8).add(controls.target);
+              camera.lookAt(controls.target);
+            });
           },
           reset: () => {
+            stop();
             mesh.rotation.set(0, 0, 0);
             camera.position.set(2.7, 2.2, 4.5);
             controls.target.set(0, 0, 0);
@@ -117,6 +155,7 @@ export default function SketchBench() {
             render();
           },
           dispose: () => {
+            stop();
             resize.disconnect();
             controls.dispose();
             mesh.geometry.dispose();

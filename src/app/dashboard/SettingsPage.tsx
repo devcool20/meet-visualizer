@@ -206,6 +206,7 @@ export default function SettingsPage() {
               onValueChange={([v]) => setSensitivityDraft(v)}
               aria-label="Matching sensitivity"
             />
+            <div className="mt-2 flex justify-between text-xs text-muted-foreground"><span>Strict</span><span>Loose</span></div>
             <div className="mt-3 flex items-baseline justify-between gap-4">
               <p className="text-sm font-medium text-foreground" data-testid="sensitivity-label">
                 {SENSITIVITY_STOPS[stopIndex]}
@@ -236,14 +237,14 @@ export default function SettingsPage() {
                     aria-pressed={active}
                     title={hint}
                     className={cn(
-                      "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all duration-200 hover:-translate-y-0.5",
+                      "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors duration-150",
                       active
-                        ? "border-brand/30 bg-warning-surface font-medium text-brand-ink"
+                        ? "border-brand bg-accent font-semibold text-foreground ring-1 ring-brand"
                         : "border-border-strong text-foreground hover:border-foreground/25",
                     )}
                   >
                     <Icon className="size-3.5" strokeWidth={1.9} aria-hidden />
-                    {label}
+                    {label}{active && <span aria-hidden="true">✓</span>}
                   </button>
                 );
               })}
@@ -259,6 +260,7 @@ export default function SettingsPage() {
             description="Cards appear instantly instead of animating in. Useful for low-power machines or if you present often."
             control={
               <Switch
+                className="settings-switch"
                 disabled={saving}
                 checked={user.settings.reducedMotion}
                 onCheckedChange={(v) => patchSettings({ reducedMotion: v })}
@@ -271,6 +273,7 @@ export default function SettingsPage() {
             description="Off by default. When on, near-miss transcript text is kept for 24 hours so you can tune the phrases that did not fire."
             control={
               <Switch
+                className="settings-switch"
                 disabled={saving}
                 checked={user.settings.storeSnippets}
                 onCheckedChange={(v) => patchSettings({ storeSnippets: v })}

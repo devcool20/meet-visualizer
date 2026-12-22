@@ -59,8 +59,8 @@ export default function SavedMeetingsPage() {
             setName(archive.name);
           })}>
           <Bookmark size={17} aria-hidden className="shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 break-words font-medium">{meeting.name}</span>
-          <time dateTime={meeting.started_at} className="shrink-0 text-sm text-muted-foreground">{new Date(meeting.started_at).toLocaleDateString()}</time>
+          <span className="min-w-0 flex-1 break-words font-medium">{meeting.name.replace(/^\d{4}-\d{2}-\d{2}(?:\s*·\s*|$)/, '') || 'Meeting'}</span>
+          <time dateTime={meeting.started_at} className="text-right text-sm text-muted-foreground">{new Date(meeting.started_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>
           <ChevronRight size={16} aria-hidden className="shrink-0 text-muted-foreground" />
         </button>
       </li>)}

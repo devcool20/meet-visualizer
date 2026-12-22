@@ -684,3 +684,69 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
     outline: 2px solid Highlight !important;
   }
 }
+
+/* Shared navigation surface. The opaque base also serves browsers without backdrop-filter. */
+#root :is(.sky-nav, .dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
+  background: var(--card);
+  border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 20%, transparent), var(--control-shadow);
+}
+@supports (backdrop-filter: blur(1px)) {
+  #root :is(.sky-nav, .dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
+    background: color-mix(in srgb, var(--card) 91%, transparent);
+    backdrop-filter: blur(14px) saturate(1.15);
+  }
+}
+#root :is(#site-links, .dashboard-nav) > a:is(:hover, :focus-visible, [aria-current=page]) {
+  background: var(--secondary);
+}
+#root .dashboard-shell .settings-switch {
+  border: 1px solid var(--muted-foreground);
+  background: var(--secondary);
+}
+#root .dashboard-shell .settings-switch[data-state=checked] {
+  background: var(--signal-violet);
+  border-color: var(--signal-violet);
+}
+#root .dashboard-shell .settings-switch [data-slot=switch-thumb] {
+  background: white;
+  box-shadow: 0 1px 3px #0006;
+}
+#root .dashboard-shell .settings-radio {
+  border: 1px solid var(--muted-foreground);
+  background: var(--card);
+  color: var(--foreground);
+  flex-shrink: 0;
+}
+#root .dashboard-shell .settings-radio[data-state=checked] {
+  border-color: var(--signal-violet);
+  color: var(--signal-violet);
+}
+#root .dashboard-shell .settings-radio:disabled { opacity: .55; }
+#root .sky-home .listening-input > div {
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--card);
+  padding-inline-start: 8px;
+}
+#root .sky-home .listening-input input { background: transparent; border-radius: 999px; }
+#root .sky-home .listening-input > div:focus-within { border-color: var(--signal-violet); }
+#root .sky-home .meadow { padding-top: clamp(72px, 8vw, 112px); }
+#root .sky-home .meadow > .ink-button { margin-bottom: 28px; }
+#root .vault-nav-row > button:first-child > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion=reduced]) #root .sketch-input-pane[data-arrive=in] polygon,
+  html:not([data-motion=reduced]) #root .sketch-workbench[data-arrive=in] .sketch-input polygon {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: orumi-sketch-grow 440ms ease-out both;
+  }
+  html:not([data-motion=reduced]) #root :is(.dashboard-shell, .sky-home) :is(a, button) {
+    transition: background-color 130ms ease-out, color 130ms ease-out, filter 130ms ease-out;
+  }
+}
+@keyframes orumi-sketch-grow { from { scale: 1 0; } to { scale: 1 1; } }

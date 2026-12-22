@@ -146,10 +146,10 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     <PageHeader eyebrow="Integrations" title="Bring documents into a vault" description="Choose the files you want for meetings. Orumi indexes a copy of each selection. Uncheck an imported file and apply selection to remove its copy from this vault."/>
     <section className="grid overflow-hidden rounded-3xl bg-card shadow-sm md:grid-cols-[minmax(180px,1fr)_3fr]">
       <aside className="space-y-4 bg-secondary/50 p-6">
-        <h2 className="text-sm font-semibold">Sources</h2>
+        <h2 className="text-sm font-semibold">Available sources</h2>
         <ul className="space-y-3 text-sm">
-          <li className={provider==='drive'?'font-semibold text-primary':undefined}>Google Drive</li>
-          <li className={provider==='notion'?'font-semibold text-primary':undefined}>Notion</li>
+          <li className={provider==='drive'?'font-semibold text-foreground':'text-muted-foreground'}>Google Drive{provider==='drive' && <span> · Connected</span>}</li>
+          <li className={provider==='notion'?'font-semibold text-foreground':'text-muted-foreground'}>Notion{provider==='notion' && <span> · Connected</span>}</li>
         </ul>
       </aside>
       <div className="min-w-0 space-y-5 p-6 md:p-8">
@@ -163,11 +163,13 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       {vaults?.length === 0 && !vaultError && <Link className="underline" to="/dashboard">Create a vault first</Link>}
       {!key ? <div className="flex flex-wrap gap-3">
         <Button className="ink-button" disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
-        <Button className="ink-button" disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
+        <div className="grid gap-2">
+          <Button className="ink-button justify-self-start" aria-describedby={configured?.notion===false ? 'notion-pending' : undefined}
+            disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
+          {configured?.notion===false && <p id="notion-pending" className="text-xs text-muted-foreground">Notion setup is pending.</p>}
+        </div>
         {browserDrive && <p className="w-full text-sm">Google grants access only to files you choose for Orumi. Only selected files are uploaded to Orumi.</p>}
-        {configured && (!configured.drive || !configured.notion) && <p className="w-full text-sm" role="status">
-          { [!configured.drive && 'Drive',!configured.notion && 'Notion'].filter(Boolean).join(' and ') } account setup is pending. You can upload files directly in your vault.
-        </p>}
+        {configured?.drive===false && <p className="w-full text-sm text-muted-foreground" role="status">Google Drive setup is pending.</p>}
       </div>:<>
         <div className="flex justify-between items-center"><strong>{provider==='drive'?'Google Drive':'Notion'}</strong>
         <Button className="ink-button" disabled={!!busy} onClick={async()=>{

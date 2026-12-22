@@ -322,7 +322,7 @@ export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps
             </p>
           )}
           <Button
-            variant="outline"
+            className="ink-button"
             size="sm"
             onClick={() => {
               setMode('none');
@@ -330,7 +330,7 @@ export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps
               setErrorMessage(null);
             }}
           >
-            Use my own key
+            <span aria-hidden="true">+</span> Use my own key
           </Button>
         </div>
       )}
@@ -341,7 +341,7 @@ export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps
             The shared server key has an error: {errorMessage}
           </p>
           <Button
-            variant="outline"
+            className="ink-button"
             size="sm"
             onClick={() => {
               setMode('none');
@@ -349,7 +349,7 @@ export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps
               setErrorMessage(null);
             }}
           >
-            Use my own key instead
+            <span aria-hidden="true">+</span> Use my own key instead
           </Button>
         </div>
       )}

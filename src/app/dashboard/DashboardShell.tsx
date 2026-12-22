@@ -1,4 +1,4 @@
-import { SpringRail } from '@/app/components/SpringRail';
+import { Video } from '@/app/components/InkIcons';
 import { ThemeToggle } from "../components/Appearance";
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -71,7 +71,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     );
 
   const nav = (
-    <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5"><SpringRail/>
+    <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5">
       {NAV_ITEMS.filter(item => accountsEnabled || item.to === "/dashboard" || (isGuestVaultEnabled() && item.to === "/dashboard/saved")).map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
@@ -127,10 +127,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         {nav}
         <div className="workspace-actions">
           <ThemeToggle/>
-          <Link className="ink-button" to="/meet">Open meeting room ↗</Link>
+          <Link className="ink-button" to="/meet"><Video size={15} aria-hidden /> Open meeting room</Link>
           {accountsEnabled && <div className="workspace-account">
             <NavLink
-              to="/dashboard/account"
+              to="/dashboard/account" aria-label="Account" title="Account"
               className={({ isActive }) =>
                 cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200",
@@ -146,7 +146,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               disabled={signOutAction.pending !== null}
-              onClick={handleSignOut}
+              onClick={handleSignOut} aria-label="Sign out" title="Sign out"
              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
               <LogOut className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
@@ -161,7 +161,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <Link to="/" aria-label="Orumi home" className="transition-opacity hover:opacity-70">
           <span className="dashboard-wordmark">Orumi</span>
         </Link>
-        <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button">Open room</Link></div>
+        <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button"><Video size={15} aria-hidden /> Open meeting room</Link></div>
         <button
           ref={menuButtonRef}
           type="button"
@@ -185,7 +185,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           {nav}
           {accountsEnabled && <div className="mt-4 hairline-t flex flex-col gap-1 pt-3">
             <NavLink
-              to="/dashboard/account"
+              to="/dashboard/account" aria-label="Account" title="Account"
              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
               <User className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
@@ -194,7 +194,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               disabled={signOutAction.pending !== null}
-              onClick={handleSignOut}
+              onClick={handleSignOut} aria-label="Sign out" title="Sign out"
              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
               <LogOut className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />

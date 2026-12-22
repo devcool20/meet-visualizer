@@ -37,13 +37,14 @@ export function TriggerModePanel({ value, onChange, saving }: TriggerModePanelPr
   return (
     <div className="space-y-3">
       <RadioGroup
+        aria-label="Card trigger mode"
         value={value}
         onValueChange={(v) => onChange(v as TriggerMode)}
         disabled={saving}
       >
         {OPTIONS.map((opt) => (
           <div key={opt.value} className="flex items-start gap-3">
-            <RadioGroupItem value={opt.value} id={`trigger-${opt.value}`} className="mt-0.5" />
+            <RadioGroupItem value={opt.value} id={`trigger-${opt.value}`} className="settings-radio mt-0.5" />
             <div>
               <Label htmlFor={`trigger-${opt.value}`} className="text-sm font-medium text-foreground">
                 {opt.title}

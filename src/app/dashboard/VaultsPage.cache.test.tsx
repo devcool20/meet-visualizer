@@ -143,9 +143,9 @@ describe('VaultsPage caching and DashboardShell setup cleanup', () => {
     });
   }
 
-  it('centers loading copy under Ellie and keeps vault creation in a dialog', async () => {
+  it('shows a dashboard loading skeleton and keeps vault creation in a dialog', async () => {
     renderVaults();
-    expect(container!.querySelector('.vault-loading .ell + span')?.textContent).toBe('Getting your vaults ready…');
+    expect(container!.querySelector('.vault-loading > span')?.textContent).toBe('Getting your vaults ready…');
     await flush();
     expect(container!.querySelector('.vault-loading')).toBeNull();
     expect(container!.querySelector('.vault-create')).toBeNull();

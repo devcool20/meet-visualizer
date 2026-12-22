@@ -79,41 +79,18 @@
   .demo-friend{width:40px;right:calc(100% + 4px)}
   .demo-dock>button{font-size:12px;padding:7px 9px}
 }
-@keyframes unfold-nav {
-  from{clip-path:inset(30% calc(50% - 23px) round 50px)}
-  24%{clip-path:inset(0 calc(50% - 40px) round 50px)}
-  to{clip-path:inset(-45px -60px round 50px)}
+@keyframes landing-arrival {
+  from { opacity: .78; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
 }
-@keyframes ink-rise {
-  from{opacity:0;clip-path:inset(0 0 100%);translate:0 .44em;rotate:1.3deg}
-  to{opacity:1;clip-path:inset(-10%);translate:0 0;rotate:0deg}
-}
-@keyframes surface-in {
-  from{opacity:0;translate:0 28px;scale:.966}
-  to{opacity:1;translate:0;scale:1}
-}
-@media(prefers-reduced-motion:no-preference){
-  html:not([data-motion=reduced]) .sky-home {
-    --lift:surface-in .64s cubic-bezier(.19,1,.26,1) backwards;
-    --print:ink-rise .74s cubic-bezier(.17,.92,.23,1) backwards;
-    & .sky-nav{animation:unfold-nav .55s cubic-bezier(.3,.78,.2,1) backwards}
-    & .sky-nav:focus-within{animation-duration:0s}
-    & .sky-nav>*{animation:var(--lift);animation-delay:.23s}
-    & .sky-hero h1{animation:var(--print)}
-    & .sky-hero p span{animation:var(--print);animation-delay:.21s}
-    & .sky-hero p span+span{animation-delay:.31s}
-    & .sky-actions{animation:var(--lift);animation-delay:.4s}
-    & [data-arrive=waiting]:not(:focus-within){opacity:0}
-    & [data-arrive=in]:not(:has(>h2)){animation:var(--lift)}
-    & [data-arrive=in]>h2,& h2[data-arrive=in],& .field-type[data-arrive=in] span{animation:var(--print)}
-    & [data-arrive=in]:has(>h2)>:is(p,a,svg){animation:var(--lift);animation-delay:.13s}
-    & [data-arrive=in]:has(>h2)>a{animation-delay:.22s}
-    & :is(.demo-report,.move-stage,.listening-plate,.sketch-workbench)[data-arrive=in]{animation-delay:.12s}
-    & .sky-faq details[data-arrive=in]{animation-delay:var(--row-delay,0ms)}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion=reduced]) .sky-home :is(.sky-hero h1, .sky-actions, [data-arrive=in]) {
+    animation: landing-arrival 220ms ease-out both;
   }
-  html[data-motion=full] .sky-home .hero-friend{animation-delay:.16s;animation-fill-mode:backwards}
+  html:not([data-motion=reduced]) .sky-home [data-arrive=in]:focus-within {
+    animation: none;
+  }
 }
-
 .try-hint[data-visible=false]{visibility:hidden}
 @media(max-width:650px){
   .demo-stage{height:460px}
