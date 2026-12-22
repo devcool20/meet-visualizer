@@ -1,0 +1,14 @@
+src/app/meet/components/ContextBoardPill.tsx
+  h_19ce13e54ae879 71-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "683acf0bb18f6354e19b4d99cda3deb0ac5b9be0",
+  "prompts": {},
+  "humans": {
+    "h_19ce13e54ae879": {
+      "author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
