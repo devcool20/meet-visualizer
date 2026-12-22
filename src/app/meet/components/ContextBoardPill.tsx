@@ -68,6 +68,24 @@ export function ContextBoardPill() {
                 </button>
               </div>
 
+              {brief?.topics.length ? (
+                <div className="mb-2">
+                  <div className="mb-1 text-[10px] uppercase tracking-wide text-white/50">Active topics</div>
+                  <div className="flex flex-wrap gap-1">
+                    {brief.topics.slice(0, 6).map((topic) => (
+                      <button
+                        key={topic}
+                        type="button"
+                        onClick={() => askQuick(`Explain ${topic} from our vault`)}
+                        className="rounded-full border border-sky-300/25 bg-sky-500/15 px-2 py-0.5 text-[11px] text-sky-100 hover:bg-sky-500/30"
+                      >
+                        {topic}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               {brief?.metrics.length ? (
                 <div className="mb-2">
                   <div className="mb-1 text-[10px] uppercase tracking-wide text-white/50">Mentioned metrics</div>
