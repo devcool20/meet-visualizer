@@ -165,7 +165,7 @@ export function verifyAgentDraft(input: {
   if (!citedSources.length && !usedReceipts.length && !input.allowWebOnly) {
     issues.push({
       code: 'missing_citation',
-      message: 'Every factual answer must cite at least one valid sourceId returned by a tool or a computationId.',
+      message: 'Every factual answer must cite at least one valid sourceId returned by a tool, a computationId, or a caption_*/memory_* sourceId from contextSheet.',
     });
   }
 

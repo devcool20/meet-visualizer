@@ -47,7 +47,7 @@ export interface ContextSheet {
     sources: string[];
     hasChart: boolean;
   }>;
-  recentCaptions: Array<{ speaker: string; text: string }>;
+  recentCaptions: Array<{ sourceId?: string; speaker: string; text: string }>;
   speechBrief?: {
     topics: string[];
     entities: string[];
@@ -123,7 +123,8 @@ export function buildContextSheet(input: {
       sources: c.sourceNames.slice(0, 4),
       hasChart: Boolean(c.chartSnapshot),
     })),
-    recentCaptions: (session?.recentUtterances ?? []).slice(-8).map((u) => ({
+    recentCaptions: (session?.recentUtterances ?? []).slice(-8).map((u, idx) => ({
+      sourceId: `caption_${idx + 1}`,
       speaker: u.speaker.slice(0, 40),
       text: u.text.slice(0, 180),
     })),
@@ -167,7 +168,8 @@ export function renderContextSheetForPrompt(sheet: ContextSheet): string {
     ...(sheet.speechBrief ? { speechBrief: sheet.speechBrief.digest } : {}),
     ...(sheet.priorMeetings?.length
       ? {
-          priorMeetings: sheet.priorMeetings.map((m) => ({
+          priorMeetings: sheet.priorMeetings.map((m, idx) => ({
+            sourceId: `memory_${idx + 1}`,
             title: m.title,
             endedAt: m.endedAt,
             ...(m.decisions.length ? { decisions: m.decisions.slice(0, 2) } : {}),

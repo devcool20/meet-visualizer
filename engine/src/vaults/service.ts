@@ -1066,8 +1066,9 @@ export function createVaultService(
       intent.kind === 'knowledge' && intent.isClarificationReply && ctx.clarificationPending
         ? resolveTurn('Instead ' + cleanQuestion, ctx.clarificationPending.originalQuestion)
         : resolveTurn(cleanQuestion, prevVaultQ);
+    const captionKey = ctx.recentUtterances.slice(-8).map((u) => `${u.speaker}:${u.text}`);
     const ansHash = createHash('sha256')
-      .update(scope).update(JSON.stringify([vaultId, docsRevision, documentIds, effectiveQuestion.toLowerCase(), chartPreference.data]))
+      .update(scope).update(JSON.stringify([vaultId, docsRevision, documentIds, effectiveQuestion.toLowerCase(), chartPreference.data, captionKey]))
       .digest('hex')
       .slice(0, 32);
     const ansCacheKey = `vault:${owner}:ans:${process.env.STASH_AGENT_LOOP === '1' ? 'v16' : 'v14'}:${ansHash}`;

@@ -63,7 +63,8 @@ function buildSystemPrompt(hasVault: boolean, allowWeb: boolean): string {
     '- For conflicts between versions, prefer higher sourcePriority, then newest effectiveDate; cite ONLY the winning latest file unless the user explicitly asks to compare/trend versions (in which case cite every file whose number you mention).',
     '- When a chart is requested or an "X by Y" breakdown is asked (e.g., "Revenue by region", "Price by plan"), ALWAYS call query_table (never answer charts from prefetchedEvidence text alone), set answerKind="chart", and pass chartComputationId.',
     '- For process/roadmap/flow questions across ANY document (even multi-page or unnumbered), use answerKind="flow" with concise ordered flowSteps (2..8 items).',
-    allowWeb ? '- Use search_web ONLY for public/live facts outside the private vault; never mix web claims into vault citations.' : '- Do not speculate outside the vault evidence.',
+    '- Live meeting captions (contextSheet.recentCaptions) and last-call memory (contextSheet.priorMeetings) are valid citable sources for what was spoken on the call — cite their exact caption_* / memory_* sourceId and attribute the claim to the speaker (never invent vault file citations for spoken remarks).',
+    allowWeb ? '- Use search_web ONLY for public/live facts outside the private vault; never mix web claims into vault citations.' : '- Do not speculate outside the vault or live meeting evidence.',
     '- When ready, call finish_answer with crisp live-call copy (headline <= 55 chars, summary <= 115-260 chars, punchy bullets, exact sourceIds + computationIds).',
   ].join('\n');
 }
@@ -376,6 +377,33 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     onProgress: input.onProgress,
     toolTrace: [],
   };
+
+  // Register live meeting captions and prior-call memory as citable, attributed non-vault sources
+  // so spoken facts (e.g. "95% of my projects are in TypeScript") pass grounding verification honestly.
+  sheet.recentCaptions.forEach((cap, idx) => {
+    const sourceId = cap.sourceId || `caption_${idx + 1}`;
+    const src: Source = {
+      id: -(idx + 1),
+      name: 'Live captions',
+      location: cap.speaker,
+      content: `${cap.speaker}: ${cap.text}`,
+    };
+    state.seenSources.set(sourceId, src);
+    state.seenSources.set(String(src.id), src);
+  });
+  (sheet.priorMeetings ?? []).forEach((m, idx) => {
+    const sourceId = `memory_${idx + 1}`;
+    const content = [m.title, ...m.decisions, ...m.openQuestions, ...m.keyCards].filter(Boolean).join('. ');
+    if (!content) return;
+    const src: Source = {
+      id: -(1001 + idx),
+      name: 'Last call memory',
+      location: m.title,
+      content,
+    };
+    state.seenSources.set(sourceId, src);
+    state.seenSources.set(String(src.id), src);
+  });
 
   const tools = getAgentTools({ hasVault, allowWeb });
   const rawTables = input.store

@@ -555,6 +555,10 @@
 /* Captions (single live line) & Context Board — matches room chrome   */
 /* ------------------------------------------------------------------ */
 
+.live-stage-room:has(.room-controls-compact .room-voice-popover) .room-captions-layer {
+  opacity: 0;
+}
+
 .live-stage-room .room-captions-layer {
   position: absolute;
   inset-inline: 16px;

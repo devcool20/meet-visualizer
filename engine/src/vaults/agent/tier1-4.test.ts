@@ -431,4 +431,64 @@ describe('Tier 1-4 agent upgrades', () => {
     expect(res.model).toBe('good-fallback');
     resetModelCooldowns();
   });
+
+  it('verifies and cites live meeting captions (caption_*) and prior-call memory (memory_*) honestly', async () => {
+    const store = new LocalCorpusAgentStore([{ id: 'd1', name: 'empty.pdf', status: 'ready' }], []);
+    let seenPayload: any;
+    const provider = scriptedProvider([
+      (req) => {
+        const userMsg = req.messages.find((m): m is Extract<AgentMessage, { role: 'user' }> => m.role === 'user');
+        seenPayload = JSON.parse(userMsg!.content);
+        const capId = seenPayload.contextSheet.recentCaptions[0].sourceId;
+        return {
+          toolCalls: [{
+            id: 'cap_finish',
+            name: 'finish_answer',
+            args: {
+              answerKind: 'metric',
+              title: 'Projects in TypeScript',
+              summary: 'Divyanshu Sharma states that 95% of his projects are built in TypeScript.',
+              bullets: ['95% of projects in TypeScript'],
+              sourceIds: [capId],
+            },
+          }],
+          provider: 'mock',
+          model: 'scripted-tier-test',
+          stopReason: 'tool_calls',
+        };
+      },
+    ]);
+
+    const res = await runAgentLoop({
+      question: 'How much percentage of projects has he made in TypeScript?',
+      store,
+      session: {
+        ownerId: 'u1',
+        roomCode: 'abc',
+        mode: 'meeting',
+        speaker: { name: 'Divyanshu Sharma', role: 'host' },
+        participants: [{ name: 'Divyanshu Sharma', role: 'host' }],
+        recentCards: [],
+        recentUtterances: [{ speaker: 'Divyanshu Sharma', text: '95% of my projects are in TypeScript.', at: 1 }],
+        updatedAt: Date.now(),
+      } as any,
+      priorMeetings: [{
+        title: 'Kickoff call',
+        endedAt: '2026-12-20T10:00:00Z',
+        keyCards: [],
+        decisions: ['Launch beta on January 15'],
+        openQuestions: [],
+        entities: [],
+      }],
+      routerProviders: [provider],
+      synthProviders: [provider],
+    });
+
+    expect(seenPayload.contextSheet.recentCaptions[0].sourceId).toBe('caption_1');
+    expect(seenPayload.contextSheet.priorMeetings[0].sourceId).toBe('memory_1');
+    expect(res.card.visibility).toBe('room');
+    expect(res.card.title).toBe('Projects in TypeScript');
+    expect(res.sources[0]).toMatchObject({ name: 'Live captions', location: 'Divyanshu Sharma' });
+    expect(res.telemetry.verifierIssues).toEqual([]);
+  });
 });
