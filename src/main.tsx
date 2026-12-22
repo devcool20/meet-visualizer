@@ -8,6 +8,8 @@ import { ClerkProvider } from "@clerk/react";
 import App from "./app/App";
 import EmailAccount from "./app/auth/EmailAccount";
 import MeetGatePage from "./app/meet/MeetGatePage";
+import MeetRoomPage from "./app/meet/MeetRoomPage";
+import { RouteErrorBoundary } from "./app/components/RouteErrorBoundary";
 import { DashboardShell } from "./app/dashboard/DashboardShell";
 import SharedDashboard from "./app/dashboard/SharedDashboard";
 import VaultsPage from "./app/dashboard/VaultsPage";
@@ -26,9 +28,6 @@ import "@fontsource-variable/inter/index.css";
 import "@fontsource/caveat/latin-600.css";
 import "./styles/index.css";
 import "./styles/workspace.css";
-
-// Start the requested route while React and the appearance provider initialize.
-if (location.pathname.startsWith('/meet/')) void import('./app/meet/MeetRoomPage');
 
 // One early, non-blocking request. No polling to keep idle instances alive.
 const engine = apiBaseUrl();
@@ -135,8 +134,7 @@ const StudioPage = lazy(() => import("./app/studio/StudioPage"));
 // Orumi's own meeting platform. Deliberately NOT behind ProtectedRoute:
 // the landing nav's "Join Meet" is a stranger-facing entry point, and requiring
 // an account before someone can see what the product is would defeat it.
-
-const MeetRoomPage = lazy(() => import("./app/meet/MeetRoomPage"));
+// MeetRoomPage is imported eagerly so /meet -> /meet/:code never hits a lazy chunk white screen.
 
 /**
  * Route-level fallback. Matches the brand canvas so navigating between lazy
@@ -176,56 +174,65 @@ function Page({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
 }
 
+function AppRoutes() {
+  const location = useLocation();
+  return (
+    <RouteErrorBoundary resetKey={location.pathname}>
+      <Routes>
+        <Route path="/" element={<App />} />
+        <Route path="/docs" element={<Page><DocsPage /></Page>} />
+        <Route path="/help" element={<Page><HelpPage /></Page>} />
+        <Route path="/privacy" element={<Page><LegalPage kind="privacy" /></Page>} />
+        <Route path="/terms" element={<Page><LegalPage kind="terms" /></Page>} />
+        <Route path="/signup/*" element={accountsEnabled ? <EmailAccount mode="signup" /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/login/*" element={accountsEnabled ? <EmailAccount mode="login" /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/forgot-password" element={accountsEnabled ? <EmailAccount mode="forgot" /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/reset-password" element={accountsEnabled ? <EmailAccount mode="reset" /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/signup/google" element={accountsEnabled ? (isClerkEnabled() ? <Navigate to="/signup" replace /> : <Page><SignUpPage /></Page>) : <Navigate to="/dashboard" replace />} />
+        <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
+        <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
+        <Route path="/studio" element={<Page><StudioPage /></Page>} />
+        <Route path="/meet" element={<MeetGatePage />} />
+        <Route path="/meet/ended" element={<MeetingEndedPageView />} />
+        <Route path="/meet/:code" element={<MeetRoomPage />} />
+
+        <Route
+          path="/welcome"
+          element={
+            <ProtectedRoute>
+              <Page><WelcomePage /></Page>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/notion-connect"
+          element={
+            <ProtectedRoute>
+              <Page><NotionInterstitialPage /></Page>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="/dashboard" element={<DashboardLayout>{accountsEnabled || isGuestVaultEnabled() ? <VaultsPage /> : <SharedDashboard />}</DashboardLayout>} />
+        <Route path="/dashboard/cards/*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard/review" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard/saved" element={accountsEnabled || isGuestVaultEnabled() ? <DashboardLayout><SavedMeetingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard/integrations" element={accountsEnabled ? <DashboardLayout><IntegrationsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard/settings" element={accountsEnabled ? <DashboardLayout><SettingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard/activity" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard/account" element={accountsEnabled ? <DashboardLayout><AccountPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+      </Routes>
+    </RouteErrorBoundary>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
     <Appearance />
     <RootAuthProvider>
       <AnalyticsBridge />
       <MotionProvider>
-        <Routes>
-          <Route path="/" element={<App />} />
-          <Route path="/docs" element={<Page><DocsPage /></Page>} />
-          <Route path="/help" element={<Page><HelpPage /></Page>} />
-          <Route path="/privacy" element={<Page><LegalPage kind="privacy" /></Page>} />
-          <Route path="/terms" element={<Page><LegalPage kind="terms" /></Page>} />
-          <Route path="/signup/*" element={accountsEnabled ? <EmailAccount mode="signup" /> : <Navigate to="/dashboard" replace />} />
-          <Route path="/login/*" element={accountsEnabled ? <EmailAccount mode="login" /> : <Navigate to="/dashboard" replace />} />
-          <Route path="/forgot-password" element={accountsEnabled ? <EmailAccount mode="forgot" /> : <Navigate to="/dashboard" replace />} />
-          <Route path="/reset-password" element={accountsEnabled ? <EmailAccount mode="reset" /> : <Navigate to="/dashboard" replace />} />
-          <Route path="/signup/google" element={accountsEnabled ? (isClerkEnabled() ? <Navigate to="/signup" replace /> : <Page><SignUpPage /></Page>) : <Navigate to="/dashboard" replace />} />
-          <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
-          <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
-          <Route path="/studio" element={<Page><StudioPage /></Page>} />
-          <Route path="/meet" element={<MeetGatePage />} />
-          <Route path="/meet/ended" element={<MeetingEndedPageView />} />
-          <Route path="/meet/:code" element={<Page><MeetRoomPage /></Page>} />
-
-          <Route
-            path="/welcome"
-            element={
-              <ProtectedRoute>
-                <Page><WelcomePage /></Page>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/notion-connect"
-            element={
-              <ProtectedRoute>
-                <Page><NotionInterstitialPage /></Page>
-              </ProtectedRoute>
-            }
-          />
-
-          <Route path="/dashboard" element={<DashboardLayout>{accountsEnabled || isGuestVaultEnabled() ? <VaultsPage /> : <SharedDashboard />}</DashboardLayout>} />
-          <Route path="/dashboard/cards/*" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard/review" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard/saved" element={accountsEnabled || isGuestVaultEnabled() ? <DashboardLayout><SavedMeetingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard/integrations" element={accountsEnabled ? <DashboardLayout><IntegrationsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard/settings" element={accountsEnabled ? <DashboardLayout><SettingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard/activity" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard/account" element={accountsEnabled ? <DashboardLayout><AccountPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
-        </Routes>
+        <AppRoutes />
       </MotionProvider>
     </RootAuthProvider>
   </BrowserRouter>,

@@ -543,7 +543,8 @@
 .live-stage-room .movable-share-camera:active { cursor: grabbing; }
 .live-stage-room .movable-share-camera > * { width: 100%; height: 100%; pointer-events: none; }
 .live-stage-room .card-seat[data-local="true"] {
-  top: min(var(--screen-answer-bottom, 0px), 55%);
+  top: min(max(calc(var(--top-dock) + 12px), var(--screen-answer-bottom, 0px)), 55%);
+  bottom: calc(var(--bottom-dock) + 8px);
   transition: top 160ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {

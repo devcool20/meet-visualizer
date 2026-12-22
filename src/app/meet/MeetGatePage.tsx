@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Elephant } from "../components/Elephant";
 import { ThemeToggle } from "../components/Appearance";
@@ -29,7 +29,6 @@ export default function MeetGatePage() {
   const { status, session } = useAuth();
   const accountsEnabled = isAccountAuthEnabled();
   const signedInHost = !accountsEnabled || (status === "signed-in" && !!session && !isDemoSession(session));
-  useEffect(() => { void import('./MeetRoomPage'); }, []);
   const [code, setCode] = useState("");
   const normalized = inviteCode(code);
   function create() {

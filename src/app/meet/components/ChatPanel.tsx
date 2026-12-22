@@ -128,7 +128,7 @@ export function ChatPanel() {
           }}
           rows={1}
           placeholder="Message everyone"
-          className="min-h-[2.5rem] min-w-0 flex-1 resize-none rounded-xl border border-border bg-input-background px-3.5 py-2.5 text-[0.875rem] text-foreground outline-none placeholder:text-muted-foreground focus:border-brand"
+          className="min-h-[2.5rem] min-w-0 flex-1 resize-none rounded-xl bg-input-background px-3.5 py-2.5 text-[0.875rem] text-foreground outline-none placeholder:text-muted-foreground"
         />
         <button
           type="submit"

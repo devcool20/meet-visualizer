@@ -21,7 +21,7 @@ const REGIONS: RegionSpec[] = [
   {
     id: "chart",
     label: "Revenue chart",
-    box: { left: 4, top: 15, width: 51, height: 50 },
+    box: { left: 2.5, top: 14.5, width: 53, height: 61 },
     cardTitle: "Q3 Monthly Revenue",
     description:
       "The Q3 Revenue chart displays monthly totals rising steadily from $42k in July to $51k in August and $61k in September, totaling $154,000 (+45% across the quarter). It pairs directly with Q3 financial report.pdf, p. 4.",
@@ -29,7 +29,7 @@ const REGIONS: RegionSpec[] = [
   {
     id: "table",
     label: "Margin table",
-    box: { left: 57, top: 15, width: 39, height: 50 },
+    box: { left: 57, top: 14.5, width: 40.5, height: 61 },
     cardTitle: "Operating Margins",
     description:
       "The Margins panel displays gross margin at 68% (+4 pts QoQ), total Q3 operating loss at $29K, and September cash burn narrowing to -$4K. Q3 financial report.pdf, p. 6 confirms monthly loss dropped from $16k to $4k.",
@@ -37,7 +37,7 @@ const REGIONS: RegionSpec[] = [
   {
     id: "note",
     label: "Growth note",
-    box: { left: 4, top: 69, width: 92, height: 24 },
+    box: { left: 2.5, top: 78, width: 95, height: 18 },
     cardTitle: "Enterprise Expansion Note",
     description:
       "The bottom highlight banner displays enterprise seats growing +22% quarter over quarter, with 14 annual renewals closing in October and 118% net revenue retention. Board memo Q3.docx, §3 ties those renewals to $184k ARR.",
@@ -259,7 +259,6 @@ export default function ScreenAskShowcase() {
       <div className="sa-frame">
         <div className="demo-bar sa-bar">
           <span className="sa-status" aria-live="polite">
-            <b data-hot={beat === "arm" || beat === "drag" || beat === "reading"} aria-hidden="true" />
             {beat === "idle"
               ? "Shared screen active"
               : beat === "arm"
@@ -267,9 +266,9 @@ export default function ScreenAskShowcase() {
                 : beat === "drag"
                   ? dragging
                     ? "Release to ask"
-                    : "Selecting region…"
+                    : "Selecting region"
                   : beat === "reading"
-                    ? "Reading cropped region…"
+                    ? "Reading selection"
                     : "Answer ready"}
           </span>
           <span className="sa-hotkey" data-pressed={beat === "arm" || beat === "drag"}>
@@ -303,7 +302,7 @@ export default function ScreenAskShowcase() {
               </div>
             )}
 
-            {/* Violet glowing lasso rectangle matching ScreenAsk.tsx */}
+            {/* Clean ScreenAsk rectangle matching ScreenAsk.tsx */}
             {armed && (
               <div
                 className="sa-lasso"
@@ -317,16 +316,7 @@ export default function ScreenAskShowcase() {
                 }}
                 aria-hidden="true"
               >
-                <i className="sa-corner tl" />
-                <i className="sa-corner tr" />
-                <i className="sa-corner bl" />
-                <i className="sa-corner br" />
                 {beat === "reading" && <div className="sa-scan-beam" />}
-                {activeBox.height >= 18 && (
-                  <span className="sa-lasso-tag">
-                    {beat === "reading" ? "Reading…" : region.label}
-                  </span>
-                )}
               </div>
             )}
 

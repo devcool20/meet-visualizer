@@ -112,7 +112,11 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   if (status === 'loading') {
-    return null;
+    return (
+      <div className="route-loading" role="status" aria-label="Loading">
+        <span className="route-loading-label">Loading</span>
+      </div>
+    );
   }
   if (status === 'signed-out') {
     const target = location.pathname + location.search;

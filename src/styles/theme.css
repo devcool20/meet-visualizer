@@ -271,11 +271,9 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* One focus treatment across the whole product: a warm brand ring. */
+  /* Keep mouse clicks borderless; OS forced-colors still gets a clear outline. */
   :focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-    border-radius: 3px;
+    outline: none;
   }
 
   /* Prose defaults — only where a page opts in via .prose-body */

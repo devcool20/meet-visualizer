@@ -18,8 +18,7 @@
 }
 .native-room button:focus-visible,
 .room-preview button:focus-visible {
-  outline: 3px solid var(--ring);
-  outline-offset: 3px;
+  outline: none;
 }
 .native-stage {
   display: flex;

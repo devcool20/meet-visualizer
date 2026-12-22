@@ -598,7 +598,7 @@ export function CardLayer({
               card={{ ...entry.card, id: entry.card.id + "-insight", title: chart.measure + " insight",
                 roomPresentation: entry.card.insightPresentation ?? "normal",
                 roomScale: entry.card.insightScale ?? 1,
-                roomPlacement: entry.card.insightPlacement ?? { x: left ? 1 : 0, y: .08 } }}
+                roomPlacement: entry.card.insightPlacement ?? { x: left ? 1 : 0, y: 0 } }}
               paired editable={entry.isSelf} grabbed={secondaryActive && held}
               override={entry.isSelf ? { ...ownInsight?.patch, ...(secondaryActive ? draft : {}) } : null}
               onUpdate={updateInsight} onDismiss={entry.isSelf ? dismissInsight : undefined}

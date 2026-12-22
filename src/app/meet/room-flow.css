@@ -1484,8 +1484,31 @@
   padding: 10px 14px;
   border-radius: 28px;
 }
-.room-end-dialog > p { font-size: 13px; color: var(--signal-secondary); line-height: 1.7; }
-.room-end-dialog > div { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 25px; }
+.room-end-dialog {
+  width: min(410px, calc(100% - 32px));
+  padding: 20px 22px;
+}
+.room-end-dialog h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+.room-end-dialog > p {
+  font-size: 13.5px;
+  color: var(--signal-secondary);
+  line-height: 1.48;
+  margin: 0;
+}
+.room-end-dialog > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.room-end-dialog :is(.flow-primary, .flow-secondary) {
+  min-height: 40px;
+  padding: 0 18px;
+}
 .room-end-dialog .flow-primary { background: var(--destructive); border-color: var(--destructive); }
 
 /* Small supporting text remains readable on both paper and lilac. */

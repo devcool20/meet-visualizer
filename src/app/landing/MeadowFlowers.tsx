@@ -1,6 +1,6 @@
 /**
  * Hand-crafted botanical wildflowers & grass tufts placed organically along
- * the Meadow hills ridge — replaces flat Unicode glyphs with cohesive SVG art.
+ * the Meadow hills ridge, replacing flat Unicode glyphs with cohesive SVG art.
  */
 
 type FlowerKind = "daisy" | "lavender" | "bud" | "tuft";

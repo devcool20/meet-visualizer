@@ -144,7 +144,9 @@ outbound: MediaStream | null;
   meetingDraftId: string | null;
 }
 
-const MeetingContext = createContext<MeetingContextValue | null>(null);
+const MEETING_CONTEXT_KEY = Symbol.for('orumi.meeting.context');
+const globalCtxStore = globalThis as unknown as Record<symbol, ReturnType<typeof createContext<MeetingContextValue | null>> | undefined>;
+const MeetingContext = (globalCtxStore[MEETING_CONTEXT_KEY] ??= createContext<MeetingContextValue | null>(null));
 
 export function useMeetingContext(): MeetingContextValue {
   const ctx = useContext(MeetingContext);

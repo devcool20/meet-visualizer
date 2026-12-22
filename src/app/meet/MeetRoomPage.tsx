@@ -66,7 +66,17 @@ export default function MeetRoomPage() {
 
   if (creating && accountsEnabled) {
     if (status === 'loading') {
-      return <MeetFrame><MeetScrim /></MeetFrame>;
+      return (
+        <MeetFrame>
+          <MeetScrim />
+          <div className="route-loading" role="status" aria-label="Opening meeting room">
+            <span className="route-loading-label">
+              <Loader2 className="size-3.5 animate-spin text-[var(--signal-violet)]" aria-hidden="true" />
+              Opening meeting room
+            </span>
+          </div>
+        </MeetFrame>
+      );
     }
     if (status === 'signed-out' || !session || isDemoSession(session)) {
       return <Navigate to="/login" state={{ from: `/meet/${code}?host=1` }} replace />;

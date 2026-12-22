@@ -66,7 +66,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root :is(.vault-workspace,.vault-auth,.entry-door:not(.orumi-auth-door),.preflight-setup,.vault-picker) :is(input:not([type=checkbox],[type=file]),select){
   font-size:14px;border:1px solid var(--border-strong);background:var(--background);color:var(--foreground);border-radius:12px;padding:12px
 }
-#root :is(.vault-workspace,.vault-auth,.entry-door:not(.orumi-auth-door),.preflight-setup) :is(input,select):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+#root :is(.vault-workspace,.vault-auth,.entry-door:not(.orumi-auth-door),.preflight-setup) :is(input,select):focus-visible{outline:none}
 #root .vault-section nav button{padding:12px;font-size:15px;font-weight:550}
 #root .vault-section nav button[aria-pressed=true]{color:var(--signal-violet);background:color-mix(in srgb,var(--accent-brand) 10%,transparent)}
 #root .vault-files[data-dropping=true]{outline:2px dashed var(--ring);outline-offset:-5px}
@@ -203,8 +203,8 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 .choice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:10px;border-radius:9px;outline:none;overflow-wrap:anywhere}
 .choice-row[data-highlighted]{background:var(--secondary)}
-#root :is(button,a,summary,input,textarea):not(.listening-input input,.orumi-auth-door input,.theme-choice):focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-#root .listening-input input:focus-visible{outline:none;box-shadow:none}
+#root :is(button,a,summary,input,textarea):not(.theme-choice):focus-visible{outline:none;box-shadow:none}
+#root .listening-input input:focus,#root .listening-input input:focus-visible{outline:none;box-shadow:none;background:transparent!important}
 #root :is(.native-room,.meeting-room,.paper-workspace){--accent:var(--secondary);--ring:var(--muted-foreground)}
 #root .native-room .flow-header>:last-child{color:var(--foreground);font-weight:620}
 #root .native-room .entry-or span{background:var(--border)}
@@ -479,18 +479,18 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .orumi-auth-door .cl-formFieldInputGroup {
   display: flex;
   align-items: center;
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 12px;
-  background: var(--background);
+  background: var(--secondary);
   box-shadow: none;
 }
 #root .orumi-auth-door .cl-formFieldInput:not(.cl-formFieldInputGroup .cl-formFieldInput) {
   min-height: 42px;
   padding: 10px 12px;
   font-size: 14px;
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 12px;
-  background: var(--background);
+  background: var(--secondary);
   color: var(--foreground);
   box-shadow: none;
   outline: none;
@@ -511,9 +511,8 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   padding: 8px 12px;
 }
 #root .orumi-auth-door :is(.cl-formFieldInput:not(.cl-formFieldInputGroup .cl-formFieldInput):focus,.cl-formFieldInputGroup:focus-within) {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-color: var(--border-strong);
+  outline: none;
+  border: 0;
   box-shadow: none;
 }
 #root .orumi-auth-door .cl-formButtonPrimary {
@@ -546,9 +545,15 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   font-weight: 570;
   background: var(--secondary);
   color: var(--foreground);
-  border: 1px solid var(--border);
+  border: 0;
+  outline: none;
   box-shadow: none;
   transition: background-color .16s, filter .16s;
+}
+#root .orumi-auth-door .cl-socialButtonsBlockButton:is(:focus,:focus-visible,:active) {
+  outline: none;
+  border: 0;
+  box-shadow: none;
 }
 #root .orumi-auth-door[data-auth-mode=signup] :is(.cl-formButtonPrimary,.cl-socialButtonsBlockButton) {
   min-height: 40px;
@@ -568,7 +573,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   line-height: 1.4;
   background: var(--card);
   color: var(--muted-foreground);
-  border: 1px solid var(--border);
+  border: 0;
 }
 #root .orumi-auth-door .cl-footer {
   background: transparent;
@@ -606,12 +611,14 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 #root .orumi-legacy-auth input {
   width: 100%;
-  border: 1px solid var(--border-strong);
-  background: var(--background);
+  border: 0;
+  background: var(--secondary);
   color: var(--foreground);
   border-radius: 12px;
   padding: 10px 12px;
   font-size: 14px;
+  outline: none;
+  box-shadow: none;
 }
 #root .orumi-auth-links {
   display: flex;
@@ -644,7 +651,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 
 
-/* Text fields use a change in fill for focus, including keyboard navigation. */
+/* Remove harsh focus borders, outlines, and purple fills across inputs and controls. */
 #root :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=submit],[type=button]),textarea,select,.choice,.cl-formFieldInputGroup),
 .vault-edit-dialog input {
   border: 0 !important;
@@ -654,11 +661,18 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=submit],[type=button]),textarea,select,.choice):focus,
 #root .cl-formFieldInputGroup:focus-within,
 .vault-edit-dialog input:focus {
-  background-color: color-mix(in srgb,var(--accent-brand) 14%,var(--background)) !important;
-  caret-color: var(--signal-violet);
+  outline: none !important;
+  box-shadow: none !important;
+  caret-color: var(--foreground);
+}
+#root button:focus-visible,
+#root a:focus-visible,
+#root summary:focus-visible {
+  outline: none !important;
+  box-shadow: none;
 }
 @media (forced-colors: active) {
-  #root :is(input,textarea,select,.choice):focus-visible,.vault-edit-dialog input:focus-visible {
+  #root :is(input,textarea,select,.choice,button,a):focus-visible,.vault-edit-dialog input:focus-visible {
     outline: 2px solid Highlight !important;
   }
 }
