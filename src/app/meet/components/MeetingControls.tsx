@@ -141,8 +141,8 @@ function DraggableElephant({
   title: string;
   onPress: () => void;
 }) {
-  const ELEPHANT_SIZE = 46;
-  const POS_KEY = 'stash.elephantPos';
+  const ELEPHANT_SIZE = 34;
+  const POS_KEY = 'stash.elephantPos.v2';
   const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
     try {
       const raw = localStorage.getItem(POS_KEY);
@@ -156,7 +156,7 @@ function DraggableElephant({
   });
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
-  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; origX: number; origY: number; moved: boolean; captured: boolean } | null>(null);
   const suppressClickRef = useRef(false);
 
   const clampPos = (x: number, y: number) => {
@@ -174,7 +174,8 @@ function DraggableElephant({
       const dock = document.querySelector<HTMLElement>('.live-stage-room .room-controls-compact');
       if (!dock) return;
       const r = dock.getBoundingClientRect();
-      setAnchor(clampPos(r.left + 16, r.top - ELEPHANT_SIZE - 2));
+      // Default spot: right beside the left edge of the microphone button, vertically centered on the bar.
+      setAnchor(clampPos(r.left - ELEPHANT_SIZE - 8, r.top + (r.height - ELEPHANT_SIZE) / 2));
     };
     sync();
     window.addEventListener('resize', sync);
@@ -199,8 +200,8 @@ function DraggableElephant({
       origX: rect.left,
       origY: rect.top,
       moved: false,
+      captured: false,
     };
-    e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLSpanElement>) => {
@@ -209,6 +210,10 @@ function DraggableElephant({
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
     if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    if (!drag.captured) {
+      drag.captured = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
     drag.moved = true;
     setDragging(true);
     setPos(clampPos(drag.origX + dx, drag.origY + dy));
@@ -218,7 +223,9 @@ function DraggableElephant({
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     dragRef.current = null;
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    if (drag.captured) {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    }
     setDragging(false);
     if (drag.moved) {
       suppressClickRef.current = true;
