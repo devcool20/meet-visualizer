@@ -84,11 +84,8 @@
   to { opacity: 1; translate: 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion=reduced]) .sky-home :is(.sky-hero h1, .sky-actions, [data-arrive=in]) {
+  html:not([data-motion=reduced]) .sky-home :is(.sky-hero h1, .sky-actions, [data-arrive=in]:not(#voice, #voice *)) {
     animation: landing-arrival 220ms ease-out both;
-  }
-  html:not([data-motion=reduced]) .sky-home [data-arrive=in]:focus-within {
-    animation: none;
   }
 }
 .try-hint[data-visible=false]{visibility:hidden}

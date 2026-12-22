@@ -1,10 +1,8 @@
-import { Video } from '@/app/components/InkIcons';
 import { ThemeToggle } from "../components/Appearance";
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { Archive } from "@/app/components/InkIcons";
-import { Bookmark, Plug, Settings, User, LogOut, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { isAccountAuthEnabled, isGuestVaultEnabled, isMockMode } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient } from "@/lib/api";
@@ -16,10 +14,10 @@ import { useActionFeedback } from "@/app/hooks/useActionFeedback";
 import { cn } from "@/app/components/ui/utils";
 
 const NAV_ITEMS = [
-  { to: "/dashboard", label: "Vaults", icon: Archive },
-  { to: "/dashboard/integrations", label: "Integrations", icon: Plug },
-  { to: "/dashboard/saved", label: "Saved", icon: Bookmark },
-  { to: "/dashboard/settings", label: "Settings", icon: Settings },
+  { to: "/dashboard", label: "Vaults" },
+  { to: "/dashboard/integrations", label: "Integrations" },
+  { to: "/dashboard/saved", label: "Saved" },
+  { to: "/dashboard/settings", label: "Settings" },
 ] as const;
 
 export function DashboardShell({ children }: { children: ReactNode }) {
@@ -72,7 +70,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5">
-      {NAV_ITEMS.filter(item => accountsEnabled || item.to === "/dashboard" || (isGuestVaultEnabled() && item.to === "/dashboard/saved")).map(({ to, label, icon: Icon }) => (
+      {NAV_ITEMS.filter(item => accountsEnabled || item.to === "/dashboard" || (isGuestVaultEnabled() && item.to === "/dashboard/saved")).map(({ to, label }) => (
         <NavLink
           key={to}
           to={to}
@@ -96,7 +94,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   isActive ? "opacity-100" : "opacity-0",
                 )}
               />
-              <Icon className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
               {label}
             </>
           )}
@@ -127,7 +124,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         {nav}
         <div className="workspace-actions">
           <ThemeToggle/>
-          <Link className="ink-button" to="/meet"><Video size={15} aria-hidden /> Open meeting room</Link>
+          <Link className="ink-button" to="/meet">Open meeting room</Link>
           {accountsEnabled && <div className="workspace-account">
             <NavLink
               to="/dashboard/account" aria-label="Account" title="Account"
@@ -140,7 +137,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 )
               }
             >
-              <User className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
               Account
             </NavLink>
             <button
@@ -149,7 +145,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               onClick={handleSignOut} aria-label="Sign out" title="Sign out"
              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
-              <LogOut className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
               Sign out
             </button>
           </div>}
@@ -161,7 +156,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <Link to="/" aria-label="Orumi home" className="transition-opacity hover:opacity-70">
           <span className="dashboard-wordmark">Orumi</span>
         </Link>
-        <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button"><Video size={15} aria-hidden /> Open meeting room</Link></div>
+        <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button">Open meeting room</Link></div>
         <button
           ref={menuButtonRef}
           type="button"
@@ -188,7 +183,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               to="/dashboard/account" aria-label="Account" title="Account"
              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
-              <User className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
               Account
             </NavLink>
             <button
@@ -197,7 +191,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               onClick={handleSignOut} aria-label="Sign out" title="Sign out"
              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
-              <LogOut className="size-4 shrink-0" strokeWidth={1.9} aria-hidden />
               Sign out
             </button>
           </div>}

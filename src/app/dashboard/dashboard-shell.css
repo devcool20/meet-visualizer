@@ -9,7 +9,7 @@
 .dashboard-nav > a > span[aria-hidden]{display:none}
 .dashboard-nav > a[aria-current=page]{color:var(--signal-violet);background:color-mix(in srgb,var(--accent-brand) 10%,transparent)}
 #root .dashboard-shell .ink-button{min-height:40px;font-size:14px;padding:0 17px}
-.workspace-account button,.workspace-account a{font-size:0;padding:6px;width:auto;gap:0}
+.workspace-account button,.workspace-account a{font-size:12px;padding:6px;width:auto;gap:0}
 #dashboard-main{padding:clamp(26px,4vw,64px) max(16px,5vw)}
 #dashboard-main>div{max-width:1140px}
 #dashboard-main [data-testid=extension-status-chip]{margin:36px 0 0;width:fit-content;background:none;padding:0}

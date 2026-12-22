@@ -689,12 +689,12 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root :is(.sky-nav, .dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
   background: var(--card);
   border-color: var(--border-strong);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 20%, transparent), var(--control-shadow);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 34%, transparent), inset 0 -1px 0 rgb(0 0 0 / .06), var(--float-shadow);
 }
 @supports (backdrop-filter: blur(1px)) {
   #root :is(.sky-nav, .dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
-    background: color-mix(in srgb, var(--card) 91%, transparent);
-    backdrop-filter: blur(14px) saturate(1.15);
+    background: linear-gradient(180deg, rgb(255 255 255 / .10), transparent 65%), color-mix(in srgb, var(--card) 79%, transparent);
+    backdrop-filter: blur(20px) saturate(1.28);
   }
 }
 #root :is(#site-links, .dashboard-nav) > a:is(:hover, :focus-visible, [aria-current=page]) {
@@ -723,14 +723,6 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   color: var(--signal-violet);
 }
 #root .dashboard-shell .settings-radio:disabled { opacity: .55; }
-#root .sky-home .listening-input > div {
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: var(--card);
-  padding-inline-start: 8px;
-}
-#root .sky-home .listening-input input { background: transparent; border-radius: 999px; }
-#root .sky-home .listening-input > div:focus-within { border-color: var(--signal-violet); }
 #root .sky-home .meadow { padding-top: clamp(72px, 8vw, 112px); }
 #root .sky-home .meadow > .ink-button { margin-bottom: 28px; }
 #root .vault-nav-row > button:first-child > span {

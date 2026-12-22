@@ -33,7 +33,8 @@
   background:#5d3d78; color:var(--card); padding:10px 15px; font-size:13px; font-weight:750; white-space:nowrap; cursor:pointer; }
 .vault-upload { position:relative; flex:none; }
 .vault-upload input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; }
-.vault-upload:focus-within { outline:2px solid var(--ring); outline-offset:3px; }
+.vault-upload:has(input:focus-visible) { outline:2px solid var(--ring); outline-offset:3px; }
+#root .vault-upload.ink-button { border-color:transparent; }
 .vault-primary:disabled { opacity:.53; cursor:default; }
 .vault-section nav { display:grid; gap:3px; margin-top:18px; }
 .vault-section nav button { display:flex; gap:8px; align-items:center; text-align:start; padding:8px 9px; border-radius:10px; overflow-wrap:anywhere; }
