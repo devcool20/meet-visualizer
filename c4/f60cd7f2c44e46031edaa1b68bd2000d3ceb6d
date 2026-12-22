@@ -1,0 +1,45 @@
+engine/src/vaults/search.ts
+  s_a6cd64d1999b29::t_03cd8d34e4cd11 304,306,310-317,321,353-354
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_1896f5ecba6c7e 9,32-33,35,65-69,200-201,206-229,434-445,543-593,804,1113-1120,1129-1130,1152-1153,1159-1160,1165,1371-1384,1386,1585-1604,1656,1700,1728-1754
+src/app/meet/hooks/useMeetingVault.test.tsx
+  s_a6cd64d1999b29::t_9a5e6051550d27 31-32
+src/app/meet/components/ScreenAsk.tsx
+  s_13d5ee580d78e8::t_c7d6beb3d10f9b 4,9-10,114
+src/app/meet/hooks/useMeetingVault.ts
+  s_28c65ddc7927ba::t_4203e579503da1 5,127,129,139-141,150,160-162,178-179,197-198
+src/lib/vaults.ts
+  s_28c65ddc7927ba::t_6c34035f25fc55 37-48,74-80,88,107-111,136,151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c4f60cd7f2c44e46031edaa1b68bd2000d3ceb6d",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
