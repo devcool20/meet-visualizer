@@ -48,7 +48,7 @@ export function ProductFilm() {
 
   return (
     <section className="product-film" aria-label="Orumi product video">
-      <video ref={videoRef} src="/orumi-product-demo.mp4" poster="/orumi-product-demo.webp"
+      <video ref={videoRef} src="/orumi-product-demo.mp4?v=final-60fps" poster="/orumi-product-demo.webp?v=final-60fps"
         muted={muted} playsInline loop preload="none" width={1920} height={1080} />
       <button type="button" className="product-film-sound" aria-label={muted ? 'Unmute video' : 'Mute video'}
         onClick={() => {
