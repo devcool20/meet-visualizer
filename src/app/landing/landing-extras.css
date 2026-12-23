@@ -1059,15 +1059,17 @@ html[data-motion="full"] .mf-tuft {
   }
 }
 
-/* Keep the stacked sections distinct without changing the hero or desktop rhythm. */
+/* Give the compact film the same space on both sides. */
+.signal-home.sky-home {
+  --film-gap: clamp(108px, 10vw, 152px);
+}
+.signal-home.sky-home :is(.product-film, .product-film + .sky-demo) {
+  margin-block-start: var(--film-gap);
+}
 @media (max-width: 650px) {
-  .signal-home.sky-home .product-film + .sky-demo {
-    margin-top: clamp(64px, 16vw, 88px);
-  }
+  .signal-home.sky-home { --film-gap: 96px; }
   .signal-home.sky-home :is(.sky-story, .sr-hero, .sr-sketch-section) {
-    padding-block: 68px;
+    padding-block: 84px;
   }
-  .signal-home.sky-home #features {
-    padding-block-start: 80px;
-  }
+  .signal-home.sky-home #features { padding-block-start: 96px; }
 }
