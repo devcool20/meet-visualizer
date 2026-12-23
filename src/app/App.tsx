@@ -1,3 +1,4 @@
+import { ProductFilm } from './landing/ProductFilm';
 import { InkHeading } from "./landing/InkHeading";
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
@@ -226,6 +227,7 @@ export default function App() {
           }}><Play size={15} fill="currentColor"/> Try the demo</a>
         </div>
       </section>
+      <ProductFilm/>
       <MeetingExample/>
       <ListeningHero/>
       <PeerMeshSection/>

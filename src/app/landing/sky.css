@@ -237,3 +237,32 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
 }
 
 .sky-home .field-type{font-size:27vw;letter-spacing:-.045em}
+
+.product-film {
+  position: relative;
+  width: min(1160px, 94vw);
+  margin: clamp(24px, 5vw, 72px) auto 0;
+}
+.product-film > video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
+#root .product-film-sound {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #fff;
+  cursor: pointer;
+}
+.product-film-sound > svg { filter: drop-shadow(0 1px 3px #000); }
+.product-film-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
