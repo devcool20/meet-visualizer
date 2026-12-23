@@ -1058,3 +1058,16 @@ html[data-motion="full"] .mf-tuft {
     width: 19px;
   }
 }
+
+/* Keep the stacked sections distinct without changing the hero or desktop rhythm. */
+@media (max-width: 650px) {
+  .signal-home.sky-home .product-film + .sky-demo {
+    margin-top: clamp(64px, 16vw, 88px);
+  }
+  .signal-home.sky-home :is(.sky-story, .sr-hero, .sr-sketch-section) {
+    padding-block: 68px;
+  }
+  .signal-home.sky-home #features {
+    padding-block-start: 80px;
+  }
+}
