@@ -1,0 +1,23 @@
+src/app/App.tsx
+  s_13d5ee580d78e8::t_805b141f55def3 1,230
+src/app/landing/ProductFilm.tsx
+  s_13d5ee580d78e8::t_e19c8d01757d89 1-46
+src/app/landing/sky.css
+  s_13d5ee580d78e8::t_40eda6b2b295a7 240-268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "586abe98684439af9fb770d90af778055d77fd52",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
