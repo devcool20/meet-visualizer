@@ -1,0 +1,21 @@
+src/app/landing/ProductFilm.tsx
+  s_13d5ee580d78e8::t_a28686d9d7eaca 12-13,16-29,42,55-60
+src/app/landing/landing-extras.css
+  s_13d5ee580d78e8::t_658fc71e514eda 1062-1068,1070,1072,1074
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dd3bb0dba15e45ee39cd989797ed61351616cac0",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
