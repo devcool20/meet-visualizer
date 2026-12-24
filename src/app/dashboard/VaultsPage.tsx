@@ -1,5 +1,5 @@
-import { SkeletonRows } from '@/app/components/primitives';
 import { Choice } from '@/app/components/Choice';
+import { VaultLoader } from './VaultLoader';
 import { glossaryKey, expandQuestion } from '@/lib/vaultGlossary';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -37,10 +37,7 @@ import { AnswerReveal } from '@/app/components/AnswerReveal';
 import './vaults.css';
 
 function VaultLoading({ documents = false }: { documents?: boolean }) {
-  return <div className="vault-loading" role="status">
-    <SkeletonRows count={documents ? 2 : 3} />
-    <span>{documents ? 'Opening your documents…' : 'Getting your vaults ready…'}</span>
-  </div>;
+  return <VaultLoader label={documents ? 'Preparing your documents…' : 'Getting your vaults ready…'} />;
 }
 
 export default function VaultsPage() {

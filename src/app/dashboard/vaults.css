@@ -230,12 +230,167 @@
 
 /* The directory and the open vault share a single surface. */
 .vault-loading {
-  display:grid; place-content:center; justify-items:center; gap:16px;
+  display:grid; place-content:center; justify-items:center; gap:12px;
   min-height:clamp(320px,56vh,580px); text-align:center;
-  font:500 15px/1.5 var(--signal-font); letter-spacing:-.015em; color:var(--muted-foreground);
+  font:500 14px/1.5 var(--signal-font); letter-spacing:-.015em; color:var(--muted-foreground);
 }
 .vault-loading .ell { width:118px; }
-.vault-section .vault-loading { min-height:290px; }
+.vault-section .vault-loading { min-height:300px; }
+
+/* Orumi vault card-press loader */
+.vault-loader-stage {
+  display:grid; place-items:center;
+  width:180px; height:108px;
+}
+.vault-loader-svg {
+  display:block; width:180px; height:108px; overflow:visible;
+}
+.vl-shadow {
+  fill:color-mix(in srgb,var(--foreground) 7%,transparent);
+}
+.vl-tray-back {
+  fill:color-mix(in srgb,var(--accent-brand) 10%,var(--secondary));
+  stroke:var(--border-strong);
+  stroke-width:1.1;
+}
+.vl-tray-front {
+  fill:color-mix(in srgb,var(--accent-brand) 5%,var(--card));
+  stroke:var(--border-strong);
+  stroke-width:1.2;
+}
+.vl-paper {
+  fill:var(--card);
+  stroke:var(--border-strong);
+  stroke-width:1.15;
+}
+.vl-card-face {
+  fill:var(--card);
+  stroke:color-mix(in srgb,var(--accent-brand) 42%,var(--border-strong));
+  stroke-width:1.25;
+}
+.vl-ink-muted { stroke:color-mix(in srgb,var(--foreground) 32%,transparent); }
+.vl-ink-soft { stroke:color-mix(in srgb,var(--muted-foreground) 34%,transparent); }
+.vl-card-title { stroke:var(--signal-violet); }
+.vl-cell { fill:color-mix(in srgb,var(--accent-brand) 24%,transparent); }
+.vl-cell-soft { fill:color-mix(in srgb,var(--muted-foreground) 20%,transparent); }
+.vl-bar {
+  fill:var(--signal-violet);
+  transform-box:fill-box;
+  transform-origin:center bottom;
+}
+.vl-bar-1 { opacity:.55; }
+.vl-bar-2 { opacity:.76; }
+.vl-bar-3 { opacity:1; }
+.vl-chart-axis { stroke:color-mix(in srgb,var(--muted-foreground) 36%,transparent); }
+.vl-scan-line {
+  fill:color-mix(in srgb,var(--accent-brand) 55%,transparent);
+  opacity:0;
+}
+.vl-sparkle {
+  color:var(--signal-violet);
+  transform-box:fill-box;
+  transform-origin:center;
+}
+.vl-sparkle-mini { opacity:.78; }
+.vl-index-track {
+  fill:color-mix(in srgb,var(--accent-brand) 16%,transparent);
+}
+.vl-index-thumb {
+  fill:var(--signal-violet);
+  opacity:.72;
+}
+
+.vl-sheet-left {
+  transform-box:fill-box;
+  transform-origin:50% 90%;
+  transform:translate(-5px,6px) rotate(-11deg);
+}
+.vl-sheet-right {
+  transform-box:fill-box;
+  transform-origin:50% 90%;
+  transform:translate(6px,7px) rotate(11deg);
+}
+.vl-hero-card {
+  transform-box:fill-box;
+  transform-origin:50% 85%;
+  transform:translateY(0);
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-motion=reduced]) .vl-sheet-left {
+    animation:vl-fan-left 2.6s cubic-bezier(.22,1,.36,1) infinite;
+  }
+  html:not([data-motion=reduced]) .vl-sheet-right {
+    animation:vl-fan-right 2.6s cubic-bezier(.22,1,.36,1) infinite;
+  }
+  html:not([data-motion=reduced]) .vl-hero-card {
+    animation:vl-card-rise 2.6s cubic-bezier(.22,1,.36,1) infinite;
+  }
+  html:not([data-motion=reduced]) .vl-bar-1 {
+    animation:vl-bar-grow 2.6s cubic-bezier(.22,1,.36,1) infinite;
+  }
+  html:not([data-motion=reduced]) .vl-bar-2 {
+    animation:vl-bar-grow 2.6s cubic-bezier(.22,1,.36,1) .08s infinite;
+  }
+  html:not([data-motion=reduced]) .vl-bar-3 {
+    animation:vl-bar-grow 2.6s cubic-bezier(.22,1,.36,1) .16s infinite;
+  }
+  html:not([data-motion=reduced]) .vl-scan-line {
+    animation:vl-scan-pass 2.6s cubic-bezier(.45,0,.55,1) infinite;
+  }
+  html:not([data-motion=reduced]) .vl-sparkle {
+    animation:vl-sparkle-bloom 2.6s cubic-bezier(.22,1,.36,1) infinite;
+  }
+  html:not([data-motion=reduced]) .vl-sparkle-mini {
+    animation:vl-sparkle-bloom-mini 2.6s cubic-bezier(.22,1,.36,1) infinite;
+  }
+  html:not([data-motion=reduced]) .vl-index-thumb {
+    animation:vl-index-slide 2.6s cubic-bezier(.45,0,.55,1) infinite;
+  }
+
+  @keyframes vl-fan-left {
+    0%, 100% { transform:translate(-6px,12px) rotate(-13deg); }
+    38%, 68% { transform:translate(-10px,2px) rotate(-16deg); }
+    86% { transform:translate(-3px,15px) rotate(-8deg); }
+  }
+  @keyframes vl-fan-right {
+    0%, 100% { transform:translate(6px,13px) rotate(12deg); }
+    42%, 70% { transform:translate(11px,3px) rotate(15deg); }
+    88% { transform:translate(3px,15px) rotate(7deg); }
+  }
+  @keyframes vl-card-rise {
+    0%, 100% { transform:translateY(14px); }
+    28%, 74% { transform:translateY(-2px); }
+    90% { transform:translateY(16px); }
+  }
+  @keyframes vl-bar-grow {
+    0%, 14% { transform:scaleY(.18); }
+    38%, 76% { transform:scaleY(1); }
+    92%, 100% { transform:scaleY(.18); }
+  }
+  @keyframes vl-scan-pass {
+    0%, 16% { transform:translateY(0); opacity:0; }
+    26% { opacity:.72; }
+    52% { transform:translateY(44px); opacity:.55; }
+    62%, 100% { transform:translateY(46px); opacity:0; }
+  }
+  @keyframes vl-sparkle-bloom {
+    0%, 34% { transform:scale(.55) rotate(-18deg); opacity:.25; }
+    54% { transform:scale(1.1) rotate(0deg); opacity:1; }
+    72% { transform:scale(.95) rotate(6deg); opacity:.92; }
+    92%, 100% { transform:scale(.55) rotate(-18deg); opacity:.25; }
+  }
+  @keyframes vl-sparkle-bloom-mini {
+    0%, 42% { transform:scale(.3) rotate(12deg); opacity:0; }
+    60% { transform:scale(1) rotate(0deg); opacity:.85; }
+    78% { transform:scale(.82) rotate(-8deg); opacity:.65; }
+    94%, 100% { transform:scale(.3) rotate(12deg); opacity:0; }
+  }
+  @keyframes vl-index-slide {
+    0%, 100% { transform:translateX(0); opacity:.45; }
+    50% { transform:translateX(16px); opacity:.95; }
+  }
+}
 #root .vault-workspace .vault-hero { padding:0; align-items:center; flex-wrap:wrap; gap:18px }
 #root .vault-workspace .vault-hero h1 { font-size:clamp(28px,3vw,36px); font-weight:600; letter-spacing:-.045em; margin:0 0 7px }
 #root .vault-workspace .vault-hero p { font-size:15px; line-height:1.5; max-width:52ch }
