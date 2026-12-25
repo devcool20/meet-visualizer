@@ -30,7 +30,7 @@ import { directFigure, answerEstimate, answerFromVault, documentVisual, deckBrie
 import { figureToEvidence, overviewToEvidence, overviewWithVisuals, parseArtifactType, type DocCatalog, type FigureArtifact, type FullTableRecord, type PageIndexRecord } from './artifacts.js';
 import { runAgentLoop } from './agent/loop.js';
 import { buildContextSheet, renderContextSheetForPrompt, type PriorMeetingMemory } from './agent/context-sheet.js';
-import { SupabaseAgentStore, type StoredTableMeta } from './agent/store.js';
+import { SupabaseAgentStore, type DocMapResult, type StoredTableMeta } from './agent/store.js';
 import type { AgentProgressStage } from './agent/tools.js';
 import { buildDocCatalog, buildPageIndex, buildVaultCheatSheet, generateDocumentSummary, type VaultCheatSheet } from './doc-catalog.js';
 import {
@@ -541,6 +541,7 @@ export function createVaultService(
   }
   const queryVectors = new LRUCache<string, number[]>({ max: 256, ttl: 10 * 60_000 });
   const tableCatalogCache = new LRUCache<string, StoredTableMeta[]>({ max: 64, ttl: 10 * 60_000 });
+  const docMapCache = new LRUCache<string, DocMapResult>({ max: 128, ttl: 10 * 60_000 });
   const cheatSheetCache = new LRUCache<string, VaultCheatSheet>({ max: 64, ttl: 10 * 60_000 });
   const memoryCache = new LRUCache<string, PriorMeetingMemory[]>({ max: 64, ttl: 2 * 60_000 });
 
@@ -822,7 +823,7 @@ export function createVaultService(
       const key = owner + ':' + text;
       const cachedVector = queryVectors.get(key);
       if (cachedVector) return cachedVector;
-      const vector = await embedText(text, meeting ? 350 : 3000, true);
+      const vector = await embedText(text, meeting ? 650 : 3000, true);
       if (vector) queryVectors.set(key, vector);
       return vector;
     };
@@ -836,7 +837,10 @@ export function createVaultService(
     const agentLoopFlag = process.env.STASH_AGENT_LOOP === '1';
     const pendingVector = meeting && !pitchOverview && (agentLoopFlag || (!graphRequest && !requestKind && !vaultOverviewQuestion && !tables.has(owner + ':' + vaultId))) &&
       !dependsOnPrior(cleanQuestion) ? vectorFor(cleanQuestion) : undefined;
+    const priorMeetingsPromise = agentLoopFlag ? loadPriorMeetings(owner, vaultId).catch(() => []) : Promise.resolve<PriorMeetingMemory[]>([]);
+    const manifestStart = performance.now();
     const allDocs = manifest ?? await search.manifest(owner, vaultId);
+    const manifestMs = Math.round(performance.now() - manifestStart);
     let documentIds: string[] | undefined;
     if (documentSelection !== undefined) {
       if (!Array.isArray(documentSelection) || documentSelection.length > 200 ||
@@ -1128,8 +1132,23 @@ export function createVaultService(
           cheatSheet = buildVaultCheatSheet(docsManifest);
           cheatSheetCache.set(revKey, cheatSheet);
         }
-        const priorMeetings = await loadPriorMeetings(owner, vaultId).catch(() => []);
+        const priorMeetings = await priorMeetingsPromise;
         const cachedTables = tableCatalogCache.get(revKey);
+        const agentDocs = docsManifest.map((d) => ({
+          id: d.id,
+          name: d.name,
+          status: d.status,
+          title: d.title,
+          pageCount: d.pageCount,
+          summary: d.summary,
+          headings: d.headings,
+          figures: d.figures,
+          tables: d.tables,
+          effectiveDate: d.effective_date,
+          sourcePriority: d.source_priority,
+          factStatus: d.factStatus,
+          catalog: d.catalog,
+        }));
         const agentStore = new SupabaseAgentStore(
           db,
           owner,
@@ -1140,6 +1159,9 @@ export function createVaultService(
             rereadFigure: (fig, row) => rereadCroppedFigure(owner, vaultId, fig, row),
             cachedTables,
             onTablesLoaded: (loaded) => tableCatalogCache.set(revKey, loaded),
+            cachedDocs: agentDocs,
+            getCachedDocMap: (docId) => docMapCache.get(`${revKey}:${docId}`),
+            onDocMapLoaded: (docId, map) => docMapCache.set(`${revKey}:${docId}`, map),
           },
         );
         try {
@@ -1149,21 +1171,7 @@ export function createVaultService(
             session: ctx,
             vaultId,
             vaultName,
-            docs: docsManifest.map((d) => ({
-              id: d.id,
-              name: d.name,
-              status: d.status,
-              title: d.title,
-              pageCount: d.pageCount,
-              summary: d.summary,
-              headings: d.headings,
-              figures: d.figures,
-              tables: d.tables,
-              effectiveDate: d.effective_date,
-              sourcePriority: d.source_priority,
-              factStatus: d.factStatus,
-              catalog: d.catalog,
-            })),
+            docs: agentDocs,
             scopedDocumentIds: documentIds,
             chartPreference: chartPreference.data,
             allowWeb: false,
@@ -1180,12 +1188,15 @@ export function createVaultService(
           if (meeting) {
             console.info('[vaults] agent telemetry', {
               cardId: agentResult.card.id,
+              manifestMs,
               turns: agentResult.telemetry.turns,
               tools: agentResult.telemetry.toolTrace.map((t) => `${t.name}:${t.ok ? 'ok' : 'err'}:${t.ms}ms`),
               models: agentResult.telemetry.modelsUsed,
               repairUsed: agentResult.telemetry.repairUsed,
               totalMs: agentResult.telemetry.totalMs,
+              wallMs: retrievalMs,
               tokens: agentResult.telemetry.usage,
+              ...(agentResult.telemetry.verifierIssues.length ? { verifierIssues: agentResult.telemetry.verifierIssues } : {}),
             });
           }
           return agentResult;

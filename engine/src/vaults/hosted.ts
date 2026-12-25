@@ -13,7 +13,7 @@ export function geminiApiKey(): string {
 }
 
 export function fastGeminiModel(): string {
-  return process.env.STASH_GEMINI_FAST_MODEL?.trim() || 'gemini-3.5-flash-lite';
+  return process.env.STASH_GEMINI_FAST_MODEL?.trim() || 'gemini-2.5-flash-lite';
 }
 
 export function fastVisionModel(): string {
@@ -23,7 +23,7 @@ export function fastVisionModel(): string {
 const geminiCooldownUntil = new Map<string, number>();
 
 function candidateGeminiModels(preferred: string): string[] {
-  const pool = [...new Set([preferred, 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])];
+  const pool = [...new Set([preferred, 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'])];
   const now = Date.now();
   const ready = pool.filter((m) => (geminiCooldownUntil.get(m) ?? 0) <= now);
   return ready.length ? ready : pool;

@@ -5,7 +5,7 @@ import type { Source } from '../answer.js';
 import { buildVaultCheatSheet } from '../doc-catalog.js';
 import { GeminiFlashGenerationProvider } from '../hosted.js';
 import { runAgentLoop } from './loop.js';
-import { resetModelCooldowns, runRoleToolTurn } from './model-router.js';
+import { resetModelCooldowns, roleCandidates, runRoleToolTurn } from './model-router.js';
 import { extractNumbersNormalized, stripInlineSourceRefs, verifyAgentDraft } from './verifier.js';
 import { presentVerifiedDraft } from './presenter.js';
 import { LocalCorpusAgentStore, SupabaseAgentStore, type StoredTableMeta } from './store.js';
@@ -700,5 +700,152 @@ describe('Tier 1-4 agent upgrades', () => {
     expect(loopRes.sources.map((s) => s.name)).toContain('Live captions');
     expect(loopRes.sources.map((s) => s.name)).toContain('deck.pdf');
     expect(JSON.stringify(loopRes.card.blocks)).not.toContain('caption_1');
+  });
+
+  it('build_chart creates verified counted-category charts, rejects hallucinated items, and prunes struct tools on 0-table/0-figure docs', async () => {
+    const resumeRow: Source & { document_id: string } = {
+      id: 701,
+      document_id: 'r1',
+      name: 'resume.pdf',
+      location: 'Page 1 · Skills',
+      content: 'Languages: Python, TypeScript, JavaScript, SQL. Frameworks: Flask, FastAPI, React, Next.js, React Native. Databases: PostgreSQL, SQLite, Redis, MongoDB. Tools: Docker, Kubernetes, Git, Kafka.',
+      cells: [{ heading: '__vault_artifact', text: 'text_passage' }],
+    };
+    const extraRows: Array<Source & { document_id: string }> = [
+      resumeRow,
+      { id: 702, document_id: 'r1', name: 'resume.pdf', location: 'Page 1 · Header', content: 'Skills Summary Engineer', cells: [{ heading: '__vault_artifact', text: 'text_passage' }] },
+      { id: 703, document_id: 'r1', name: 'resume.pdf', location: 'Page 1 · Exp', content: 'Built web skills in Python and TypeScript', cells: [{ heading: '__vault_artifact', text: 'text_passage' }] },
+      { id: 704, document_id: 'r1', name: 'resume.pdf', location: 'Page 1 · Projects', content: 'Applied skills across APIs and databases', cells: [{ heading: '__vault_artifact', text: 'text_passage' }] },
+    ];
+    const store = new LocalCorpusAgentStore([{ id: 'r1', name: 'resume.pdf', status: 'ready', pageCount: 1 }], extraRows);
+    const searchSpy = vi.spyOn(store, 'searchEvidence');
+
+    let seenTools: string[] = [];
+    const provider = scriptedProvider([
+      (req) => {
+        seenTools = req.tools.map((t) => t.name);
+        return {
+          toolCalls: [{
+            id: 'bc1',
+            name: 'build_chart',
+            args: {
+              title: 'Skills by Category',
+              chartType: 'bar',
+              unit: 'skills',
+              countedCategories: [
+                { label: 'Languages', items: ['Python', 'TypeScript', 'JavaScript', 'SQL', 'python'], sourceId: '701' },
+                { label: 'Frameworks', items: ['Flask', 'FastAPI', 'React', 'Next.js', 'React Native'], sourceId: '701' },
+                { label: 'Databases', items: ['PostgreSQL', 'SQLite', 'Redis', 'MongoDB'], sourceId: '701' },
+                { label: 'Tools', items: ['Docker', 'Kubernetes', 'Git', 'Kafka'], sourceId: '701' },
+              ],
+            },
+          }],
+          provider: 'mock',
+          model: 'scripted-tier-test',
+          stopReason: 'tool_calls',
+        };
+      },
+      () => ({
+        toolCalls: [{
+          id: 'fa1',
+          name: 'finish_answer',
+          args: {
+            answerKind: 'chart',
+            title: 'Skills by Category',
+            summary: 'Frameworks leads with 5 skills, followed by Languages, Databases, and Tools at 4 each.',
+            bullets: ['Frameworks: 5', 'Languages: 4'],
+            sourceIds: ['701'],
+            computationIds: ['comp_1'],
+            chartComputationId: 'comp_1',
+          },
+        }],
+        provider: 'mock',
+        model: 'scripted-tier-test',
+        stopReason: 'tool_calls',
+      }),
+    ]);
+
+    const res = await runAgentLoop({
+      question: 'Can you create a graph reading all my skills?',
+      store,
+      vaultId: 'v1',
+      vaultName: 'test-vault',
+      docs: [{
+        id: 'r1',
+        name: 'resume.pdf',
+        status: 'ready',
+        pageCount: 1,
+        catalog: { docType: 'document', metrics: [], periods: [], entities: [], tableCount: 0, figureCount: 0, pageCount: 1 },
+      }],
+      routerProviders: [provider],
+      synthProviders: [provider],
+    });
+
+    expect(seenTools).toContain('build_chart');
+    expect(seenTools).not.toContain('get_doc_map');
+    expect(seenTools).not.toContain('query_table');
+    expect(seenTools).not.toContain('inspect_figure');
+    // Skipped redundant extracted_figure RPC when figureCount === 0
+    expect(searchSpy.mock.calls.some(([, opts]) => opts.artifactTypes?.includes('extracted_figure'))).toBe(false);
+    expect(res.card.visibility).toBe('room');
+    expect(res.visualization?.series).toEqual([
+      { label: 'Languages', value: 4 },
+      { label: 'Frameworks', value: 5 },
+      { label: 'Databases', value: 4 },
+      { label: 'Tools', value: 4 },
+    ]);
+
+    // Hallucinated items must fail verification in build_chart
+    const badProvider = scriptedProvider([
+      () => ({
+        toolCalls: [{
+          id: 'bc_bad',
+          name: 'build_chart',
+          args: {
+            title: 'Fake Skills',
+            countedCategories: [
+              { label: 'Languages', items: ['Rust', 'Haskell'], sourceId: '701' },
+              { label: 'Tools', items: ['Docker'], sourceId: '701' },
+            ],
+          },
+        }],
+        provider: 'mock',
+        model: 'scripted-tier-test',
+        stopReason: 'tool_calls',
+      }),
+      () => ({
+        toolCalls: [{ id: 'f', name: 'finish_answer', args: { answerKind: 'refuse', title: 'None', summary: '', bullets: [], sourceIds: [] } }],
+        provider: 'mock',
+        model: 'scripted-tier-test',
+        stopReason: 'tool_calls',
+      }),
+    ]);
+    const badRes = await runAgentLoop({
+      question: 'Graph my skills',
+      store,
+      docs: [{ id: 'r1', name: 'resume.pdf', status: 'ready', pageCount: 1 }],
+      routerProviders: [badProvider],
+      synthProviders: [badProvider],
+    });
+    expect(badRes.telemetry.toolTrace[0]?.name).toBe('build_chart');
+    expect(badRes.telemetry.toolTrace[0]?.ok).toBe(false);
+  });
+
+  it('roleCandidates keeps qwen.qwen3-32b in router failover pool even when STASH_AGENT_ROUTER_MODEL is overridden', () => {
+    const prevOverride = process.env.STASH_AGENT_ROUTER_MODEL;
+    const prevKey = process.env.AWS_BEARER_TOKEN_BEDROCK;
+    process.env.AWS_BEARER_TOKEN_BEDROCK = 'dummy-token';
+    process.env.STASH_AGENT_ROUTER_MODEL = 'openai.gpt-oss-120b';
+    resetModelCooldowns();
+    try {
+      const models = roleCandidates('router').map((p) => p.model);
+      expect(models).toContain('openai.gpt-oss-120b');
+      expect(models).toContain('qwen.qwen3-32b');
+    } finally {
+      if (prevOverride === undefined) delete process.env.STASH_AGENT_ROUTER_MODEL;
+      else process.env.STASH_AGENT_ROUTER_MODEL = prevOverride;
+      if (prevKey === undefined) delete process.env.AWS_BEARER_TOKEN_BEDROCK;
+      else process.env.AWS_BEARER_TOKEN_BEDROCK = prevKey;
+    }
   });
 });

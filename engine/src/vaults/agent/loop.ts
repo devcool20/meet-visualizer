@@ -61,7 +61,7 @@ function buildSystemPrompt(hasVault: boolean, allowWeb: boolean): string {
     '- NEVER invent exact numbers from estimates like "a few million" or "roughly"; state clearly that no exact figure is given.',
     '- ALWAYS use query_table (op="sum" | "avg" | "group_sum" | "ratio" | etc.) for full-table aggregations or chart series. Use compute (e.g., "(150000 - 100000) / 100000 * 100", "520000 - 175000") for ALL derived arithmetic — NEVER do mental math! Pass every returned computationId in computationIds.',
     '- For conflicts between versions, prefer higher sourcePriority, then newest effectiveDate; cite ONLY the winning latest file unless the user explicitly asks to compare/trend versions (in which case cite every file whose number you mention).',
-    '- When a chart is requested or an "X by Y" breakdown is asked (e.g., "Revenue by region", "Price by plan"), ALWAYS call query_table (never answer charts from prefetchedEvidence text alone), set answerKind="chart", and pass chartComputationId.',
+    '- When a chart is requested or an "X by Y" breakdown is asked (e.g., "Revenue by region", "Price by plan"), call query_table if a matching table exists, or use a candidateFigure computationId. If NO table or figure covers it (e.g. graphing skills, features, milestones, or prose numbers by category), call build_chart (countedCategories counts verbatim items per category from a cited sourceId; numericSeries plots verbatim prose numbers), then pass chartComputationId to finish_answer with answerKind="chart".',
     '- For process/roadmap/flow questions across ANY document (even multi-page or unnumbered), use answerKind="flow" with concise ordered flowSteps (2..8 items).',
     '- When the user asks "what do you think about X?" or reacts to a spoken remark in contextSheet.recentCaptions (e.g., calling a number "inflated" or "absurd"), directly address BOTH the spoken remark (citing its caption_* sourceId) AND the exact underlying vault figures (citing their sourceId/computationId) objectively — never invent external opinions or unsupported numbers.',
     '- Live meeting captions (contextSheet.recentCaptions) and last-call memory (contextSheet.priorMeetings) are valid citable sources for what was spoken on the call — cite their exact caption_* / memory_* sourceId and attribute the claim to the speaker (never invent vault file citations for spoken remarks).',
@@ -428,24 +428,41 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     state.seenSources.set(String(src.id), src);
   });
 
-  const allTools = getAgentTools({ hasVault, allowWeb });
+  const allTools = getAgentTools({ hasVault, allowWeb, includeBuildChart: wantsChartOutput });
   // Skip redundant get_vault_map when every ready doc (<= 30) is already inline in contextSheet.vault.documents.
   const hasFullVaultInline = Boolean(sheet.vault && sheet.vault.docs.length > 0 && sheet.vault.docs.length <= 30);
   const tools = hasFullVaultInline ? allTools.filter((t) => t.name !== 'get_vault_map') : allTools;
 
-  // Skip the listTables RPC when every scoped ready doc's catalog already reports tableCount === 0.
-  const scopedReadyForTables = (input.docs ?? []).filter(
+  // Inspect catalog metadata up front so we skip pointless RPCs and run listTables in parallel with prefetch.
+  const scopedReadyDocs = (input.docs ?? []).filter(
     (d) => d.status === 'ready' && (!input.scopedDocumentIds?.length || input.scopedDocumentIds.includes(d.id)),
   );
-  const skipTablesRpc =
-    scopedReadyForTables.length > 0 &&
-    scopedReadyForTables.every((d) => d.catalog && d.catalog.tableCount === 0);
-  const rawTables = input.store && !skipTablesRpc
-    ? await input.store.listTables(input.scopedDocumentIds).catch(() => [])
-    : [];
+  const allKnownNoTables =
+    scopedReadyDocs.length > 0 &&
+    scopedReadyDocs.every((d) => d.catalog && d.catalog.tableCount === 0);
+  const allKnownNoFigures =
+    scopedReadyDocs.length > 0 &&
+    scopedReadyDocs.every((d) => d.catalog && d.catalog.figureCount === 0);
+  const skipFactsPrefetch =
+    scopedReadyDocs.length > 0 && scopedReadyDocs.every((d) => d.factStatus === 'fallback_regex' || d.factStatus === 'skipped');
+
+  // Parallel prefetch cuts sequential cross-region Postgres round-trips (listTables + searchEvidence + searchFacts + figures).
+  const [rawTables, rawPrefetchedRows, prefetchedFactRows, prefetchedFigureRows] = input.store
+    ? await Promise.all([
+        allKnownNoTables
+          ? Promise.resolve<StoredTableMeta[]>([])
+          : input.store.listTables(input.scopedDocumentIds).catch(() => []),
+        input.store.searchEvidence(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: wantsChartOutput ? 12 : 10 }).catch(() => []),
+        skipFactsPrefetch
+          ? Promise.resolve([])
+          : input.store.searchFacts(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: 6 }).catch(() => []),
+        wantsChartOutput && !allKnownNoFigures
+          ? input.store.searchEvidence(normalizedQuestion, { artifactTypes: ['extracted_figure'], documentIds: input.scopedDocumentIds, limit: 6 }).catch(() => [])
+          : Promise.resolve([]),
+      ])
+    : [[], [], [], []];
 
   // Sub-20ms zero-LLM fast path for clean "<Metric> by <Dimension>" chart breakdowns
-  // (runs BEFORE searchEvidence/searchFacts so pure chart asks skip embedding + LLM completely!)
   if (input.store && rawTables.length) {
     const fastChart = await tryFastBreakdownChart({
       question: normalizedQuestion,
@@ -458,40 +475,27 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     if (fastChart) return fastChart;
   }
 
-  // Tier 1 speedup: skip noisy searchFacts prefetch when every scoped ready doc only has fallback_regex facts.
-  const scopedReadyDocs = (input.docs ?? []).filter(
-    (d) => d.status === 'ready' && (!input.scopedDocumentIds?.length || input.scopedDocumentIds.includes(d.id)),
-  );
-  const skipFactsPrefetch =
-    scopedReadyDocs.length > 0 && scopedReadyDocs.every((d) => d.factStatus === 'fallback_regex' || d.factStatus === 'skipped');
-
-  // Speculative parallel prefetch before Turn 0: eliminates a full LLM round-trip for 80%+ of vault questions
-  // while keeping all tools available for multi-hop, full-table math, and verification repair.
-  // When a chart/graph is requested, also fetch extracted_figure rows in parallel so generic asks
-  // (e.g. "There's a graph in this document. Present that graph.") never miss figures ranked past #12.
-  const [rawPrefetchedRows, prefetchedFactRows, prefetchedFigureRows] = input.store
-    ? await Promise.all([
-        input.store.searchEvidence(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: 12 }).catch(() => []),
-        skipFactsPrefetch
-          ? Promise.resolve([])
-          : input.store.searchFacts(normalizedQuestion, { documentIds: input.scopedDocumentIds, limit: 6 }).catch(() => []),
-        wantsChartOutput
-          ? input.store.searchEvidence(normalizedQuestion, { artifactTypes: ['extracted_figure'], documentIds: input.scopedDocumentIds, limit: 6 }).catch(() => [])
-          : Promise.resolve([]),
-      ])
-    : [[], [], []];
   const seenPrefetchIds = new Set(rawPrefetchedRows.map((r) => String(r.id)));
   const prefetchedRows = [
     ...rawPrefetchedRows,
     ...prefetchedFigureRows.filter((r) => !seenPrefetchIds.has(String(r.id))),
   ];
 
-  // For single-doc vaults with rich prefetched evidence already loaded, omit redundant get_doc_map on Turn 0
-  // so overview questions ("What is this document about?") finish in 1 turn instead of wasting ~2.5s.
-  const activeTools =
-    hasFullVaultInline && sheet.vault?.docs.length === 1 && prefetchedRows.length >= 6 && !wantsChartOutput
-      ? tools.filter((t) => t.name !== 'get_doc_map')
-      : tools;
+  // Prune tools that cannot return useful data for the active docs so Turn 0 uses fewer tokens and skips wasted turns
+  // (e.g. never call get_doc_map, query_table, or inspect_figure on a 1-page resume with 0 tables and 0 figures).
+  const allDocsCompactOrNoStruct =
+    scopedReadyDocs.length > 0 &&
+    scopedReadyDocs.every((d) => (d.catalog && d.catalog.tableCount === 0 && d.catalog.figureCount === 0) || (d.pageCount != null && d.pageCount <= 2));
+  const dropDocMap =
+    hasFullVaultInline &&
+    prefetchedRows.length >= 4 &&
+    ((sheet.vault?.docs.length === 1 && prefetchedRows.length >= 6 && !wantsChartOutput) || (allDocsCompactOrNoStruct && allKnownNoTables && allKnownNoFigures));
+  const activeTools = tools.filter((t) => {
+    if (t.name === 'get_doc_map' && dropDocMap) return false;
+    if (t.name === 'query_table' && allKnownNoTables && !rawTables.length) return false;
+    if (t.name === 'inspect_figure' && allKnownNoFigures && !prefetchedRows.some((r) => parseArtifactType(r.cells) === 'extracted_figure')) return false;
+    return true;
+  });
 
   // Universal zero-LLM fast-path for high-confidence indexed extracted_figure charts (pie, line, bar, donut, area)
   if (input.store && prefetchedRows.length) {
@@ -564,7 +568,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
       ...(row.effective_date ? { effectiveDate: row.effective_date } : {}),
       ...(row.source_priority ? { priority: row.source_priority } : {}),
       ...(figMeta ?? {}),
-      text: row.content.slice(0, 560),
+      text: row.content.slice(0, 460),
     };
   }).sort((a, b) =>
     (b.priority ?? 0) - (a.priority ?? 0) ||

@@ -287,7 +287,7 @@ export class VaultSearch {
     maxSize: 16 * 1024 * 1024,
     sizeCalculation: (value) => Math.max(1, value.index.bytes),
   });
-  private manifestCache = new LRUCache<string, { revision: string; docs: ContextVaultDoc[] }>({
+  private manifestCache = new LRUCache<string, { revision: string; docs: ContextVaultDoc[]; freshUntil: number }>({
     max: 500,
     ttl: 10 * 60_000,
   });
@@ -301,6 +301,10 @@ export class VaultSearch {
   }
 
   async manifest(owner: string, vault: string): Promise<ContextVaultDoc[]> {
+    const key = owner + ':' + vault;
+    const freshHit = this.manifestCache.get(key);
+    if (freshHit && Date.now() < freshHit.freshUntil) return freshHit.docs;
+
     let docs: { data: any[] | null; error: any } = await this.db
       .from('vault_documents')
       .select('id,name,status,updated_at,effective_date,source_priority,fact_status,doc_catalog,doc_summary,knowledge_vaults!inner(owner_id)')
@@ -319,9 +323,11 @@ export class VaultSearch {
     if (!docs.data?.length) return [];
 
     const revision = JSON.stringify(docs.data.map((d) => [d.id, d.status, d.updated_at, d.effective_date, d.source_priority, d.fact_status ?? null]));
-    const key = owner + ':' + vault;
     const hit = this.manifestCache.get(key);
-    if (hit?.revision === revision) return hit.docs;
+    if (hit?.revision === revision) {
+      hit.freshUntil = Date.now() + 30_000;
+      return hit.docs;
+    }
 
     const readyIds = docs.data.filter((d) => d.status === 'ready').map((d) => d.id);
     const overviews = new Map<string, DocOverview>();
@@ -358,7 +364,7 @@ export class VaultSearch {
           : summary ? { summary } : {}),
       };
     });
-    this.manifestCache.set(key, { revision, docs: result });
+    this.manifestCache.set(key, { revision, docs: result, freshUntil: Date.now() + 30_000 });
     return result;
   }
 

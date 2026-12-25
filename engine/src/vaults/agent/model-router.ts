@@ -137,10 +137,10 @@ function defaultRouterCandidates(): GenerationProvider[] {
   const override = process.env.STASH_AGENT_ROUTER_MODEL?.trim();
   const out: GenerationProvider[] = [...fastPaidRouterProviders()];
   if (hasBedrockCreds()) {
-    // Benchmarked live: qwen.qwen3-32b ~1.07s/turn; openai.gpt-oss-120b ~1.51s/turn
-    out.push(new BedrockGenerationProvider(override || 'qwen.qwen3-32b'));
-    if (!override || override !== 'openai.gpt-oss-120b') {
-      out.push(new BedrockGenerationProvider('openai.gpt-oss-120b'));
+    // Benchmarked live on Lightsail us-east-1: qwen.qwen3-32b ~605-792ms (1.6s @ 7.7k tok); openai.gpt-oss-120b ~955-1201ms (2.1s @ 6.1k tok)
+    // Never drop qwen.qwen3-32b or openai.gpt-oss-120b when override is set so failover stays on Bedrock before Gemini.
+    for (const model of new Set([override || 'qwen.qwen3-32b', 'qwen.qwen3-32b', 'openai.gpt-oss-120b'])) {
+      out.push(new BedrockGenerationProvider(model));
     }
   }
   if (geminiApiKey() && process.env.STASH_PAID_GEMINI_FAST !== '1') {
@@ -155,12 +155,8 @@ function defaultSynthesizerCandidates(): GenerationProvider[] {
   const out: GenerationProvider[] = [];
   if (hasBedrockCreds()) {
     // Benchmarked live on DEV-17 multi-hop: openai.gpt-oss-120b p50 3.83s / p95 5.79s (deepseek.v3.2 timed out at 14.4s p50 / 20s p95)
-    out.push(new BedrockGenerationProvider(override || 'openai.gpt-oss-120b'));
-    if (!override || override !== 'qwen.qwen3-32b') {
-      out.push(new BedrockGenerationProvider('qwen.qwen3-32b'));
-    }
-    if (!override || override !== 'deepseek.v3.2') {
-      out.push(new BedrockGenerationProvider('deepseek.v3.2'));
+    for (const model of new Set([override || 'openai.gpt-oss-120b', 'qwen.qwen3-32b', 'deepseek.v3.2'])) {
+      out.push(new BedrockGenerationProvider(model));
     }
   }
   if (geminiApiKey()) {

@@ -293,6 +293,10 @@ export class SupabaseAgentStore implements AgentStore {
       /** Preloaded RAM cache for listTables() keyed by (owner, vault, docsRevision) to skip a Postgres round-trip. */
       cachedTables?: StoredTableMeta[];
       onTablesLoaded?: (tables: StoredTableMeta[]) => void;
+      /** Preloaded manifest docs + per-doc map cache to eliminate sequential Postgres round-trips in getDocMap(). */
+      cachedDocs?: AgentVaultDoc[];
+      getCachedDocMap?: (docId: string) => DocMapResult | undefined;
+      onDocMapLoaded?: (docId: string, map: DocMapResult) => void;
     } = {},
   ) {}
 
@@ -340,8 +344,12 @@ export class SupabaseAgentStore implements AgentStore {
 
   async getDocMap(docId: string, allowedDocumentIds?: string[]): Promise<DocMapResult | null> {
     if (!inAllowed(docId, allowedDocumentIds)) return null;
-    const docs = await this.getVaultMap([docId]);
-    const doc = docs[0];
+    const cachedDoc = this.opts.cachedDocs?.find((d) => d.status === 'ready' && (d.id === docId || d.name === docId));
+    const resolvedId = cachedDoc?.id ?? docId;
+    if (!inAllowed(resolvedId, allowedDocumentIds)) return null;
+    const cachedMap = this.opts.getCachedDocMap?.(resolvedId);
+    if (cachedMap) return cachedMap;
+    const doc = cachedDoc ?? (await this.getVaultMap([resolvedId]))[0];
     if (!doc) return null;
 
     const [pagesRes, tablesRes, figsRes] = await Promise.all([
@@ -350,7 +358,7 @@ export class SupabaseAgentStore implements AgentStore {
         .select('page_num,title,synopsis,headings,has_visual,word_count')
         .eq('owner_id', this.owner)
         .eq('vault_id', this.vaultId)
-        .eq('document_id', docId)
+        .eq('document_id', doc.id)
         .eq('doc_status', 'ready')
         .order('page_num')
         .limit(80),
@@ -359,7 +367,7 @@ export class SupabaseAgentStore implements AgentStore {
         .select('id,document_id,title,location,page_num,headers,units,qualification,basis,row_count')
         .eq('owner_id', this.owner)
         .eq('vault_id', this.vaultId)
-        .eq('document_id', docId)
+        .eq('document_id', doc.id)
         .eq('doc_status', 'ready')
         .limit(40),
       this.db
@@ -367,7 +375,7 @@ export class SupabaseAgentStore implements AgentStore {
         .select('id,cells')
         .eq('owner_id', this.owner)
         .eq('vault_id', this.vaultId)
-        .eq('document_id', docId)
+        .eq('document_id', doc.id)
         .eq('doc_status', 'ready')
         .eq('artifact_type', 'extracted_figure')
         .limit(40),
@@ -415,7 +423,7 @@ export class SupabaseAgentStore implements AgentStore {
         : [];
     });
 
-    return {
+    const result: DocMapResult = {
       documentId: doc.id,
       name: doc.name,
       summary: doc.summary,
@@ -425,6 +433,8 @@ export class SupabaseAgentStore implements AgentStore {
       tables,
       figures,
     };
+    this.opts.onDocMapLoaded?.(doc.id, result);
+    return result;
   }
 
   async searchEvidence(query: string, opts: {

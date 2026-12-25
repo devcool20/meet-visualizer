@@ -205,6 +205,49 @@ const TOOL_DEFS_BASE: ToolDefinition[] = [
   },
 ];
 
+const BUILD_CHART_TOOL_DEF: ToolDefinition = {
+  name: 'build_chart',
+  description: 'Build a verified interactive chart from retrieved text/lists when no structured_table or extracted_figure covers the question (e.g. graphing skills, features, milestones, or prose metrics by category). Use countedCategories to count verbatim items found in cited sourceId text, or numericSeries for verbatim numbers found in cited sourceIds.',
+  parameters: {
+    type: 'object',
+    properties: {
+      title: { type: 'string', description: 'Short chart title (<= 80 chars).' },
+      chartType: { type: 'string', enum: ['bar', 'horizontal', 'line', 'area', 'pie', 'donut'] },
+      unit: { type: 'string', description: 'Optional unit such as "skills", "items", "%", "$", or "count".' },
+      partsOfWhole: { type: 'boolean' },
+      countedCategories: {
+        type: 'array',
+        maxItems: 16,
+        description: 'Each category value is computed deterministically as the count of unique verbatim items found in the cited sourceId.',
+        items: {
+          type: 'object',
+          properties: {
+            label: { type: 'string' },
+            items: { type: 'array', items: { type: 'string' } },
+            sourceId: { type: 'string' },
+          },
+          required: ['label', 'items', 'sourceId'],
+        },
+      },
+      numericSeries: {
+        type: 'array',
+        maxItems: 24,
+        description: 'Each value must appear verbatim in the cited sourceId or a prior computation receipt.',
+        items: {
+          type: 'object',
+          properties: {
+            label: { type: 'string' },
+            value: { type: 'number' },
+            sourceId: { type: 'string' },
+          },
+          required: ['label', 'value', 'sourceId'],
+        },
+      },
+    },
+    required: ['title'],
+  },
+};
+
 const WEB_TOOL_DEF: ToolDefinition = {
   name: 'search_web',
   description: 'Search the public web for live or general facts NOT in the private vault. Never mix web claims with private vault citations.',
@@ -215,12 +258,15 @@ const WEB_TOOL_DEF: ToolDefinition = {
   },
 };
 
-export function getAgentTools(opts: { hasVault: boolean; allowWeb: boolean }): ToolDefinition[] {
+export function getAgentTools(opts: { hasVault: boolean; allowWeb: boolean; includeBuildChart?: boolean }): ToolDefinition[] {
   const finish = TOOL_DEFS_BASE.find((t) => t.name === 'finish_answer')!;
+  const extra: ToolDefinition[] = [];
+  if (opts.includeBuildChart) extra.push(BUILD_CHART_TOOL_DEF);
+  if (opts.allowWeb) extra.push(WEB_TOOL_DEF);
   if (!opts.hasVault) {
-    return opts.allowWeb ? [WEB_TOOL_DEF, finish] : [finish];
+    return [...extra, finish];
   }
-  return opts.allowWeb ? [...TOOL_DEFS_BASE.slice(0, -1), WEB_TOOL_DEF, finish] : TOOL_DEFS_BASE;
+  return [...TOOL_DEFS_BASE.slice(0, -1), ...extra, finish];
 }
 
 const queryTableSchema = z.object({
@@ -243,6 +289,23 @@ const queryTableSchema = z.object({
     denominatorKey: z.string(),
     denominatorMeasure: z.string(),
   }).optional(),
+});
+
+const buildChartSchema = z.object({
+  title: z.string().min(1).max(115),
+  chartType: z.enum(['bar', 'horizontal', 'line', 'area', 'pie', 'donut']).optional(),
+  unit: z.string().max(24).optional(),
+  partsOfWhole: z.boolean().optional(),
+  countedCategories: z.array(z.object({
+    label: z.string().min(1).max(60),
+    items: z.array(z.string().min(1).max(80)).min(1).max(40),
+    sourceId: z.union([z.string(), z.number()]),
+  })).min(2).max(16).optional(),
+  numericSeries: z.array(z.object({
+    label: z.string().min(1).max(60),
+    value: z.number().finite(),
+    sourceId: z.union([z.string(), z.number()]),
+  })).min(2).max(24).optional(),
 });
 
 const computeSchema = z.object({
@@ -853,6 +916,95 @@ export async function executeAgentTool(
         chartType: result.chart?.type,
         sourceIds: result.sourceIds.map(String),
         ...(result.omitted ? { omitted: result.omitted } : {}),
+      });
+    }
+
+    if (name === 'build_chart') {
+      const parsed = buildChartSchema.safeParse(rawArgs);
+      if (!parsed.success) {
+        return finish(false, { error: 'Invalid build_chart args', issues: parsed.error.issues.slice(0, 4) });
+      }
+      state.onProgress?.('computing');
+      const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+      const points: Array<{ label: string; value: number }> = [];
+      const usedSources: Source[] = [];
+      const pushUsed = (src: Source) => {
+        if (!usedSources.some((s) => s.id === src.id)) usedSources.push(src);
+      };
+      const detailParts: string[] = [];
+
+      if (parsed.data.countedCategories?.length) {
+        for (const cat of parsed.data.countedCategories) {
+          const src = state.seenSources.get(String(cat.sourceId));
+          if (!src) {
+            return finish(false, { error: `Unknown sourceId "${cat.sourceId}" for category "${cat.label}". Use an exact sourceId from prefetchedEvidence or search_evidence.` });
+          }
+          const haystack = norm(`${src.location} ${src.content}`);
+          const unique = [...new Map(cat.items.map((item) => [norm(item), item.trim()])).entries()];
+          const missing = unique.filter(([key]) => !key || !haystack.includes(key)).map(([, orig]) => orig);
+          if (missing.length) {
+            return finish(false, { error: `These items for "${cat.label}" were not found verbatim in sourceId "${cat.sourceId}": ${missing.slice(0, 5).join(', ')}. Include only verbatim items from the source.` });
+          }
+          points.push({ label: cat.label.trim().slice(0, 60), value: unique.length });
+          detailParts.push(`${cat.label.trim()}=${unique.length}`);
+          pushUsed(src);
+        }
+      } else if (parsed.data.numericSeries?.length) {
+        const compNums = [...state.computations.values()].flatMap((r) => [...r.numbers, ...extractNumbersNormalized(r.summary)]);
+        for (const pt of parsed.data.numericSeries) {
+          const src = state.seenSources.get(String(pt.sourceId));
+          if (!src) {
+            return finish(false, { error: `Unknown sourceId "${pt.sourceId}" for "${pt.label}".` });
+          }
+          const nums = [...extractNumbersNormalized(`${src.location} ${src.content}`), ...compNums];
+          if (!poolMatches(pt.value, nums)) {
+            return finish(false, { error: `Value ${pt.value} for "${pt.label}" was not found in sourceId "${pt.sourceId}" or computation receipts.` });
+          }
+          points.push({ label: pt.label.trim().slice(0, 60), value: pt.value });
+          detailParts.push(`${pt.label.trim()}=${fmt(pt.value, parsed.data.unit)}`);
+          pushUsed(src);
+        }
+      } else {
+        return finish(false, { error: 'Provide either countedCategories (>=2) or numericSeries (>=2).' });
+      }
+
+      const unit = parsed.data.unit?.trim() || (parsed.data.countedCategories?.length ? 'items' : undefined);
+      const requestedPref = inferChartPreferenceFromQuestion(state.question, state.chartPreference);
+      const rec: VaultChartType = parsed.data.chartType
+        ? parsed.data.chartType
+        : points.length > 5 || points.some((p) => p.label.length > 14)
+          ? 'horizontal'
+          : 'bar';
+      const chart = chooseVaultChart(
+        points,
+        parsed.data.title.trim().slice(0, 115),
+        unit,
+        requestedPref,
+        rec,
+        parsed.data.partsOfWhole === true,
+      );
+      const compId = `comp_${state.computations.size + 1}`;
+      const summary = `${parsed.data.title.trim()}: ${detailParts.join(', ')}`;
+      const primary = usedSources[0];
+      state.computations.set(compId, {
+        id: compId,
+        op: 'build_chart',
+        tableId: 'build_chart',
+        tableTitle: parsed.data.title.trim(),
+        location: primary?.location ?? 'Vault evidence',
+        documentName: primary?.name ?? 'Vault',
+        numbers: points.map((p) => p.value),
+        summary,
+        chart,
+        sourceIds: usedSources.map((s) => s.id),
+      });
+      return finish(true, {
+        computationId: compId,
+        chartType: chart.type,
+        title: chart.measure,
+        summary,
+        numbers: points.map((p) => p.value),
+        sourceIds: usedSources.map((s) => String(s.id)),
       });
     }
 
