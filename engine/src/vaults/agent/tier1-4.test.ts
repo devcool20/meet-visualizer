@@ -6,6 +6,7 @@ import { buildVaultCheatSheet } from '../doc-catalog.js';
 import { GeminiFlashGenerationProvider } from '../hosted.js';
 import { runAgentLoop } from './loop.js';
 import { resetModelCooldowns, runRoleToolTurn } from './model-router.js';
+import { extractNumbersNormalized, verifyAgentDraft } from './verifier.js';
 import { presentVerifiedDraft } from './presenter.js';
 import { LocalCorpusAgentStore, SupabaseAgentStore, type StoredTableMeta } from './store.js';
 import { detectCrossDocConflicts } from './verifier.js';
@@ -490,5 +491,116 @@ describe('Tier 1-4 agent upgrades', () => {
     expect(res.card.title).toBe('Projects in TypeScript');
     expect(res.sources[0]).toMatchObject({ name: 'Live captions', location: 'Divyanshu Sharma' });
     expect(res.telemetry.verifierIssues).toEqual([]);
+  });
+
+  it('handles PDF-kerned years and signed reduction magnitudes without weakening growth sign checks', () => {
+    expect(extractNumbersNormalized('S A L E S D E C K · 2 0 2 6')).toContain(2026);
+    expect(extractNumbersNormalized('−26 days 67 days → 41 days')).toEqual([-26, 67, 41]);
+    expect(extractNumbersNormalized('Northwind Co. - $18,400, Beacon Labs – $22,100')).toEqual([18400, 22100]);
+
+    const seen = new Map<string, Source>([
+      ['1', { id: 1, name: 'deck.pdf', location: 'Page 1', content: 'S A L E S D E C K · 2 0 2 6. DSO comparison of −26 days. Margin -26%.' }],
+    ]);
+    const okReduction = verifyAgentDraft({
+      question: 'Summarize the 2026 deck results',
+      draft: {
+        answerKind: 'metric',
+        title: '2026 DSO improvement',
+        summary: 'In the 2026 deck, DSO was reduced by 26 days.',
+        bullets: ['26-day reduction in DSO'],
+        sourceIds: ['1'],
+        computationIds: [],
+      },
+      seenSources: seen,
+      computations: new Map(),
+    });
+    expect(okReduction.ok).toBe(true);
+
+    const badGrowthSign = verifyAgentDraft({
+      question: 'What was margin?',
+      draft: {
+        answerKind: 'metric',
+        title: 'Margin',
+        summary: 'Margin grew by 26%.',
+        bullets: [],
+        sourceIds: ['1'],
+        computationIds: [],
+      },
+      seenSources: seen,
+      computations: new Map(),
+    });
+    expect(badGrowthSign.ok).toBe(false);
+    expect(badGrowthSign.issues[0]?.code).toBe('unsupported_number');
+  });
+
+  it('returns single high-confidence chart on generic ask in 0 LLM turns and omits redundant get_vault_map / listTables', async () => {
+    const diagram: FigureArtifact = {
+      figureId: 'Figure 1',
+      title: 'Payment Timeline Diagram',
+      kind: 'diagram',
+      pageNumber: 1,
+      confidence: 'high',
+      series: [],
+    };
+    const chart: FigureArtifact = {
+      figureId: 'Figure 1',
+      title: 'Likelihood to Pay Today',
+      kind: 'bar',
+      pageNumber: 3,
+      unit: '%',
+      confidence: 'high',
+      series: [{ name: 'Likelihood to Pay', unit: '%', points: [{ label: 'Northwind Co.', value: 92 }, { label: 'Acme Retail', value: 71 }] }],
+    };
+    const store = new LocalCorpusAgentStore(
+      [{ id: 'd1', name: 'sales.pdf', status: 'ready' }],
+      [mkFigRow(10, 'd1', 'sales.pdf', diagram), mkFigRow(11, 'd1', 'sales.pdf', chart)],
+    );
+    const tablesSpy = vi.spyOn(store, 'listTables');
+    const neverCall = scriptedProvider([() => { throw new Error('Should hit 0-LLM single-chart fast-path'); }]);
+    const fastRes = await runAgentLoop({
+      question: "There's a graph in this document. Present that graph.",
+      store,
+      docs: [{
+        id: 'd1',
+        name: 'sales.pdf',
+        status: 'ready',
+        catalog: { docType: 'visual_report', metrics: [], periods: [], entities: [], tableCount: 0, figureCount: 2, pageCount: 6 },
+      }],
+      routerProviders: [neverCall],
+      synthProviders: [neverCall],
+    });
+    expect(tablesSpy).not.toHaveBeenCalled();
+    expect(fastRes.telemetry.modelsUsed).toEqual(['deterministic/fast-figure']);
+    expect(fastRes.visualization?.series.map((p) => p.value)).toEqual([92, 71]);
+
+    // Redundant get_vault_map is omitted when vault docs are already inline in contextSheet.
+    let toolNames: string[] = [];
+    const inspectTools = scriptedProvider([
+      (req) => {
+        toolNames = req.tools.map((t) => t.name);
+        return {
+          toolCalls: [{ id: 'f', name: 'finish_answer', args: { answerKind: 'refuse', title: 'None', summary: '', bullets: [], sourceIds: [], refusalReason: 'test' } }],
+          provider: 'mock',
+          model: 'scripted-tier-test',
+          stopReason: 'tool_calls',
+        };
+      },
+    ]);
+    await runAgentLoop({
+      question: 'What is this document about?',
+      store,
+      vaultId: 'v1',
+      vaultName: 'sales',
+      docs: [{
+        id: 'd1',
+        name: 'sales.pdf',
+        status: 'ready',
+        summary: 'Sales deck',
+        catalog: { docType: 'visual_report', metrics: [], periods: [], entities: [], tableCount: 0, figureCount: 2, pageCount: 6 },
+      }],
+      routerProviders: [inspectTools],
+      synthProviders: [inspectTools],
+    });
+    expect(toolNames).not.toContain('get_vault_map');
   });
 });

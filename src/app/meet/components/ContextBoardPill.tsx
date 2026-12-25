@@ -9,7 +9,7 @@ import { useMeetingContext } from '../MeetingProvider';
  * partial answer previews before verification completes.
  */
 export function ContextBoardPill() {
-  const { sessionContext, vault, stash } = useMeetingContext();
+  const { sessionContext, vault, stash, contextOn } = useMeetingContext();
   const [open, setOpen] = useState(false);
 
   const brief = sessionContext.speechBrief;
@@ -23,7 +23,7 @@ export function ContextBoardPill() {
     (brief?.decisions.length ?? 0) +
     (memory.length > 0 ? 1 : 0);
 
-  if (!partial && signalCount === 0) return null;
+  if (!partial && signalCount === 0 && !contextOn) return null;
 
   const askQuick = (prompt: string) => {
     const clean = prompt.replace(/^[^:]+:\s*/, '').trim().slice(0, 220);
@@ -47,9 +47,9 @@ export function ContextBoardPill() {
         </div>
       )}
 
-      {signalCount > 0 && (
+      {(signalCount > 0 || contextOn) && (
         <>
-          {open && (
+          {open && signalCount > 0 && (
             <section className="room-context-board" aria-label="Live context board">
               <header className="room-context-board-header">
                 <h3>Live context</h3>
@@ -156,14 +156,14 @@ export function ContextBoardPill() {
 
           <button
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => { if (signalCount > 0) setOpen((v) => !v); }}
             className="room-context-pill"
-            aria-expanded={open}
+            aria-expanded={signalCount > 0 ? open : undefined}
           >
             <span className="room-context-dot" aria-hidden="true" />
             <span className="room-context-pill-label">Context</span>
             <span className="room-context-pill-count">
-              {signalCount} {signalCount === 1 ? 'signal' : 'signals'}
+              {signalCount > 0 ? `${signalCount} ${signalCount === 1 ? 'signal' : 'signals'}` : 'Listening'}
             </span>
           </button>
         </>

@@ -55,3 +55,20 @@ it('renders streaming partial preview, expands signals, and triggers one-click a
   await act(async () => root.unmount());
   container.remove();
 });
+
+it('shows a quiet Listening pill when contextOn is true before signals arrive', async () => {
+  mockContext = {
+    contextOn: true,
+    sessionContext: {},
+    vault: { partial: undefined, priorMeetings: [] },
+    stash: { generateFrom },
+  };
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => root.render(<ContextBoardPill />));
+  expect(container.textContent).toContain('Context');
+  expect(container.textContent).toContain('Listening');
+  await act(async () => root.unmount());
+  container.remove();
+});

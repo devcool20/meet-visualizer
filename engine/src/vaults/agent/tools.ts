@@ -335,22 +335,22 @@ function poolMatches(want: number, pool: number[]): boolean {
 
 const finishSchema = z.object({
   answerKind: z.enum(['metric', 'comparison', 'chart', 'flow', 'narrative', 'cropped_figure', 'clarify', 'refuse']),
-  title: z.string().min(1).max(120),
-  summary: z.string().max(900).default(''),
-  bullets: z.array(z.string().max(400)).max(6).default([]),
+  title: z.string().min(1).max(160),
+  summary: z.string().max(1200).default(''),
+  bullets: z.array(z.string().max(500)).max(8).default([]),
   sourceIds: z.array(z.union([z.string(), z.number()])).max(24).default([]),
   computationIds: z.array(z.string()).max(8).default([]),
   chartComputationId: z.string().optional(),
   imageFigureId: z.string().optional(),
-  flowSteps: z.array(z.string().max(140)).max(8).optional(),
+  flowSteps: z.array(z.string().max(180)).max(8).optional(),
   insight: z.object({
-    headline: z.string().max(120),
-    summary: z.string().max(320),
-    bullets: z.array(z.string().max(140)).max(3).optional(),
-    caveat: z.string().max(140).optional(),
+    headline: z.string().max(160),
+    summary: z.string().max(400),
+    bullets: z.array(z.string().max(180)).max(4).optional(),
+    caveat: z.string().max(180).optional(),
   }).optional(),
-  conflictNote: z.string().max(180).optional(),
-  refusalReason: z.string().max(300).optional(),
+  conflictNote: z.string().max(220).optional(),
+  refusalReason: z.string().max(360).optional(),
 });
 
 function numericCell(table: StoredTableData, row: Record<string, string | number>, col: string, rowIdx: number): { value?: number; unit?: string } {

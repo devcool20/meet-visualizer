@@ -90,9 +90,21 @@ export interface VerificationResult {
   citedSources: Source[];
 }
 
+const REDUCTION_CUE = /\b(reduc\w*|drop\w*|decreas\w*|declin\w*|cut\w*|cuts|lower\w*|down|fell|fall\w*|shrank|shrink\w*|short\w*|faster|less|sav\w*|minus|negative|delta|improv\w*|compress\w*|narrow\w*|loss|deficit|dip\w*|slip\w*)\b/i;
+
+function collapseKernedYears(text: string): string {
+  return text.replace(
+    /(?<![\dA-Za-z])(1[\t ]9|2[\t ]0)[\t ](\d)[\t ](\d)(?![\dA-Za-z])/g,
+    (_, p1: string, p2: string, p3: string) => `${p1.replace(/\s+/g, '')}${p2}${p3}`,
+  );
+}
+
 export function extractNumbersNormalized(text: string): number[] {
   const out: number[] = [];
-  const normalized = text.replace(/\u2212/g, '-');
+  // Collapse PDF-kerned spaced years like "2 0 2 6" -> "2026" and treat label-separator hyphens
+  // like "Northwind Co. - $18,400" as punctuation instead of negative signs.
+  const normalized = collapseKernedYears(text.replace(/\u2212/g, '-'))
+    .replace(/(?<=[A-Za-z.)])\s+[-\u2013\u2014]\s+(?=[$€£₹]?\d)/g, ': ');
   const tokenRe = /(\()?\s*\+?\s*[$€£₹]?\s*(-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?)\s*([KMB])?(?![A-Za-z])(\s*%?\s*\))?/gi;
   for (const match of normalized.matchAll(tokenRe)) {
     const start = match.index ?? 0;
@@ -117,14 +129,20 @@ export function extractNumbersNormalized(text: string): number[] {
   return out;
 }
 
-function numberMatchesAny(want: number, pool: number[]): boolean {
+function numberMatchesAny(want: number, pool: number[], allowAbsNegative = false): boolean {
   const tol = Math.abs(want) === 0 ? 0.01 : Math.abs(want) < 10 ? 0.05 : 0.5;
-  return pool.some((got) => Math.abs(got - want) <= Math.max(tol, Math.abs(want) * 1e-4));
+  return pool.some((got) => {
+    if (Math.abs(got - want) <= Math.max(tol, Math.abs(want) * 1e-4)) return true;
+    if (allowAbsNegative && want > 0 && got < 0) {
+      return Math.abs(Math.abs(got) - want) <= Math.max(tol, Math.abs(want) * 1e-4);
+    }
+    return false;
+  });
 }
 
 export function requestedYears(text: string): string[] {
-  // Match fiscal/calendar years even with estimate/actual suffixes like FY2027E, 2026A, 2025F, 2024P, or FY2023-FY2027E.
-  return [...new Set([...text.matchAll(/(?<![A-Za-z0-9])(?:FY\s*)?((?:19|20)\d{2})(?![0-9])/gi)].map((m) => m[1]))];
+  // Match fiscal/calendar years even with estimate/actual suffixes like FY2027E, 2026A, 2025F, 2024P, or kerned "2 0 2 6".
+  return [...new Set([...collapseKernedYears(text).matchAll(/(?<![A-Za-z0-9])(?:FY\s*)?((?:19|20)\d{2})(?![0-9])/gi)].map((m) => m[1]))];
 }
 
 function requestedQuarters(question: string): string[] {
@@ -199,12 +217,23 @@ export function verifyAgentDraft(input: {
     .join(' ')
     .replace(/(?:\*|×|\bx)\s*100\b/gi, '')
     .replace(/\b[\w.-]+\.(?:csv|xlsx|pdf|docx|pptx|txt|md)\b/gi, '');
-  const asserted = extractNumbersNormalized(assertedText);
   const questionNums = new Set(extractNumbersNormalized(question));
-  const unsupported = asserted.filter(
-    (num) => !questionNums.has(num) && !numberMatchesAny(num, evidenceNumbers),
-  );
-  if (unsupported.length > 0 && (citedSources.length > 0 || usedReceipts.length > 0)) {
+  // Check numbers sentence-by-sentence so positive magnitudes like "DSO reduced by 26 days"
+  // match "-26 days" in the cited source without weakening sign checks on growth/gain sentences.
+  const segments = [draft.summary, ...draft.bullets, draft.insight?.headline ?? '', draft.insight?.summary ?? '']
+    .flatMap((block) => block.split(/(?<=[.!?])\s+/))
+    .map((s) => s.replace(/(?:\*|×|\bx)\s*100\b/gi, '').replace(/\b[\w.-]+\.(?:csv|xlsx|pdf|docx|pptx|txt|md)\b/gi, ''))
+    .filter(Boolean);
+  const unsupported: number[] = [];
+  for (const seg of segments) {
+    const allowsAbs = REDUCTION_CUE.test(seg);
+    for (const num of extractNumbersNormalized(seg)) {
+      if (!questionNums.has(num) && !numberMatchesAny(num, evidenceNumbers, allowsAbs)) {
+        unsupported.push(num);
+      }
+    }
+  }
+  if (assertedText && unsupported.length > 0 && (citedSources.length > 0 || usedReceipts.length > 0)) {
     issues.push({
       code: 'unsupported_number',
       message: `These numbers are absent from cited sources and computation receipts: ${[...new Set(unsupported)].slice(0, 6).join(', ')}. Either remove them, cite the exact supporting sourceId, or compute them via query_table.`,

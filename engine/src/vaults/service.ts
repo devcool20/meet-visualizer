@@ -833,8 +833,9 @@ export function createVaultService(
       /\b(?:all (?:the )?data|whole document|entire document|overview|(?:this|the selected) (?:document|file|pdf)|roadmap|steps)\b/i.test(cleanQuestion) &&
       !/\b(?:bar|pie|line|donut|scatter|histogram|percent|rate|trend|compare)\b/i.test(cleanQuestion);
     const pitchOverview = /^(?:please\s+)?(?:explain|summari[sz]e|describe|tell me about|what is)\s+.{0,100}\b(?:pitch(?:\s+deck)?|investor deck)[?.!\s]*$/i.test(cleanQuestion);
-    const pendingVector = meeting && !pitchOverview && !graphRequest && !requestKind && !vaultOverviewQuestion &&
-      !tables.has(owner + ':' + vaultId) && !dependsOnPrior(cleanQuestion) ? vectorFor(cleanQuestion) : undefined;
+    const agentLoopFlag = process.env.STASH_AGENT_LOOP === '1';
+    const pendingVector = meeting && !pitchOverview && (agentLoopFlag || (!graphRequest && !requestKind && !vaultOverviewQuestion && !tables.has(owner + ':' + vaultId))) &&
+      !dependsOnPrior(cleanQuestion) ? vectorFor(cleanQuestion) : undefined;
     const allDocs = manifest ?? await search.manifest(owner, vaultId);
     let documentIds: string[] | undefined;
     if (documentSelection !== undefined) {
@@ -1123,7 +1124,7 @@ export function createVaultService(
           db,
           owner,
           vaultId,
-          async (q) => vectorFor(q),
+          async (q) => (pendingVector && q === cleanQuestion ? pendingVector : vectorFor(q)),
           {
             signUrl: (key) => signStorageKey(owner, vaultId, key),
             rereadFigure: (fig, row) => rereadCroppedFigure(owner, vaultId, fig, row),

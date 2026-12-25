@@ -137,6 +137,9 @@ outbound: MediaStream | null;
   captions: ReturnType<typeof useMeetingSocket>['captions'];
   captionsOn: boolean;
   setCaptionsOn: (on: boolean) => void;
+  /** Independent toggle for on-device live speech context tracking (works with captions off). */
+  contextOn: boolean;
+  setContextOn: (on: boolean) => void;
   /** True when this browser can transcribe locally; captions need it. */
   captionsSupported: boolean;
   /** Set when captions were requested but the recogniser failed. */
@@ -214,6 +217,10 @@ export function MeetingProvider({ intent, children }: MeetingProviderProps) {
   const [joinedAt, setJoinedAt] = useState(0);
   const [panel, setPanel] = useState<Panel>('none');
   const [captionsOn, setCaptionsOnState] = useState(false);
+  const [contextOn, setContextOnState] = useState<boolean>(() => {
+    try { return localStorage.getItem('orumi.contextOn') === '1'; } catch { return false; }
+  });
+  const [localContextLog, setLocalContextLog] = useState<Array<{ speaker: string; text: string; at: number }>>([]);
   const [captionError, setCaptionError] = useState<string | null>(null);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
   const [mutedByHost, setMutedByHost] = useState(false);
@@ -279,19 +286,29 @@ const joinIntent = useMemo<JoinIntent>(() => {
         .slice(0, 11)
         .map((p) => ({ name: p.name, role: p.role })),
     ];
-    const finalizedCaptions = socket.captions
-      .filter((c) => c.final && c.text.trim())
-      .slice(-30)
-      .map((c) => ({ speaker: c.name, text: c.text, at: c.at }));
+    // Only log live speech into sessionContext/speechBrief when Context tracking is explicitly ON.
+    // Merges local on-device utterances (for Context-on + Captions-off mode) with remote finalized captions.
+    const finalizedCaptions = contextOn
+      ? [
+          ...localContextLog,
+          ...socket.captions
+            .filter((c) => c.final && c.text.trim() && c.id !== socket.selfId)
+            .map((c) => ({ speaker: c.name, text: c.text, at: c.at })),
+        ]
+          .sort((a, b) => a.at - b.at)
+          .slice(-30)
+      : [];
     const recentCaptions = finalizedCaptions.slice(-10);
-    const speechBrief = analyzeSpeechContext(
-      finalizedCaptions,
-      [
-        'Orumi',
-        speakerName,
-        ...participants.map((p) => p.name),
-      ],
-    );
+    const speechBrief = contextOn
+      ? analyzeSpeechContext(
+          finalizedCaptions,
+          [
+            'Orumi',
+            speakerName,
+            ...participants.map((p) => p.name),
+          ],
+        )
+      : undefined;
     return {
       roomCode: intent.code,
       mode: 'meeting' as const,
@@ -299,9 +316,9 @@ const joinIntent = useMemo<JoinIntent>(() => {
       speakerRole,
       participants,
       recentCaptions,
-      ...(speechBrief.digest ? { speechBrief } : {}),
+      ...(speechBrief?.digest ? { speechBrief } : {}),
     };
-  }, [intent.code, effectiveName, socket.isHost, socket.participants, socket.captions]);
+  }, [intent.code, effectiveName, socket.isHost, socket.participants, socket.captions, socket.selfId, contextOn, localContextLog]);
 
   const vault = useMeetingVault(vaultSeat, vaultIdentity.owner, vaultIdentity.token, sessionContext);
 
@@ -620,17 +637,26 @@ const joinIntent = useMemo<JoinIntent>(() => {
   );
 
   const setCaptionsOn = useCallback((on: boolean) => setCaptionsOnState(on), []);
+  const setContextOn = useCallback((on: boolean) => {
+    setContextOnState(on);
+    try { localStorage.setItem('orumi.contextOn', on ? '1' : '0'); } catch { /* session only */ }
+  }, []);
 
   /**
-   * Captions.
-   *
-   * Device-side, and relayed as text — see `useCaptionBroadcast`. Each speaker
-   * transcribes their own voice, so the room's audio stream is never read and
-   * nothing is sent to an ASR provider.
+   * Device-side speech recognition shared cleanly between two independent toggles:
+   * - `captionsOn` broadcasts live on-screen captions to the room.
+   * - `contextOn` logs finalized speech locally into the Live Context Board & prompt context
+   *   (instant local update, zero Deepgram credits, works even while captions are hidden).
    */
+  const selfSpeakerLabel = effectiveName?.trim() || (socket.isHost ? 'Host' : 'Participant');
   useCaptionBroadcast({
-    enabled: captionsOn && joined && stash.phase !== 'listening',
-    onCaption: (text, final) => socket.send({ t: 'caption', text, final }),
+    enabled: (captionsOn || contextOn) && joined && stash.phase !== 'listening',
+    onCaption: (text, final) => {
+      if (captionsOn) socket.send({ t: 'caption', text, final });
+      if (contextOn && final && text.trim()) {
+        setLocalContextLog((prev) => [...prev, { speaker: selfSpeakerLabel, text: text.trim(), at: Date.now() }].slice(-30));
+      }
+    },
     onError: setCaptionError,
   });
 
@@ -769,6 +795,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
       captions: socket.captions,
       captionsOn,
       setCaptionsOn,
+      contextOn,
+      setContextOn,
       captionsSupported: captionsSupported(),
       captionError,
       roomCards: socket.cards,
@@ -818,6 +846,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
       panel,
       captionsOn,
       setCaptionsOn,
+      contextOn,
+      setContextOn,
       captionError,
       sendChat,
       sendReaction,
