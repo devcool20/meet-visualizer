@@ -34,7 +34,8 @@
 .vault-upload { position:relative; flex:none; }
 .vault-upload input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; }
 .vault-upload:has(input:focus-visible) { outline:2px solid var(--ring); outline-offset:3px; }
-#root .vault-upload.ink-button { border-color:transparent; }
+#root .vault-upload.ink-button { border:var(--mirror-dark-border); }
+.dark #root .vault-upload.ink-button { border:var(--mirror-light-border); }
 .vault-primary:disabled { opacity:.53; cursor:default; }
 .vault-section nav { display:grid; gap:3px; margin-top:18px; }
 .vault-section nav button { display:flex; gap:8px; align-items:center; text-align:start; padding:8px 9px; border-radius:10px; overflow-wrap:anywhere; }
@@ -216,7 +217,8 @@
 .vault-edit-dialog footer { display: flex; justify-content: flex-end; align-items: center; gap: 20px; margin-top: 22px; font-size: 14px; }
 .vault-edit-dialog button { cursor: pointer; }
 .vault-edit-dialog button:disabled { opacity: .55; cursor: default; }
-.vault-edit-dialog .vault-primary { background: var(--primary); color: var(--primary-foreground); }
+.vault-edit-dialog .vault-primary:not([data-danger=true]) { background: var(--mirror-dark-bg); color: var(--mirror-dark-ink); border: var(--mirror-dark-border); box-shadow: var(--mirror-dark-shadow); }
+.dark .vault-edit-dialog .vault-primary:not([data-danger=true]) { background: var(--mirror-light-bg); color: var(--mirror-light-ink); border: var(--mirror-light-border); box-shadow: var(--mirror-light-shadow); }
 .vault-edit-dialog [data-danger=true] { background: #b22c46; color: white; }
 .vault-danger, #root .vault-status[data-status=failed] { color: light-dark(#a82945, #ff9daf); }
 #root .vault-section .vault-doc-state { display: flex; align-items: center; gap: 12px; margin-top: 5px; }

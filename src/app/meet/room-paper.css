@@ -8,13 +8,10 @@
 .native-room .entry-door h2 { margin-top:0; }
 .native-room :is(.entry-door,.preflight-setup) :is(label,small,.entry-or,#code-guidance) { font-size:13px; line-height:1.5; color:var(--muted-foreground); }
 .native-room :is(.entry-door,.preflight-setup) :is(input:not([type=checkbox]),select) { background:var(--card); font-size:16px; }
-.native-room :is(.flow-primary,.flow-secondary) { font-size:15px; border-radius:13px; min-height:48px; }
-.native-room .flow-primary { box-shadow:0 3px #412c57; }
-.native-room .flow-primary:active:not(:disabled) { translate:0 2px; box-shadow:0 1px #412c57; }
+.native-room :is(.flow-primary,.flow-secondary) { font-size:15px; border-radius:999px; min-height:48px; }
 .native-room .preflight-heading h1 { font-size:clamp(32px,3.6vw,56px); margin:0 0 20px; }
-.native-room .preflight-preview { border-radius:20px; overflow:hidden; }
-.preflight-preview > div > div:first-child { background:radial-gradient(#75549924 1px,transparent 1px) 0 0/17px 17px,#e8dfef; }
-.native-room .preflight-setup h2 { font-size:30px; margin-block:20px 12px; }
+.native-room .preflight-preview { border-radius:24px; overflow:hidden; }
+.native-room .preflight-setup h2 { font-size:30px; margin-block:0; }
 .native-room .preflight-device-buttons > button { min-height:42px; border-radius:12px; }
 .native-room .preflight-device-buttons > button[aria-pressed=false] { background:#f8e5e6; color:#8a344c; }
 .native-room .after-meeting > .paper-scene { display:block; margin:0 auto; width:min(405px,84vw); }

@@ -149,8 +149,7 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
 
   if (!ctx.joined || (!ctx.selfId && ctx.status !== 'open')) {
     return (
-      <MeetFrame>
-        <MeetScrim />
+      <MeetFrame className="meeting-entry">
         <PreJoin code={code} joining={!creating} onCancel={() => navigate('/meet')} />
       </MeetFrame>
     );

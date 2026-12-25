@@ -43,7 +43,7 @@
   background: var(--card);
 }
 .flow-header > a:last-child,
-.flow-header > button {
+.flow-header > button:not(.theme-toggle) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -384,10 +384,10 @@
 }
 .preflight-preview {
   position: relative;
-  border: 1px solid #c6b9cf;
-  border-radius: 17px;
+  border: 0;
+  border-radius: 24px;
   overflow: hidden;
-  background: #ded3e4;
+  background: transparent;
 }
 .preflight-preview > div {
   aspect-ratio: 16/10;
@@ -1388,15 +1388,14 @@
 .preflight-preview > div > div:first-child {
   aspect-ratio: 16/10;
   min-height: 220px;
-  border-radius: 0;
-}
-.preflight-preview > div > div:last-child:not(:first-child) {
-  padding: 10px 13px;
-  background: #f8f4fb;
+  border-radius: 24px;
 }
 
 .meeting-ambient {
-  background: radial-gradient(ellipse at 85% 100%, #ded3e655, transparent 65%);
+  background: linear-gradient(160deg, #91c7ff30, transparent 54%);
+}
+.dark .meeting-ambient {
+  background: linear-gradient(160deg, #91c7ff26, transparent 54%);
 }
 @container room-card (max-width:270px) {
   .rc-grab span {

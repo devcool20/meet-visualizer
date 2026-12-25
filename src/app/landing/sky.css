@@ -83,7 +83,8 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .demo-stage .stage-fact figure{width:100%;display:block;margin-top:4px}
 .demo-stage .stage-fact figure svg{width:100%;max-height:102px}
 .demo-dock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);border:1px solid var(--border);background:var(--card);padding:7px 8px 7px 19px;gap:18px;box-shadow:var(--float-shadow);border-radius:30px;font-size:13px}
-.demo-dock>button{background:var(--foreground);color:var(--background);border-radius:30px;padding:7px 14px}
+.demo-dock>button{background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);box-shadow:var(--mirror-dark-shadow);border-radius:999px;padding:7px 14px}
+.dark .demo-dock>button{background:var(--mirror-light-bg);color:var(--mirror-light-ink);border:var(--mirror-light-border);box-shadow:var(--mirror-light-shadow)}
 .demo-bottom button{border-radius:25px;min-height:36px;padding:7px 13px;letter-spacing:-.02em;transition:background .2s}
 .demo-bottom button:hover{background:var(--border)}
 .demo-bottom button[aria-pressed=true]{background:var(--secondary);color:var(--signal-violet)}
@@ -119,7 +120,8 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-home .try-voice{display:flex;align-items:center;justify-content:center;min-height:200px;margin-bottom:24px;gap:5%;container-type:inline-size}
 .try-voice .ell{width:146px}
 .try-voice .stage-fact{width:min(100%,290px);padding:17px}
-.sky-home .listen-button{background:var(--primary);color:var(--primary-foreground);border:0;border-radius:36px;box-shadow:var(--control-shadow)}
+.sky-home .listen-button{background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);border-radius:999px;box-shadow:var(--mirror-dark-shadow)}
+.dark .sky-home .listen-button{background:var(--mirror-light-bg);color:var(--mirror-light-ink);border:var(--mirror-light-border);box-shadow:var(--mirror-light-shadow)}
 .signal-home.sky-home :is(.listening-input>div,.listening-input input,.sketch-panes,.sr-bench-tools button){background:var(--card);color:var(--foreground);border-color:var(--border-strong)}
 .signal-home.sky-home .listening-hero :is(.listening-status,.listening-input label,.sr-bench-tools label,.sr-bench>p){color:var(--muted-foreground)}
 .sky-home .sketch-workbench{padding:18px;min-height:0}
@@ -191,7 +193,8 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-home .listening-hero .listen-example{color:var(--signal-violet)}
 .sky-home .listening-hero .listening-input>div:focus-within{outline:none;border-color:var(--border-strong);box-shadow:none}
 .sky-home .listening-hero .listening-input input:focus,.sky-home .listening-hero .listening-input input:focus-visible{outline:none;box-shadow:none;background:transparent!important}
-.sky-home .listening-hero .listening-input button{background:var(--primary);color:var(--primary-foreground)}
+.sky-home .listening-hero .listening-input button{background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);box-shadow:var(--mirror-dark-shadow)}
+.dark .sky-home .listening-hero .listening-input button{background:var(--mirror-light-bg);color:var(--mirror-light-ink);border:var(--mirror-light-border);box-shadow:var(--mirror-light-shadow)}
 .sky-home .sketch-panes>div>span{font-size:12px;color:var(--muted-foreground)}
 .sky-home .sketch-input polyline{stroke:var(--signal-violet)}
 

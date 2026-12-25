@@ -6,6 +6,16 @@ html:root {
   --control-shadow:0 1px 2px #12244814,0 6px 22px #14204508;
   --float-shadow:0 1px 2px #18244412,0 8px 28px #12244812,0 20px 50px -30px #11265344;
   --muted-foreground-subtle:#696e79;--success:#25794a;
+  --mirror-dark-bg:linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 48%, rgba(0,0,0,.10) 100%), #25262e;
+  --mirror-dark-bg-hover:linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.06) 48%, rgba(0,0,0,.06) 100%), #2e303a;
+  --mirror-dark-border:1px solid rgba(255,255,255,.16);
+  --mirror-dark-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 1px rgba(0,0,0,.28), 0 1px 2px rgba(10,12,20,.22), 0 8px 20px rgba(15,18,32,.16);
+  --mirror-dark-ink:#f6f6f9;
+  --mirror-light-bg:linear-gradient(180deg, #ffffff 0%, #f1f2f6 100%);
+  --mirror-light-bg-hover:linear-gradient(180deg, #ffffff 0%, #e7e9f0 100%);
+  --mirror-light-border:1px solid rgba(23,24,27,.10);
+  --mirror-light-shadow:inset 0 1px 0 rgba(255,255,255,.94), inset 0 -1px 1px rgba(23,24,27,.05), 0 1px 2px rgba(18,36,72,.08), 0 6px 16px rgba(18,36,72,.06);
+  --mirror-light-ink:#17181b;
 }
 html:root.dark {
   color-scheme:dark;
@@ -15,6 +25,16 @@ html:root.dark {
   --muted-foreground-subtle:#a0a4af;--success:#76daa3;--warning:#fec777;
   --control-shadow:0 1px 2px #0003,0 5px 20px #0002;
   --float-shadow:0 12px 34px #0005;
+  --mirror-dark-bg:linear-gradient(180deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.02) 48%, rgba(0,0,0,.14) 100%), #24262e;
+  --mirror-dark-bg-hover:linear-gradient(180deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.04) 48%, rgba(0,0,0,.09) 100%), #2f313b;
+  --mirror-dark-border:1px solid rgba(255,255,255,.13);
+  --mirror-dark-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 1px rgba(0,0,0,.36), 0 2px 4px rgba(0,0,0,.28), 0 8px 22px rgba(0,0,0,.20);
+  --mirror-dark-ink:#f5f5f7;
+  --mirror-light-bg:linear-gradient(180deg, #ffffff 0%, #ebedf3 100%);
+  --mirror-light-bg-hover:linear-gradient(180deg, #ffffff 0%, #dfe3ec 100%);
+  --mirror-light-border:1px solid rgba(255,255,255,.72);
+  --mirror-light-shadow:inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 2px rgba(16,17,20,.10), 0 2px 6px rgba(0,0,0,.30), 0 8px 22px rgba(0,0,0,.22);
+  --mirror-light-ink:#14151a;
 }
 html:root,html:root.dark {
   --signal-paper:var(--background);--background-sunken:var(--secondary);--signal-surface:var(--card);
@@ -41,14 +61,22 @@ html:root,html:root.dark {
 .theme-choice:focus-visible{outline:none}
 #root :is(.ink-button,.snow-button) {
   font:600 15px/1.2 var(--signal-font);letter-spacing:-.025em;display:inline-flex;align-items:center;justify-content:center;gap:9px;
-  border-radius:50px;min-height:52px;padding:0 24px;text-decoration:none;white-space:nowrap;
-  color:var(--primary-foreground);background:var(--primary);border:1px solid var(--border);
-  box-shadow:inset 0 1px 2px #fff3,0 2px 3px #132c5522,0 6px 18px #2546761c;
-  transition:transform .18s,box-shadow .18s;
+  border-radius:999px;min-height:52px;padding:0 24px;text-decoration:none;white-space:nowrap;
+  color:var(--mirror-dark-ink);background:var(--mirror-dark-bg);border:var(--mirror-dark-border);
+  box-shadow:var(--mirror-dark-shadow);
+  transition:transform .18s,box-shadow .18s,background .18s,filter .16s;
 }
-#root .snow-button {color:var(--foreground);background:var(--glass-bg-strong);box-shadow:inset 0 1px #fff5,var(--control-shadow)}
-@media(hover:hover){#root :is(.ink-button,.snow-button):hover{filter:brightness(.96)}}
-#root :is(.ink-button,.snow-button,button:not(:disabled)):active{scale:none;filter:brightness(.92)}
+.dark #root .ink-button {
+  color:var(--mirror-light-ink);background:var(--mirror-light-bg);border:var(--mirror-light-border);
+  box-shadow:var(--mirror-light-shadow);
+}
+#root .snow-button {color:var(--foreground);background:var(--glass-bg-strong);border:1px solid var(--border);box-shadow:inset 0 1px #fff5,var(--control-shadow)}
+@media(hover:hover){
+  #root .ink-button:hover{background:var(--mirror-dark-bg-hover)}
+  .dark #root .ink-button:hover{background:var(--mirror-light-bg-hover)}
+  #root .snow-button:hover{filter:brightness(.96)}
+}
+#root :is(.ink-button,.snow-button,button:not(:disabled)):active{scale:none;filter:brightness(.94)}
 html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 
 /* Shared application surfaces */
@@ -60,9 +88,22 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .vault-hero p {font-size:16px;line-height:1.5}
 #root .vault-section h2{font-size:20px;letter-spacing:-.04em;font-weight:640}
 #root .vault-section p{font-size:14px;line-height:1.55;margin-top:7px}
-#root :is(.vault-primary,.vault-upload,.flow-primary){background:var(--primary);color:var(--primary-foreground);border:0;border-radius:32px;box-shadow:var(--control-shadow);font-size:14px;font-weight:570;transition:background .16s,filter .16s}
-#root :is(.vault-primary,.vault-upload,.flow-primary):hover{background:var(--primary-hover)}
-#root .flow-secondary{border-radius:32px;color:var(--foreground);background:var(--secondary);border:1px solid var(--border)}
+#root :is(.vault-primary,.vault-upload,.flow-primary):not(.room-end-dialog .flow-primary):not([data-danger=true]){
+  background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);
+  border-radius:999px;box-shadow:var(--mirror-dark-shadow);font-size:14px;font-weight:570;transition:background .16s,filter .16s,box-shadow .16s
+}
+.dark #root :is(.vault-primary,.vault-upload,.flow-primary):not(.room-end-dialog .flow-primary):not([data-danger=true]){
+  background:var(--mirror-light-bg);color:var(--mirror-light-ink);border:var(--mirror-light-border);
+  box-shadow:var(--mirror-light-shadow);
+}
+#root :is(.vault-primary,.vault-upload,.flow-primary):not(.room-end-dialog .flow-primary):not([data-danger=true]):hover:not(:disabled){background:var(--mirror-dark-bg-hover)}
+.dark #root :is(.vault-primary,.vault-upload,.flow-primary):not(.room-end-dialog .flow-primary):not([data-danger=true]):hover:not(:disabled){background:var(--mirror-light-bg-hover)}
+#root .flow-secondary{border-radius:999px;color:var(--foreground);background:var(--secondary);border:1px solid var(--border)}
+.dark #root .flow-secondary{background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);box-shadow:var(--mirror-dark-shadow)}
+.dark #root .flow-secondary:hover:not(:disabled){background:var(--mirror-dark-bg-hover)}
+#root .room-end-dialog .flow-primary{background:var(--destructive);border:1px solid var(--destructive);color:#fff;box-shadow:none}
+#root .vault-edit-dialog [data-danger=true]{background:#b22c46;border:1px solid transparent;color:#fff;box-shadow:none}
+#root .live-stage-room .room-controls-compact>.voice-card-toggle:is([aria-pressed=true],.is-building){background:#6541c6;border:1px solid transparent;color:#fff}
 #root :is(.vault-workspace,.vault-auth,.entry-door:not(.orumi-auth-door),.preflight-setup,.vault-picker) :is(input:not([type=checkbox],[type=file]),select){
   font-size:14px;border:1px solid var(--border-strong);background:var(--background);color:var(--foreground);border-radius:12px;padding:12px
 }
@@ -170,7 +211,6 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .native-room .flow-bottom{border-color:var(--border)}
 #root .workspace-preview{background:var(--secondary)!important;border-color:var(--border)!important;box-shadow:var(--control-shadow)!important}
 
-.dark #root .native-room .preflight-preview > div > div:first-child{background:var(--secondary);color:var(--foreground)}
 .dark #root .native-room :is(.room-draw-menu,.live-room-options>div,.room-more-panel,.room-voice-popover,.room-prompt-form input,.preflight-room-id){
   background:var(--card);color:var(--foreground);border:0
 }
@@ -178,10 +218,9 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 .dark #root .live-stage-room :is(.live-layout-switch button[aria-pressed=true],.room-draw-menu button[aria-pressed=true],details[open]>summary,.call-tools button:hover,.call-tools summary:hover,.live-room-device-row:hover,.room-more-panel button:hover){background:var(--secondary);color:var(--signal-violet)}
 @media(max-width:440px){#root .call-tools .theme-toggle{width:30px;height:30px}#root .call-identity .call-clock{display:none}}
 
-.dark #root .native-room :is(.preflight-preview,.preflight-device-buttons button,.preflight-private,.preflight-hand-icon,.live-layout-switch,.preflight-preview>div>div:last-child){
+.dark #root .native-room :is(.preflight-hand-icon,.live-layout-switch){
   background:var(--card);color:var(--foreground);border-color:var(--border-strong)
 }
-.dark #root .native-room .preflight-device-buttons button[aria-pressed=false]{background:#40242f;color:#ffb4c1}
 .dark #root .live-stage-room .live-layout-switch button[aria-pressed=true]{background:#44365c;color:#eee7ff}
 .dark #root .live-stage-room .live-layout-switch button[aria-pressed=false]{background:transparent}
 .dark #root .live-stage-room .room-controls-compact>button[aria-pressed=true]:not(.voice-card-toggle){color:#ffb4c1;background:#40242f}
@@ -243,12 +282,6 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   background:var(--secondary);color:var(--foreground);filter:none
 }
 #root .room-more-scroll :is(input,button.choice){background:var(--background);color:var(--foreground);border-color:var(--border)}
-#root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button){
-  border-radius:999px;box-shadow:var(--control-shadow);transition:background .16s ease,filter .16s ease
-}
-#root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button):is(:hover,:active){
-  transform:none;translate:none;box-shadow:var(--control-shadow)
-}
 @media(prefers-reduced-motion:no-preference){
   #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,button.choice):active:not(:disabled){scale:none}
 }
@@ -256,10 +289,10 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   #root .native-room .flow-header{min-height:clamp(68px,10vh,80px)}
   #root .native-room .preflight-layout{padding:12px 0;width:min(1060px,92%);gap:4vw}
   #root .native-room .preflight-heading h1{font-size:clamp(29px,5vh,42px);margin-bottom:16px}
-  #root .native-room .preflight-preview>div{max-height:45dvh}
-  #root .native-room .preflight-device-buttons{margin:12px 0}
+  #root .native-room .preflight-preview-frame{max-height:48dvh}
   #root .native-room .preflight-flow .preflight-setup{padding:clamp(18px,3vh,28px)}
-  #root .native-room .preflight-setup h2{margin:12px 0;font-size:27px}
+  #root .native-room .preflight-setup-head{margin-bottom:14px}
+  #root .native-room .preflight-setup-head h2{font-size:27px}
   #root .native-room .preflight-setup form{gap:6px}
   #root .native-room .preflight-vault{margin-top:5px;gap:5px;min-width:0}
   #root .native-room .preflight-checks{margin:6px 0}
@@ -282,14 +315,25 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .room-elephant[data-private=true] svg{filter:hue-rotate(42deg) saturate(1.4)}
 #root .room-elephant[aria-busy=true]{cursor:progress;opacity:.75}
 
-/* Same pill construction for primary actions and the two meeting docks. */
+/* Shared mirror-pill geometry for primary actions and meeting docks. */
 #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle) {
   border-radius:999px;
-  box-shadow:inset 0 1px 1px #ffffff38,inset 0 -2px 2px #00000012,0 2px 3px #0001,0 6px 15px #121d3210;
-  transition:box-shadow .18s,filter .18s,background-color .18s;
+  transition:box-shadow .18s,filter .18s,background .18s;
+}
+#root :is(.flow-primary,.vault-upload,.vault-primary,.ink-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle):not(.room-end-dialog .flow-primary):not([data-danger=true]):not([aria-pressed=true]):not(.is-building) {
+  background:var(--mirror-dark-bg);
+  color:var(--mirror-dark-ink);
+  border:var(--mirror-dark-border);
+  box-shadow:var(--mirror-dark-shadow);
+}
+.dark #root :is(.flow-primary,.vault-upload,.vault-primary,.ink-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle):not(.room-end-dialog .flow-primary):not([data-danger=true]):not([aria-pressed=true]):not(.is-building) {
+  background:var(--mirror-light-bg);
+  color:var(--mirror-light-ink);
+  border:var(--mirror-light-border);
+  box-shadow:var(--mirror-light-shadow);
 }
 #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle):active:not(:disabled) {
-  filter:brightness(.91);transition-duration:65ms;box-shadow:inset 0 2px 4px #0003;
+  filter:brightness(.92);transition-duration:65ms;box-shadow:inset 0 2px 4px #0003;
 }
 @keyframes orumi-panel {from{opacity:0;translate:0 14px;scale:.982}}
 @keyframes deal-card {
@@ -321,17 +365,22 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 @keyframes voice-beat {to{scale:1 1.24}}
 
-#root .native-room .flow-header>a:last-child{
+#root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   min-height:40px;min-width:178px;padding:0 17px;border:1px solid var(--border);border-radius:999px;
-  background:var(--card);color:var(--foreground);box-shadow:var(--control-shadow);
-  transition:background-color .18s,box-shadow .18s,filter .15s;
+  background:var(--card);color:var(--foreground);box-shadow:var(--control-shadow);cursor:pointer;
+  transition:background .18s,box-shadow .18s,filter .15s;
 }
-#root .native-room .flow-header>a:last-child:hover{background:var(--secondary)}
-#root .native-room .flow-header>a:last-child:active{box-shadow:inset 0 2px 4px #0002;filter:brightness(.92)}
+.dark #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child{
+  background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);
+  box-shadow:var(--mirror-dark-shadow);
+}
+#root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:hover{background:var(--secondary)}
+.dark #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:hover{background:var(--mirror-dark-bg-hover)}
+#root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:active{box-shadow:inset 0 2px 4px #0002;filter:brightness(.92)}
 @media(max-width:600px){
   #root .native-room .flow-header{gap:6px;width:94%}
-  #root .native-room .flow-header>a:last-child{min-width:149px;padding:0 11px;font-size:12px}
+  #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child{min-width:149px;padding:0 11px;font-size:12px}
 }
 
 /* Orumi split login/signup surface: strictly 1:1 with /meet layout & door styling */
@@ -528,14 +577,23 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   min-height: 44px;
   font-size: 14px;
   font-weight: 570;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border: 0;
-  box-shadow: var(--control-shadow);
-  transition: background-color .16s, filter .16s;
+  background: var(--mirror-dark-bg);
+  color: var(--mirror-dark-ink);
+  border: var(--mirror-dark-border);
+  box-shadow: var(--mirror-dark-shadow);
+  transition: background .16s, filter .16s, box-shadow .16s;
+}
+.dark #root .orumi-auth-door .cl-formButtonPrimary {
+  background: var(--mirror-light-bg);
+  color: var(--mirror-light-ink);
+  border: var(--mirror-light-border);
+  box-shadow: var(--mirror-light-shadow);
 }
 #root .orumi-auth-door .cl-formButtonPrimary:hover {
-  background: var(--primary-hover);
+  background: var(--mirror-dark-bg-hover);
+}
+.dark #root .orumi-auth-door .cl-formButtonPrimary:hover {
+  background: var(--mirror-light-bg-hover);
 }
 #root .orumi-auth-door .cl-buttonArrowIcon {
   display: none;

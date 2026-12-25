@@ -1,12 +1,54 @@
 import { Choice } from "@/app/components/Choice";
 import "./prejoin.css";
+import { useId } from "react";
 import { Link } from "react-router";
 import { ThemeToggle } from "../../components/Appearance";
-import { Camera, CameraOff, Mic, MicOff } from "@/app/components/InkIcons";
+import { Camera, CameraOff, MicOff } from "@/app/components/InkIcons";
 import { ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
 import { useMeetingContext } from "../MeetingProvider";
 import { MeetingPreview } from "./MeetingPreview";
 import { RoomBrand } from "./RoomBrand";
+
+function LiveMicIcon({ level }: { level: number }) {
+  const clipId = useId();
+  // Gentle boost curve so normal speech visibly fills the mic capsule.
+  const fill = Math.max(0, Math.min(1, level > 0.015 ? Math.pow(level * 1.85, 0.68) : 0));
+  return (
+    <svg
+      aria-hidden="true"
+      width={20}
+      height={20}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <rect x="8" y="2" width="8" height="13" rx="4" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <rect x="8" y="2" width="8" height="13" fill="currentColor" opacity={0.14} stroke="none" />
+        <rect
+          className="preflight-mic-fill"
+          x="7.5"
+          y="2"
+          width="9"
+          height="13.5"
+          stroke="none"
+          style={{
+            transform: `scaleY(${fill.toFixed(3)})`,
+            opacity: fill > 0.02 ? 0.96 : 0,
+          }}
+        />
+      </g>
+      <path d="M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0ZM5 10a7 7 0 0 0 14 0M12 18v4m-4 0h8" />
+    </svg>
+  );
+}
 
 export function PreJoin({
   code,
@@ -23,6 +65,8 @@ export function PreJoin({
     ready = media.status === "ready" || media.status === "partial";
   const valid = ctx.displayName.trim().length > 0;
   const joiningNow = ctx.joined;
+  const micLevel = media.micOn ? ctx.micLevel.level : 0;
+  const speaking = media.micOn && micLevel > 0.05;
   return (
     <div className="preflight-flow">
       <header className="flow-header">
@@ -43,60 +87,67 @@ export function PreJoin({
               cameraOn={media.camOn}
               micOn={media.micOn}
               name={ctx.displayName || "You"}
-              level={ctx.micLevel.level}
+              footer={
+                <div className="preflight-overlay-controls" role="group" aria-label="Device controls">
+                  <button
+                    type="button"
+                    className="preflight-circle-btn"
+                    data-active={media.micOn}
+                    data-speaking={speaking || undefined}
+                    aria-pressed={media.micOn}
+                    aria-label={media.micOn ? "Mute microphone" : "Unmute microphone"}
+                    onClick={() => media.setMicOn(!media.micOn)}
+                  >
+                    {media.micOn ? <LiveMicIcon level={micLevel} /> : <MicOff size={20} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="preflight-circle-btn"
+                    data-active={media.camOn}
+                    aria-pressed={media.camOn}
+                    aria-label={media.camOn ? "Turn camera off" : "Turn camera on"}
+                    onClick={() => media.setCamOn(!media.camOn)}
+                  >
+                    {media.camOn ? <Camera size={20} /> : <CameraOff size={20} />}
+                  </button>
+                </div>
+              }
             />
-            <span className="preflight-private">
-              <span />
-              Private preview
-            </span>
           </div>
-          <div className="preflight-device-buttons">
-            <button type="button" aria-pressed={media.camOn} onClick={() => media.setCamOn(!media.camOn)}>
-              {media.camOn ? <Camera /> : <CameraOff />}
-              {media.camOn ? "Camera on" : "Camera off"}
-            </button>
-            <button type="button" aria-pressed={media.micOn} onClick={() => media.setMicOn(!media.micOn)}>
-              {media.micOn ? <Mic /> : <MicOff />}
-              {media.micOn ? "Microphone on" : "Microphone off"}
-            </button>
-            <div className="preflight-meter" aria-label="Microphone input level">
-              <i style={{ width: Math.round(ctx.micLevel.level * 100) + "%" }} />
-            </div>
+          <div className="preflight-device-selects">
+            <label>
+              Camera
+              <Choice
+                aria-label="Camera"
+                value={media.activeCameraId ?? ""}
+                onValueChange={next => media.selectCamera(next)}
+                disabled={!media.cameras.length || joiningNow}
+              >
+                {!media.cameras.length && <option value="">No camera detected</option>}
+                {media.cameras.map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label}
+                  </option>
+                ))}
+              </Choice>
+            </label>
+            <label>
+              Microphone
+              <Choice
+                aria-label="Microphone"
+                value={media.activeMicId ?? ""}
+                onValueChange={next => media.selectMic(next)}
+                disabled={!media.mics.length || joiningNow}
+              >
+                {!media.mics.length && <option value="">No microphone detected</option>}
+                {media.mics.map((d) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label}
+                  </option>
+                ))}
+              </Choice>
+            </label>
           </div>
-            <div className="preflight-device-selects">
-              <label>
-                Camera
-                <Choice
-                  aria-label="Camera"
-                  value={media.activeCameraId ?? ""}
-                  onValueChange={next => media.selectCamera(next)}
-                  disabled={!media.cameras.length || joiningNow}
-                >
-                  {!media.cameras.length && <option value="">No camera detected</option>}
-                  {media.cameras.map((d) => (
-                    <option key={d.deviceId} value={d.deviceId}>
-                      {d.label}
-                    </option>
-                  ))}
-                </Choice>
-              </label>
-              <label>
-                Microphone
-                <Choice
-                  aria-label="Microphone"
-                  value={media.activeMicId ?? ""}
-                  onValueChange={next => media.selectMic(next)}
-                  disabled={!media.mics.length || joiningNow}
-                >
-                  {!media.mics.length && <option value="">No microphone detected</option>}
-                  {media.mics.map((d) => (
-                    <option key={d.deviceId} value={d.deviceId}>
-                      {d.label}
-                    </option>
-                  ))}
-                </Choice>
-              </label>
-            </div>
           {media.message && (
             <div className="flow-device-message" role="status">
               <p>{media.message}</p>
@@ -107,11 +158,13 @@ export function PreJoin({
           )}
         </section>
         <section className="preflight-setup">
-          <div className="preflight-room-id">
-            <span>{joining ? "Joining a room" : "Your new room"}</span>
+          <div className="preflight-setup-head">
+            <div>
+              {joining && <span className="preflight-joining-label">Joining a room</span>}
+              <h2>Your details</h2>
+            </div>
             <code>{code}</code>
           </div>
-          <h2>Your details</h2>
 
           <form
             onSubmit={(e) => {
@@ -142,7 +195,7 @@ export function PreJoin({
               </div>
             )}
             <button className="flow-primary" type="submit" disabled={!valid || requesting || joiningNow}>
-              {joiningNow || requesting ? <Loader2 className="animate-spin" /> : <ArrowRight />}
+              {(joiningNow || requesting) && <Loader2 className="animate-spin" />}
               {joiningNow
                 ? "Connecting to the room…"
                 : requesting
@@ -150,6 +203,7 @@ export function PreJoin({
                   : joining
                     ? "Join now"
                     : "Start meeting"}
+              {!(joiningNow || requesting) && <ArrowRight />}
             </button>
             <small className="preflight-ready">
               {ready
