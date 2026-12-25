@@ -1,0 +1,35 @@
+engine/src/vaults/search.ts
+  s_a6cd64d1999b29::t_fbfbb7003b7f84 306,346,356-358
+engine/src/vaults/service.ts
+  s_a6cd64d1999b29::t_d17a810a629e6e 928-965
+packages/meeting-spec/src/transcript.ts
+  s_a6cd64d1999b29::t_958e962de545fc 108
+packages/meeting-spec/test/transcript.test.ts
+  s_a6cd64d1999b29::t_417c6dafdb5f18 24-28
+src/app/meet/hooks/useMeetingVault.ts
+  s_28c65ddc7927ba::t_72217ecb03a10c 158-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c1eb78e8ba76e12511472f9be4104d4de4873931",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
