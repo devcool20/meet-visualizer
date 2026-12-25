@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { parseCardSpec, type CardBlock, type CardSpec, type VaultChart } from '@stash/card-spec';
 import type { VaultAnswerResult, VaultAnswerSource } from '../answer.js';
 import type { AgentStore } from './store.js';
-import type { AgentDraft, ComputationReceipt } from './verifier.js';
+import { stripInlineSourceRefs, type AgentDraft, type ComputationReceipt } from './verifier.js';
 import type { Source } from '../answer.js';
 
 function clipTitle(raw: string): string {
@@ -11,8 +11,8 @@ function clipTitle(raw: string): string {
   return clean.length <= 64 ? clean : clean.slice(0, 64).replace(/\s+\S*$/, '').trimEnd() || clean.slice(0, 64);
 }
 
-function cleanBullet(raw: string): string {
-  return raw.trim().replace(/^\d+[.)]\s+/, '').replace(/\s+/g, ' ').slice(0, 260);
+function cleanBullet(raw: string, citationIds: Array<string | number>): string {
+  return stripInlineSourceRefs(raw, citationIds).trim().replace(/^\d+[.)]\s+/, '').replace(/\s+/g, ' ').slice(0, 260);
 }
 
 function makeSpec(
@@ -131,14 +131,15 @@ export async function presentVerifiedDraft(input: {
     });
   }
 
+  const citationIds = [...draft.sourceIds, ...draft.computationIds];
   if (visualization) {
     if (draft.insight) {
       visualization = {
         ...visualization,
         insight: {
-          headline: draft.insight.headline.slice(0, 80),
-          summary: draft.insight.summary.slice(0, 200),
-          ...(draft.insight.bullets?.length ? { bullets: draft.insight.bullets.slice(0, 3) } : {}),
+          headline: stripInlineSourceRefs(draft.insight.headline, citationIds).slice(0, 80),
+          summary: stripInlineSourceRefs(draft.insight.summary, citationIds).slice(0, 200),
+          ...(draft.insight.bullets?.length ? { bullets: draft.insight.bullets.slice(0, 3).map((b) => stripInlineSourceRefs(b, citationIds)).filter(Boolean) } : {}),
           ...(draft.insight.caveat ? { caveat: draft.insight.caveat.slice(0, 120) } : {}),
         },
       };
@@ -161,10 +162,11 @@ export async function presentVerifiedDraft(input: {
     );
   }
 
-  if (draft.summary.trim()) {
-    blocks.push({ kind: 'text', paragraphs: [draft.summary.trim().slice(0, 460)] });
+  const cleanSummary = stripInlineSourceRefs(draft.summary, citationIds);
+  if (cleanSummary) {
+    blocks.push({ kind: 'text', paragraphs: [cleanSummary.slice(0, 460)] });
   }
-  const cleanBullets = draft.bullets.map(cleanBullet).filter(Boolean).slice(0, visualization ? 3 : 6);
+  const cleanBullets = draft.bullets.map((b) => cleanBullet(b, citationIds)).filter(Boolean).slice(0, visualization ? 3 : 6);
   if (cleanBullets.length) {
     blocks.push({ kind: 'bullets', items: cleanBullets });
   }

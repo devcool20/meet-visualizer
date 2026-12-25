@@ -925,37 +925,47 @@ export function createVaultService(
         ? clarificationCard('Which document should I summarize? Choose it in the vault or name it in your question.')
         : vaultOverview(single?.title || single?.name || vaultName, overviewDocs, documentOverview);
       if (single) {
-        const {data} = await db.from('vault_evidence').select('id,location,content,page_num')
-          .eq('owner_id', owner).eq('vault_id', vaultId).eq('document_id', single.id)
-          .eq('doc_status', 'ready').eq('artifact_type', 'text_passage').order('page_num').order('id').limit(96);
-        const evidence: Source[] = (data ?? []).filter(row => row.location.endsWith(marker))
-          .map(row => ({ ...row, name: single.name, document_id: single.id, location: row.location.replace(marker, '') }));
-        const pages = new Map<string, Source>();
-        for (const row of evidence) {
-          const page = row.page_num ?? /^Page (\d+)/i.exec(row.location)?.[1] ?? row.location;
-          const key = String(page);
-          if (!pages.has(key) || row.location.endsWith(' · Visual')) pages.set(key, row);
-        }
-        const selected = [...pages.values()];
-        const sample = selected.length <= 12 ? selected : Array.from({ length: 12 }, (_, i) =>
-          selected[Math.round(i * (selected.length - 1) / 11)]);
-        if (sample.length) {
-          const summary = await answerFromVault({
-            question: 'Summarize the purpose of ' + single.name +
-              ' in two short sentences. Explain the subject and intended audience or use from the cited pages. Omit example metrics and use plain prose.',
-            evidence: sample, provider: generator, deadline, focus: { documentIds: [single.id] },
-          });
-          const summaryCopy = summary.card.blocks.flatMap(block => block.kind === 'text' ? block.paragraphs :
-            block.kind === 'bullets' ? block.items : []).join(' ');
-          if (summaryCopy.length > 20 && summaryCopy.length <= 500 && !/\b(?:[A-Z] ){4}[A-Z]\b/.test(summaryCopy) &&
-              summary.card.kindHint !== 'clarify' && !summary.visualization && summary.sources.length &&
-              summary.card.blocks.every(block => block.kind === 'text' || block.kind === 'bullets')) {
-            result = summary;
+        const cachedSummary = single.summary?.replace(/\s+/g, ' ').trim();
+        const hasCleanSummary = Boolean(
+          cachedSummary &&
+          cachedSummary.length >= 40 &&
+          cachedSummary.length <= 520 &&
+          !/^\d+-page PDF document\.?$/i.test(cachedSummary) &&
+          !/\b(?:[A-Z] ){4}[A-Z]\b/.test(cachedSummary),
+        );
+        if (!hasCleanSummary) {
+          const {data} = await db.from('vault_evidence').select('id,location,content,page_num')
+            .eq('owner_id', owner).eq('vault_id', vaultId).eq('document_id', single.id)
+            .eq('doc_status', 'ready').eq('artifact_type', 'text_passage').order('page_num').order('id').limit(96);
+          const evidence: Source[] = (data ?? []).filter(row => row.location.endsWith(marker))
+            .map(row => ({ ...row, name: single.name, document_id: single.id, location: row.location.replace(marker, '') }));
+          const pages = new Map<string, Source>();
+          for (const row of evidence) {
+            const page = row.page_num ?? /^Page (\d+)/i.exec(row.location)?.[1] ?? row.location;
+            const key = String(page);
+            if (!pages.has(key) || row.location.endsWith(' · Visual')) pages.set(key, row);
+          }
+          const selected = [...pages.values()];
+          const sample = selected.length <= 12 ? selected : Array.from({ length: 12 }, (_, i) =>
+            selected[Math.round(i * (selected.length - 1) / 11)]);
+          if (sample.length) {
+            const summary = await answerFromVault({
+              question: 'Summarize the purpose of ' + single.name +
+                ' in two short sentences. Explain the subject and intended audience or use from the cited pages. Omit example metrics and use plain prose.',
+              evidence: sample, provider: generator, deadline, focus: { documentIds: [single.id] },
+            });
+            const summaryCopy = summary.card.blocks.flatMap(block => block.kind === 'text' ? block.paragraphs :
+              block.kind === 'bullets' ? block.items : []).join(' ');
+            if (summaryCopy.length > 20 && summaryCopy.length <= 500 && !/\b(?:[A-Z] ){4}[A-Z]\b/.test(summaryCopy) &&
+                summary.card.kindHint !== 'clarify' && !summary.visualization && summary.sources.length &&
+                summary.card.blocks.every(block => block.kind === 'text' || block.kind === 'bullets')) {
+              result = summary;
+            } else {
+              result = vaultOverview(single.title || single.name, [{ ...single, summary: undefined }], true);
+            }
           } else {
             result = vaultOverview(single.title || single.name, [{ ...single, summary: undefined }], true);
           }
-        } else {
-          result = vaultOverview(single.title || single.name, [{ ...single, summary: undefined }], true);
         }
       }
       await rememberAnswer(result, cleanQuestion, single ? [single.name] : []);

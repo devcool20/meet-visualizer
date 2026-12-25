@@ -21,3 +21,8 @@ it('preserves spoken model decimals and never invents a minor version',()=>{
   expect(chooseVoiceAlternative(['GPT 6.2 Astra','GPT 6.3 Astra'])).toBe('GPT-6.2 Astra');
   expect(normalizeVoiceTranscript('GPT six Astra')).toBe('GPT-6 Astra');
 });
+
+it('collapses immediate stuttered question words without altering legitimate doubled verbs', () => {
+  expect(normalizeVoiceTranscript('What what do you think about that data?')).toBe('What do you think about that data?');
+  expect(normalizeVoiceTranscript('She had had enough already')).toBe('She had had enough already');
+});

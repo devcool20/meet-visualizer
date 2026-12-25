@@ -155,7 +155,10 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
       context: sessionContextRef.current,
       documentIds: focusId ? [focusId] : undefined,
       onProgress: stage => {
-        if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) setProgress(stage);
+        if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
+          setProgress(stage);
+          if (stage === 'recovering') setPartial(undefined);
+        }
       },
       onPartial: draft => {
         if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) setPartial(draft);

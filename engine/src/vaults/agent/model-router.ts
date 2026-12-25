@@ -271,9 +271,11 @@ export async function runRoleToolTurn(
     const remaining = Math.floor(deadline - performance.now());
     if (remaining < 400) break;
     const isLast = i === pool.length - 1;
-    // Cap primary router attempts so a slow/hung endpoint fails over quickly instead of eating 65% of the turn budget.
+    // Cap non-last router/synthesizer attempts so a slow endpoint fails over quickly instead of eating the whole turn budget.
     const rawBudget = isLast ? remaining : Math.max(1200, Math.min(remaining, Math.floor(remaining * 0.65)));
-    const attemptBudget = !isLast && role === 'router' ? Math.min(rawBudget, 3800) : rawBudget;
+    const attemptBudget = !isLast
+      ? Math.min(rawBudget, role === 'router' ? 3800 : role === 'synthesizer' ? 4200 : rawBudget)
+      : rawBudget;
     try {
       return await invokeToolTurn(provider, { ...req, timeoutMs: attemptBudget });
     } catch (error) {

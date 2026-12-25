@@ -6,7 +6,7 @@ import { buildVaultCheatSheet } from '../doc-catalog.js';
 import { GeminiFlashGenerationProvider } from '../hosted.js';
 import { runAgentLoop } from './loop.js';
 import { resetModelCooldowns, runRoleToolTurn } from './model-router.js';
-import { extractNumbersNormalized, verifyAgentDraft } from './verifier.js';
+import { extractNumbersNormalized, stripInlineSourceRefs, verifyAgentDraft } from './verifier.js';
 import { presentVerifiedDraft } from './presenter.js';
 import { LocalCorpusAgentStore, SupabaseAgentStore, type StoredTableMeta } from './store.js';
 import { detectCrossDocConflicts } from './verifier.js';
@@ -602,5 +602,103 @@ describe('Tier 1-4 agent upgrades', () => {
       synthProviders: [inspectTools],
     });
     expect(toolNames).not.toContain('get_vault_map');
+  });
+
+  it('strips inline citation IDs without weakening real numeric verification and keeps caption IDs disjoint from vault_facts', async () => {
+    expect(stripInlineSourceRefs('Inflated (caption_1, caption_2).', ['caption_1', 'caption_2'])).toBe('Inflated.');
+    expect(stripInlineSourceRefs('92% likelihood (sourceId: -1483).', ['-1483'])).toBe('92% likelihood.');
+    expect(stripInlineSourceRefs('Invoice ($18,400) dropped (-26 days), Net income was -1483 dollars.', ['-1483'])).toBe(
+      'Invoice ($18,400) dropped (-26 days), Net income was -1483 dollars.',
+    );
+
+    const seen = new Map<string, Source>([
+      ['-1483', { id: -1483, name: 'deck.pdf', location: 'Page 3 · Fact', content: 'Northwind Co. $18,400: 92% likelihood to pay' }],
+      ['caption_1', { id: -5_000_000, name: 'Live captions', location: 'Host', content: 'Host: Northwind data is inflated' }],
+      ['caption_2', { id: -5_000_001, name: 'Live captions', location: 'Host', content: 'Host: That amount is absurd' }],
+    ]);
+    const draft = {
+      answerKind: 'narrative' as const,
+      title: 'Northwind Data Assessment',
+      summary: 'Deck shows Northwind Co. at 92% on $18,400; speaker called it inflated.',
+      bullets: [
+        'Speaker called data inflated and absurd (caption_1, caption_2).',
+        'Northwind Co. shows 92% likelihood to pay $18,400 (sourceId: -1483).',
+      ],
+      sourceIds: ['-1483', 'caption_1', 'caption_2'],
+      computationIds: [],
+    };
+    const ver = verifyAgentDraft({ question: 'What do you think about the Northwind data?', draft, seenSources: seen, computations: new Map() });
+    expect(ver.ok).toBe(true);
+
+    const presented = await presentVerifiedDraft({
+      draft,
+      citedSources: ver.citedSources,
+      computations: new Map(),
+      figures: new Map(),
+    });
+    const renderedText = JSON.stringify(presented.card.blocks);
+    expect(renderedText).not.toContain('-1483');
+    expect(renderedText).not.toContain('caption_1');
+    expect(renderedText).not.toContain('caption_2');
+
+    // A hallucinated real number in prose MUST still be rejected.
+    const bad = verifyAgentDraft({
+      question: 'What do you think about the Northwind data?',
+      draft: { ...draft, bullets: ['Net income was -1483 dollars.'] },
+      seenSources: seen,
+      computations: new Map(),
+    });
+    expect(bad.ok).toBe(false);
+    expect(bad.issues[0]?.code).toBe('unsupported_number');
+
+    // vault_facts returning id: -1 must NEVER overwrite caption_1 in seenSources.
+    const factNegOne: Source & { document_id: string } = {
+      id: -1,
+      document_id: 'd1',
+      name: 'deck.pdf',
+      location: 'Page 3 · Fact',
+      content: 'Northwind Co.: $18,400 (92% likelihood)',
+      cells: [{ heading: '__vault_artifact', text: 'text_passage' }],
+    };
+    const store = new LocalCorpusAgentStore([{ id: 'd1', name: 'deck.pdf', status: 'ready' }], [factNegOne]);
+    const oneTurn = scriptedProvider([
+      () => ({
+        toolCalls: [{
+          id: 'f1',
+          name: 'finish_answer',
+          args: {
+            answerKind: 'narrative',
+            title: 'Northwind Assessment',
+            summary: 'Deck lists $18,400 at 92%; speaker called it inflated (caption_1).',
+            bullets: ['Fact shows 92% likelihood (source: -1).'],
+            sourceIds: ['-1', 'caption_1'],
+          },
+        }],
+        provider: 'mock',
+        model: 'scripted-tier-test',
+        stopReason: 'tool_calls',
+      }),
+    ]);
+    const loopRes = await runAgentLoop({
+      question: 'What do you think about Northwind?',
+      store,
+      docs: [{ id: 'd1', name: 'deck.pdf', status: 'ready' }],
+      routerProviders: [oneTurn],
+      synthProviders: [oneTurn],
+      session: {
+        ownerId: 'u1',
+        roomCode: 'r1',
+        mode: 'meeting',
+        speaker: { name: 'Host', role: 'host' },
+        participants: [{ name: 'Host', role: 'host' }],
+        cardLedger: [],
+        recentUtterances: [{ speaker: 'Host', text: 'Northwind looks inflated', at: 1 }],
+        updatedAt: Date.now(),
+      } as any,
+    });
+    expect(loopRes.card.visibility).toBe('room');
+    expect(loopRes.sources.map((s) => s.name)).toContain('Live captions');
+    expect(loopRes.sources.map((s) => s.name)).toContain('deck.pdf');
+    expect(JSON.stringify(loopRes.card.blocks)).not.toContain('caption_1');
   });
 });

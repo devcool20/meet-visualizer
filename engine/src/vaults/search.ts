@@ -303,7 +303,7 @@ export class VaultSearch {
   async manifest(owner: string, vault: string): Promise<ContextVaultDoc[]> {
     let docs: { data: any[] | null; error: any } = await this.db
       .from('vault_documents')
-      .select('id,name,status,updated_at,effective_date,source_priority,fact_status,doc_catalog,knowledge_vaults!inner(owner_id)')
+      .select('id,name,status,updated_at,effective_date,source_priority,fact_status,doc_catalog,doc_summary,knowledge_vaults!inner(owner_id)')
       .eq('vault_id', vault)
       .eq('knowledge_vaults.owner_id', owner)
       .order('created_at', { ascending: false });
@@ -343,6 +343,7 @@ export class VaultSearch {
 
     const result: ContextVaultDoc[] = docs.data.map((d) => {
       const ov = overviews.get(d.id);
+      const summary = typeof d.doc_summary === 'string' && d.doc_summary.trim() ? d.doc_summary.trim() : ov?.summary;
       return {
         id: d.id,
         updated_at: d.updated_at,
@@ -352,7 +353,9 @@ export class VaultSearch {
         source_priority: d.source_priority,
         ...(d.fact_status != null ? { factStatus: d.fact_status } : {}),
         ...(d.doc_catalog ? { catalog: d.doc_catalog } : {}),
-        ...(ov ? { title: ov.title, pageCount: ov.pageCount, summary: ov.summary, headings: ov.headings, figures: ov.figures, tables: ov.tables } : {}),
+        ...(ov
+          ? { title: ov.title, pageCount: ov.pageCount, summary, headings: ov.headings, figures: ov.figures, tables: ov.tables }
+          : summary ? { summary } : {}),
       };
     });
     this.manifestCache.set(key, { revision, docs: result });

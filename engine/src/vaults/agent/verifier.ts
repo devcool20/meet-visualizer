@@ -99,6 +99,52 @@ function collapseKernedYears(text: string): string {
   );
 }
 
+const NAMED_INTERNAL_ID_RE = /^(?:caption|memory|web|comp|tbl|fig|doc|row)_\d+$/i;
+const INLINE_NAMED_ID_RE = /\b(?:caption|memory|web|comp|tbl|fig|doc)_\d+\b/gi;
+const CITATION_LABEL_RE = /^(?:sources?(?:\s*ids?)?|refs?|facts?|ids?|citations?|cited|from|per)\s*[:#]?\s*/i;
+
+/**
+ * Strip inline internal citation tags such as "(caption_1, caption_2)", "(sourceId: -1483)",
+ * or "[source: -1483]" so numeric verification checks real claims instead of citation IDs
+ * and rendered cards never leak raw internal IDs. Leaves real data like "($18,400)" or "-1483"
+ * untouched outside citation contexts.
+ */
+export function stripInlineSourceRefs(text: string, sourceIds?: Iterable<string | number>): string {
+  const idSet = new Set<string>();
+  if (sourceIds) {
+    for (const id of sourceIds) {
+      const norm = String(id).trim().toLowerCase();
+      if (norm) idSet.add(norm);
+    }
+  }
+  const isRefToken = (token: string, hasLabel: boolean): boolean => {
+    const clean = token.trim().replace(/^['"`]|['"`]$/g, '');
+    if (!clean) return false;
+    if (NAMED_INTERNAL_ID_RE.test(clean)) return true;
+    const lower = clean.toLowerCase();
+    if (hasLabel && /^-?\d+$/.test(clean)) return true;
+    if (/^-\d+$/.test(clean) && idSet.has(lower)) return true;
+    return false;
+  };
+  let out = text.replace(/(\(([^()]{1,120})\)|\[([^\[\]]{1,120})\])/g, (whole, _outer, parenBody?: string, bracketBody?: string) => {
+    const rawBody = (parenBody ?? bracketBody ?? '').trim();
+    if (!rawBody) return whole;
+    const hasLabel = CITATION_LABEL_RE.test(rawBody);
+    const body = rawBody.replace(CITATION_LABEL_RE, '').trim();
+    if (!body) return whole;
+    const tokens = body.split(/\s*(?:[,;]|\band\b|&)\s*/i).map((t) => t.trim()).filter(Boolean);
+    if (tokens.length > 0 && tokens.every((t) => isRefToken(t, hasLabel))) return '';
+    return whole;
+  });
+  out = out.replace(/\bsources?(?:\s*id)?s?\s*[:#]\s*(?:(?:caption|memory|web|comp|tbl|fig|doc|row)_\d+|-?\d+)(?:\s*(?:,|;|\band\b)\s*(?:(?:caption|memory|web|comp|tbl|fig|doc|row)_\d+|-?\d+))*/gi, '');
+  out = out.replace(INLINE_NAMED_ID_RE, '');
+  return out
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .replace(/\(\s*[,;:\s]*\)|\[\s*[,;:\s]*\]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
 export function extractNumbersNormalized(text: string): number[] {
   const out: number[] = [];
   // Collapse PDF-kerned spaced years like "2 0 2 6" -> "2026" and treat label-separator hyphens
@@ -212,17 +258,19 @@ export function verifyAgentDraft(input: {
     ...(draft.chart?.series.map((p) => p.value) ?? []),
     ...(draft.chart?.seriesGroups?.flatMap((g) => g.points.map((p) => p.value)) ?? []),
   ];
-  // Check numbers appearing in prose/bullets/insight; strip formula "* 100" scale factors and filenames
-  const assertedText = [draft.summary, ...draft.bullets, draft.insight?.headline ?? '', draft.insight?.summary ?? '']
-    .join(' ')
-    .replace(/(?:\*|×|\bx)\s*100\b/gi, '')
-    .replace(/\b[\w.-]+\.(?:csv|xlsx|pdf|docx|pptx|txt|md)\b/gi, '');
+  // Check numbers appearing in prose/bullets/insight; strip inline citation IDs, formula "* 100" scale factors, and filenames
+  const knownCitationIds = [...draft.sourceIds, ...draft.computationIds];
+  const sanitizeForNumbers = (raw: string) =>
+    stripInlineSourceRefs(raw, knownCitationIds)
+      .replace(/(?:\*|×|\bx)\s*100\b/gi, '')
+      .replace(/\b[\w.-]+\.(?:csv|xlsx|pdf|docx|pptx|txt|md)\b/gi, '');
+  const assertedText = sanitizeForNumbers([draft.summary, ...draft.bullets, draft.insight?.headline ?? '', draft.insight?.summary ?? ''].join(' '));
   const questionNums = new Set(extractNumbersNormalized(question));
   // Check numbers sentence-by-sentence so positive magnitudes like "DSO reduced by 26 days"
   // match "-26 days" in the cited source without weakening sign checks on growth/gain sentences.
   const segments = [draft.summary, ...draft.bullets, draft.insight?.headline ?? '', draft.insight?.summary ?? '']
     .flatMap((block) => block.split(/(?<=[.!?])\s+/))
-    .map((s) => s.replace(/(?:\*|×|\bx)\s*100\b/gi, '').replace(/\b[\w.-]+\.(?:csv|xlsx|pdf|docx|pptx|txt|md)\b/gi, ''))
+    .map(sanitizeForNumbers)
     .filter(Boolean);
   const unsupported: number[] = [];
   for (const seg of segments) {

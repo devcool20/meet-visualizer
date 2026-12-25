@@ -105,6 +105,7 @@ function applyVocabularyCorrections(text: string, vocabulary: string[]): string 
 export function normalizeVoiceTranscript(text: string, vocabulary: string[] = []) {
   const digit = (word:string) => ["zero","one","two","three","four","five","six","seven","eight","nine"].indexOf(word.toLowerCase());
   let result = cleanQuestionEcho(text.trim().replace(/\s+/g, ' '))
+    .replace(/\b(what|who|where|when|why|how|which|can|could|would|should|show|give|tell|please|explain|compare|summarize|the|a|an|is|are|do|does)(?:\s+\1)+\b/gi, '$1')
     .replace(/\b(?:oromi|arumi|urumi|orume|orummy|harumi)\b/gi, 'Orumi')
     .replace(/(?:^|[,:\s])(?:o(?:h)?\s*(?:rummy|roomy|roomie)|or\s+me|our\s+me|roomie|roomy)(?=[,:\s?!.]|$)/gi, (m, offset, str) => {
       const rest = str.slice(offset + m.length);

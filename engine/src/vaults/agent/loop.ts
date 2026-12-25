@@ -66,6 +66,7 @@ function buildSystemPrompt(hasVault: boolean, allowWeb: boolean): string {
     '- When the user asks "what do you think about X?" or reacts to a spoken remark in contextSheet.recentCaptions (e.g., calling a number "inflated" or "absurd"), directly address BOTH the spoken remark (citing its caption_* sourceId) AND the exact underlying vault figures (citing their sourceId/computationId) objectively — never invent external opinions or unsupported numbers.',
     '- Live meeting captions (contextSheet.recentCaptions) and last-call memory (contextSheet.priorMeetings) are valid citable sources for what was spoken on the call — cite their exact caption_* / memory_* sourceId and attribute the claim to the speaker (never invent vault file citations for spoken remarks).',
     allowWeb ? '- Use search_web ONLY for public/live facts outside the private vault; never mix web claims into vault citations.' : '- Do not speculate outside the vault or live meeting evidence.',
+    '- Put sourceIds and computationIds ONLY in their JSON fields — never write raw IDs like (sourceId: -1483), (caption_1), or (comp_1) inside title, summary, or bullets.',
     '- When ready, call finish_answer with crisp live-call copy (headline <= 55 chars, summary <= 115-260 chars, punchy bullets, exact sourceIds + computationIds).',
   ].join('\n');
 }
@@ -401,11 +402,11 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
   };
 
   // Register live meeting captions and prior-call memory as citable, attributed non-vault sources
-  // so spoken facts (e.g. "95% of my projects are in TypeScript") pass grounding verification honestly.
+  // using disjoint negative ID ranges so they never collide with vault_facts IDs (-f.id from search_vault_v2).
   sheet.recentCaptions.forEach((cap, idx) => {
     const sourceId = cap.sourceId || `caption_${idx + 1}`;
     const src: Source = {
-      id: -(idx + 1),
+      id: -(5_000_000 + idx),
       name: 'Live captions',
       location: cap.speaker,
       content: `${cap.speaker}: ${cap.text}`,
@@ -418,7 +419,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
     const content = [m.title, ...m.decisions, ...m.openQuestions, ...m.keyCards].filter(Boolean).join('. ');
     if (!content) return;
     const src: Source = {
-      id: -(1001 + idx),
+      id: -(6_000_000 + idx),
       name: 'Last call memory',
       location: m.title,
       content,
@@ -635,6 +636,7 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
   let inputTokens = 0;
   let outputTokens = 0;
   let repairUsed = false;
+  let lastSoftFailure = false;
   let verifierIssues: string[] = [];
   let turns = 0;
 
@@ -762,6 +764,8 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
 
       // 1 bounded repair turn with exact structured verifier critique
       verifierIssues = verification.issues.map((i) => `${i.code}: ${i.message}`);
+      const hardIssue = verification.issues.some((i) => i.code === 'period_mismatch' || i.code === 'invented_estimate' || i.code === 'missing_citation');
+      lastSoftFailure = !hardIssue;
       if (!repairUsed && turn < maxTurns - 1 && deadline - performance.now() > 2000) {
         repairUsed = true;
         state.finalDraft = undefined;
@@ -777,7 +781,6 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
       }
 
       // Still unverified after repair -> honest private refusal/clarification
-      const hardIssue = verification.issues.some((i) => i.code === 'period_mismatch' || i.code === 'invented_estimate' || i.code === 'missing_citation');
       const fallback = hardIssue
         ? noEvidence()
         : clarificationCard('I could not verify a complete answer for that question. Try naming the document, metric, or period.');
@@ -797,7 +800,9 @@ export async function runAgentLoop(input: RunAgentLoopInput): Promise<AgentLoopR
   }
 
   return {
-    ...noEvidence(),
+    ...(lastSoftFailure
+      ? clarificationCard('I could not verify a complete answer for that question. Try naming the document, metric, or period.')
+      : noEvidence()),
     telemetry: {
       turns,
       toolTrace: state.toolTrace,
