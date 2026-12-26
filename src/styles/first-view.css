@@ -310,3 +310,8 @@
 
 #first-view .sky-hero p span:last-child { color: #5136ad; }
 .dark #first-view .sky-hero p span:last-child { color: #ccbbff; }
+
+.dark #first-view .sky-actions > .snow-button {
+  background: #6541c6;
+  color: #fff;
+}

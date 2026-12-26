@@ -387,3 +387,8 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
   background: var(--signal-violet);
   color: var(--background);
 }
+
+.dark #root #about .sky-actions > .snow-button {
+  background: #6541c6;
+  color: #fff;
+}
