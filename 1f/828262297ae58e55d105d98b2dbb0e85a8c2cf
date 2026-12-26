@@ -1,0 +1,57 @@
+src/app/dashboard/meeting-archive.ts
+  s_13d5ee580d78e8::t_1f66a24b8adad5 142
+src/app/landing/illustration-studio.css
+  s_13d5ee580d78e8::t_1f66a24b8adad5 3,15-21
+packages/card-core/src/tokens.ts
+  s_13d5ee580d78e8::t_1f66a24b8adad5 39,41-42
+src/app/landing/sky.css
+  s_13d5ee580d78e8::t_1f66a24b8adad5 61,63,67,92-94,97
+  s_13d5ee580d78e8::t_b8e3bd4e834f84 66,295
+  s_13d5ee580d78e8::t_d361360594c230 74,96,105,254,272-294,296-302,306,309
+  s_13d5ee580d78e8::t_0f413ffc518426 303-305,307-308
+src/styles/first-view.css
+  s_13d5ee580d78e8::t_d361360594c230 283-292,295
+  s_13d5ee580d78e8::t_1f66a24b8adad5 3,83,88,114
+  s_13d5ee580d78e8::t_0b8348762bc1c1 293-294
+packages/card-react/src/blocks/LineChart.tsx
+  s_13d5ee580d78e8::t_1f66a24b8adad5 2,77
+src/app/landing/landing-extras.css
+  s_13d5ee580d78e8::t_1f66a24b8adad5 72,157,165,172,178,508,525,630,792,798
+  s_13d5ee580d78e8::t_d361360594c230 83,462
+src/styles/fonts.css
+  s_13d5ee580d78e8::t_1f66a24b8adad5 1-6
+src/app/landing/signal.css
+  s_13d5ee580d78e8::t_1f66a24b8adad5 5
+src/app/landing/ListeningHero.tsx
+  s_13d5ee580d78e8::t_d361360594c230 42
+packages/card-canvas/src/blocks/lineChart.ts
+  s_13d5ee580d78e8::t_1f66a24b8adad5 2,86
+src/app/auth/EmailAccount.tsx
+  s_13d5ee580d78e8::t_1f66a24b8adad5 54
+src/styles/workspace.css
+  s_13d5ee580d78e8::t_d361360594c230 88,802-815
+  s_13d5ee580d78e8::t_1f66a24b8adad5 62,86,92,147,260,461,578,610
+  s_13d5ee580d78e8::t_42c3410494f50d 144
+src/app/landing/PeerMeshSection.tsx
+  s_13d5ee580d78e8::t_d361360594c230 337
+src/app/landing/HeroFriend.tsx
+  s_13d5ee580d78e8::t_1f66a24b8adad5 111
+src/app/landing/entrances.css
+  s_13d5ee580d78e8::t_1f66a24b8adad5 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f828262297ae58e55d105d98b2dbb0e85a8c2cf",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
