@@ -44,3 +44,4 @@ if [[ -n "${HEALTH}" ]] && ! echo "${HEALTH}" | grep -q "\"release\":\"${GIT_SHA
   echo "WARNING: /health release did not match expected GIT_SHA ${GIT_SHA}" >&2
 fi
 echo "Bootstrap done (release=${GIT_SHA})."
+docker image prune -f >/dev/null 2>&1 || true

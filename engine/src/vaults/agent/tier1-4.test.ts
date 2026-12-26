@@ -829,6 +829,70 @@ describe('Tier 1-4 agent upgrades', () => {
     });
     expect(badRes.telemetry.toolTrace[0]?.name).toBe('build_chart');
     expect(badRes.telemetry.toolTrace[0]?.ok).toBe(false);
+
+    // 1-turn inline finish_answer.chartData builds the verified chart without a separate build_chart turn
+    const oneTurnChart = scriptedProvider([
+      () => ({
+        toolCalls: [{
+          id: 'fa_inline',
+          name: 'finish_answer',
+          args: {
+            answerKind: 'chart',
+            title: 'Skills by Category',
+            summary: 'Frameworks leads with 5 skills; Languages and Databases have 4 each.',
+            bullets: ['Frameworks: 5', 'Languages: 4'],
+            sourceIds: ['sourceId: 701'],
+            chartData: {
+              title: 'Skills by Category',
+              unit: 'skills',
+              countedCategories: [
+                { label: 'Languages', items: ['Python', 'TypeScript', 'JavaScript', 'SQL'] },
+                { label: 'Frameworks', items: ['Flask', 'FastAPI', 'React', 'Next.js', 'React Native'] },
+              ],
+            },
+          },
+        }],
+        provider: 'mock',
+        model: 'scripted-tier-test',
+        stopReason: 'tool_calls',
+      }),
+    ]);
+    const inlineRes = await runAgentLoop({
+      question: 'Graph my skills',
+      store,
+      docs: [{ id: 'r1', name: 'resume.pdf', status: 'ready', pageCount: 1 }],
+      routerProviders: [oneTurnChart],
+      synthProviders: [oneTurnChart],
+    });
+    expect(inlineRes.telemetry.turns).toBe(1);
+    expect(inlineRes.card.visibility).toBe('room');
+    expect(inlineRes.visualization?.series).toEqual([
+      { label: 'Languages', value: 4 },
+      { label: 'Frameworks', value: 5 },
+    ]);
+  });
+
+  it('verifier normalizes prefixed sourceIds and recognizes computationIds placed in sourceIds', () => {
+    const seen = new Map<string, Source>([
+      ['4121', { id: 4121, name: 'deck.pdf', location: 'Page 2', content: 'Revenue was $120K.' }],
+    ]);
+    const comps = new Map([
+      ['comp_1', { id: 'comp_1', op: 'compute', tableId: 'compute', tableTitle: 'Total', location: 'Page 2', documentName: 'deck.pdf', numbers: [120], summary: 'Total: $120K', sourceIds: [4121] }],
+    ]);
+    const verPrefixed = verifyAgentDraft({
+      question: 'What was revenue?',
+      draft: { answerKind: 'metric', title: 'Revenue', summary: 'Revenue was $120K.', bullets: [], sourceIds: ['sourceId: 4121'], computationIds: [] },
+      seenSources: seen,
+      computations: new Map(),
+    });
+    expect(verPrefixed.ok).toBe(true);
+    const verComp = verifyAgentDraft({
+      question: 'What was total?',
+      draft: { answerKind: 'metric', title: 'Total', summary: 'Total was $120K.', bullets: [], sourceIds: ['comp_1'], computationIds: [] },
+      seenSources: new Map(),
+      computations: comps,
+    });
+    expect(verComp.ok).toBe(true);
   });
 
   it('roleCandidates keeps qwen.qwen3-32b in router failover pool even when STASH_AGENT_ROUTER_MODEL is overridden', () => {

@@ -1190,7 +1190,7 @@ export function createVaultService(
               cardId: agentResult.card.id,
               manifestMs,
               turns: agentResult.telemetry.turns,
-              tools: agentResult.telemetry.toolTrace.map((t) => `${t.name}:${t.ok ? 'ok' : 'err'}:${t.ms}ms`),
+              tools: agentResult.telemetry.toolTrace.map((t) => `${t.name}:${t.ok ? 'ok' : 'err'}:${t.ms}ms${!t.ok && t.note ? `(${t.note})` : ''}`),
               models: agentResult.telemetry.modelsUsed,
               repairUsed: agentResult.telemetry.repairUsed,
               totalMs: agentResult.telemetry.totalMs,

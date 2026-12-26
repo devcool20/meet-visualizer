@@ -91,9 +91,28 @@ export async function callGeminiFlashLite(opts: {
       try {
         json = JSON.parse(cleaned);
       } catch {
-        const match = cleaned.match(/\{[\s\S]*\}/);
-        if (!match) throw new Error('Invalid Gemini JSON');
-        json = JSON.parse(match[0]);
+        // Extract the first balanced JSON object so trailing prose or extra blocks never trigger JSON.parse errors.
+        const start = cleaned.indexOf('{');
+        if (start < 0) throw new Error('Invalid Gemini JSON');
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+        let end = -1;
+        for (let i = start; i < cleaned.length; i++) {
+          const ch = cleaned[i];
+          if (escaped) { escaped = false; continue; }
+          if (ch === '\\' && inString) { escaped = true; continue; }
+          if (ch === '"') { inString = !inString; continue; }
+          if (!inString) {
+            if (ch === '{') depth++;
+            else if (ch === '}') {
+              depth--;
+              if (depth === 0) { end = i; break; }
+            }
+          }
+        }
+        if (end < 0) throw new Error('Invalid Gemini JSON');
+        json = JSON.parse(cleaned.slice(start, end + 1));
       }
       const usage = payload.usageMetadata
         ? {

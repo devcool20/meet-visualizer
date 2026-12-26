@@ -218,18 +218,27 @@ export function verifyAgentDraft(input: {
   }
 
   const citedSources: Source[] = [];
-  for (const rawId of draft.sourceIds) {
-    const src = seenSources.get(String(rawId));
-    if (src && !citedSources.some((s) => s.id === src.id)) citedSources.push(src);
-  }
   const usedReceipts: ComputationReceipt[] = draft.computationIds
     .map((id) => computations.get(id))
     .filter((r): r is ComputationReceipt => Boolean(r));
+  for (const rawId of draft.sourceIds) {
+    const cleanId = String(rawId).trim().replace(/^(?:source(?:Id)?|id|ref|fact)[:\s#]+/i, '');
+    const src = seenSources.get(cleanId) ?? seenSources.get(String(rawId).trim());
+    if (src && !citedSources.some((s) => s.id === src.id)) {
+      citedSources.push(src);
+      continue;
+    }
+    const comp = computations.get(cleanId);
+    if (comp && !usedReceipts.some((r) => r.id === comp.id)) {
+      usedReceipts.push(comp);
+    }
+  }
 
   if (!citedSources.length && !usedReceipts.length && !input.allowWebOnly) {
+    const received = draft.sourceIds.slice(0, 4).map(String).join(', ');
     issues.push({
       code: 'missing_citation',
-      message: 'Every factual answer must cite at least one valid sourceId returned by a tool, a computationId, or a caption_*/memory_* sourceId from contextSheet.',
+      message: `Every factual answer must cite at least one valid sourceId returned by a tool, a computationId, or a caption_*/memory_* sourceId from contextSheet.${received ? ` Unrecognized sourceIds: [${received}].` : ''}`,
     });
   }
 

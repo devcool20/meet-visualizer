@@ -183,7 +183,7 @@ const TOOL_DEFS_BASE: ToolDefinition[] = [
         summary: { type: 'string', description: 'Crisp direct answer (<= 320 chars), no filler.' },
         bullets: { type: 'array', items: { type: 'string' }, description: 'Up to 6 concise factual bullets without numeric prefixes.' },
         sourceIds: { type: 'array', items: { type: 'string' }, description: 'Exact string or numeric source IDs returned by tools.' },
-        computationIds: { type: 'array', items: { type: 'string' }, description: 'computationId values returned by query_table / inspect_figure.' },
+        computationIds: { type: 'array', items: { type: 'string' }, description: 'computationId values returned by query_table / inspect_figure / build_chart.' },
         chartComputationId: { type: 'string', description: 'Optional computationId whose chart should be rendered on the card.' },
         imageFigureId: { type: 'string', description: 'Only for answerKind="cropped_figure" when original photo/meme/diagram is requested.' },
         flowSteps: { type: 'array', items: { type: 'string' }, description: 'Ordered process/flow steps (for answerKind="flow", 2..8 items).' },
@@ -259,7 +259,22 @@ const WEB_TOOL_DEF: ToolDefinition = {
 };
 
 export function getAgentTools(opts: { hasVault: boolean; allowWeb: boolean; includeBuildChart?: boolean }): ToolDefinition[] {
-  const finish = TOOL_DEFS_BASE.find((t) => t.name === 'finish_answer')!;
+  const baseFinish = TOOL_DEFS_BASE.find((t) => t.name === 'finish_answer')!;
+  const finish: ToolDefinition = opts.includeBuildChart
+    ? {
+        ...baseFinish,
+        parameters: {
+          ...baseFinish.parameters,
+          properties: {
+            ...(baseFinish.parameters.properties as Record<string, unknown>),
+            chartData: {
+              ...BUILD_CHART_TOOL_DEF.parameters,
+              description: 'Optional inline verified chart payload so text/list charts complete in 1 turn without a separate build_chart call.',
+            },
+          },
+        },
+      }
+    : baseFinish;
   const extra: ToolDefinition[] = [];
   if (opts.includeBuildChart) extra.push(BUILD_CHART_TOOL_DEF);
   if (opts.allowWeb) extra.push(WEB_TOOL_DEF);
@@ -299,14 +314,110 @@ const buildChartSchema = z.object({
   countedCategories: z.array(z.object({
     label: z.string().min(1).max(60),
     items: z.array(z.string().min(1).max(80)).min(1).max(40),
-    sourceId: z.union([z.string(), z.number()]),
+    sourceId: z.union([z.string(), z.number()]).optional(),
   })).min(2).max(16).optional(),
   numericSeries: z.array(z.object({
     label: z.string().min(1).max(60),
     value: z.number().finite(),
-    sourceId: z.union([z.string(), z.number()]),
+    sourceId: z.union([z.string(), z.number()]).optional(),
   })).min(2).max(24).optional(),
 });
+
+function normMatchText(s: string): string {
+  return s.toLowerCase().replace(/[.,;:!?'"`()\[\]]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function buildVerifiedChartReceipt(
+  rawArgs: unknown,
+  state: ToolRuntimeState,
+): { ok: true; receipt: ComputationReceipt; sourceIds: string[] } | { ok: false; error: string } {
+  const parsed = buildChartSchema.safeParse(rawArgs);
+  if (!parsed.success) {
+    return { ok: false, error: `Invalid build_chart args: ${parsed.error.issues[0]?.message ?? 'schema mismatch'}` };
+  }
+  const points: Array<{ label: string; value: number }> = [];
+  const usedSources: Source[] = [];
+  const pushUsed = (src: Source) => {
+    if (!usedSources.some((s) => s.id === src.id)) usedSources.push(src);
+  };
+  const allSeen = [...new Map([...state.seenSources.values()].map((s) => [s.id, s])).values()];
+  const detailParts: string[] = [];
+
+  if (parsed.data.countedCategories?.length) {
+    for (const cat of parsed.data.countedCategories) {
+      const unique = [...new Map(cat.items.map((item) => [normMatchText(item), item.trim()])).entries()].filter(([k]) => Boolean(k));
+      if (!unique.length) return { ok: false, error: `Category "${cat.label}" has no valid items.` };
+      const cleanId = cat.sourceId !== undefined ? String(cat.sourceId).trim().replace(/^(?:source(?:Id)?|id|ref|fact)[:\s#]+/i, '') : '';
+      const explicitSrc = cleanId ? state.seenSources.get(cleanId) : undefined;
+      const matchesAll = (src: Source) => {
+        const hay = normMatchText(`${src.location} ${src.content}`);
+        return unique.every(([k]) => hay.includes(k));
+      };
+      const resolved = explicitSrc && matchesAll(explicitSrc) ? explicitSrc : allSeen.find(matchesAll);
+      if (!resolved) {
+        const checkSrc = explicitSrc ?? allSeen[0];
+        const hay = checkSrc ? normMatchText(`${checkSrc.location} ${checkSrc.content}`) : '';
+        const missing = unique.filter(([k]) => !hay.includes(k)).map(([, orig]) => orig);
+        return {
+          ok: false,
+          error: `Items for "${cat.label}" not found verbatim in retrieved sources: ${missing.slice(0, 5).join(', ')}. Include only verbatim items from retrieved text.`,
+        };
+      }
+      points.push({ label: cat.label.trim().slice(0, 60), value: unique.length });
+      detailParts.push(`${cat.label.trim()}=${unique.length}`);
+      pushUsed(resolved);
+    }
+  } else if (parsed.data.numericSeries?.length) {
+    const compNums = [...state.computations.values()].flatMap((r) => [...r.numbers, ...extractNumbersNormalized(r.summary)]);
+    for (const pt of parsed.data.numericSeries) {
+      const cleanId = pt.sourceId !== undefined ? String(pt.sourceId).trim().replace(/^(?:source(?:Id)?|id|ref|fact)[:\s#]+/i, '') : '';
+      const explicitSrc = cleanId ? state.seenSources.get(cleanId) : undefined;
+      const hasVal = (src: Source) => poolMatches(pt.value, [...extractNumbersNormalized(`${src.location} ${src.content}`), ...compNums]);
+      const resolved = explicitSrc && hasVal(explicitSrc) ? explicitSrc : allSeen.find(hasVal);
+      if (!resolved) {
+        return { ok: false, error: `Value ${pt.value} for "${pt.label}" was not found in retrieved sources or computation receipts.` };
+      }
+      points.push({ label: pt.label.trim().slice(0, 60), value: pt.value });
+      detailParts.push(`${pt.label.trim()}=${fmt(pt.value, parsed.data.unit)}`);
+      pushUsed(resolved);
+    }
+  } else {
+    return { ok: false, error: 'Provide either countedCategories (>=2) or numericSeries (>=2).' };
+  }
+
+  const unit = parsed.data.unit?.trim() || (parsed.data.countedCategories?.length ? 'items' : undefined);
+  const requestedPref = inferChartPreferenceFromQuestion(state.question, state.chartPreference);
+  const rec: VaultChartType = parsed.data.chartType
+    ? parsed.data.chartType
+    : points.length > 5 || points.some((p) => p.label.length > 14)
+      ? 'horizontal'
+      : 'bar';
+  const chart = chooseVaultChart(
+    points,
+    parsed.data.title.trim().slice(0, 115),
+    unit,
+    requestedPref,
+    rec,
+    parsed.data.partsOfWhole === true,
+  );
+  const compId = `comp_${state.computations.size + 1}`;
+  const summary = `${parsed.data.title.trim()}: ${detailParts.join(', ')}`;
+  const primary = usedSources[0];
+  const receipt: ComputationReceipt = {
+    id: compId,
+    op: 'build_chart',
+    tableId: 'build_chart',
+    tableTitle: parsed.data.title.trim(),
+    location: primary?.location ?? 'Vault evidence',
+    documentName: primary?.name ?? 'Vault',
+    numbers: points.map((p) => p.value),
+    summary,
+    chart,
+    sourceIds: usedSources.map((s) => s.id),
+  };
+  state.computations.set(compId, receipt);
+  return { ok: true, receipt, sourceIds: usedSources.map((s) => String(s.id)) };
+}
 
 const computeSchema = z.object({
   expressions: z.array(z.object({
@@ -414,6 +525,7 @@ const finishSchema = z.object({
   }).optional(),
   conflictNote: z.string().max(220).optional(),
   refusalReason: z.string().max(360).optional(),
+  chartData: buildChartSchema.optional(),
 });
 
 function numericCell(table: StoredTableData, row: Record<string, string | number>, col: string, rowIdx: number): { value?: number; unit?: string } {
@@ -724,7 +836,10 @@ export async function executeAgentTool(
 ): Promise<string> {
   const started = performance.now();
   const finish = (ok: boolean, payload: unknown, note?: string) => {
-    state.toolTrace.push({ name, ok, ms: Math.round(performance.now() - started), ...(note ? { note } : {}) });
+    const errNote = !ok && !note && payload && typeof payload === 'object' && 'error' in payload
+      ? String((payload as { error?: unknown }).error ?? '').slice(0, 120)
+      : note;
+    state.toolTrace.push({ name, ok, ms: Math.round(performance.now() - started), ...(errNote ? { note: errNote } : {}) });
     return JSON.stringify(payload);
   };
 
@@ -740,8 +855,17 @@ export async function executeAgentTool(
         parsed.data.answerKind === 'comparison' ||
         wantsChart(state.question) ||
         (isBreakdownAsk && !['refuse', 'clarify', 'flow', 'cropped_figure'].includes(parsed.data.answerKind));
+      let inlineCompId: string | undefined;
+      if (parsed.data.chartData && !parsed.data.chartComputationId) {
+        const inlineBuilt = buildVerifiedChartReceipt(parsed.data.chartData, state);
+        if (!inlineBuilt.ok) {
+          return finish(false, { error: inlineBuilt.error });
+        }
+        inlineCompId = inlineBuilt.receipt.id;
+      }
       const chartReceiptId =
         parsed.data.chartComputationId ??
+        inlineCompId ??
         (wantsAnyChart
           ? parsed.data.computationIds.find((id) => Boolean(state.computations.get(id)?.chart)) ??
             [...state.computations.values()].find((r) =>
@@ -749,13 +873,16 @@ export async function executeAgentTool(
             )?.id
           : undefined);
       const chart = chartReceiptId ? state.computations.get(chartReceiptId)?.chart : undefined;
+      const mergedCompIds = inlineCompId && !parsed.data.computationIds.includes(inlineCompId)
+        ? [...parsed.data.computationIds, inlineCompId]
+        : parsed.data.computationIds;
       state.finalDraft = {
         answerKind: parsed.data.answerKind,
         title: parsed.data.title,
         summary: parsed.data.summary,
         bullets: parsed.data.bullets,
         sourceIds: parsed.data.sourceIds,
-        computationIds: parsed.data.computationIds,
+        computationIds: mergedCompIds,
         chart,
         ...(parsed.data.imageFigureId ? { image: { figureId: parsed.data.imageFigureId } } : {}),
         ...(parsed.data.flowSteps?.length ? { flowSteps: parsed.data.flowSteps } : {}),
@@ -920,91 +1047,17 @@ export async function executeAgentTool(
     }
 
     if (name === 'build_chart') {
-      const parsed = buildChartSchema.safeParse(rawArgs);
-      if (!parsed.success) {
-        return finish(false, { error: 'Invalid build_chart args', issues: parsed.error.issues.slice(0, 4) });
-      }
       state.onProgress?.('computing');
-      const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-      const points: Array<{ label: string; value: number }> = [];
-      const usedSources: Source[] = [];
-      const pushUsed = (src: Source) => {
-        if (!usedSources.some((s) => s.id === src.id)) usedSources.push(src);
-      };
-      const detailParts: string[] = [];
-
-      if (parsed.data.countedCategories?.length) {
-        for (const cat of parsed.data.countedCategories) {
-          const src = state.seenSources.get(String(cat.sourceId));
-          if (!src) {
-            return finish(false, { error: `Unknown sourceId "${cat.sourceId}" for category "${cat.label}". Use an exact sourceId from prefetchedEvidence or search_evidence.` });
-          }
-          const haystack = norm(`${src.location} ${src.content}`);
-          const unique = [...new Map(cat.items.map((item) => [norm(item), item.trim()])).entries()];
-          const missing = unique.filter(([key]) => !key || !haystack.includes(key)).map(([, orig]) => orig);
-          if (missing.length) {
-            return finish(false, { error: `These items for "${cat.label}" were not found verbatim in sourceId "${cat.sourceId}": ${missing.slice(0, 5).join(', ')}. Include only verbatim items from the source.` });
-          }
-          points.push({ label: cat.label.trim().slice(0, 60), value: unique.length });
-          detailParts.push(`${cat.label.trim()}=${unique.length}`);
-          pushUsed(src);
-        }
-      } else if (parsed.data.numericSeries?.length) {
-        const compNums = [...state.computations.values()].flatMap((r) => [...r.numbers, ...extractNumbersNormalized(r.summary)]);
-        for (const pt of parsed.data.numericSeries) {
-          const src = state.seenSources.get(String(pt.sourceId));
-          if (!src) {
-            return finish(false, { error: `Unknown sourceId "${pt.sourceId}" for "${pt.label}".` });
-          }
-          const nums = [...extractNumbersNormalized(`${src.location} ${src.content}`), ...compNums];
-          if (!poolMatches(pt.value, nums)) {
-            return finish(false, { error: `Value ${pt.value} for "${pt.label}" was not found in sourceId "${pt.sourceId}" or computation receipts.` });
-          }
-          points.push({ label: pt.label.trim().slice(0, 60), value: pt.value });
-          detailParts.push(`${pt.label.trim()}=${fmt(pt.value, parsed.data.unit)}`);
-          pushUsed(src);
-        }
-      } else {
-        return finish(false, { error: 'Provide either countedCategories (>=2) or numericSeries (>=2).' });
-      }
-
-      const unit = parsed.data.unit?.trim() || (parsed.data.countedCategories?.length ? 'items' : undefined);
-      const requestedPref = inferChartPreferenceFromQuestion(state.question, state.chartPreference);
-      const rec: VaultChartType = parsed.data.chartType
-        ? parsed.data.chartType
-        : points.length > 5 || points.some((p) => p.label.length > 14)
-          ? 'horizontal'
-          : 'bar';
-      const chart = chooseVaultChart(
-        points,
-        parsed.data.title.trim().slice(0, 115),
-        unit,
-        requestedPref,
-        rec,
-        parsed.data.partsOfWhole === true,
-      );
-      const compId = `comp_${state.computations.size + 1}`;
-      const summary = `${parsed.data.title.trim()}: ${detailParts.join(', ')}`;
-      const primary = usedSources[0];
-      state.computations.set(compId, {
-        id: compId,
-        op: 'build_chart',
-        tableId: 'build_chart',
-        tableTitle: parsed.data.title.trim(),
-        location: primary?.location ?? 'Vault evidence',
-        documentName: primary?.name ?? 'Vault',
-        numbers: points.map((p) => p.value),
-        summary,
-        chart,
-        sourceIds: usedSources.map((s) => s.id),
-      });
+      const built = buildVerifiedChartReceipt(rawArgs, state);
+      if (!built.ok) return finish(false, { error: built.error });
+      const { receipt, sourceIds } = built;
       return finish(true, {
-        computationId: compId,
-        chartType: chart.type,
-        title: chart.measure,
-        summary,
-        numbers: points.map((p) => p.value),
-        sourceIds: usedSources.map((s) => String(s.id)),
+        computationId: receipt.id,
+        chartType: receipt.chart?.type,
+        title: receipt.chart?.measure,
+        summary: receipt.summary,
+        numbers: receipt.numbers,
+        sourceIds,
       });
     }
 
