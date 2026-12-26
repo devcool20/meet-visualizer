@@ -10,7 +10,7 @@
   .sky-home .sky-nav[data-open="true"] {
     clip-path: none !important;
   }
-  .sky-home .sky-nav[data-open="true"] nav {
+  .sky-home .sky-nav nav {
     max-height: calc(100dvh - 104px - env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -177,5 +177,166 @@
     pointer-events: none;
     z-index: 1;
   }
-  .ask-electric canvas { max-width: none; }
+  .ask-electric canvas {
+    max-width: none;
+  }
+}
+
+/* StaggeredMenu (React Bits, David Haz) adapted for the anchored mobile
+   dropdown. Animate the panel and its rows independently of the header mask. */
+@media (max-width: 900px) {
+  .sky-home .sky-nav nav {
+    display: grid;
+    position: absolute;
+    inset: calc(100% + 9px) 0 auto;
+    padding: 8px;
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: var(--float-shadow);
+    transform-origin: 92% 0;
+    visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-7px) scale(0.97);
+  }
+  .sky-home .sky-nav[data-open="true"] nav {
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+  }
+  .sky-home .sky-nav nav a:last-child {
+    margin-top: 4px;
+    background: var(--secondary);
+    font-weight: 610;
+  }
+  .sky-home .sky-nav nav a[aria-current] {
+    color: var(--accent-brand-ink);
+  }
+  .sky-home .sky-nav nav a::after {
+    content: "";
+    margin-inline-start: auto;
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    border-top: 1.6px solid currentColor;
+    border-right: 1.6px solid currentColor;
+    opacity: 0.55;
+  }
+  .sky-menu {
+    border-radius: 50%;
+  }
+  .sky-menu[aria-expanded="true"] {
+    background: var(--secondary);
+  }
+  .menu-lines {
+    display: grid;
+    gap: 4px;
+  }
+  .menu-lines i {
+    width: 18px;
+    height: 2px;
+    border-radius: 3px;
+    background: currentColor;
+  }
+  .sky-menu[aria-expanded="true"] i:first-child {
+    transform: translateY(6px) rotate(45deg);
+  }
+  .sky-menu[aria-expanded="true"] i:nth-child(2) {
+    opacity: 0;
+  }
+  .sky-menu[aria-expanded="true"] i:last-child {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) .sky-home {
+    & .sky-nav > nav {
+      animation: none;
+      transition:
+        transform 150ms ease-in,
+        opacity 120ms ease-in,
+        visibility 0s 150ms;
+    }
+    & .sky-nav[data-open="true"] nav {
+      transition:
+        transform 260ms cubic-bezier(0.19, 1, 0.26, 1),
+        opacity 140ms ease-out;
+    }
+    & .sky-nav[data-open="true"] nav a {
+      animation: menu-item-in 240ms cubic-bezier(0.22, 1, 0.36, 1)
+        calc(var(--link-order, 5) * 24ms) backwards;
+    }
+    & .menu-lines i {
+      transition:
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 120ms;
+    }
+    & .sky-menu {
+      transition: background-color 180ms;
+    }
+  }
+}
+@keyframes menu-item-in {
+  from {
+    opacity: 0.3;
+    translate: 0 -8px;
+  }
+}
+@media (max-width: 650px) {
+  .sky-home h2.ink-light:has(.phone-word) {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+  .phone-count {
+    font-variant-numeric: tabular-nums;
+    display: inline-grid;
+    min-width: 2ch;
+    justify-items: center;
+  }
+}
+@media (max-width: 650px) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) .sky-home {
+    & :is(h2[data-arrive="in"], [data-arrive="in"] > h2):has(.phone-word) {
+      animation: none;
+    }
+    & :is(h2[data-arrive="in"], [data-arrive="in"] > h2) .phone-word {
+      display: inline-block;
+      animation: phone-word-in 350ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    & .sky-faq details[open] p {
+      animation: phone-answer-in 210ms ease-out;
+    }
+    &
+      :is(.demo-bottom, .pm-size-pick, .sr-bench-tools, .listening-controls)
+      button:enabled:active {
+      transform: scale(0.96);
+      transition: transform 85ms ease-out;
+    }
+  }
+}
+@keyframes phone-word-in {
+  from {
+    opacity: 0.55;
+    filter: blur(3px);
+    transform: translateY(7px);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes phone-answer-in {
+  from {
+    opacity: 0.45;
+    transform: translateY(-4px);
+  }
+}
+
+@media (min-width: 520px) and (max-width: 900px) and (max-height: 430px) {
+  .sky-home .sky-nav nav { grid-template-columns: 1fr 1fr; }
+  .sky-home .sky-nav nav a:last-child { margin-top: 0; }
 }

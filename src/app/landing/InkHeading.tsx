@@ -1,3 +1,4 @@
+import { BlurText } from "./MobileMotion";
 import type { ReactNode } from "react";
 
 /** Keep the light in the letterforms, including headings split over two lines. */
@@ -12,6 +13,6 @@ export function InkHeading({ as: Tag = "h2", children }: {
     heading.dataset.lit = "true";
   }} onPointerLeave={event => delete event.currentTarget.dataset.lit}
     onPointerCancel={event => delete event.currentTarget.dataset.lit}>
-    {children}
+    {Tag === "h2" ? <BlurText>{children}</BlurText> : children}
   </Tag>;
 }

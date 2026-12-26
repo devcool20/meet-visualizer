@@ -2,7 +2,7 @@ import { ProductFilm } from './landing/ProductFilm';
 import { InkHeading } from "./landing/InkHeading";
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
-import { ArrowUp, ArrowUpRight, ChevronDown, Menu, Play, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, ChevronDown, Play } from "lucide-react";
 import { Video } from "./components/InkIcons";
 import { HeroFriend } from "./landing/HeroFriend";
 import { MeadowWalk, grassPath } from "./landing/MeadowWalk";
@@ -75,6 +75,7 @@ function Header({workspace}:{workspace:boolean}) {
     const dismiss = (event: Event) => {
       if (event.target instanceof Element && !event.target.closest(".sky-nav")) setOpen(false);
     };
+    document.querySelector("#site-links")?.scrollTo(0, 0);
     const layout = window.matchMedia("(max-width: 900px)");
     const close = () => setOpen(false);
     layout.addEventListener("change", close);
@@ -93,7 +94,7 @@ function Header({workspace}:{workspace:boolean}) {
       const y = window.innerHeight * .42;
       setCurrent(targets.find(el => el && el.getBoundingClientRect().top <= y && el.getBoundingClientRect().bottom > y)?.id ?? "");
     };
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape" && document.querySelector(".sky-menu[aria-expanded=true]")) { setOpen(false); document.querySelector<HTMLButtonElement>(".sky-menu")?.focus(); } };
     window.addEventListener("keydown",close);
     window.addEventListener("scroll",update,{passive:true});
     update();
@@ -108,7 +109,7 @@ function Header({workspace}:{workspace:boolean}) {
   return <header className="sky-nav" data-open={open}>
     <a href="/" className="sky-logo" onClick={()=>setOpen(false)}>Orumi</a>
     <nav id="site-links" onClick={()=>setOpen(false)}>
-      {sections.map(([label,id])=><a key={id} href={"#"+id} aria-current={current===id?"location":undefined} onClick={e=>{
+      {sections.map(([label,id],index)=><a style={{"--link-order":index} as CSSProperties} key={id} href={"#"+id} aria-current={current===id?"location":undefined} onClick={e=>{
         e.preventDefault();
         setOpen(false);
         setCurrent(id);
@@ -120,7 +121,7 @@ function Header({workspace}:{workspace:boolean}) {
     </nav>
     <ThemeToggle/>
     <Link className="ink-button" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"header"})}><Video size={15}/> Open meeting room</Link>
-    <button type="button" className="sky-menu" aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
+    <button type="button" className="sky-menu" aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}><span aria-hidden="true" className="menu-lines"><i/><i/><i/></span></button>
   </header>
 }
 

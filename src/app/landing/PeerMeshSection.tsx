@@ -1,3 +1,4 @@
+import { CountUp } from "./MobileMotion";
 import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
@@ -171,7 +172,7 @@ export default function PeerMeshSection() {
       <div className="peer-mesh-frame">
         <div className="demo-bar peer-mesh-bar">
           <span className="pm-live">
-            {count} people · {linkCount} direct {linkCount === 1 ? "link" : "links"}
+            {count} people · <CountUp to={linkCount} running={running}/> direct {linkCount === 1 ? "link" : "links"}
           </span>
           <div className="pm-size-pick" role="group" aria-label="Participants in room">
             {[2, 3, 4, 5, 6].map(n => (
