@@ -1,5 +1,5 @@
 import type { CardTheme, Point } from '@stash/card-spec';
-import { CHART, contentWidth, chartMaxValue, linePoints, gridLineYs, smoothPath } from '@stash/card-core';
+import { FONTS, CHART, contentWidth, chartMaxValue, linePoints, gridLineYs, smoothPath } from '@stash/card-core';
 import { roundRectPath } from '../glass-backdrop.js';
 import type { Ctx2D } from '../canvas-factory.js';
 
@@ -83,7 +83,7 @@ export function drawLineChart(
     .filter((p) => p.label && p.label.trim());
 
   if (labeled.length > 0) {
-    ctx.font = '500 13px Inter, -apple-system, sans-serif';
+    ctx.font = '500 13px ' + FONTS.sans;
     ctx.fillStyle = theme.textMuted;
     ctx.textBaseline = 'middle';
     const labelY = CHART.height - 12;

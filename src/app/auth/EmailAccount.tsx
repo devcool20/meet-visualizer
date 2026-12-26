@@ -51,7 +51,7 @@ function buildClerkAppearance(dark: boolean) {
       colorNeutral: dark ? '#ffffff' : '#17181b',
       colorBorder: 'transparent',
       colorRing: 'transparent',
-      fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", system-ui, sans-serif',
+      fontFamily: 'var(--signal-font)',
       fontSize: '0.875rem',
       borderRadius: '12px',
     },

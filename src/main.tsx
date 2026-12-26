@@ -13,8 +13,6 @@ import { identifyAnalyticsUser, initAnalytics, resetAnalytics, trackEvent, track
 import { preloadVaultsAndFirstDocs } from "./lib/vaults";
 import { MotionProvider } from "./app/motion";
 import { apiBaseUrl, clerkPublishableKey, isAccountAuthEnabled, isClerkEnabled, isGuestVaultEnabled } from "./lib/env";
-import "@fontsource-variable/inter/index.css";
-import "@fontsource/caveat/latin-600.css";
 import "./styles/index.css";
 import "./styles/workspace.css";
 

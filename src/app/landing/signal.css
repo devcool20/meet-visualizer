@@ -2,7 +2,7 @@
 .signal-home {
   background: var(--signal-paper);
   color: var(--signal-ink);
-  font: 450 16px/1.55 var(--signal-font);
+  font: 400 16px/1.55 var(--signal-font);
   font-synthesis: none;
   letter-spacing: -0.015em;
   --inner: min(1320px, calc(100% - clamp(44px, 9.4vw, 160px)));

@@ -108,7 +108,7 @@ export function HeroFriend() {
       <Satchel/>
       {act==="hello" ? <g className="hello-bubble">
         <path d="M211 41Q209 11 251 10Q290 10 290 39Q290 69 247 66L218 76L225 62Q211 55 211 41" fill="white"/>
-        <text x="250" y="51" textAnchor="middle" fill="#564493" fontSize="37" fontWeight="600" fontFamily="Caveat, cursive">Hi!</text>
+        <text x="250" y="51" textAnchor="middle" fill="#564493" fontSize="33" fontWeight="600" fontFamily="inherit">Hi!</text>
       </g> : <>
         {act==="read" && <Glasses/>}
         <g key={act} className="take-prop">

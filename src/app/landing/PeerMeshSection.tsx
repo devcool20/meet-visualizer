@@ -334,7 +334,7 @@ export default function PeerMeshSection() {
           </svg>
         </div>
 
-        <p className="pm-summary" aria-live="polite">{modeSummary}</p>
+        <p className="sr-only" aria-live="polite">{modeSummary}</p>
 
         <div className="demo-bottom pm-controls">
           <div role="group" aria-label="Network traffic layer">

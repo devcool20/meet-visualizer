@@ -36,11 +36,10 @@ export function resolveTheme(partial?: Partial<CardTheme>): CardTheme {
   return partial ? { ...DEFAULT_THEME, ...partial } : DEFAULT_THEME;
 }
 
+const systemFace = '-apple-system, BlinkMacSystemFont, "SF Pro", "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif';
 export const FONTS = {
-  /** UI/body. Bundled with the extension as a web-accessible resource. */
-  sans: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
-  /** Activity logs and any tabular figures. */
-  mono: "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace",
+  sans: systemFace,
+  mono: systemFace,
 } as const;
 
 /**

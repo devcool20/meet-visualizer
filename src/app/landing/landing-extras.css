@@ -69,7 +69,7 @@
 }
 
 .sky-home :is(.peer-mesh-copy, .screen-ask-copy) > p {
-  font: 450 18px/1.56 var(--signal-font);
+  font: 400 18px/1.56 var(--signal-font);
   letter-spacing: -0.025em;
   color: var(--muted-foreground);
   margin: 20px 0;
@@ -80,7 +80,7 @@
   gap: 6px;
   align-items: center;
   font-size: 15px;
-  font-weight: 590;
+  font-weight: 500;
   color: var(--signal-violet);
 }
 
@@ -154,7 +154,7 @@
 }
 .card-seat .room-card-position > .stage-fact-live.meeting-exact-card > h3 {
   margin: 0;
-  font: 660 12px/1.25 var(--signal-font);
+  font: 600 12px/1.25 var(--signal-font);
   letter-spacing: -0.015em;
   color: var(--signal-violet) !important;
   -webkit-line-clamp: 2;
@@ -162,20 +162,20 @@
 .card-seat .room-card-position[data-card-id="sample"] > .stage-fact-live.meeting-exact-card > strong {
   display: block;
   margin: -2px 0 0;
-  font: 700 15px/1.15 var(--signal-font);
+  font: 600 15px/1.15 var(--signal-font);
   letter-spacing: -0.03em;
   color: var(--foreground);
 }
 .card-seat .room-card-position > .stage-fact-live.meeting-exact-card > strong.meeting-insight-headline {
   display: block;
   margin: 0;
-  font: 720 17px/1.2 var(--signal-font);
+  font: 600 17px/1.2 var(--signal-font);
   letter-spacing: -0.035em;
   color: var(--foreground);
 }
 .meeting-card-body {
   margin: 0;
-  font: 460 11.5px/1.44 var(--signal-font);
+  font: 400 12px/1.44 var(--signal-font);
   color: var(--muted-foreground);
 }
 .meeting-geo-svg {
@@ -459,12 +459,7 @@
   letter-spacing: -0.015em;
 }
 
-.pm-summary {
-  margin: 10px 4px 0;
-  font-size: 12.5px;
-  color: var(--muted-foreground);
-  text-align: center;
-}
+
 
 /* Clean single-row bottom controls */
 .pm-controls,
@@ -510,7 +505,7 @@
   place-items: center;
   padding: 1px 7px;
   margin-inline: 1px;
-  font: 600 13px/1.35 system-ui, sans-serif;
+  font: 600 13px/1.35 var(--signal-font);
   color: var(--foreground);
   background: var(--secondary);
   border-radius: 6px;
@@ -527,7 +522,7 @@
 .sa-hotkey kbd {
   padding: 3px 7px;
   border-radius: 6px;
-  font: 600 11px/1 system-ui, sans-serif;
+  font: 600 11px/1 var(--signal-font);
   background: var(--secondary);
   color: var(--foreground);
   transition: background-color 0.14s ease, color 0.14s ease;
@@ -632,7 +627,7 @@
   color: var(--muted-foreground);
 }
 .sa-widget-head strong {
-  font: 700 18px/1 var(--signal-font);
+  font: 600 18px/1 var(--signal-font);
   letter-spacing: -0.035em;
   color: var(--foreground);
 }
@@ -794,13 +789,13 @@ html[data-motion="full"] .sa-scan-beam {
 }
 .sa-real-card h3 {
   margin: 0;
-  font: 660 12.5px/1.25 var(--signal-font);
+  font: 600 12.5px/1.25 var(--signal-font);
   letter-spacing: -0.02em;
   color: var(--signal-violet);
 }
 .sa-real-card p {
   margin: 0;
-  font: 450 10.5px/1.44 var(--signal-font);
+  font: 400 11.5px/1.44 var(--signal-font);
   color: var(--muted-foreground);
   text-wrap: pretty;
 }

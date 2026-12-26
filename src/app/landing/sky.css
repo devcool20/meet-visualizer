@@ -58,21 +58,20 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-weather i:nth-of-type(5){top:35%;left:28%;scale:.6}
 .hero-friend{width:clamp(122px,11.7vw,170px);margin:0 auto;z-index:1;position:relative}
 @keyframes perch{0%{translate:0 -22%;rotate:-8deg}50%{translate:0 2%;scale:1.07 .94}75%{translate:0 -4%}}
-.sky-home .sky-hero h1{font:810 clamp(64px,11.3vw,152px)/.95 var(--signal-font);letter-spacing:-.056em;padding-right:.06em;color:#101114}
+.sky-home .sky-hero h1{font:700 clamp(64px,11.3vw,152px)/.95 var(--signal-font);letter-spacing:-.056em;padding-right:.06em;color:#101114}
 .dark .sky-home .sky-hero h1{color:white}
-.sky-home .sky-hero p{font-size:clamp(18px,1.8vw,25px);font-weight:540;line-height:1.32;letter-spacing:-.045em;margin:22px auto 0;text-wrap:balance}
+.sky-home .sky-hero p{font-size:clamp(18px,1.8vw,25px);font-weight:400;line-height:1.32;letter-spacing:-.045em;margin:22px auto 0;text-wrap:balance}
 .sky-actions{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:27px}
 .sky-demo{position:relative;width:min(960px,91vw);margin:80px auto 0;isolation:isolate}
-.demo-frame{background:var(--glass-bg-strong);box-shadow:0 15px 64px -22px #1328534d,0 0 0 6px #ffffff47,inset 0 1px #ffffff88;padding:0 10px;border-radius:28px;border:1px solid var(--border)}
-.dark .demo-frame{box-shadow:0 12px 46px #0004,0 0 0 6px #fff1}
-.try-hint{position:absolute;right:94%;top:-57px;display:flex;white-space:nowrap;font:600 25px Caveat,cursive;transform:rotate(-8deg);color:var(--signal-violet)}
+.demo-frame{background:#000;color:#fff;padding:0 10px}
+.try-hint{position:absolute;right:94%;top:-57px;display:flex;white-space:nowrap;font:500 18px var(--signal-font);transform:rotate(-8deg);color:var(--signal-violet)}
 .try-hint svg{margin-top:19px;transform:rotate(30deg)}
 .demo-bar,.demo-bottom,.demo-bar span,.demo-dock,.demo-dock>button,.demo-bottom div,.demo-bottom button{display:flex;align-items:center;gap:8px}
 .demo-bar,.demo-bottom{justify-content:space-between;padding:14px 13px;font-size:13px;font-weight:550}
 .demo-bar span+span{color:var(--muted-foreground)}
 .demo-bar b{width:8px;height:8px;border-radius:50%;background:#39b97a;box-shadow:0 0 0 3px #39b97a20}
 .demo-stage{height:clamp(355px,34vw,460px);position:relative;display:flex;gap:5px}
-.scene-tile{position:relative;flex:1;overflow:hidden;border-radius:18px}
+.scene-tile{position:relative;flex:1;overflow:hidden;border-radius:0}
 .scene-tile svg.demo-portrait{position:absolute;width:100%;height:100%;inset:0}
 .scene-tile>span{position:absolute;bottom:12px;left:12px;padding:5px 12px;border-radius:40px;color:white;font-size:12px;background:#11182799;backdrop-filter:blur(14px)}
 .demo-stage .card-seat{position:absolute;inset:24px 20px 72px;pointer-events:none}
@@ -90,11 +89,12 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .demo-bottom button[aria-pressed=true]{background:var(--secondary);color:var(--signal-violet)}
 .sky-home .demo-caption{margin-top:20px;font-size:14px;color:var(--muted-foreground);text-align:center}
 .sky-home :is(.sky-story,.sr-hero,.sr-sketch-section){display:grid;grid-template-columns: .92fr 1.08fr;align-items:center;gap:8%;width:var(--inner);margin:0 auto;padding:clamp(60px,8vw,120px) 0;min-height:0;border:0}
-.sky-home :is(.sky-story,.sr-hero,.sr-sketch-section,.meadow,.sky-faq) h2{font:660 clamp(36px,4vw,60px)/1.06 var(--signal-font);letter-spacing:-.059em;color:var(--foreground);margin:0;text-wrap:balance}
-.sky-home :is(.sky-story>div:first-child,.sr-sketch-copy,.sr-hero-copy)>p:not(.sr-label){font:450 18px/1.56 var(--signal-font);letter-spacing:-.025em;color:var(--muted-foreground);margin:20px 0;max-width:39ch}
-.sky-home :is(.sky-story,.sr-sketch-copy,.sky-faq) a{display:inline-flex;gap:6px;align-items:center;font-size:15px;font-weight:590;color:var(--signal-violet)}
+.sky-home :is(.sky-story,.sr-hero,.sr-sketch-section,.meadow,.sky-faq) h2{font:500 clamp(34px,3.6vw,54px)/1.1 var(--signal-font);letter-spacing:-.042em;color:var(--foreground);margin:0;text-wrap:balance}
+.sky-home :is(.sky-story>div:first-child,.sr-sketch-copy,.sr-hero-copy)>p:not(.sr-label){font:400 18px/1.56 var(--signal-font);letter-spacing:-.025em;color:var(--muted-foreground);margin:20px 0;max-width:39ch}
+.sky-home :is(.sky-story,.sr-sketch-copy,.sky-faq) a{display:inline-flex;gap:6px;align-items:center;font-size:15px;font-weight:500;color:var(--signal-violet)}
 .sky-home .sr-label{display:inline-flex;align-items:center;gap:8px;color:var(--signal-violet);font:570 15px var(--signal-font);margin-bottom:16px}
-.signal-home.sky-home :is(.demo-report,.listening-plate,.sketch-workbench){background:var(--background);color:var(--foreground);border:1px solid var(--border);box-shadow:var(--control-shadow);border-radius:28px;padding:clamp(18px,2.5vw,36px);width:100%;min-width:0}
+.signal-home.sky-home :is(.demo-report,.listening-plate,.sketch-workbench){background:var(--background);color:var(--foreground);border:1px solid var(--border);box-shadow:var(--control-shadow);border-radius:0;padding:clamp(18px,2.5vw,36px);width:100%;min-width:0}
+.demo-report > strong{font:500 17px/1.35 var(--signal-font);letter-spacing:-.018em}
 .demo-report strong,.demo-report a{display:flex;align-items:center;gap:10px}
 .demo-report table{margin:24px 0 32px;font-size:14px;width:100%;text-align:right;letter-spacing:-.03em}
 .demo-report tr{border-bottom:1px solid var(--border)}
@@ -102,7 +102,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .demo-report th:first-child{text-align:left}
 .demo-report thead,.demo-report p{color:var(--muted-foreground);font-size:13px}
 .demo-report tr[data-selected=true]{color:var(--signal-violet);background:color-mix(in srgb,var(--signal-violet) 6%,transparent)}
-.sky-home .demo-report a{color:inherit;width:100%;justify-content:space-between;margin-top:10px;background:var(--card);padding:13px 17px;font-size:14px;border-radius:20px;box-shadow:var(--control-shadow)}
+.sky-home .demo-report a{color:inherit;width:100%;justify-content:space-between;margin-top:10px;background:var(--card);padding:13px 17px;font-size:14px;border-radius:0;box-shadow:none}
 .sky-home .move-story,.sky-home .sr-sketch-section{grid-template-columns:1.12fr .88fr}
 .move-story>div:first-child,.sky-home .sr-sketch-copy{order:2}
 .move-stage{display:grid;place-items:center;height:355px;background:radial-gradient(#6d87c84a 1px,transparent 1px) 0 0/18px 18px,linear-gradient(135deg,#90c2ff55,#c6c0ff66);border-radius:30px}
@@ -251,7 +251,7 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  border-radius: 12px;
+  border-radius: 0;
 }
 #root .product-film-sound {
   position: absolute;
@@ -269,3 +269,41 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
 }
 .product-film-sound > svg { filter: drop-shadow(0 1px 3px #000); }
 .product-film-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Match the painted edges as well as the layout boxes across both themes. */
+#root .sky-home .sky-actions > a:is(.ink-button,.snow-button) {
+  box-sizing: border-box;
+  height: 52px;
+  min-height: 0;
+  padding-block: 0;
+  border-width: 1px;
+  box-shadow: inset 0 1px 0 #ffffff30, 0 2px 4px #05071318, 0 6px 18px #05071314;
+}
+@media (max-width:650px) {
+  #root .sky-home .sky-actions > a:is(.ink-button,.snow-button) { height:46px; }
+}
+
+/* Flat presentation surfaces. Keep the working controls distinct. */
+#root .sky-home :is(.demo-frame,.demo-report,.listening-plate,.peer-mesh-frame,.sa-frame,.sketch-workbench) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#root .sky-home :is(.scene-tile,.meeting-exact-card,.peer-mesh-stage,.sa-viewport,.sa-widget,.sa-banner,.sa-real-card,.sa-rows>div,.sketch-panes,.sketch-panes>div,.listening-input>div,.voice-answer .room-card) {
+  border-radius: 0;
+}
+
+.sky-home .demo-frame .demo-bar > span:last-child {color:#c1c1c7}
+.sky-home .demo-frame .demo-bottom button[aria-pressed=true] {background:#252529;color:#c3afff}
+.sky-home .demo-frame .demo-bottom button:hover {background:#292930}
+.sky-home .demo-frame .demo-dock {color:var(--foreground)}
+.sky-home .demo-frame .scene-tile > span {color:#fff}
+.sky-home .demo-frame .mira-speech {color:var(--foreground)}
+.sky-home .demo-frame .demo-status kbd {color:#fff;background:#252529}
+#root .sky-home :is(.demo-stage,.voice-answer) .stage-fact-live {
+  clip-path:none;
+  border-radius:0;
+}
+@media (max-width:350px) {
+  #root .sky-home .sky-actions > a:is(.ink-button,.snow-button) {padding-inline:10px}
+}

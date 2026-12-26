@@ -1,5 +1,5 @@
 import type { Point, CardTheme } from '@stash/card-spec';
-import { CHART, contentWidth, chartMaxValue, linePoints, gridLineYs, svgPathData } from '@stash/card-core';
+import { FONTS, CHART, contentWidth, chartMaxValue, linePoints, gridLineYs, svgPathData } from '@stash/card-core';
 
 /**
  * Line/area chart as inline SVG, using `svgPathData` from `card-core/scales`
@@ -74,7 +74,7 @@ export function LineChart({
                 fontSize={13}
                 fontWeight={500}
                 textAnchor={textAnchor}
-                fontFamily="Inter, -apple-system, sans-serif"
+                fontFamily={FONTS.sans}
               >
                 {p.label}
               </text>

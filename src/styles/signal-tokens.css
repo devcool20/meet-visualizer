@@ -1,6 +1,5 @@
 /* Shared contract for the Signal Room homepage and future meeting surfaces. */
 :root {
-  --signal-font: "Manrope", system-ui, sans-serif;
   --signal-paper: #faf8f2;
   --signal-surface: #fffdf8;
   --signal-ink: #34284b;

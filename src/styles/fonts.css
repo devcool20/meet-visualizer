@@ -1,7 +1,7 @@
-@font-face {
-  font-family: "Manrope";
-  src: url("/fonts/manrope-variable.ttf") format("truetype");
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
+/* Prefer Apple's optical system face, then locally installed SF Pro. */
+:root {
+  --signal-font: -apple-system, BlinkMacSystemFont, "SF Pro", "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --weight-copy: 400;
+  --weight-control: 500;
+  --weight-heading: 600;
 }

@@ -1,5 +1,4 @@
 html:root {
-  --signal-font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter Variable",system-ui,sans-serif;
   --background:#f5f6f8;--foreground:#17181b;--card:white;--muted-foreground:#62656d;
   --secondary:#edeef2;--border:#17181b14;--border-strong:#17181b29;
   --accent-brand:#7555ce;--accent-brand-ink:#6340bc;--accent-brand-hover:#5d3ab2;
@@ -60,7 +59,7 @@ html:root,html:root.dark {
 .theme-choice[data-highlighted]{box-shadow:none;background:var(--secondary)}
 .theme-choice:focus-visible{outline:none}
 #root :is(.ink-button,.snow-button) {
-  font:600 15px/1.2 var(--signal-font);letter-spacing:-.025em;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  font:var(--weight-control) 15px/1.2 var(--signal-font);letter-spacing:-.025em;display:inline-flex;align-items:center;justify-content:center;gap:9px;
   border-radius:999px;min-height:52px;padding:0 24px;text-decoration:none;white-space:nowrap;
   color:var(--mirror-dark-ink);background:var(--mirror-dark-bg);border:var(--mirror-dark-border);
   box-shadow:var(--mirror-dark-shadow);
@@ -84,13 +83,13 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   border:1px solid var(--border);border-radius:23px;background:var(--card);box-shadow:var(--control-shadow);color:var(--foreground)
 }
 #root .vault-hero{background:none;border:0;padding:0 0 14px}
-#root :is(.vault-hero,.vault-auth,.paper-workspace) h1 {font:675 clamp(30px,3vw,39px)/1.14 var(--signal-font);letter-spacing:-.055em}
+#root :is(.vault-hero,.vault-auth,.paper-workspace) h1 {font:var(--weight-heading) clamp(30px,3vw,39px)/1.14 var(--signal-font);letter-spacing:-.055em}
 #root .vault-hero p {font-size:16px;line-height:1.5}
-#root .vault-section h2{font-size:20px;letter-spacing:-.04em;font-weight:640}
+#root .vault-section h2{font-size:20px;letter-spacing:-.04em;font-weight:var(--weight-heading)}
 #root .vault-section p{font-size:14px;line-height:1.55;margin-top:7px}
 #root :is(.vault-primary,.vault-upload,.flow-primary):not(.room-end-dialog .flow-primary):not([data-danger=true]){
   background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);
-  border-radius:999px;box-shadow:var(--mirror-dark-shadow);font-size:14px;font-weight:570;transition:background .16s,filter .16s,box-shadow .16s
+  border-radius:999px;box-shadow:var(--mirror-dark-shadow);font-size:14px;font-weight:var(--weight-control);transition:background .16s,filter .16s,box-shadow .16s
 }
 .dark #root :is(.vault-primary,.vault-upload,.flow-primary):not(.room-end-dialog .flow-primary):not([data-danger=true]){
   background:var(--mirror-light-bg);color:var(--mirror-light-ink);border:var(--mirror-light-border);
@@ -142,10 +141,10 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .native-room .room-brand{font-size:19px;letter-spacing:-.05em;font-weight:700;color:var(--foreground)}
 #root .native-room .room-brand .ell{width:33px;display:block;margin:0;padding:0}
 #root .native-room .room-brand .ell svg{width:100%;height:auto}
-#root .native-room .entry-intro h1{font-size:clamp(39px,5.2vw,76px);line-height:1.06;font-weight:670;letter-spacing:-.061em}
+#root .native-room .entry-intro h1{font-size:clamp(39px,5.2vw,76px);line-height:1.06;font-weight:var(--weight-heading);letter-spacing:-.045em}
 #root .entry-intro .ell{width:clamp(128px,14vw,212px);margin-top:28px}
 #root .after-meeting .ell{width:148px;margin:auto}
-#root .native-room :is(.entry-door h2,.after-meeting h1,.preflight-heading h1){font-weight:660;letter-spacing:-.05em}
+#root .native-room :is(.entry-door h2,.after-meeting h1,.preflight-heading h1){font-weight:var(--weight-heading);letter-spacing:-.05em}
 #root .native-room .flow-primary{min-height:48px}
 #root .live-stage-room :is(.call-identity,.call-tools,.room-controls.room-controls-compact,.room-voice-popover,.room-more-panel,.live-room-options>div){
   background:var(--glass-bg-strong);border:0;color:var(--foreground);box-shadow:var(--float-shadow);border-radius:24px
@@ -258,7 +257,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .native-room :is(.entry-door>small,.room-device-dialog,.room-draw-menu,.room-voice-popover,.live-room-options>div,.room-more-panel,.call-clock){border-color:var(--border)}
 #root .native-room .preflight-room-id code{color:var(--foreground);background:var(--secondary);font-weight:600}
 #root .native-room .room-device-dialog{background:var(--card);color:var(--foreground);box-shadow:var(--float-shadow)}
-#root .room-device-dialog header h2{font-size:25px;font-weight:650;margin:0;letter-spacing:-.04em}
+#root .room-device-dialog header h2{font-size:25px;font-weight:var(--weight-heading);margin:0;letter-spacing:-.04em}
 #root .room-device-dialog header button{padding:8px;border-radius:50%;background:var(--secondary)}
 #root .room-device-dialog>label{margin-top:18px;color:var(--foreground);min-width:0}
 #root .room-device-dialog .room-setting-toggle input{
@@ -459,7 +458,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .orumi-auth-door .cl-headerTitle {
   font-size: 31px;
   line-height: 1.12;
-  font-weight: 660;
+  font-weight:var(--weight-heading);
   letter-spacing: -0.05em;
   text-align: left;
   color: var(--foreground);
@@ -576,7 +575,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   border-radius: 999px;
   min-height: 44px;
   font-size: 14px;
-  font-weight: 570;
+  font-weight:var(--weight-control);
   background: var(--mirror-dark-bg);
   color: var(--mirror-dark-ink);
   border: var(--mirror-dark-border);
@@ -608,7 +607,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   min-height: 44px;
   padding-inline: 16px;
   font-size: 14px;
-  font-weight: 570;
+  font-weight:var(--weight-control);
   background: var(--secondary);
   color: var(--foreground);
   border: 0;
@@ -800,3 +799,17 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   }
 }
 @keyframes orumi-sketch-grow { from { scale: 1 0; } to { scale: 1 1; } }
+
+/* Keep page titles, controls and card copy on the same weight scale. */
+#root :is(.dashboard-shell,.native-room,.guide-page) :is(h1,h2,h3) {
+  font-weight:var(--weight-heading);
+}
+#root :is(.dashboard-shell,.native-room,.guide-page) :is(p,textarea,input) {
+  font-weight:var(--weight-copy);
+}
+#root :is(.dashboard-shell,.native-room,.guide-page) button,
+#root :is(.flow-primary,.flow-secondary,.ink-button,.snow-button,.vault-primary,.vault-upload) {
+  font-weight:var(--weight-control);
+}
+#root :is(.room-card,.stage-fact-live,.vault-answer) :is(h3,strong) {font-weight:var(--weight-heading)}
+#root :is(.room-card,.stage-fact-live,.vault-answer) p {font-weight:var(--weight-copy)}

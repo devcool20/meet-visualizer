@@ -1,6 +1,6 @@
 .listening-plate{max-width:650px}.signal-home .sr-hero{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:4vw}
 .instrument-scene{position:relative;height:380px;isolation:isolate}.instrument-drawing{width:100%;height:100%;overflow:visible}
-.instrument-note{font:10px Manrope,sans-serif;fill:#89718f;letter-spacing:.02em}
+.instrument-note{font:10px var(--signal-font);fill:#89718f;letter-spacing:.02em}
 .instrument-input-lines path,.instrument-output-lines path{stroke-dasharray:140 360;stroke-dashoffset:500;opacity:0}
 .instrument-scene:is([data-state="listening"],[data-state="generating"],[data-state="answer"]) .instrument-input-lines path{animation:signal-enter 2.1s ease-in-out infinite}
 .instrument-scene:is([data-state="generating"],[data-state="answer"]) .instrument-output-lines path{animation:signal-enter 2.3s ease-in-out infinite}
@@ -12,13 +12,13 @@
 @keyframes mosaic-compose{0%{opacity:0;transform:translate(var(--tile-x),var(--tile-y)) rotate(-70deg) scale(.15)}40%{opacity:.9}72%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 .editorial-answer{animation:answer-developed 1.2s var(--signal-ease) .95s both;border:1px solid #a68bb9;border-radius:3px 15px 15px 3px;background:#fffdf8;box-shadow:6px 7px 0 #e6d9ed,0 20px 40px #4a2e6016;max-height:320px;overflow:auto}
 @keyframes answer-developed{from{opacity:0;transform:translateY(8px) rotateY(-12deg);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
-.answer-edition{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid #dfd2e7;font:550 9px Manrope,sans-serif;color:#725588}
-.answer-edition i{font-style:normal;font-size:17px}.answer-colophon{display:block;border-top:1px solid #e3d8e9;padding:9px 13px;font:450 8px Manrope,sans-serif;color:#817289}
-.editorial-answer .room-card{background:transparent;border:0;border-radius:0;box-shadow:none;font-family:Manrope,sans-serif;color:#392846}
-.editorial-answer .rc-heading{padding:14px 13px 9px}.editorial-answer .rc-eyebrow{font:650 8px Manrope,sans-serif;letter-spacing:.08em;color:#8e6ca2}
-.editorial-answer .room-card h3{font:550 clamp(17px,1.6vw,24px)/1.14 Manrope,sans-serif!important;letter-spacing:-.045em}
-.editorial-answer .rc-content{padding:0 13px 13px;gap:10px}.editorial-answer .rc-heading>p,.editorial-answer .rc-content>p,.editorial-answer .rc-content>ul{font:450 11px/1.6 Manrope,sans-serif}
-.editorial-answer .rc-image{height:115px;width:100%;object-fit:cover;border-radius:3px 9px 9px 3px}.editorial-answer .rc-metrics strong{font:550 26px Manrope,sans-serif;letter-spacing:-.06em}
+.answer-edition{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid #dfd2e7;font:550 9px var(--signal-font);color:#725588}
+.answer-edition i{font-style:normal;font-size:17px}.answer-colophon{display:block;border-top:1px solid #e3d8e9;padding:9px 13px;font:450 8px var(--signal-font);color:#817289}
+.editorial-answer .room-card{background:transparent;border:0;border-radius:0;box-shadow:none;font-family:var(--signal-font);color:#392846}
+.editorial-answer .rc-heading{padding:14px 13px 9px}.editorial-answer .rc-eyebrow{font:650 8px var(--signal-font);letter-spacing:.08em;color:#8e6ca2}
+.editorial-answer .room-card h3{font:550 clamp(17px,1.6vw,24px)/1.14 var(--signal-font)!important;letter-spacing:-.045em}
+.editorial-answer .rc-content{padding:0 13px 13px;gap:10px}.editorial-answer .rc-heading>p,.editorial-answer .rc-content>p,.editorial-answer .rc-content>ul{font:450 11px/1.6 var(--signal-font)}
+.editorial-answer .rc-image{height:115px;width:100%;object-fit:cover;border-radius:3px 9px 9px 3px}.editorial-answer .rc-metrics strong{font:550 26px var(--signal-font);letter-spacing:-.06em}
 .listen-button:disabled{opacity:.65}.listening-status{min-height:38px}.listening-hero[data-phase="error"] .listening-status{color:#9a3f56}
 @media(max-width:760px){.signal-home .sr-hero{grid-template-columns:1fr}.instrument-scene{height:340px}.instrument-answer{top:55px;width:47%;max-height:260px}.editorial-answer{max-height:260px}.editorial-answer .room-card h3{font-size:17px!important}.editorial-answer .rc-image{height:85px}}
 html[data-motion="reduced"] .instrument-scene *,html[data-motion="reduced"] .studio-characters *{animation:none!important}
