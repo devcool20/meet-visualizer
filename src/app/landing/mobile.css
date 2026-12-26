@@ -1,0 +1,166 @@
+.bench-phone-hint {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Release the reveal mask so the dropdown can extend beyond the pill. */
+  html:not([data-motion="reduced"]) .sky-home .sky-nav {
+    animation-fill-mode: backwards;
+  }
+  .sky-home .sky-nav[data-open="true"] {
+    clip-path: none !important;
+  }
+  .sky-home .sky-nav[data-open="true"] nav {
+    max-height: calc(100dvh - 104px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border);
+    gap: 3px;
+    padding: 8px;
+  }
+  .sky-nav nav a {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    border-radius: 16px;
+    font-size: 16px;
+    padding-inline: 16px;
+  }
+  .sky-home .sky-menu {
+    width: 36px;
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 650px) {
+  .signal-home.sky-home {
+    --film-gap: clamp(112px, 30vw, 140px);
+    --story-gap: clamp(96px, 26vw, 124px);
+  }
+  /* Count the gap once between stories, even inside the voice wrapper. */
+  .signal-home.sky-home
+    :is(.sky-story, #features, .sr-hero, .sr-sketch-section) {
+    padding-block: var(--story-gap) 0;
+    width: 90%;
+    gap: 28px;
+  }
+  .sky-home .sky-faq {
+    margin-block-start: var(--story-gap);
+  }
+  .sky-home :is(.sky-story, .sr-hero, .sr-sketch-section, .sky-faq) h2 {
+    font-size: clamp(31px, 9vw, 40px);
+    text-wrap: balance;
+  }
+  .sky-home
+    :is(.sky-story > div:first-child, .sr-sketch-copy, .sr-hero-copy)
+    > p:not(.sr-label) {
+    font-size: clamp(16px, 4.4vw, 18px);
+    line-height: 1.48;
+    margin: 16px 0;
+    text-wrap: pretty;
+  }
+  .sky-home .sr-hero-copy .demo-note:last-child {
+    margin-bottom: 0;
+  }
+  .sky-home .demo-frame .demo-bottom,
+  .sky-home :is(.pm-controls, .sa-controls) {
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 0 4px;
+  }
+  .sky-home .demo-bottom button {
+    min-height: 40px;
+  }
+  .sky-home .demo-caption {
+    max-width: 36ch;
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+  .sky-home .sa-screen-area {
+    width: 100%;
+    aspect-ratio: auto;
+    height: clamp(268px, 70vw, 340px);
+  }
+  .sa-slide {
+    padding: 10px;
+    gap: 8px;
+  }
+  .sa-slide-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .sa-widget {
+    padding: 8px;
+    min-width: 0;
+  }
+  .sa-widget-head,
+  .sa-rows > div {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .sa-rows > div {
+    padding: 3px 4px;
+  }
+  .sa-real-card h3 {
+    font-size: 15px;
+  }
+  .sa-real-card p {
+    font-size: 13px;
+  }
+  .sa-real-card {
+    padding: 14px;
+  }
+  .sky-home .listening-input input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 390px) {
+  .bench-wide-hint {
+    display: none;
+  }
+  .bench-phone-hint {
+    display: inline;
+  }
+  .sky-home .sky-nav {
+    gap: 4px;
+  }
+  .sky-home .demo-bottom > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .sky-home .sa-controls > div {
+    grid-template-columns: 1fr;
+  }
+  .sa-slide-tag {
+    display: none;
+  }
+  .sky-home .sa-screen-area {
+    height: 310px;
+  }
+}
+@media (max-width: 650px) {
+  .sky-home .demo-bottom button {
+    justify-content: center;
+  }
+  /* Keep the controls still as the screen selection turns into an answer. */
+  .sa-viewport {
+    display: grid;
+    grid-template-rows: auto minmax(154px, auto);
+  }
+  .sa-viewport:not(:has(.sa-card-anchor))::after {
+    content: "Tap a topic below or drag across the report to ask about it.";
+    padding: 18px;
+    align-self: center;
+    color: var(--muted-foreground);
+    font-size: 14px;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .sa-card-anchor,
+  .sa-real-card {
+    height: 100%;
+  }
+  .sa-real-card {
+    align-content: center;
+  }
+}

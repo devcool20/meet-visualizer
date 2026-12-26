@@ -18,7 +18,7 @@ export default function SketchBench() {
   const [outline, setOutline] = useState<SketchPoint[]>(blockOutline),
     [stroke, setStroke] = useState<SketchPoint[]>([]),
     [depth, setDepth] = useState(38);
-  const [message, setMessage] = useState("Draw one closed outline on the left. Turn the solid on the right.");
+  const [message, setMessage] = useState("");
   const [available, setAvailable] = useState(true);
   const host = useRef<HTMLDivElement>(null),
     pad = useRef<SVGSVGElement>(null),
@@ -337,7 +337,7 @@ export default function SketchBench() {
             <Undo2 />
           </button>
         </div>
-        <p role="status">{message}</p>
+        <p role="status">{message || <><span className="bench-wide-hint">Draw one closed outline on the left. Turn the solid on the right.</span><span className="bench-phone-hint">Draw a closed outline above. Drag the solid below to turn it.</span></>}</p>
       </div>
     </section>
   );

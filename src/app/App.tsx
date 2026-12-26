@@ -26,6 +26,7 @@ import "./landing/sky.css";
 import "./landing/entrances.css";
 import "./landing/friends.css";
 import "./landing/landing-extras.css";
+import "./landing/mobile.css";
 
 const sections = [["Demo","demo"],["Vaults","features"],["Peer mesh","peer-mesh"],["Screen Ask","screen-ask"],["Sketchpad","sketchpad"]];
 
@@ -69,6 +70,22 @@ function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
 
 function Header({workspace}:{workspace:boolean}) {
   const [open,setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: Event) => {
+      if (event.target instanceof Element && !event.target.closest(".sky-nav")) setOpen(false);
+    };
+    const layout = window.matchMedia("(max-width: 900px)");
+    const close = () => setOpen(false);
+    layout.addEventListener("change", close);
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      layout.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [open]);
   const [current,setCurrent] = useState("");
   useEffect(()=>{
     const targets = sections.map(([,id])=>document.getElementById(id));
