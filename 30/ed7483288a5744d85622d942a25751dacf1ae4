@@ -1,0 +1,29 @@
+src/app/landing/PeerMeshSection.tsx
+  s_13d5ee580d78e8::t_8abe8604f92fec 1,175
+src/app/App.tsx
+  s_13d5ee580d78e8::t_8abe8604f92fec 5,78,97,112,124
+src/app/landing/InkHeading.tsx
+  s_13d5ee580d78e8::t_8abe8604f92fec 1,16
+src/app/landing/MobileMotion.tsx
+  s_13d5ee580d78e8::t_8abe8604f92fec 1-2,10-28,30-31,53-54,56-69,73-79
+  s_13d5ee580d78e8::t_c1ab17055621ca 3-9,29,32-52,55,70-72,80-88
+src/app/landing/mobile.css
+  s_13d5ee580d78e8::t_0b24251e0d5910 13,337-341
+  s_13d5ee580d78e8::t_c1ab17055621ca 180-336
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "30ed7483288a5744d85622d942a25751dacf1ae4",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
