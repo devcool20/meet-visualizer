@@ -124,14 +124,14 @@ export function LandingHeader() {
             ))}
             <li>
               <Link
-                to="/docs"
+                to="/help"
                 className={`rounded-full px-3 py-1.5 text-[0.8125rem] transition-colors duration-200 ${
                   scrolled
                     ? "text-muted-foreground hover:text-foreground"
                     : "text-[#FBF9F6]/70 hover:text-[#FBF9F6]"
                 }`}
               >
-                Docs
+                Help
               </Link>
             </li>
           </ul>
@@ -212,11 +212,11 @@ export function LandingHeader() {
                 ))}
                 <li>
                   <Link
-                    to="/docs"
+                    to="/help"
                     onClick={() => setOpen(false)}
                    className="block rounded-lg px-3.5 py-3 text-[0.9375rem] text-foreground transition-colors duration-200 hover:bg-accent"
                   >
-                    Docs
+                    Help
                   </Link>
                 </li>
               </ul>

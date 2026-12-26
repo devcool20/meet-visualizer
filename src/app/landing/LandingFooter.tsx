@@ -27,7 +27,6 @@ const COLUMNS: { title: string; links: { label: string; to?: string; href?: stri
     links: [
       { label: "Virtual camera", to: "/virtualcam" },
       { label: "Studio", to: "/studio" },
-      { label: "Documentation", to: "/docs" },
       { label: "Help centre", to: "/help" },
     ],
   },

@@ -99,7 +99,7 @@ export function MeetPlatform() {
                 <Video className="size-4" aria-hidden />
                 Join a meeting
               </Action>
-              <Action href="/docs" variant="ghost" size="lg">
+              <Action href="/help" variant="ghost" size="lg">
                 How it works
               </Action>
             </div>

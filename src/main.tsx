@@ -123,7 +123,6 @@ function AnalyticsBridge() {
   return null;
 }
 
-const DocsPage = lazy(() => import("./app/DocsPage"));
 const HelpPage = lazy(() => import("./app/HelpPage"));
 const SignUpPage = lazy(() => import("./app/auth/SignUpPage"));
 const WelcomePage = lazy(() => import("./app/onboarding/WelcomePage"));
@@ -180,7 +179,7 @@ function AppRoutes() {
     <RouteErrorBoundary resetKey={location.pathname}>
       <Routes>
         <Route path="/" element={<App />} />
-        <Route path="/docs" element={<Page><DocsPage /></Page>} />
+        <Route path="/docs" element={<Navigate to="/help" replace />} />
         <Route path="/help" element={<Page><HelpPage /></Page>} />
         <Route path="/privacy" element={<Page><LegalPage kind="privacy" /></Page>} />
         <Route path="/terms" element={<Page><LegalPage kind="terms" /></Page>} />
