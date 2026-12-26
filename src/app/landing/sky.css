@@ -271,16 +271,16 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
 .product-film-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* Match the painted edges as well as the layout boxes across both themes. */
-#root .sky-home .sky-actions > a:is(.ink-button,.snow-button) {
+#root #about .sky-actions > a:is(.ink-button,.snow-button) {
   box-sizing: border-box;
   height: 52px;
   min-height: 0;
   padding-block: 0;
-  border-width: 1px;
-  box-shadow: inset 0 1px 0 #ffffff30, 0 2px 4px #05071318, 0 6px 18px #05071314;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 4px #05071318, 0 6px 18px #05071314;
 }
 @media (max-width:650px) {
-  #root .sky-home .sky-actions > a:is(.ink-button,.snow-button) { height:46px; }
+  #root #about .sky-actions > a:is(.ink-button,.snow-button) { height:46px; }
 }
 
 .sky-home .demo-frame .demo-bar > span:last-child {color:#c1c1c7}
@@ -291,5 +291,5 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
 .sky-home .demo-frame .mira-speech {color:var(--foreground)}
 .sky-home .demo-frame .demo-status kbd {color:#fff;background:#252529}
 @media (max-width:350px) {
-  #root .sky-home .sky-actions > a:is(.ink-button,.snow-button) {padding-inline:10px}
+  #root #about .sky-actions > a:is(.ink-button,.snow-button) {padding-inline:10px}
 }

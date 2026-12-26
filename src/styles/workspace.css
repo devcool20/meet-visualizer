@@ -24,10 +24,10 @@ html:root.dark {
   --muted-foreground-subtle:#a0a4af;--success:#76daa3;--warning:#fec777;
   --control-shadow:0 1px 2px #0003,0 5px 20px #0002;
   --float-shadow:0 12px 34px #0005;
-  --mirror-dark-bg:linear-gradient(180deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.02) 48%, rgba(0,0,0,.14) 100%), #24262e;
+  --mirror-dark-bg:linear-gradient(180deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.02) 48%, rgba(0,0,0,.14) 100%), #24262e;
   --mirror-dark-bg-hover:linear-gradient(180deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.04) 48%, rgba(0,0,0,.09) 100%), #2f313b;
-  --mirror-dark-border:1px solid rgba(255,255,255,.13);
-  --mirror-dark-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 1px rgba(0,0,0,.36), 0 2px 4px rgba(0,0,0,.28), 0 8px 22px rgba(0,0,0,.20);
+  --mirror-dark-border:1px solid transparent;
+  --mirror-dark-shadow:0 2px 4px rgba(0,0,0,.28), 0 8px 22px rgba(0,0,0,.20);
   --mirror-dark-ink:#f5f5f7;
   --mirror-light-bg:linear-gradient(180deg, #ffffff 0%, #ebedf3 100%);
   --mirror-light-bg-hover:linear-gradient(180deg, #ffffff 0%, #dfe3ec 100%);
@@ -333,6 +333,14 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 #root :is(.flow-primary,.flow-secondary,.vault-upload,.vault-primary,.ink-button,.snow-button,.listen-button,.demo-dock>button,.live-stage-room .room-controls-compact>.voice-card-toggle):active:not(:disabled) {
   filter:brightness(.92);transition-duration:65ms;box-shadow:inset 0 2px 4px #0003;
+}
+/* The listening state replaces the entire idle surface, including its rim. */
+#root :is(.demo-dock>button,.listen-button,.live-stage-room .room-controls-compact>.voice-card-toggle):is([aria-pressed=true],.is-building),
+#root .sky-home .demo-dock>button:disabled {
+  background:#6541c6;
+  color:white;
+  border:1px solid transparent;
+  box-shadow:0 2px 6px #0002;
 }
 @keyframes orumi-panel {from{opacity:0;translate:0 14px;scale:.982}}
 @keyframes deal-card {

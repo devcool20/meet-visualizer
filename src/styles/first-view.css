@@ -285,7 +285,7 @@
   box-sizing:border-box;
   height:52px;
   border:1px solid transparent;
-  box-shadow:inset 0 1px 0 #ffffff30, 0 2px 4px #05071318, 0 6px 18px #05071314;
+  box-shadow:0 2px 4px #05071318, 0 6px 18px #05071314;
 }
 @media (max-width:650px) {
   #first-view .sky-actions a {height:46px}
