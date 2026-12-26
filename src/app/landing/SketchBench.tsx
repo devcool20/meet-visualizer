@@ -238,7 +238,7 @@ export default function SketchBench() {
         <InkHeading>
           Draw the idea.
           <br />
-          See its shape.
+          <span className="story-accent">See its shape.</span>
         </InkHeading>
         <p>
           One outline, viewed in three dimensions. Keep the sketch beside the solid as you give it depth and

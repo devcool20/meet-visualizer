@@ -39,7 +39,7 @@ function PhoneBorder({active}: {active:boolean}) {
   return <Suspense fallback={null}>
     <ElectricBorder className="ask-electric" theme={dark ? "dark" : "light"}
       color={dark ? "#ae91ff" : "#6843d8"} glowColor="#8661ff"
-      borderRadius={12} speed={0.55} chaos={0.28} spread={0.32}
+      borderRadius={26} speed={0.55} chaos={0.28} spread={0.32}
       thickness={1.2} strands={2} glow={0.36} arcs={0.25} flicker={0.12}
       interactive={false} intro={false}/>
   </Suspense>;
@@ -273,7 +273,7 @@ export default function ListeningHero() {
       <div className="hero-flight-field">
         <section id="voice" className="sr-wrap sr-hero">
           <div className="sr-hero-copy">
-            <InkHeading>Ask anything.</InkHeading>
+            <InkHeading>Ask anything.<br /><span className="story-accent">See it in a card.</span></InkHeading>
             <p className="sr-lede">Try a question of your own. Speak or type it here to generate a card, just as you would in a meeting.</p>
             <p className="demo-note">This public demo can search the web. Leave private details out.</p>
           </div>

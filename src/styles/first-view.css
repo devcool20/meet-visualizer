@@ -307,3 +307,11 @@
   #first-view .sky-actions a { width: min(220px, 88vw); }
   #first-view .sky-actions { flex-direction: column; }
 }
+
+#first-view .sky-hero p span:last-child { color: #5136ad; }
+.dark #first-view .sky-hero p span:last-child { color: #ccbbff; }
+
+.dark #first-view .sky-actions > .snow-button {
+  background: #6541c6;
+  color: #fff;
+}

@@ -228,7 +228,7 @@ export default function MeetingExample() {
         "Sample meeting · Press Shift or tap Ask to play Mira’s question. Your microphone stays off."}</p>
     </section>
     <section id="features" className="sky-story">
-      <div><InkHeading>Your reports,<br/>within reach.</InkHeading>
+      <div><InkHeading>Your reports,<br/><span className="story-accent">within reach.</span></InkHeading>
         <p>Add a document to a vault before your call. Choose that vault when you ask a question. Only you see the answer.</p>
         <Link to="/dashboard">Open your vaults <ArrowUpRight size={16}/></Link>
       </div>

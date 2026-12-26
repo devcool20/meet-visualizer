@@ -307,3 +307,88 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
   #root #about .sky-actions > a:is(.ink-button,.snow-button) { width: min(220px, 88vw); }
   #root #about .sky-actions { flex-direction: column; }
 }
+
+/* Shared type and surfaces for the feature demonstrations. */
+.sky-home .story-accent {
+  display: inline-block;
+  color: var(--signal-violet);
+  -webkit-text-fill-color: currentColor;
+}
+.sky-home .sky-hero p span:last-child { color: #5136ad; }
+.dark .sky-home .sky-hero p span:last-child { color: #ccbbff; }
+.sky-home :is(.sky-story,.sr-hero,.sr-sketch-section,.sky-faq) h2.ink-light {
+  font-size: clamp(34px, 3.7vw, 56px);
+  line-height: 1.06;
+  letter-spacing: -.05em;
+}
+.sky-home :is(.sky-story>div:first-child,.sr-sketch-copy,.sr-hero-copy)>p:not(.sr-label) {
+  font-size: clamp(16px, 1.28vw, 18px);
+  line-height: 1.55;
+  letter-spacing: -.015em;
+  text-wrap: pretty;
+}
+.signal-home.sky-home :is(.demo-report,.listening-plate,.sketch-workbench,.peer-mesh-frame,.sa-frame) {
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 32px -18px #17142526;
+  border-radius: clamp(20px,2vw,28px);
+}
+.sky-home .demo-report table { font-variant-numeric: tabular-nums; }
+.sky-home .demo-report a {
+  border-radius: 999px;
+  background: var(--secondary);
+  font-weight: 500;
+}
+.sky-home .demo-report a:hover { color: var(--signal-violet); }
+.sky-home :is(.demo-report a,.sky-faq summary) svg {
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--card);
+  stroke-width: 1.6;
+}
+.sky-home .sky-faq summary { font-weight: 500; letter-spacing: -.02em; }
+.sky-home .sky-faq summary:is(:hover,:focus-visible) svg,
+.sky-home .sky-faq details[open] svg { color: var(--signal-violet); background: var(--secondary); }
+
+.signal-home.sky-home .listening-hero .listening-input > div {
+  display: flex;
+  align-items: center;
+  padding: 5px 6px 5px 18px;
+  gap: 4px;
+  min-height: 52px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 3px 12px #16102e0b;
+}
+.sky-home .listening-hero .listening-input > div:focus-within {
+  outline: 2px solid var(--signal-violet);
+  outline-offset: 2px;
+}
+.signal-home.sky-home .listening-hero .listening-input input {
+  padding: 0;
+  background: transparent;
+  border: none;
+  font: 400 16px/1.4 var(--signal-font);
+}
+.signal-home.sky-home .listening-hero .listening-input button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.signal-home.sky-home .listening-hero .listening-input button[type=submit]:enabled {
+  background: var(--signal-violet);
+  color: var(--background);
+}
+
+.dark #root #about .sky-actions > .snow-button {
+  background: #6541c6;
+  color: #fff;
+}

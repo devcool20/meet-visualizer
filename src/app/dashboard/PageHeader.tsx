@@ -31,7 +31,7 @@ export function PageHeader({
     >
       <div className="min-w-0 flex-1 break-words sm:basis-64">
         {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-        <h1 className="text-4xl font-semibold tracking-tighter">{title}</h1>
+        <h1 className="text-4xl font-medium tracking-[-0.045em]">{title}</h1>
         {description && (
           <p className="mt-3 max-w-[var(--measure)] text-[0.9375rem] leading-relaxed text-muted-foreground">
             {description}
