@@ -1,0 +1,24 @@
+src/app/landing/mobile.css
+  s_13d5ee580d78e8::t_4526eeeaa7a8a8 1-3,7,9-11,13,29-32,41-42,46-48,54-56,62-66,70-164
+  s_13d5ee580d78e8::t_86b3a588d1fcd4 4-6,8,12,14-28,33-40,43-45,49-53,57-61,67-69,165-166
+src/app/App.tsx
+  s_13d5ee580d78e8::t_18f34e474e4c4b 29,73-88
+src/app/landing/SketchBench.tsx
+  s_13d5ee580d78e8::t_18f34e474e4c4b 21,340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8b825b1c236365d877fa3b86adb2a8fa799bb548",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
