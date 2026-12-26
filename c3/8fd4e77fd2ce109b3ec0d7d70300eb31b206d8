@@ -1,0 +1,40 @@
+src/app/landing/ScreenAskShowcase.tsx
+  s_13d5ee580d78e8::t_5fc81374edca43 23,31,39,244,247
+  s_13d5ee580d78e8::t_f77d09b7c1aa47 27,35,43
+src/app/landing/Integrations.tsx
+  s_13d5ee580d78e8::t_fe1afe2ffcdead 121
+src/app/dashboard/ImportDocuments.tsx
+  s_13d5ee580d78e8::t_03a5f7b6f7abe2 146
+src/app/landing/signal.css
+  s_13d5ee580d78e8::t_fe1afe2ffcdead 230
+src/styles/first-view.css
+  s_13d5ee580d78e8::t_03a5f7b6f7abe2 83
+src/app/landing/entrances.css
+  s_13d5ee580d78e8::t_03a5f7b6f7abe2 8-9
+src/app/landing/mobile.css
+  s_13d5ee580d78e8::t_f77d09b7c1aa47 132-136,152
+src/app/landing/ListeningHero.tsx
+  s_13d5ee580d78e8::t_03a5f7b6f7abe2 42
+src/app/meet/room-flow.css
+  s_13d5ee580d78e8::t_fe1afe2ffcdead 97
+src/app/landing/landing-extras.css
+  s_13d5ee580d78e8::t_fe1afe2ffcdead 667,669
+src/app/landing/sky.css
+  s_13d5ee580d78e8::t_03a5f7b6f7abe2 61,66,74,96,105,254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c38fd4e77fd2ce109b3ec0d7d70300eb31b206d8",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
