@@ -39,7 +39,7 @@ function PhoneBorder({active}: {active:boolean}) {
   return <Suspense fallback={null}>
     <ElectricBorder className="ask-electric" theme={dark ? "dark" : "light"}
       color={dark ? "#ae91ff" : "#6843d8"} glowColor="#8661ff"
-      borderRadius={0} speed={0.55} chaos={0.28} spread={0.32}
+      borderRadius={12} speed={0.55} chaos={0.28} spread={0.32}
       thickness={1.2} strands={2} glow={0.36} arcs={0.25} flicker={0.12}
       interactive={false} intro={false}/>
   </Suspense>;

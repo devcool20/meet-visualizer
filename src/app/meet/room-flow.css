@@ -94,7 +94,7 @@
 }
 .flow-primary:hover:not(:disabled) {
   background: var(--signal-violet-hover);
-  translate: 0 -1px;
+
 }
 .flow-primary:disabled,
 .flow-secondary:disabled {

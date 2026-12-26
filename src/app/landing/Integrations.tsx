@@ -118,7 +118,7 @@ function IntegrationTile({
         type="button"
         onClick={onToggle}
         aria-pressed={connected}
-        className={`mt-auto inline-flex w-fit items-center gap-1.5 rounded-full px-4 py-2 text-[0.6875rem] font-medium uppercase tracking-[0.1em] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 ${
+        className={`mt-auto inline-flex w-fit items-center gap-1.5 rounded-full px-4 py-2 text-[0.6875rem] font-medium uppercase tracking-[0.1em] transition-all duration-200 active:translate-y-0 ${
           connected
             ? "bg-brand text-white shadow-brand"
             : "border border-border-strong text-foreground hover:border-foreground/25"

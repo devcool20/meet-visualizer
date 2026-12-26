@@ -143,7 +143,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     setBusy('');
   }
   return <div className="space-y-6">
-    <PageHeader eyebrow="Integrations" title="Bring documents into a vault" description="Choose the files you want for meetings. Orumi indexes a copy of each selection. Uncheck an imported file and apply selection to remove its copy from this vault."/>
+    <PageHeader title="Bring documents into a vault" description="Choose the files you want for meetings. Orumi indexes a copy of each selection. Uncheck an imported file and apply selection to remove its copy from this vault."/>
     <section className="grid overflow-hidden rounded-3xl bg-card shadow-sm md:grid-cols-[minmax(180px,1fr)_3fr]">
       <aside className="space-y-4 bg-secondary/50 p-6">
         <h2 className="text-sm font-semibold">Available sources</h2>

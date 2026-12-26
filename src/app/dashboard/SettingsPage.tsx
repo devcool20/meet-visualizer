@@ -156,7 +156,6 @@ export default function SettingsPage() {
   return (
     <div className="max-w-2xl space-y-10">
       <PageHeader
-        eyebrow="Preferences"
         title="Settings"
         description="These apply straight away — including in a meeting you are already in. There is nothing to rejoin."
       />

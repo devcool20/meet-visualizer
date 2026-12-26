@@ -664,7 +664,9 @@
   font-weight: 500;
 }
 
+.sa-table-widget { justify-content: flex-start; }
 .sa-rows {
+  flex: 1;
   display: grid;
   gap: 6px;
   margin-top: 6px;

@@ -20,27 +20,27 @@ interface RegionSpec {
 const REGIONS: RegionSpec[] = [
   {
     id: "chart",
-    label: "Revenue chart",
+    label: "Revenue",
     box: { left: 2.5, top: 14.5, width: 53, height: 61 },
     cardTitle: "Q3 Monthly Revenue",
     description:
-      "The Q3 Revenue chart displays monthly totals rising steadily from $42k in July to $51k in August and $61k in September, totaling $154,000 (+45% across the quarter). It pairs directly with Q3 financial report.pdf, p. 4.",
+      "Revenue rose 45% from July to September, reaching $61k. Q3 totaled $154k.",
   },
   {
     id: "table",
-    label: "Margin table",
+    label: "Margins",
     box: { left: 57, top: 14.5, width: 40.5, height: 61 },
     cardTitle: "Operating Margins",
     description:
-      "The Margins panel displays gross margin at 68% (+4 pts QoQ), total Q3 operating loss at $29K, and September cash burn narrowing to -$4K. Q3 financial report.pdf, p. 6 confirms monthly loss dropped from $16k to $4k.",
+      "Gross margin rose four points to 68%. Operating losses totaled $29k for Q3.",
   },
   {
     id: "note",
-    label: "Growth note",
+    label: "Growth",
     box: { left: 2.5, top: 78, width: 95, height: 18 },
     cardTitle: "Enterprise Expansion Note",
     description:
-      "The bottom highlight banner displays enterprise seats growing +22% quarter over quarter, with 14 annual renewals closing in October and 118% net revenue retention. Board memo Q3.docx, §3 ties those renewals to $184k ARR.",
+      "Enterprise seats grew 22%. Fourteen annual renewals are due in October.",
   },
 ];
 
@@ -57,7 +57,6 @@ function SharedSlideContent() {
     <div className="sa-slide">
       <div className="sa-slide-top">
         <span className="sa-slide-title">Q3 board review</span>
-        <span className="sa-slide-tag">Shared screen · 1080p</span>
       </div>
 
       <div className="sa-slide-grid">
@@ -242,14 +241,10 @@ export default function ScreenAskShowcase() {
     >
       <div className="screen-ask-copy">
         <InkHeading>
-          Point at any part
-          <br />
-          of the screen.
+          Ask about your screen.
         </InkHeading>
         <p>
-          Hold <kbd className="sa-inline-kbd">Alt</kbd> + <kbd className="sa-inline-kbd">Q</kbd> over a
-          shared screen to freeze the frame and draw a rectangle around any chart, table, or note. Orumi
-          explains what is visible and cites your vault separately.
+          Hold <kbd className="sa-inline-kbd">Alt</kbd> + <kbd className="sa-inline-kbd">Q</kbd> and select part of a shared screen. Release to get an explanation from Orumi.
         </p>
         <Link to="/meet">
           Try it in a call <ArrowUpRight size={16} />

@@ -129,7 +129,11 @@
     width: 100%;
   }
   .sky-home .sa-controls > div {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sky-home .sa-controls > div button {
+    padding-inline: 2px;
+    font-size: 12px;
   }
   .sa-slide-tag {
     display: none;
@@ -145,7 +149,7 @@
   /* Keep the controls still as the screen selection turns into an answer. */
   .sa-viewport {
     display: grid;
-    grid-template-rows: auto minmax(154px, auto);
+    grid-template-rows: auto minmax(124px, auto);
   }
   .sa-viewport:not(:has(.sa-card-anchor))::after {
     content: "Tap a topic below or drag across the report to ask about it.";

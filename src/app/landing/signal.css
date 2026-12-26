@@ -227,7 +227,7 @@
 }
 .sr-primary:hover {
   background: var(--signal-violet-hover);
-  transform: translateY(-2px);
+
 }
 .sr-primary:active {
   transform: translateY(0);

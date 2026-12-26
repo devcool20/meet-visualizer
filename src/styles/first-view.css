@@ -80,7 +80,7 @@
   font-size: clamp(64px, 11.3vw, 152px);
   line-height: 1.08;
   letter-spacing: -0.044em;
-  font-weight: 700;
+  font-weight: 500;
   margin: calc(-0.385em - 5px) 0 0;
 }
 #first-view p {

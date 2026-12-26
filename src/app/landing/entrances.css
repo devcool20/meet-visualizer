@@ -5,8 +5,8 @@
 .sky-hero .sky-weather{bottom:0}
 .sky-home .sky-hero h1.ink-light{letter-spacing:-.044em;padding-inline:.1em}
 .sky-hero p span{display:inline-block}
-.sky-home .field-type{letter-spacing:-.043em;height:auto;line-height:1;padding-bottom:.04em;font-size:26vw}
-.field-type span{position:relative;display:inline-block;padding-inline:.05em}
+.sky-home .field-type{letter-spacing:-.043em;height:.84em;line-height:1;padding-bottom:0;font-size:26vw}
+.field-type span{mask-image:linear-gradient(to bottom,#000 56%,#0004 84%,transparent 96%);position:relative;display:inline-block;padding-inline:.05em}
 @keyframes soda-rise-dense {
   from { background-position: 0 0; }
   to { background-position: 0 -150px; }
