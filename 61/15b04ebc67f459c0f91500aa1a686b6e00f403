@@ -1,0 +1,40 @@
+src/app/landing/sky.css
+  s_13d5ee580d78e8::t_33d64f93e8a414 311-389
+  s_13d5ee580d78e8::t_66fba92cd7075f 310
+src/app/landing/ScreenAskShowcase.tsx
+  s_13d5ee580d78e8::t_2f4dc3bf10d819 244
+src/app/landing/SketchBench.tsx
+  s_13d5ee580d78e8::t_2f4dc3bf10d819 241
+src/app/landing/PeerMeshSection.tsx
+  s_13d5ee580d78e8::t_2f4dc3bf10d819 161
+src/app/landing/MeetingExample.tsx
+  s_13d5ee580d78e8::t_2f4dc3bf10d819 231
+src/app/landing/ListeningHero.tsx
+  s_13d5ee580d78e8::t_2f4dc3bf10d819 42
+  s_13d5ee580d78e8::t_33d64f93e8a414 276
+src/app/App.tsx
+  s_13d5ee580d78e8::t_2f4dc3bf10d819 214
+src/styles/workspace.css
+  s_13d5ee580d78e8::t_33d64f93e8a414 825-838
+  s_13d5ee580d78e8::t_1c52dc1e2236b8 824
+src/app/dashboard/PageHeader.tsx
+  s_13d5ee580d78e8::t_2f4dc3bf10d819 34
+src/styles/first-view.css
+  s_13d5ee580d78e8::t_36a47578c30332 310-312
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6115b04ebc67f459c0f91500aa1a686b6e00f403",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
