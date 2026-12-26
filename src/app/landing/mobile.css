@@ -164,3 +164,18 @@
     align-content: center;
   }
 }
+
+@media (max-width: 650px) {
+  .sky-home .listening-input > div {
+    position: relative;
+    overflow: visible;
+  }
+  .sky-home .listening-input .ask-electric {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .ask-electric canvas { max-width: none; }
+}

@@ -1,5 +1,5 @@
 import { InkHeading } from "./InkHeading";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Mic, Send, Square, X } from "lucide-react";
 import type {
   SpeechRecognitionCtor,
@@ -14,6 +14,36 @@ import "./hero-refinement.css";
 import "./motion-print.css";
 
 import { useSceneActive } from "./useSceneActive";
+
+const ElectricBorder = lazy(() => import("./ElectricBorder"));
+
+function PhoneBorder({active}: {active:boolean}) {
+  const [phone, setPhone] = useState(false);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 650px)");
+    const update = () => {
+      setPhone(query.matches);
+      setDark(document.documentElement.classList.contains("dark"));
+    };
+    const theme = new MutationObserver(update);
+    theme.observe(document.documentElement, {attributes:true, attributeFilter:["class"]});
+    query.addEventListener("change", update);
+    update();
+    return () => {
+      theme.disconnect();
+      query.removeEventListener("change", update);
+    };
+  }, []);
+  if (!phone || !active) return null;
+  return <Suspense fallback={null}>
+    <ElectricBorder className="ask-electric" theme={dark ? "dark" : "light"}
+      color={dark ? "#ae91ff" : "#6843d8"} glowColor="#8661ff"
+      borderRadius={12} speed={0.55} chaos={0.28} spread={0.32}
+      thickness={1.2} strands={2} glow={0.36} arcs={0.25} flicker={0.12}
+      interactive={false} intro={false}/>
+  </Suspense>;
+}
 
 export default function ListeningHero() {
   const [prompt,setPrompt] = useState("");
@@ -283,6 +313,7 @@ export default function ListeningHero() {
             >
               <label htmlFor="hero-thought">Type a question</label>
               <div>
+                <PhoneBorder active={active}/>
                 <input
                   id="hero-thought"
                   value={text}
