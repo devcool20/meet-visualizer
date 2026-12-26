@@ -1,0 +1,29 @@
+src/app/landing/ElectricBorder.css
+  s_13d5ee580d78e8::t_4eb64042b5e197 1-12
+src/app/landing/ElectricBorder.tsx
+  s_13d5ee580d78e8::t_4eb64042b5e197 1-856
+src/app/landing/ListeningHero.tsx
+  s_13d5ee580d78e8::t_4eb64042b5e197 2,18-47,316
+src/app/landing/mobile.css
+  s_13d5ee580d78e8::t_4eb64042b5e197 167-181
+src/app/landing/react-bits-license.txt
+  s_13d5ee580d78e8::t_4eb64042b5e197 1-29
+components.json
+  s_13d5ee580d78e8::t_864545d0711d64 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee1bda26383706a4016cf31aaa36af4cafa05b27",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
