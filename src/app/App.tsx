@@ -211,7 +211,7 @@ export default function App() {
       <ScreenAskShowcase/>
       <SketchBench/>
       <section className="sky-faq" id="integrations">
-        <InkHeading>Before the call</InkHeading>
+        <InkHeading>Before <span className="story-accent">the call</span></InkHeading>
         {questions.map(([q,a])=><details name="questions" key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}
         <Link to="/help">Visit the help centre <ArrowUpRight size={16}/></Link>
       </section>

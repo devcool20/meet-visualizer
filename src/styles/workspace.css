@@ -821,3 +821,18 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 #root :is(.room-card,.stage-fact-live,.vault-answer) :is(h3,strong) {font-weight:var(--weight-heading)}
 #root :is(.room-card,.stage-fact-live,.vault-answer) p {font-weight:var(--weight-copy)}
+
+/* Carry the feature typography into room setup and dashboard panels. */
+#root .meeting-entry .entry-intro h1 em {
+  color: var(--signal-violet);
+  font-style: normal;
+}
+#root .native-room.meeting-entry :is(.entry-intro h1,.entry-door h2),
+#root .vault-workspace h1 {
+  font-weight: 500;
+  letter-spacing: -.045em;
+}
+#root :is(.meeting-entry .entry-door,.vault-section,.preflight-setup) {
+  box-shadow: 0 8px 32px -18px #17142526;
+  border: 1px solid var(--border);
+}

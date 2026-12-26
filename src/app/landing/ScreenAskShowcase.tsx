@@ -241,7 +241,7 @@ export default function ScreenAskShowcase() {
     >
       <div className="screen-ask-copy">
         <InkHeading>
-          Ask about your screen.
+          Ask about<br /><span className="story-accent">your screen.</span>
         </InkHeading>
         <p>
           Hold <kbd className="sa-inline-kbd">Alt</kbd> + <kbd className="sa-inline-kbd">Q</kbd> and select part of a shared screen. Release to get an explanation from Orumi.

@@ -158,7 +158,7 @@ export default function PeerMeshSection() {
         <InkHeading>
           Peer to peer,
           <br />
-          up to six.
+          <span className="story-accent">up to six.</span>
         </InkHeading>
         <p>
           Audio, video, shared screens, and cards travel straight between browsers over DTLS-SRTP. Up to
