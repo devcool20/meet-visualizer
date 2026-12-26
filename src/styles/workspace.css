@@ -383,7 +383,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   box-shadow:var(--mirror-dark-shadow);
 }
 #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:hover{background:var(--secondary)}
-.dark #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:hover{background:var(--mirror-dark-bg-hover)}
+.dark #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:hover{background:#343640;border-color:transparent;box-shadow:0 3px 9px #0002}
 #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:active{box-shadow:inset 0 2px 4px #0002;filter:brightness(.92)}
 @media(max-width:600px){
   #root .native-room .flow-header{gap:6px;width:94%}

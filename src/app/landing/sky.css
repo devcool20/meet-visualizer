@@ -272,6 +272,8 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
 
 /* Match the painted edges as well as the layout boxes across both themes. */
 #root #about .sky-actions > a:is(.ink-button,.snow-button) {
+  width: 220px;
+  justify-content: center;
   box-sizing: border-box;
   height: 52px;
   min-height: 0;
@@ -292,4 +294,16 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
 .sky-home .demo-frame .demo-status kbd {color:#fff;background:#252529}
 @media (max-width:350px) {
   #root #about .sky-actions > a:is(.ink-button,.snow-button) {padding-inline:10px}
+}
+
+@media (max-width:650px) {
+  #root #about .sky-actions > a:is(.ink-button,.snow-button) {
+    width: min(176px, calc(50vw - 24px));
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+}
+@media (max-width:375px) {
+  #root #about .sky-actions > a:is(.ink-button,.snow-button) { width: min(220px, 88vw); }
+  #root #about .sky-actions { flex-direction: column; }
 }

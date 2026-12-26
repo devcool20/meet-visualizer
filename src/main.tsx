@@ -194,7 +194,7 @@ function AppRoutes() {
         <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
         <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
         <Route path="/studio" element={<Page><StudioPage /></Page>} />
-        <Route path="/meet" element={<MeetGatePage />} />
+        <Route path="/meet" element={<Page><MeetGatePage /></Page>} />
         <Route path="/meet/ended" element={<MeetingEndedPageView />} />
         <Route path="/meet/:code" element={<MeetRoomPage />} />
 

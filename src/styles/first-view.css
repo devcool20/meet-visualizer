@@ -282,6 +282,8 @@
 #first-view .early-nav:has(details[open]) { clip-path: none !important; }
 
 #first-view .sky-actions a {
+  width: 220px;
+  justify-content: center;
   box-sizing:border-box;
   height:52px;
   border:1px solid transparent;
@@ -292,4 +294,16 @@
 }
 @media (max-width:350px) {
   #first-view .sky-actions a {padding-inline:10px}
+}
+
+@media (max-width:650px) {
+  #first-view .sky-actions a {
+    width: min(176px, calc(50vw - 24px));
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+}
+@media (max-width:375px) {
+  #first-view .sky-actions a { width: min(220px, 88vw); }
+  #first-view .sky-actions { flex-direction: column; }
 }
