@@ -1,0 +1,25 @@
+src/app/landing/sky.css
+  s_13d5ee580d78e8::t_80fcd7cfac8ad0 275-276,298-309
+src/main.tsx
+  s_13d5ee580d78e8::t_80fcd7cfac8ad0 197
+src/styles/first-view.css
+  s_13d5ee580d78e8::t_80fcd7cfac8ad0 285-286,298-309
+src/styles/workspace.css
+  s_13d5ee580d78e8::t_80fcd7cfac8ad0 386
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f88e6f901edc058ac632639b4197289ce0b0112a",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
