@@ -1,4 +1,5 @@
-import posthog from 'posthog-js';
+let posthog: typeof import('posthog-js').default;
+let pending: Array<() => void> | undefined;
 import { posthogHost, posthogKey } from './env';
 
 export type AnalyticsEvent =
@@ -10,19 +11,25 @@ export type AnalyticsEvent =
 let initialized = false;
 let enabled = false;
 
-export function initAnalytics(): void {
+export async function initAnalytics(): Promise<void> {
   if (initialized) return;
   initialized = true;
   const key = posthogKey();
   if (!key || typeof window === 'undefined') return;
   try {
+    pending = [];
+    posthog = (await import('posthog-js')).default;
     posthog.init(key, {
       api_host: posthogHost(),
       capture_pageview: false,
       person_profiles: 'identified_only',
     });
     enabled = true;
+    const queue = pending;
+    pending = undefined;
+    queue.forEach(event => event());
   } catch {
+    pending = undefined;
     enabled = false;
   }
 }
@@ -38,6 +45,7 @@ export function getAnalyticsDistinctId(): string | undefined {
 }
 
 export function trackPageView(pathname: string, search = ''): void {
+  if (pending) { pending.push(() => trackPageView(pathname, search)); return; }
   if (!enabled) return;
   try {
     const params = new URLSearchParams(search);
@@ -61,6 +69,7 @@ export function identifyAnalyticsUser(user: {
   name?: string | null;
   createdAt?: string | null;
 }): void {
+  if (pending) { pending.push(() => identifyAnalyticsUser(user)); return; }
   if (!enabled || !user.id) return;
   try {
     posthog.identify(user.id, {
@@ -74,6 +83,7 @@ export function identifyAnalyticsUser(user: {
 }
 
 export function resetAnalytics(): void {
+  if (pending) { pending.push(resetAnalytics); return; }
   if (!enabled) return;
   try {
     posthog.reset();
@@ -86,6 +96,7 @@ export function trackEvent<K extends AnalyticsEvent['name']>(
   name: K,
   properties: Extract<AnalyticsEvent, { name: K }>['properties'],
 ): void {
+  if (pending) { pending.push(() => trackEvent(name, properties)); return; }
   if (!enabled) return;
   try {
     posthog.capture(name, properties);

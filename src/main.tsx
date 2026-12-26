@@ -1,22 +1,11 @@
-import MeetingEndedPageView from "./app/meet/MeetingEndedPage";
-import LegalPage from './app/LegalPage';
 import { Appearance } from "./app/components/Appearance";
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigate } from "react-router";
 import { ClerkProvider } from "@clerk/react";
 import App from "./app/App";
-import EmailAccount from "./app/auth/EmailAccount";
-import MeetGatePage from "./app/meet/MeetGatePage";
-import MeetRoomPage from "./app/meet/MeetRoomPage";
 import { RouteErrorBoundary } from "./app/components/RouteErrorBoundary";
 import { DashboardShell } from "./app/dashboard/DashboardShell";
-import SharedDashboard from "./app/dashboard/SharedDashboard";
-import VaultsPage from "./app/dashboard/VaultsPage";
-import SavedMeetingsPage from "./app/dashboard/SavedMeetingsPage";
-import IntegrationsPage from "./app/dashboard/IntegrationsPage";
-import SettingsPage from "./app/dashboard/SettingsPage";
-import AccountPage from "./app/dashboard/AccountPage";
 import { AuthProvider, ProtectedRoute, useAuth } from "./app/auth/AuthContext";
 import { ClerkAuthBridge } from "./app/auth/ClerkAuthBridge";
 import { isDemoSession } from "./lib/auth";
@@ -31,7 +20,7 @@ import "./styles/workspace.css";
 
 // One early, non-blocking request. No polling to keep idle instances alive.
 const engine = apiBaseUrl();
-if (engine && ['/', '/meet'].includes(location.pathname)) {
+if (engine && typeof AbortSignal.timeout === "function" && ['/', '/meet'].includes(location.pathname)) {
   void fetch(engine + '/health', {signal:AbortSignal.timeout(45000)}).catch(() => {});
 }
 const accountsEnabled = isAccountAuthEnabled();
@@ -123,6 +112,17 @@ function AnalyticsBridge() {
   return null;
 }
 
+const MeetingEndedPageView = lazy(() => import("./app/meet/MeetingEndedPage"));
+const LegalPage = lazy(() => import("./app/LegalPage"));
+const EmailAccount = lazy(() => import("./app/auth/EmailAccount"));
+const MeetGatePage = lazy(() => import("./app/meet/MeetGatePage"));
+const MeetRoomPage = lazy(() => import("./app/meet/MeetRoomPage"));
+const SharedDashboard = lazy(() => import("./app/dashboard/SharedDashboard"));
+const VaultsPage = lazy(() => import("./app/dashboard/VaultsPage"));
+const SavedMeetingsPage = lazy(() => import("./app/dashboard/SavedMeetingsPage"));
+const IntegrationsPage = lazy(() => import("./app/dashboard/IntegrationsPage"));
+const SettingsPage = lazy(() => import("./app/dashboard/SettingsPage"));
+const AccountPage = lazy(() => import("./app/dashboard/AccountPage"));
 const HelpPage = lazy(() => import("./app/HelpPage"));
 const SignUpPage = lazy(() => import("./app/auth/SignUpPage"));
 const WelcomePage = lazy(() => import("./app/onboarding/WelcomePage"));
@@ -133,7 +133,7 @@ const StudioPage = lazy(() => import("./app/studio/StudioPage"));
 // Orumi's own meeting platform. Deliberately NOT behind ProtectedRoute:
 // the landing nav's "Join Meet" is a stranger-facing entry point, and requiring
 // an account before someone can see what the product is would defeat it.
-// MeetRoomPage is imported eagerly so /meet -> /meet/:code never hits a lazy chunk white screen.
+
 
 /**
  * Route-level fallback. Matches the brand canvas so navigating between lazy
@@ -175,8 +175,13 @@ function Page({ children }: { children: React.ReactNode }) {
 
 function AppRoutes() {
   const location = useLocation();
+  // Warm the live room while the visitor checks devices or enters a code.
+  useEffect(() => {
+    if (location.pathname === "/meet") void import("./app/meet/MeetRoomPage").catch(() => {});
+  }, [location.pathname]);
   return (
     <RouteErrorBoundary resetKey={location.pathname}>
+      <Page>
       <Routes>
         <Route path="/" element={<App />} />
         <Route path="/docs" element={<Navigate to="/help" replace />} />
@@ -221,6 +226,7 @@ function AppRoutes() {
         <Route path="/dashboard/activity" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard/account" element={accountsEnabled ? <DashboardLayout><AccountPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
       </Routes>
+      </Page>
     </RouteErrorBoundary>
   );
 }

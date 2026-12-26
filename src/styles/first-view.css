@@ -1,0 +1,282 @@
+/* Inline the first screen on / so Chrome can paint before downloading app CSS. */
+#first-view {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(#83bfff, #f4faff 700px, white 1100px);
+  color: #101114;
+  --cloud: white;
+  overflow: clip;
+}
+.dark #first-view {
+  background: linear-gradient(#101d38, #273b69 700px, #1b1c20 1100px);
+  color: white;
+  --cloud: #8292cc55;
+}
+#first-view * {
+  box-sizing: border-box;
+}
+#first-view .sky-hero {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 100px 12px 60px;
+  position: relative;
+  isolation: isolate;
+}
+#first-view .sky-weather {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+#first-view .sky-weather svg {
+  position: absolute;
+  width: clamp(120px, 18vw, 340px);
+  fill: var(--cloud);
+  color: #c0dafc;
+}
+#first-view .sky-weather svg:nth-child(2) {
+  right: 5%;
+  top: 22%;
+  width: 13%;
+  transform: scaleX(-1);
+}
+#first-view .sky-weather svg:nth-child(3) {
+  right: -6%;
+  top: 57%;
+  width: 24%;
+}
+#first-view .sky-weather svg:nth-child(4) {
+  left: -8%;
+  top: 69%;
+  width: 26%;
+  transform: scaleX(-1);
+}
+#first-view .sky-weather svg:nth-child(5) {
+  left: 0;
+  top: 0;
+}
+#first-view .hero-friend {
+  width: clamp(122px, 11.7vw, 170px);
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+#first-view .ell,
+#first-view .ell button,
+#first-view .ell-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+#first-view h1 {
+  font-size: clamp(64px, 11.3vw, 152px);
+  line-height: 1.08;
+  letter-spacing: -0.044em;
+  font-weight: 810;
+  margin: calc(-0.385em - 5px) 0 0;
+}
+#first-view p {
+  font-size: clamp(18px, 1.8vw, 25px);
+  font-weight: 540;
+  line-height: 1.32;
+  letter-spacing: -0.045em;
+  margin: 22px auto 0;
+  text-wrap: balance;
+}
+#first-view p span {
+  display: inline-block;
+}
+#first-view .sky-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 27px;
+  flex-wrap: wrap;
+}
+#first-view a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 99px;
+  min-height: 52px;
+  padding: 0 24px;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  box-shadow: 0 3px 12px #14244821;
+}
+#first-view .ink-button,
+.dark #first-view .snow-button {
+  color: #fff;
+  background: #25262e;
+}
+#first-view .snow-button,
+.dark #first-view .ink-button {
+  color: #17181b;
+  background: white;
+}
+@media (max-width: 900px) {
+  #first-view h1 {
+    font-size: 16vw;
+  }
+}
+@media (max-width: 650px) {
+  #first-view h1 {
+    font-size: 17vw;
+  }
+  #first-view p {
+    max-width: 24ch;
+    margin-top: 17px;
+  }
+  #first-view .sky-actions {
+    gap: 8px;
+    margin-top: 22px;
+  }
+  #first-view a {
+    font-size: 13px;
+    padding: 0 14px;
+    min-height: 46px;
+    gap: 6px;
+  }
+  #first-view .hero-friend .bag-part {
+    translate: 0 -13px;
+  }
+  #first-view .sky-weather svg:nth-child(3) {
+    top: 76%;
+  }
+}
+#first-view .early-nav {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(950px, 94%);
+  display: flex;
+  align-items: center;
+  padding: 8px 10px 8px 18px;
+  border-radius: 40px;
+  border: 1px solid #fff5;
+  background: #ffffffe0;
+  box-shadow: 0 5px 22px #1126531a;
+  z-index: 2;
+}
+.dark #first-view .early-nav,
+.dark #first-view details nav {
+  background: #1b1c20f2;
+}
+#first-view .early-nav a {
+  color: inherit;
+  box-shadow: none;
+  font-size: 14px;
+  min-height: 38px;
+  padding: 0 13px;
+}
+#first-view .early-nav .early-brand {
+  font-size: 18px;
+  padding: 0;
+  font-weight: 720;
+  letter-spacing: -0.055em;
+}
+#first-view .early-nav > nav {
+  margin: auto;
+}
+#first-view .early-nav .ink-button {
+  color: white;
+  white-space: nowrap;
+  padding: 0 16px;
+}
+.dark #first-view .early-nav .ink-button {
+  color: #17181b;
+}
+#first-view details {
+  display: none;
+}
+@media (max-width: 900px) {
+  #first-view .early-nav {
+    top: 12px;
+    padding: 7px 10px 7px 14px;
+    gap: 8px;
+  }
+  #first-view .early-nav .early-brand {
+    margin-right: auto;
+  }
+  #first-view .early-nav > nav {
+    display: none;
+  }
+  #first-view details {
+    display: block;
+  }
+  #first-view summary {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+  }
+  #first-view details nav {
+    position: absolute;
+    top: calc(100% + 9px);
+    left: 0;
+    right: 0;
+    background: white;
+    border-radius: 22px;
+    box-shadow: 0 8px 28px #11265322;
+    padding: 8px;
+    display: grid;
+    max-height: calc(100dvh - 104px);
+    overflow: auto;
+  }
+  #first-view details a {
+    font-size: 16px;
+    min-height: 46px;
+    padding: 0 16px;
+  }
+}
+@media (max-width: 650px) {
+  #first-view .early-nav .early-brand {
+    font-size: 16px;
+  }
+  #first-view .early-nav .ink-button {
+    min-height: 34px;
+    font-size: 12px;
+    padding: 0 11px;
+  }
+  #first-view .early-nav .ink-button svg {
+    display: none;
+  }
+}
+
+/* The initial navbar has already opened by the time React takes over. */
+@media (prefers-reduced-motion: no-preference) {
+  #first-view .early-nav {
+    animation: early-unfold 0.4s cubic-bezier(0.3, 0.78, 0.2, 1);
+  }
+}
+@keyframes early-unfold {
+  from {
+    clip-path: inset(30% calc(50% - 23px) round 50px);
+  }
+  24% {
+    clip-path: inset(0 calc(50% - 40px) round 50px);
+  }
+  to {
+    clip-path: inset(-45px -60px round 50px);
+  }
+}
+#root .sky-nav[data-prerendered],
+#root .sky-nav[data-prerendered] > *,
+#root .sky-nav[data-prerendered] + main .sky-hero :is(h1, .sky-actions) {
+  animation: none;
+}
+
+#first-view .early-nav:has(details[open]) { clip-path: none !important; }

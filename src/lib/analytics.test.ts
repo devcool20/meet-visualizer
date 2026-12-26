@@ -47,9 +47,18 @@ describe('analytics wrapper', () => {
     expect(getAnalyticsDistinctId()).toBeUndefined();
   });
 
-  it('initializes once, tracks pageviews with UTM params, syncs Clerk identity, and resets on sign-out', () => {
+  it('replays events received while the analytics chunk loads', async () => {
+    __setTestEnv({ VITE_POSTHOG_KEY: 'phc_example' });
+    const ready = initAnalytics();
+    trackPageView('/');
+    trackEvent('cta_clicked', { cta_name: 'open_room', location: 'hero' });
+    await ready;
+    expect(phMocks.capture.mock.calls.map(([name]) => name)).toEqual(['$pageview', 'cta_clicked']);
+  });
+
+  it('initializes once, tracks pageviews with UTM params, syncs Clerk identity, and resets on sign-out', async () => {
     __setTestEnv({ VITE_POSTHOG_KEY: 'phc_live_abc', VITE_POSTHOG_HOST: 'https://eu.i.posthog.com' });
-    initAnalytics();
+    await initAnalytics();
     expect(phMocks.init).toHaveBeenCalledWith('phc_live_abc', {
       api_host: 'https://eu.i.posthog.com',
       capture_pageview: false,

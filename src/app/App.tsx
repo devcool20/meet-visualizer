@@ -2,9 +2,9 @@ import { ProductFilm } from './landing/ProductFilm';
 import { InkHeading } from "./landing/InkHeading";
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
-import { ArrowUp, ArrowUpRight, ChevronDown, Play } from "lucide-react";
+import { ArrowUp, ArrowUpRight, ChevronDown } from "lucide-react";
 import { Video } from "./components/InkIcons";
-import { HeroFriend } from "./landing/HeroFriend";
+import { FirstView, sections } from "./landing/FirstView";
 import { MeadowWalk, grassPath } from "./landing/MeadowWalk";
 import { useSceneActive } from "./landing/useSceneActive";
 import { ThemeToggle } from "./components/Appearance";
@@ -28,7 +28,7 @@ import "./landing/friends.css";
 import "./landing/landing-extras.css";
 import "./landing/mobile.css";
 
-const sections = [["Demo","demo"],["Vaults","features"],["Peer mesh","peer-mesh"],["Screen Ask","screen-ask"],["Sketchpad","sketchpad"]];
+
 
 function layoutTop(el: HTMLElement) {
   let top = 0;
@@ -69,7 +69,8 @@ function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
 }
 
 function Header({workspace}:{workspace:boolean}) {
-  const [open,setOpen] = useState(false);
+  const [prerendered] = useState(() => !!document.getElementById("first-view"));
+  const [open,setOpen] = useState(() => !!document.querySelector("#first-view details[open]"));
   useEffect(() => {
     if (!open) return;
     const dismiss = (event: Event) => {
@@ -106,7 +107,7 @@ function Header({workspace}:{workspace:boolean}) {
     }
     return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("keydown",close)};
   },[]);
-  return <header className="sky-nav" data-open={open}>
+  return <header className="sky-nav" data-open={open} data-prerendered={prerendered ? "" : undefined}>
     <a href="/" className="sky-logo" onClick={()=>setOpen(false)}>Orumi</a>
     <nav id="site-links" onClick={()=>setOpen(false)}>
       {sections.map(([label,id],index)=><a style={{"--link-order":index} as CSSProperties} key={id} href={"#"+id} aria-current={current===id?"location":undefined} onClick={e=>{
@@ -123,42 +124,6 @@ function Header({workspace}:{workspace:boolean}) {
     <Link className="ink-button" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"header"})}><Video size={15}/> Open meeting room</Link>
     <button type="button" className="sky-menu" aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}><span aria-hidden="true" className="menu-lines"><i/><i/><i/></span></button>
   </header>
-}
-
-const METEORS = [
-  { len: "320px", travel: "max(74vw, 64vh)", dur: "8.6s", delay: "0.4s", tilt: "120deg", blaze: true },
-  { len: "170px", travel: "max(50vw, 46vh)", dur: "10.4s", delay: "3.4s", tilt: "118deg" },
-  { len: "260px", travel: "max(66vw, 58vh)", dur: "9.2s", delay: "5.8s", tilt: "122deg", blaze: true },
-  { len: "130px", travel: "max(42vw, 40vh)", dur: "11.8s", delay: "7.6s", tilt: "117deg" },
-  { len: "150px", travel: "max(44vw, 40vh)", dur: "12.4s", delay: "2.1s", tilt: "121deg" },
-];
-
-function Sky() {
-  const sky = useSceneActive<HTMLDivElement>();
-  return <div ref={sky.ref} className="sky-weather" data-active={sky.active ? "true" : "false"} aria-hidden="true">
-    <div className="sky-meteors">
-      {METEORS.map((meteor, index) => <span
-        key={index}
-        className="meteor"
-        style={{ "--tilt": meteor.tilt } as CSSProperties}
-      >
-        <span
-          className={meteor.blaze ? "meteor-body meteor-blaze" : "meteor-body"}
-          style={{
-            "--len": meteor.len,
-            "--travel": meteor.travel,
-            "--dur": meteor.dur,
-            "--delay": meteor.delay,
-          } as CSSProperties}
-        />
-      </span>)}
-    </div>
-    {[0,1,2,3].map(i=><svg key={i} viewBox="0 0 268 100">
-      <path d="M19 92C-7 92 1 63 27 60Q26 38 57 41C66 -6 147 -11 164 39Q201 23 213 58Q253 54 263 78Q269 94 244 94Z"/>
-      <path opacity=".42" fill="currentColor" d="M3 81Q6 97 37 91L238 94Q274 94 258 70Q244 85 208 75Q195 89 156 77Q108 89 73 74Q54 88 3 81"/>
-    </svg>)}
-    <i/><i/><i/><i/><i/>
-  </div>
 }
 
 function Meadow() {
@@ -229,22 +194,16 @@ export default function App() {
     <a className="sr-skip" href="#main">Skip to content</a>
     <Header workspace={workspace}/>
     <main id="main" tabIndex={-1}>
-      <section className="sky-hero" id="about">
-        <Sky/>
-        <HeroFriend/>
-        <InkHeading as="h1">Orumi</InkHeading>
-        <p><span>Ask out loud.</span> <span>See the answer in your call.</span></p>
-        <div className="sky-actions">
-          <Link to="/meet" className="ink-button" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"hero"})}><Video size={20}/> Open meeting room</Link>
-          <a href="#demo" className="snow-button" onClick={e=>{
-            e.preventDefault();
-            trackEvent("cta_clicked",{cta_name:"try_demo",location:"hero"});
-            const reduced = document.documentElement.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            scrollToSection("demo", reduced ? "auto" : "smooth");
-            window.history.replaceState(null, "", "#demo");
-          }}><Play size={15} fill="currentColor"/> Try the demo</a>
-        </div>
-      </section>
+      <FirstView
+        onMeet={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"hero"})}
+        onDemo={e=>{
+          e.preventDefault();
+          trackEvent("cta_clicked",{cta_name:"try_demo",location:"hero"});
+          const reduced = document.documentElement.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          scrollToSection("demo", reduced ? "auto" : "smooth");
+          window.history.replaceState(null, "", "#demo");
+        }}
+      />
       <ProductFilm/>
       <MeetingExample/>
       <ListeningHero/>
