@@ -166,14 +166,6 @@ export function MeetingTile(props: MeetingTileProps) {
           </span>
         ) : null}
       </figcaption>}
-
-      {/* A quiet ring on the self tile so you can always find yourself. */}
-      {props.isSelf ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-panel ring-1 ring-inset ring-foreground/10"
-        />
-      ) : null}
     </figure>
   );
 }

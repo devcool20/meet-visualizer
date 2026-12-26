@@ -10,7 +10,7 @@
   flex-direction: column;
   isolation: isolate;
 }
-.live-stage-room :is(.native-lead, .native-grid) [data-participant-tile] {
+.live-stage-room [data-participant-tile] {
   border-radius: 0;
   border: 0;
   box-shadow: none !important;
@@ -646,13 +646,16 @@
   align-items: center;
   gap: 9px;
   min-height: 48px;
-  padding: 0 14px;
-  border-radius: 17px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--float-shadow);
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
+  transition: background 140ms ease, filter 140ms ease;
 }
 
 .live-stage-room .room-context-pill:hover,
