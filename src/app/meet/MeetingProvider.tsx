@@ -53,6 +53,8 @@ export interface MeetingContextValue {
   status: ReturnType<typeof useMeetingSocket>['status'];
   selfId: string | null;
   isHost: boolean;
+  canPresent: boolean;
+  setCoHost: (id: string, enabled: boolean) => void;
   hostId: string | null;
   joinedAt: number;
   elapsedMs: number;
@@ -273,7 +275,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
     onSignal: (from, data) => meshSignalRef.current(from, data),
   });
 
-  const vaultSeat = joined && socket.isHost && socket.status === 'open' ? socket.vaultSeat : null;
+  const canPresent = socket.isHost || socket.isCoHost;
+  const vaultSeat = joined && canPresent && socket.status === 'open' ? socket.vaultSeat : null;
   const vaultIdentity = useVaultIdentity(!!vaultSeat || intent.mode === "create");
 
   const sessionContext = useMemo(() => {
@@ -320,7 +323,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
     };
   }, [intent.code, effectiveName, socket.isHost, socket.participants, socket.captions, socket.selfId, contextOn, localContextLog]);
 
-  const vault = useMeetingVault(vaultSeat, vaultIdentity.owner, vaultIdentity.token, sessionContext);
+  const vault = useMeetingVault(vaultSeat, canPresent || (intent.mode === "create" && !joined) ? vaultIdentity.owner : undefined, vaultIdentity.token, sessionContext);
 
   const trackedJoinRef = useRef<string | null>(null);
   useEffect(() => {
@@ -348,6 +351,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const stash = useStashLiveCards({
     privateAsk: vault.privateAsk,
     speechTerms,
+    canPresent,
     privateScope: vault.scope,
     roomCode: intent.code,
     speechToken: socket.status === "open" ? socket.speechToken : null,
@@ -367,27 +371,18 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   useEffect(() => {
     broadcastRef.current = (spec, topic, askedAt) => {
-      if (spec.visibility === 'private') return;
+      if (!canPresent || spec.visibility === 'private') return;
       socket.send({ t: 'card', card: spec, topic, askedAt });
     };
     clearRef.current = () => {
-      socket.send({ t: 'card-cleared' });
+      if (canPresent) socket.send({ t: 'card-cleared' });
     };
-  }, [socket.send]);
-
-  const lastLocalCard = useRef({ card: stash.card, topic: stash.cardTopic });
-  lastLocalCard.current = { card: stash.card, topic: stash.cardTopic };
-  useEffect(() => {
-    const { card, topic } = lastLocalCard.current;
-    if (socket.selfId && card && card.visibility !== 'private') {
-      socket.send({ t: 'card', card, topic: topic ?? undefined });
-    }
-  }, [socket.selfId, socket.send]);
+  }, [socket.send, canPresent]);
 
   // Share Vault charts, tables, and grounded answers with the meeting room (keep private greetings/clarifications local).
   const vaultRoomSentRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!socket.selfId) return;
+    if (!socket.selfId || !canPresent) { vaultRoomSentRef.current = null; return; }
     const answer = vault.answer;
     if (answer && answer.card.visibility !== 'private') {
       const signature = JSON.stringify([
@@ -418,7 +413,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       vaultRoomSentRef.current = null;
       socket.send({ t: 'card-cleared' });
     }
-  }, [socket.selfId, socket.send, vault.answer, vault.question]);
+  }, [canPresent, socket.selfId, socket.send, vault.answer, vault.question]);
 
   /* ------------------------------------------------------------------ */
   /* Orumi -> outbound track arbitration                           */
@@ -583,11 +578,12 @@ const joinIntent = useMemo<JoinIntent>(() => {
       id: socket.selfId,
       name: effectiveName || 'You',
       role: socket.isHost ? 'host' : 'guest',
+      coHost: socket.isCoHost,
       state: selfState,
       joinedAt: joinedAt || Date.now(),
     };
     return [self, ...socket.participants];
-  }, [socket.selfId, socket.isHost, socket.participants, selfState, joinedAt, effectiveName]);
+  }, [socket.selfId, socket.isHost, socket.isCoHost, socket.participants, selfState, joinedAt, effectiveName]);
 
   /**
    * The card the room is looking at.
@@ -731,14 +727,14 @@ const joinIntent = useMemo<JoinIntent>(() => {
   }, [stash.card, stash.cardTopic, stash.askedAtByCard]);
   const [meetingDraftId, setMeetingDraftId] = useState<string | null>(null);
   const prepareAndEndMeeting = useCallback(async () => {
-    if (!vaultSeat) throw new Error('Only the current host can save a meeting.');
+    if (!socket.isHost || !vaultSeat) throw new Error('Only the current host can save a meeting.');
     const cards = [...localCards.current.values(), ...vault.archiveCards.values()];
     const saved = await vaultRequest<{ id: string }>(vaultIdentity.token, '/meeting/archive', {
       method: 'POST', headers: { 'x-stash-vault-seat': vaultSeat }, body: JSON.stringify({ cards, prepare: true }),
     });
     setMeetingDraftId(saved.id);
     endMeeting();
-  }, [endMeeting, vaultSeat, vault.archiveCards, vaultIdentity.token]);
+  }, [socket.isHost, endMeeting, vaultSeat, vault.archiveCards, vaultIdentity.token]);
 
   const value = useMemo<MeetingContextValue>(
     () => ({
@@ -751,6 +747,8 @@ const joinIntent = useMemo<JoinIntent>(() => {
       status: socket.status,
       selfId: socket.selfId,
       isHost: socket.isHost,
+      canPresent,
+      setCoHost: (id: string, enabled: boolean) => socket.send({ t: 'moderate', action: enabled ? 'promote' : 'demote', id }),
       hostId: socket.hostId,
       joinedAt,
       elapsedMs: clock,

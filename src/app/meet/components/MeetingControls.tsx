@@ -74,7 +74,7 @@ export function MeetingControls({
             interactive={vault.enabled}
             mood={vaultProgress ?? stash.phase}
             label={sourceLabel}
-            title={vaultProgress ? vaultProgressLabel[vaultProgress] : vault.enabled ? `${sourceLabel} (drag to move)` : 'Internet · Only the host can use a vault (drag to move)'}
+            title={vaultProgress ? vaultProgressLabel[vaultProgress] : vault.enabled ? `${sourceLabel} (drag to move)` : 'Internet · Only hosts and co-hosts can use a vault (drag to move)'}
             onPress={switchSource}
           />
         )}
@@ -85,7 +85,7 @@ export function MeetingControls({
           onClick={() => ctx.setCamOn(!media.camOn)} danger={!media.camOn}
           icon={media.camOn ? <Video size={19} /> : <VideoOff size={19} />} />
         <ControlButton
-          label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + ' (Hold Shift to speak · Ctrl+Shift to review)' : 'Type a prompt'}
+          label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + (ctx.canPresent ? ' · Cards shared with everyone' : ' · Only you see your cards') + ' (Hold Shift to speak · Ctrl+Shift to review)' : 'Type a prompt'}
           pressed={stash.phase === 'listening'} active={stash.phase === 'listening'}
           disabled={ctx.vault.changing || stash.phase === 'generating'}
           onClick={stash.supported ? stash.toggleListening : () => setTyping(true)}
@@ -116,7 +116,7 @@ export function MeetingControls({
           </output>
         )}
         {(typing || stash.voiceDraft != null) && (
-          <PromptForm key={stash.voiceDraft ?? "typed"} initialText={stash.voiceDraft ?? ""} review={stash.voiceDraft != null} privateScope={!!ctx.vault.selected} onClose={() => { setTyping(false); stash.clearVoiceDraft(); }}
+          <PromptForm key={stash.voiceDraft ?? "typed"} initialText={stash.voiceDraft ?? ""} review={stash.voiceDraft != null} privateScope={!!ctx.vault.selected} canPresent={ctx.canPresent} onClose={() => { setTyping(false); stash.clearVoiceDraft(); }}
             onSend={(text) => { setTyping(false); stash.clearVoiceDraft(); void stash.generateFrom(text); }} />
         )}
       </div>
@@ -273,9 +273,10 @@ function DraggableElephant({
   );
 }
 
-function PromptForm({ onSend, onClose, privateScope, initialText = "", review = false }: {
+function PromptForm({ onSend, onClose, privateScope, canPresent, initialText = "", review = false }: {
   initialText?: string; review?: boolean;
   privateScope: boolean;
+  canPresent: boolean;
   onSend: (text: string) => void; onClose: () => void;
 }) {
   const [text, setText] = useState(initialText);
@@ -284,7 +285,7 @@ function PromptForm({ onSend, onClose, privateScope, initialText = "", review = 
       event.preventDefault();
       if (text.trim().length >= 2) onSend(text.trim());
     }} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
-      <label htmlFor="room-card-prompt">{review ? 'Review your question' : privateScope ? 'Ask your private vault' : 'Ask for a card'}</label>
+      <label htmlFor="room-card-prompt">{review ? 'Review your question' : privateScope ? 'Ask vault · Shared with everyone' : canPresent ? 'Ask for a card · Shared with everyone' : 'Ask for a card · Only you'}</label>
       <input id="room-card-prompt" autoFocus value={text} maxLength={220}
         onChange={event => setText(event.target.value)} placeholder="Type a prompt" />
       <div>

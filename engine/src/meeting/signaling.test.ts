@@ -441,10 +441,42 @@ describe('room broadcasts', () => {
 /* ------------------------------------------------------------------ */
 
 describe('card broadcast', () => {
+  it('restricts sharing, roles, late replay and ending to the appropriate seats', async () => {
+    const h = await harness();
+    const { client: host, joined } = await h.host('host', 'Host');
+    const { client: guest, frame } = await h.guest('guest', 'Lee', joined.code);
+    if (frame.t !== 'joined') throw new Error('Expected guest');
+    const id = frame.selfId;
+    guest.send({ t: 'card', card: REVENUE_CARD });
+    guest.send({ t: 'moderate', action: 'promote', id });
+    await guest.waitFor(f => f.t === 'error' && f.code === 'not_host');
+    expect(host.of('card')).toHaveLength(0);
+    host.send({ t: 'card', card: REVENUE_CARD });
+    await guest.waitFor(f => f.t === 'card' && f.id === joined.selfId);
+    host.send({ t: 'moderate', action: 'promote', id });
+    await guest.waitFor(f => f.t === 'co-host' && f.enabled);
+    guest.send({ t: 'card', card: REVENUE_CARD });
+    await host.waitFor(f => f.t === 'card' && f.id === id);
+    const late = await h.guest('late', 'Sam', joined.code);
+    expect(late.frame).toMatchObject({ participants: expect.arrayContaining([expect.objectContaining({ id, coHost: true })]) });
+    await late.client.waitFor(f => f.t === 'card' && f.id === id);
+    guest.send({ t: 'end' });
+    await guest.waitFor(f => f.t === 'error' && f.message.includes('end'));
+    host.send({ t: 'moderate', action: 'demote', id });
+    await late.client.waitFor(f => f.t === 'card-cleared' && f.id === id);
+    guest.send({ t: 'card', card: REVENUE_CARD });
+    guest.send({ t: 'chat', text: 'done' });
+    await host.waitFor(f => f.t === 'chat' && f.text === 'done');
+    expect(host.of('card').filter(f => f.id === id)).toHaveLength(1);
+  });
+
   it('forwards a valid card to the room', async () => {
     const h = await harness();
     const { joined } = await h.host('host', 'Priya');
-    const { client: ana } = await h.guest('ana', 'Ana', joined.code);
+    const { client: ana, frame: seat } = await h.guest('ana', 'Ana', joined.code);
+    if (seat.t !== 'joined') throw new Error('Expected guest');
+    h.client('host').send({ t: 'moderate', action: 'promote', id: seat.selfId });
+    await ana.waitFor(f => f.t === 'co-host' && f.enabled);
     ana.send({ t: 'card', card: REVENUE_CARD, topic: 'our Q3 revenue' });
 
     const frame = await h.client('host').waitFor((f) => f.t === 'card');
@@ -457,7 +489,10 @@ describe('card broadcast', () => {
   it('drops an invalid card instead of fanning it out, and keeps the connection', async () => {
     const h = await harness();
     const { joined } = await h.host('host', 'Priya');
-    const { client: ana } = await h.guest('ana', 'Ana', joined.code);
+    const { client: ana, frame: seat } = await h.guest('ana', 'Ana', joined.code);
+    if (seat.t !== 'joined') throw new Error('Expected guest');
+    h.client('host').send({ t: 'moderate', action: 'promote', id: seat.selfId });
+    await ana.waitFor(f => f.t === 'co-host' && f.enabled);
 
     for (const bad of [{ nope: true }, null, 'a string', 42, []]) {
       ana.send({ t: 'card', card: bad });
@@ -474,7 +509,10 @@ describe('card broadcast', () => {
   it('clears a card when its owner takes it off air', async () => {
     const h = await harness();
     const { joined } = await h.host('host', 'Priya');
-    const { client: ana } = await h.guest('ana', 'Ana', joined.code);
+    const { client: ana, frame: seat } = await h.guest('ana', 'Ana', joined.code);
+    if (seat.t !== 'joined') throw new Error('Expected guest');
+    h.client('host').send({ t: 'moderate', action: 'promote', id: seat.selfId });
+    await ana.waitFor(f => f.t === 'co-host' && f.enabled);
     ana.send({ t: 'card', card: REVENUE_CARD });
     await h.client('host').waitFor((f) => f.t === 'card');
     ana.send({ t: 'card-cleared' });

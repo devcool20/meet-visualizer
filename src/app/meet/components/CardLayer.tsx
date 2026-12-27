@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, memo, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Pencil } from "@/app/components/InkIcons";
 import { RotateCw, Trash2 } from "lucide-react";
@@ -53,43 +53,7 @@ type Gesture =
       byPinch: boolean;
     }
   | { mode: "resize"; span: number; scale: number };
-// Each viewer may order the grid differently. Keep placement relative to
-// the owner's visible tile, intersected with the area clear of the docks.
-function CardSeat({owner, children}: {owner:string; children:ReactNode}) {
-  const seat = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = seat.current!;
-    const layer = el.parentElement!;
-    const canvas = layer.parentElement!;
-    const size = new ResizeObserver(measure);
-    function measure() {
-      const tile = Array.from(canvas.querySelectorAll<HTMLElement>(".native-grid [data-seat]"))
-        .find(node=>node.dataset.seat===owner);
-      if (!tile) {
-        el.removeAttribute("style");
-        return;
-      }
-      const r = tile.getBoundingClientRect();
-      const b = layer.getBoundingClientRect();
-      const gap = 8;
-      el.style.inset = [Math.max(0,r.top-b.top+gap), Math.max(0,b.right-r.right+gap),
-        Math.max(0,b.bottom-r.bottom+gap), Math.max(0,r.left-b.left+gap)].map(n=>n+"px").join(" ");
-    }
-    function observe() {
-      size.disconnect();
-      size.observe(layer);
-      canvas.querySelectorAll(".native-grid [data-seat]").forEach(tile=>size.observe(tile));
-      measure();
-    }
-    const changes = new MutationObserver(events=>{
-      if(events.some(e=>e.target===canvas || (e.target as Element).classList?.contains("native-grid"))) observe();
-    });
-    changes.observe(canvas,{childList:true,subtree:true});
-    observe();
-    return ()=>{size.disconnect();changes.disconnect()};
-  },[owner]);
-  return <div className="card-seat" data-local={!owner || undefined} ref={seat}>{children}</div>;
-}
+
 
 export function CardLayer({
   cards,
@@ -556,6 +520,8 @@ export function CardLayer({
           <Trash2 size={17} /> {drawing.trashReady ? "Release to delete drawing" : "Drop drawing here"}
         </button>
       )}
+      <div className="presentation-grid" data-right={cards.length > 1 &&
+        (cards[0].card.roomPlacement?.x ?? (cards[0].card.position === "left" ? 0 : 1)) > .5}>
       {cards.map((entry) => {
         const chart = chartFor(entry.card, entry.visualization);
         const paired = !!chart && !entry.card.insightHidden && !(entry.isSelf && ownInsight?.hidden);
@@ -563,7 +529,8 @@ export function CardLayer({
         const figures = entry.card.blocks.flatMap(b => b.kind === "metric_row" ? b.items : []);
         const secondaryActive = entry.isSelf && targetingInsight.current;
         return (
-          <CardSeat key={entry.isSelf ? entry.ownerId + ':local-answer' : entry.ownerId + ':' + entry.card.id} owner={entry.isSelf ? "" : entry.ownerId}>
+          <Fragment key={entry.ownerId}>
+          <div className="card-seat" data-local={entry.isSelf || undefined}>
             {entry.isSelf && held && onDismiss && (
               <button type="button" className="card-drop-target" data-armed={removing} onClick={() => {
                 finish();
@@ -576,7 +543,6 @@ export function CardLayer({
             <MovableRoomCard
               card={entry.card}
               fixedAnswerAnchor={entry.fixedAnswerAnchor}
-              paired={paired}
               renderContent={collapsed => <AnswerReveal pending={!!entry.pending} label={entry.pending ? entry.card.title : undefined}>
                 {entry.renderContent ? entry.renderContent(collapsed) : chart ?
                 <article className="stage-fact stage-fact-live" data-collapsed={collapsed}>
@@ -594,20 +560,21 @@ export function CardLayer({
               override={entry.isSelf && !secondaryActive ? draft : null}
               onUpdate={onUpdate}
             />
-            {chart && paired && <MovableRoomCard
+          </div>
+            {chart && paired && <div className="card-seat" data-local={entry.isSelf || undefined}><MovableRoomCard
               card={{ ...entry.card, id: entry.card.id + "-insight", title: chart.measure + " insight",
                 roomPresentation: entry.card.insightPresentation ?? "normal",
                 roomScale: entry.card.insightScale ?? 1,
                 roomPlacement: entry.card.insightPlacement ?? { x: left ? 1 : 0, y: 0 } }}
-              paired editable={entry.isSelf} grabbed={secondaryActive && held}
+              editable={entry.isSelf} grabbed={secondaryActive && held}
               override={entry.isSelf ? { ...ownInsight?.patch, ...(secondaryActive ? draft : {}) } : null}
               onUpdate={updateInsight} onDismiss={entry.isSelf ? dismissInsight : undefined}
               renderContent={collapsed => <ChartInsight chart={chart} companion={entry.companion} card={entry.card} compact collapsed={collapsed} />}
-            />}
-          </CardSeat>
+            /></div>}
+          </Fragment>
         );
       })}
-
+      </div>
     </div>
   );
 }

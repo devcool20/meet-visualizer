@@ -61,8 +61,13 @@ export function NativeCardLayer({ drawingDock }: { drawingDock: HTMLDivElement |
         isSelf: true,
         prompt: ctx.stash.cardTopic,
       });
-    return [...latest.values()];
-  }, [ctx.roomCards, ctx.selfId, ctx.stash.card, ctx.stash.cardTopic, ctx.stash.phase, ctx.displayName, ctx.vault.answer, ctx.vault.question, ctx.vault.selected, ctx.vault.token, ctx.vault.progress, ctx.vault.pendingPlacement]);
+    // Keep the host first and other presenters stable across drag updates.
+    const order = [ctx.hostId, ...Array.from(latest.keys()).sort()];
+    return [...latest.values()].sort((a, b) => {
+      if (!ctx.canPresent && a.isSelf !== b.isSelf) return a.isSelf ? 1 : -1;
+      return order.indexOf(a.ownerId) - order.indexOf(b.ownerId);
+    });
+  }, [ctx.hostId, ctx.canPresent, ctx.roomCards, ctx.selfId, ctx.stash.card, ctx.stash.cardTopic, ctx.stash.phase, ctx.displayName, ctx.vault.answer, ctx.vault.question, ctx.vault.selected, ctx.vault.token, ctx.vault.progress, ctx.vault.pendingPlacement]);
   return (
     <CardLayer
       cards={cards}

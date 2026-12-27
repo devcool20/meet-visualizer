@@ -142,6 +142,7 @@ export interface UseMeetingSocketResult {
   code: string | null;
   roomId: string | null;
   isHost: boolean;
+  isCoHost: boolean;
   hostId: string | null;
   /** Everyone except self, in join order. */
   participants: MeetingParticipant[];
@@ -184,6 +185,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
   const [selfId, setSelfId] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [isCoHost, setIsCoHost] = useState(false);
   const [isHost, setIsHost] = useState(false);
   const [hostId, setHostId] = useState<string | null>(null);
   const [participants, setParticipants] = useState<MeetingParticipant[]>([]);
@@ -250,13 +252,15 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         attemptRef.current = 0;
         seatedRef.current = true;
         terminalRef.current = false;
+        selfIdRef.current = msg.selfId;
         setSelfId(msg.selfId);
         setSpeechToken(msg.speechToken ?? null);
         setVaultSeat(msg.vaultSeat ?? null);
         setCode(msg.code);
         setRoomId(msg.roomId);
+        setIsCoHost(false);
         setIsHost(msg.role === 'host');
-        setHostId(msg.role === 'host' ? msg.selfId : null);
+        setHostId(msg.role === 'host' ? msg.selfId : msg.participants.find(p => p.role === 'host')?.id ?? null);
         setParticipants(msg.participants);
         setRtc(msg.rtc);
         setWaitingForHost(false);
@@ -341,7 +345,13 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       case 'mute-request':
         setMuteRequestedBy(msg.by);
         return;
+      case 'co-host':
+        if (msg.id === selfIdRef.current) setIsCoHost(msg.enabled);
+        else setParticipants(prev => prev.map(p => p.id === msg.id ? { ...p, coHost: msg.enabled } : p));
+        return;
       case 'host-migrated':
+        if (msg.hostId === selfIdRef.current) setIsCoHost(false);
+        setParticipants(prev => prev.map(p => p.id === msg.hostId ? { ...p, role: 'host', coHost: false } : p));
         setHostId(msg.hostId);
         setIsHost(msg.hostId === selfIdRef.current);
         return;
@@ -526,7 +536,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       vaultSeat,
       code,
       roomId,
-      isHost,
+      isHost, isCoHost,
       hostId,
       participants,
       rtc,
@@ -551,7 +561,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       vaultSeat,
       code,
       roomId,
-      isHost,
+      isHost, isCoHost,
       hostId,
       participants,
       rtc,

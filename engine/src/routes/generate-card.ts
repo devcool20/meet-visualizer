@@ -124,8 +124,8 @@ export function createGenerateCardRouter(
       },
     });
 
-    // Push over WS only when card is room-visible (never broadcast private conversational replies)
-    const session = outcome.card.visibility === 'private' ? null : findSessionByUserId(req.user!.id);
+    // Native meetings publish only through the role-checked meeting socket.
+    const session = _context === 'meeting' || outcome.card.visibility === 'private' ? null : findSessionByUserId(req.user!.id);
     if (session) {
       session.send({
         t: 'show',

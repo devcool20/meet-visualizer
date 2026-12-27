@@ -596,6 +596,7 @@ this.detach(room, targetId);
       return frames;
     }
     room.participants.delete(connId);
+    room.cards = room.cards.filter(card => card.byId !== connId);
     room.sketches.delete(connId);
     room.lastActivityAt = this.now();
 
@@ -605,6 +606,7 @@ this.detach(room, targetId);
       const heir = [...room.participants.values()].sort((a, b) => a.participant.joinedAt - b.participant.joinedAt)[0];
       if (heir) {
         heir.participant.role = 'host';
+        delete heir.participant.coHost;
         room.hostId = heir.participant.id;
         frames.push({ t: 'host-migrated', hostId: heir.participant.id });
       } else {
@@ -729,6 +731,7 @@ this.detach(room, targetId);
         return [{ t: 'sketch', id: connId, sketch: frame.sketch }];
       }
       case 'card': {
+        if (room.hostId !== connId && !entry.participant.coHost) return [];
         // Cards are validated with the card-spec authority before fan-out. A
         // rejected card never reaches another participant's screen.
         const parsed = parseCard(frame.card);

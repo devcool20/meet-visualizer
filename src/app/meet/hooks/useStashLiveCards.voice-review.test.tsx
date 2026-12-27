@@ -2,7 +2,9 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { useStashLiveCards, type SpeechRecognitionLike, type SpeechRecognitionResultEventLike, type UseStashLiveCardsResult } from './useStashLiveCards';
-vi.mock('@/lib/api', () => ({ getApiClient: () => ({ listCards: async () => [] }), ApiError: class extends Error {} }));
+vi.mock('@/lib/api', () => ({ getApiClient: () => ({ listCards: async () => [], generateCard: async () => ({
+  card: { v: 1, id: 'local', revision: 1, visibility: 'room', title: 'Result', blocks: [{ kind: 'text', paragraphs: ['Answer'] }] }
+}) }), ApiError: class extends Error {} }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 it('reviews a cleaned final voice transcript and sends only the edited question', async () => {
@@ -48,5 +50,27 @@ it('reviews a cleaned final voice transcript and sends only the edited question'
   expect(state.voiceDraft).toBeNull();
   expect(privateAsk).toHaveBeenCalledTimes(2);
   expect(onBroadcast).not.toHaveBeenCalled();
+  act(() => root.unmount());
+});
+
+it('keeps a guest answer local through promotion and only shares new answers', async () => {
+  let state!: UseStashLiveCardsResult;
+  const onBroadcast = vi.fn();
+  const getAccessToken = async () => 'test';
+  function Harness({ canPresent }: { canPresent: boolean }) {
+    state = useStashLiveCards({ canPresent, active: true, roomCode: 'test', onBroadcast,
+      getAccessToken, onCleared: vi.fn(),
+      settings: { reducedMotion: true, position: 'auto', autoDismissMs: 10000 } });
+    return null;
+  }
+  const root = createRoot(document.createElement('div'));
+  await act(async () => root.render(<Harness canPresent={false} />));
+  await act(async () => { await state.generateFrom('Explain a rainbow'); });
+  expect(state.card?.visibility).toBe('private');
+  await act(async () => root.render(<Harness canPresent />));
+  act(() => state.updateOnAir({ roomPlacement: { x: 1, y: 0 } }));
+  expect(onBroadcast).not.toHaveBeenCalled();
+  await act(async () => { await state.generateFrom('Explain the ocean'); });
+  expect(onBroadcast).toHaveBeenCalledTimes(1);
   act(() => root.unmount());
 });

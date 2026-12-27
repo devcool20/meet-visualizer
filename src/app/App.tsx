@@ -153,7 +153,7 @@ function Meadow() {
 
 const questions = [
   ["How do I join a call?","Open the meeting room and paste your invite link or code. You can check your camera and microphone before joining."],
-  ["Who sees my answers?","General cards are shared in the room. Answers from your private vault are visible only to you."],
+  ["Who sees my answers?","Hosts and co-hosts share internet and vault answers with everyone in the meeting. Other participants see their own internet answers privately."],
   ["Which documents can I use?","Add PDF, DOCX, CSV or XLSX files up to 12 MB each in Vaults. Wait for the document to be ready before asking a question."],
   ["Do I need to use gestures?","No. Drag a card with your mouse or touch, or focus the card and use the arrow keys. Use the buttons to change its size."],
   ["Do I need an account?","You can join a room using an invite link and a display name. Guest vaults are tied to the browser where you created them."],

@@ -61,6 +61,7 @@ export interface UseStashLiveCardsOptions {
   roomCards?: RoomCardEntry[];
   speechTerms?: string[];
   speechToken?: string | null;
+  canPresent?: boolean;
   privateScope?: string;
   privateAsk?: (text: string, signal: AbortSignal) => Promise<void>;
   /** Ephemeral meeting context (speaker, roster, recent finalized captions) forwarded for grounded dialogue. */
@@ -259,6 +260,8 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
   const [library, setLibrary] = useState<ApiCard[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
 
+  const presenter = useRef(opts.canPresent);
+  presenter.current = opts.canPresent;
   const privateScope = useRef(opts.privateScope);
   privateScope.current = opts.privateScope;
   const stopCapture = useRef<((submit: boolean) => void) | null>(null);
@@ -307,6 +310,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
       }
       setVoiceDraft(null);
       const scope = privateScope.current;
+      const privateAtRequest = presenter.current === false;
       const previous = onAir.current;
       const history = Array.from(memory.current.values()).reverse();
       const corrected = opts.privateAsk ? null : correctedQuestion(text, previous ? [previous.topic, ...history] : history);
@@ -384,11 +388,12 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
             : parsed.value.roomPlacement;
         const placed = {
           ...parsed.value,
+          ...(privateAtRequest || presenter.current === false ? { visibility: 'private' as const } : {}),
           roomPlacement: lastPlacement.current ?? defaultPrivatePlacement ?? parsed.value.roomPlacement,
           position: parsed.value.position ?? settingsRef.current.position,
         };
         onAir.current = { card: placed, topic: options.topicLabel ?? corrected ?? text };
-        if (placed.visibility !== 'private') {
+        if (parsed.value.visibility !== 'private') {
           remember(placed, options.topicLabel ?? corrected ?? text);
         }
         publishedVoiceCard.current = options.voice ? placed.id : null;
@@ -447,7 +452,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     }
     setError(null);
     publishedVoiceCard.current = null;
-    const placed = { ...parsed.value, roomPlacement:lastPlacement.current ?? parsed.value.roomPlacement };
+    const placed = { ...parsed.value, ...(presenter.current === false ? { visibility: 'private' as const } : {}), roomPlacement:lastPlacement.current ?? parsed.value.roomPlacement };
     onAir.current = { card: placed, topic: topic ?? placed.title };
     remember(placed, topic);
     stopCapture.current?.(false);
@@ -457,7 +462,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     setCard(placed);
     setPhase('live');
     setLastPrompt(topic ?? placed.title);
-    callbacksRef.current.onBroadcast(placed, topic ?? placed.title);
+    if (placed.visibility !== 'private') callbacksRef.current.onBroadcast(placed, topic ?? placed.title);
   }, [remember, clearTimers]);
 
   const updateOnAir = useCallback((patch: CardUpdate) => {
@@ -467,7 +472,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     const next = { ...current.card, ...patch, revision: current.card.revision + 1 };
     onAir.current = { card: next, topic: current.topic };
     setCard(next);
-    callbacksRef.current.onBroadcast(next, current.topic);
+    if (presenter.current !== false && next.visibility !== 'private') callbacksRef.current.onBroadcast(next, current.topic);
   }, []);
 
   const dismiss = useCallback(() => {

@@ -46,6 +46,7 @@ export const DEFAULT_PARTICIPANT_STATE: ParticipantState = {
 };
 
 export interface MeetingParticipant {
+  coHost?: boolean;
   /** Stable-per-connection id. Comparisons use this, never the name. */
   id: string;
   name: string;
@@ -141,7 +142,7 @@ export type MeetingClientMsg =
   | { t: 'card'; card: unknown; topic?: string; askedAt?: number; visualization?: VaultChart; companion?: VaultChart }
   | { t: 'sketch'; sketch: MeetingSketch | null }
   | { t: 'card-cleared' }
-  | { t: 'moderate'; action: 'admit' | 'deny' | 'remove' | 'mute-request'; id: string }
+  | { t: 'moderate'; action: 'admit' | 'deny' | 'remove' | 'mute-request' | 'promote' | 'demote'; id: string }
   | { t: 'leave' }
   | { t: 'end' }
   | { t: 'ping' };
@@ -203,6 +204,7 @@ export type MeetingServerMsg =
   | { t: 'removed'; by: string }
   | { t: 'mute-request'; by: string }
   /** Host left; the earliest remaining participant is promoted. */
+  | { t: 'co-host'; id: string; enabled: boolean }
   | { t: 'host-migrated'; hostId: string }
   | { t: 'ended'; by: string }
   | { t: 'error'; code: MeetingErrorCode; message: string }

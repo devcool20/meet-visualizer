@@ -25,6 +25,11 @@ export function PeoplePanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <p role="status" className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        {ctx.isHost ? "Hosts and co-hosts present cards from the internet and their own vaults. Only you can end the meeting."
+          : ctx.canPresent ? "You’re a co-host. Your internet and vault cards are shared with everyone."
+          : "Your internet cards are private. The host can make you a co-host to present cards."}
+      </p>
       {ctx.pendingJoiners.length > 0 ? (
         <section className="border-b border-border p-3">
           <h3 className="flex items-center gap-2 px-1 pb-2 text-[0.6875rem] uppercase tracking-[0.14em] text-brand">
@@ -65,8 +70,8 @@ export function PeoplePanel() {
         ) : (
           <ul className="flex flex-col gap-0.5">
             {others.map((p) => (
-              <li key={p.id} className="flex items-center gap-1">
-                <div className="min-w-0 flex-1">
+              <li key={p.id} className="flex flex-wrap items-center gap-1 border-b border-border py-2">
+                <div className="min-w-0 basis-3/5 grow">
                   <PersonRow participant={p} />
                 </div>
                 {ctx.isHost ? (
@@ -83,6 +88,12 @@ export function PeoplePanel() {
                     </IconAction>
                   </div>
                 ) : null}
+                {ctx.isHost && <button type="button"
+                  className="ml-auto rounded-full bg-secondary px-3 py-2 text-xs font-medium text-foreground hover:text-[var(--signal-violet)]"
+                  aria-label={p.coHost ? "Remove co-host role from " + p.name : "Make " + p.name + " co-host"}
+                  onClick={() => ctx.setCoHost(p.id, !p.coHost)}>
+                  {p.coHost ? "Remove co-host role" : "Make co-host"}
+                </button>}
               </li>
             ))}
           </ul>
@@ -119,9 +130,9 @@ function PersonRow({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 truncate text-[0.875rem] text-foreground">
           {participant.name}
-          {participant.role === 'host' ? (
+          {participant.role === 'host' || participant.coHost ? (
             <span className="rounded-full bg-brand/15 px-1.5 py-px text-[0.625rem] uppercase tracking-wide text-brand">
-              Host
+              {participant.role === 'host' ? 'Host' : 'Co-host'}
             </span>
           ) : null}
           {participant.state.handRaised ? <span className="text-brand">✋</span> : null}

@@ -24,7 +24,7 @@ export function MeetingVaultSelector() {
       </Choice></label>}
     {vault.error && vault.requested && <button type="button" onClick={()=>void vault.select(vault.requested)}>Retry vault</button>}
     {current && <VaultChartSelect value={vault.chartPreference} onChange={vault.setChartPreference} />}
-    <p role="status">{vault.changing ? "Switching source…" : !vault.listing ? "Loading vaults…" : !vaults.length && !error ? "Add a vault in your dashboard first." : "Vault charts share with the room; greetings stay private."}</p>
+    <p role="status">{vault.changing ? "Switching source…" : !vault.listing ? "Loading vaults…" : !vaults.length && !error ? "Add a vault in your dashboard first." : "Vault answers are shared with everyone. Greetings and clarifications stay private."}</p>
     {(error || vault.error) && <p role="alert">{error || vault.error}</p>}
     </div>
   </details>;

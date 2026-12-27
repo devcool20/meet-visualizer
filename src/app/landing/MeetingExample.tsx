@@ -229,7 +229,7 @@ export default function MeetingExample() {
     </section>
     <section id="features" className="sky-story">
       <div><InkHeading>Your reports,<br/><span className="story-accent">within reach.</span></InkHeading>
-        <p>Add a document to a vault before your call. Choose that vault when you ask a question. Only you see the answer.</p>
+        <p>Add a document to a vault before your call. As host or co-host, choose your vault to show the room an answer from your files.</p>
         <Link to="/dashboard">Open your vaults <ArrowUpRight size={16}/></Link>
       </div>
       <div className="demo-report">

@@ -99,7 +99,7 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     }
   }
 
-  // Bind only after the server grants this host a seat. Rebind on reconnect.
+  // Preserve a pending selection through connection loss.
   useEffect(() => {
     if (identity && requested) void select(requested);
   }, [identity]);

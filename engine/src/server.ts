@@ -137,7 +137,8 @@ export async function buildApp() {
   const vaultSeats = new Map<string, string>();
   const vaults = createVaultService(token => {
     const id = vaultSeats.get(token);
-    return !!id && meetingRegistry.locateParticipant(id)?.room.hostId === id;
+    const found = id && meetingRegistry.locateParticipant(id);
+    return !!found && (found.room.hostId === id || !!found.entry.participant.coHost);
   }, authProvider, token => {
     const id = vaultSeats.get(token);
     const found = id && meetingRegistry.locateParticipant(id);

@@ -53,6 +53,7 @@ export const participantStateSchema = z
 export const meetingParticipantSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().min(1).max(MEETING_LIMITS.nameMax),
+  coHost: z.boolean().optional(),
   role: z.enum(['host', 'guest']),
   state: participantStateSchema,
   joinedAt: z.number(),
@@ -135,7 +136,7 @@ export const meetingClientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('card-cleared') }),
   z.object({
     t: z.literal('moderate'),
-    action: z.enum(['admit', 'deny', 'remove', 'mute-request']),
+    action: z.enum(['admit', 'deny', 'remove', 'mute-request', 'promote', 'demote']),
     id: z.string().min(1).max(64),
   }),
   z.object({ t: z.literal('leave') }),
@@ -206,6 +207,7 @@ export const meetingServerMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('admit-request'), request: z.object({ id: z.string(), name: z.string() }) }),
   z.object({ t: z.literal('removed'), by: z.string() }),
   z.object({ t: z.literal('mute-request'), by: z.string() }),
+  z.object({ t: z.literal('co-host'), id: z.string(), enabled: z.boolean() }),
   z.object({ t: z.literal('host-migrated'), hostId: z.string() }),
   z.object({ t: z.literal('ended'), by: z.string() }),
   z.object({ t: z.literal('error'), code: z.string(), message: z.string() }),
@@ -242,6 +244,7 @@ export function publicParticipant(p: MeetingParticipant): MeetingParticipant {
     id: p.id,
     name: p.name,
     role: p.role,
+    ...(p.coHost ? { coHost: true } : {}),
     state: { ...DEFAULT_PARTICIPANT_STATE, ...p.state },
     joinedAt: p.joinedAt,
   };

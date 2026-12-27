@@ -88,6 +88,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
       if (found.room.participants.has(card.byId)) conn.send({
         t: 'card', id: card.byId, name: card.byName,
         card: card.card, topic: card.topic, at: card.at,
+        visualization: card.visualization, companion: card.companion,
       });
     }
   }
@@ -271,6 +272,17 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
 
         case 'moderate': {
           if (!session.code) return;
+          if (msg.action === 'promote' || msg.action === 'demote') {
+            const room = registry.locateParticipant(session.id)?.room;
+            if (!room || room.hostId !== session.id) return error('not_host', 'Only the host can change co-hosts');
+            const target = room.participants.get(msg.id);
+            const enabled = msg.action === 'promote';
+            if (!target || msg.id === session.id || !!target.participant.coHost === enabled) return;
+            target.participant.coHost = enabled;
+            registry.broadcast(room, [{ t: 'co-host', id: msg.id, enabled }]);
+            if (!enabled) registry.broadcast(room, registry.handle(msg.id, { t: 'card-cleared' }));
+            return;
+          }
           if (msg.action === 'admit') {
             const result = registry.admit(session.code, session.id, msg.id);
             if (result.kind === 'error') return error(result.code, result.message);

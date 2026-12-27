@@ -52,7 +52,7 @@ export const guides = [
       ],
       [
         "Let people in",
-        "If host approval is on, guests wait for the host to admit them. Open People in More meeting controls to see who’s in the room.",
+        "If host approval is on, guests wait for the host to admit them. In More meeting controls, open People. As host, choose Make co-host or Remove co-host role beside a participant. Co-hosts can present cards from their own vaults. Only the host can end the meeting.",
       ],
       [
         "Talk without interrupting",
@@ -88,7 +88,7 @@ export const guides = [
       ],
       [
         "Use it in a meeting",
-        "As host, open Vault and select the vault. Check that the button says Ask vault before asking about private documents. Switch vaults when you change projects.",
+        "As host or co-host, open Vault and select the vault. Check that the button says Ask vault before asking about private documents. Switch vaults when you change projects.",
       ],
       [
         "Update a file",
@@ -136,7 +136,7 @@ export const guides = [
     name: "Questions & cards",
     title: "Ask for a useful answer",
     intro:
-      "Use Ask for a general or web question you can share with the room. Use Ask vault for private answers based on the selected files.",
+      "Hosts and co-hosts share Ask and Ask vault answers with everyone. Other participants can use Ask for private internet answers.",
     steps: [
       [
         "Speak or type",
@@ -280,7 +280,7 @@ export const guides = [
       ],
       [
         "In the room",
-        "General cards and shared screens are visible to others. Private vault cards can still be exposed if you share the window showing them or distribute a saved meeting. Check both before you share.",
+        "Everyone sees the cards presented by hosts and co-hosts. Sharing your screen can also reveal private answers. Check the window before sharing.",
       ],
     ],
     link: "/privacy",
