@@ -1,0 +1,32 @@
+engine/src/generation/card-generator.ts
+  h_19ce13e54ae879 267-272,513
+engine/src/meeting/registry.test.ts
+  h_19ce13e54ae879 545-570
+engine/src/meeting/registry.ts
+  h_19ce13e54ae879 74-80,124-125,321,431,731-734,738-749,856-867,894
+engine/src/meeting/signaling.test.ts
+  h_19ce13e54ae879 404-439
+engine/src/meeting/signaling.ts
+  h_19ce13e54ae879 94-96,129,163,352,420
+packages/meeting-spec/src/types.ts
+  h_19ce13e54ae879 141-142,181-189,209-210,239-240
+packages/meeting-spec/src/validate.ts
+  h_19ce13e54ae879 124,168,171-177,197-207
+src/app/meet/MeetingProvider.tsx
+  h_19ce13e54ae879 292-294,296-315,337,656-658,661-662,664,667-673
+src/app/meet/components/MeetingControls.tsx
+  h_19ce13e54ae879 397,399
+src/app/meet/hooks/useMeetingSocket.ts
+  h_19ce13e54ae879 26,56-63,161-164,208-209,263,274,330-354,405-406,588-589,615-616
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a56a0b17664b4e90223f54c3653d90fadb614cf",
+  "prompts": {},
+  "humans": {
+    "h_19ce13e54ae879": {
+      "author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
