@@ -264,7 +264,12 @@ export class CardGenerator {
         publicFact(utterance) &&
         !['visual', 'sample'].includes(requestIntent(utterance));
       const fresh = web && liveFact.test(utterance);
-      const cacheKey = userKey(userId, web ? 'web-v2' : 'answer-v10', hash);
+      const spokenKey = sessionCtx.recentUtterances.slice(-8).map((u) => `${u.speaker}:${u.text}`).join('|');
+      const cacheKey = userKey(
+        userId,
+        web ? 'web-v2' : 'answer-v10',
+        spokenKey ? `${hash}:${createHash('sha256').update(spokenKey).digest('hex').slice(0, 12)}` : hash,
+      );
       const cached = fresh || followUpLike ? null : await this.deps.cache.get(cacheKey);
       if (cached) {
         const spec = JSON.parse(cached);
@@ -505,7 +510,7 @@ export class CardGenerator {
         (web
           ? `\nToday is ${new Date().toISOString().slice(0, 10)}. Prefer dated recent web search excerpts. Never infer zero/absence from missing details.`
           : '');
-      const promptCtxSummary = sessionCtx.cardLedger.length || sessionCtx.participants.length
+      const promptCtxSummary = sessionCtx.cardLedger.length || sessionCtx.participants.length || sessionCtx.recentUtterances.length
         ? JSON.stringify(compactPromptContext(sessionCtx))
         : undefined;
       const userPrompt =

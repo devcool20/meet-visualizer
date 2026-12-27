@@ -289,17 +289,30 @@ const joinIntent = useMemo<JoinIntent>(() => {
         .slice(0, 11)
         .map((p) => ({ name: p.name, role: p.role })),
     ];
-    // Only log live speech into sessionContext/speechBrief when Context tracking is explicitly ON.
-    // Merges local on-device utterances (for Context-on + Captions-off mode) with remote finalized captions.
+    // Only log/consume live speech into sessionContext/speechBrief when Context tracking is explicitly ON.
+    // Merges the shared room context pool (silent context lines from all participants + finalized captions),
+    // live finalized captions (for older engines), and local on-device utterances with 5s dedupe.
     const finalizedCaptions = contextOn
-      ? [
-          ...localContextLog,
-          ...socket.captions
-            .filter((c) => c.final && c.text.trim() && c.id !== socket.selfId)
-            .map((c) => ({ speaker: c.name, text: c.text, at: c.at })),
-        ]
-          .sort((a, b) => a.at - b.at)
-          .slice(-30)
+      ? (() => {
+          const candidates = [
+            ...socket.contextPool.map((c) => ({ speaker: c.name, text: c.text, at: c.at })),
+            ...socket.captions
+              .filter((c) => c.final && c.text.trim())
+              .map((c) => ({ speaker: c.name, text: c.text, at: c.at })),
+            ...localContextLog,
+          ].sort((a, b) => a.at - b.at);
+          const deduped: Array<{ speaker: string; text: string; at: number }> = [];
+          for (const item of candidates) {
+            const cleanText = item.text.trim();
+            if (!cleanText) continue;
+            const norm = cleanText.toLowerCase();
+            const isDup = deduped.some(
+              (prev) => prev.speaker === item.speaker && prev.text.toLowerCase() === norm && Math.abs(item.at - prev.at) < 5000,
+            );
+            if (!isDup) deduped.push({ speaker: item.speaker, text: cleanText, at: item.at });
+          }
+          return deduped.slice(-30);
+        })()
       : [];
     const recentCaptions = finalizedCaptions.slice(-10);
     const speechBrief = contextOn
@@ -321,7 +334,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
       recentCaptions,
       ...(speechBrief?.digest ? { speechBrief } : {}),
     };
-  }, [intent.code, effectiveName, socket.isHost, socket.participants, socket.captions, socket.selfId, contextOn, localContextLog]);
+  }, [intent.code, effectiveName, socket.isHost, socket.participants, socket.contextPool, socket.captions, contextOn, localContextLog]);
 
   const vault = useMeetingVault(vaultSeat, canPresent || (intent.mode === "create" && !joined) ? vaultIdentity.owner : undefined, vaultIdentity.token, sessionContext);
 
@@ -640,17 +653,24 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   /**
    * Device-side speech recognition shared cleanly between two independent toggles:
-   * - `captionsOn` broadcasts live on-screen captions to the room.
-   * - `contextOn` logs finalized speech locally into the Live Context Board & prompt context
-   *   (instant local update, zero Deepgram credits, works even while captions are hidden).
+   * - `captionsOn` broadcasts live on-screen captions to the room (and the engine indexes final captions into the room context pool).
+   * - `contextOn` contributes finalized speech silently to the room's shared context pool (zero Deepgram credits,
+   *   works even while captions are hidden) and merges everyone's pooled speech into queries and the Live Context Board.
    */
   const selfSpeakerLabel = effectiveName?.trim() || (socket.isHost ? 'Host' : 'Participant');
+  const sharedContextRef = useRef(socket.sharedContext);
+  sharedContextRef.current = socket.sharedContext;
   useCaptionBroadcast({
-    enabled: (captionsOn || contextOn) && joined && stash.phase !== 'listening',
+    enabled: (captionsOn || (contextOn && captionsSupported())) && joined && stash.phase !== 'listening',
     onCaption: (text, final) => {
       if (captionsOn) socket.send({ t: 'caption', text, final });
-      if (contextOn && final && text.trim()) {
-        setLocalContextLog((prev) => [...prev, { speaker: selfSpeakerLabel, text: text.trim(), at: Date.now() }].slice(-30));
+      if (contextOn && final) {
+        const clean = text.trim();
+        if (!clean) return;
+        setLocalContextLog((prev) => [...prev, { speaker: selfSpeakerLabel, text: clean, at: Date.now() }].slice(-30));
+        if (!captionsOn && sharedContextRef.current) {
+          socket.send({ t: 'context', text: clean });
+        }
       }
     },
     onError: setCaptionError,

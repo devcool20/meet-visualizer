@@ -71,6 +71,13 @@ export interface CaptionLine {
   at: number;
 }
 
+export interface ContextPoolLine {
+  id: string;
+  name: string;
+  text: string;
+  at: number;
+}
+
 export interface RoomCardEntry extends MeetingCardFrame {
   /** Who put this card on their camera. */
   byId: string;
@@ -114,6 +121,8 @@ interface Room {
   waiting: WaitingEntry[];
   chat: ChatMessage[];
   captions: CaptionLine[];
+  /** Shared room-wide pool of finalized spoken context (silent context lines + finalized captions). */
+  contextPool: ContextPoolLine[];
   sketches: Map<string, import('@stash/meeting-spec').MeetingSketch>;
   cards: RoomCardEntry[];
   shownCards: RoomCardEntry[];
@@ -309,6 +318,7 @@ export class MeetingRegistry {
       waiting: [],
       chat: [],
       captions: [],
+      contextPool: [],
       sketches: new Map(),
       cards: [],
       shownCards: [],
@@ -418,6 +428,7 @@ create(
         waiting: [],
         chat: [],
         captions: [],
+        contextPool: [],
       sketches: new Map(),
         cards: [],
         shownCards: [],
@@ -717,9 +728,24 @@ this.detach(room, targetId);
           }
         }
         room.captions.push(line);
-        if (line.final) room.archiveCaptions.push(line);
+        if (line.final) {
+          room.archiveCaptions.push(line);
+          this.appendContextPool(room, connId, name, text, line.at);
+        }
         if (room.captions.length > MEETING_LIMITS.captionBuffer) room.captions.shift();
         return [{ t: 'caption', id: connId, name, text, final: frame.final, at: line.at }];
+      }
+      case 'context': {
+        const text = frame.text
+          .replace(/[\u0000-\u001F\u007F]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, MEETING_LIMITS.captionMax);
+        if (!text) return [];
+        const name = entry.participant.name;
+        const at = this.now();
+        if (!this.appendContextPool(room, connId, name, text, at)) return [];
+        return [{ t: 'context', id: connId, name, text, at }];
       }
       case 'reaction': {
         if (!MEETING_REACTIONS.includes(frame.emoji as MeetingReaction)) return [];
@@ -827,6 +853,18 @@ for (const entry of room.participants.values()) {
     return this.rooms.get(key) ?? null;
   }
 
+  private appendContextPool(room: Room, id: string, name: string, text: string, at: number): boolean {
+    const norm = text.toLowerCase();
+    // Deduplicate immediate repeats from the same speaker (e.g. when both Captions and Context are enabled).
+    for (let i = room.contextPool.length - 1; i >= Math.max(0, room.contextPool.length - 6); i--) {
+      const prev = room.contextPool[i];
+      if (prev.id === id && prev.text.toLowerCase() === norm && Math.abs(at - prev.at) < 3000) return false;
+    }
+    room.contextPool.push({ id, name, text, at });
+    if (room.contextPool.length > MEETING_LIMITS.contextBuffer) room.contextPool.shift();
+    return true;
+  }
+
   private allocateCode(
     requested?: string,
   ): { ok: true; code: string } | { ok: false; code: 'invalid_code' | 'room_full'; message: string } {
@@ -853,6 +891,7 @@ export type ParticipantFrame =
   | { t: 'state'; state: Partial<ParticipantState> }
   | { t: 'chat'; text: string }
   | { t: 'caption'; text: string; final: boolean }
+  | { t: 'context'; text: string }
   | { t: 'reaction'; emoji: string }
   | { t: 'sketch'; sketch: import('@stash/meeting-spec').MeetingSketch | null }
   | {

@@ -23,6 +23,7 @@ import type { MeetingSketch } from '@stash/meeting-spec';
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  MEETING_LIMITS,
   parseMeetingServerMsg,
   type MeetingClientMsg,
   type MeetingParticipant,
@@ -49,6 +50,14 @@ export interface CaptionEntry {
   name: string;
   text: string;
   final: boolean;
+  at: number;
+}
+
+export interface ContextEntry {
+  key: string;
+  id: string;
+  name: string;
+  text: string;
   at: number;
 }
 
@@ -149,6 +158,10 @@ export interface UseMeetingSocketResult {
   rtc: RtcConfig | null;
   chat: ChatEntry[];
   captions: CaptionEntry[];
+  /** Shared room-wide pool of finalized spoken context (silent context lines + finalized captions). */
+  contextPool: ContextEntry[];
+  /** True when the connected engine advertised support for `t: 'context'` frames. */
+  sharedContext: boolean;
   cards: RoomCardEntry[];
   sketches: Record<string, MeetingSketch>;
   reactions: ReactionEntry[];
@@ -192,6 +205,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
   const [rtc, setRtc] = useState<RtcConfig | null>(null);
   const [chat, setChat] = useState<ChatEntry[]>([]);
   const [captions, setCaptions] = useState<CaptionEntry[]>([]);
+  const [contextPool, setContextPool] = useState<ContextEntry[]>([]);
+  const [sharedContext, setSharedContext] = useState(false);
   const [sketches, setSketches] = useState<Record<string, MeetingSketch>>({});
   const admissionRef = useRef<string | null>(null);
   const fallbackRef = useRef(false);
@@ -245,7 +260,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
     switch (msg.t) {
       case 'joined':
       case 'admitted': {
-        if (selfIdRef.current !== msg.selfId) { setSketches({}); setCards([]); }
+        if (selfIdRef.current !== msg.selfId) { setSketches({}); setCards([]); setContextPool([]); }
         admissionRef.current = msg.code;
         fallbackRef.current = false;
         hadSessionRef.current = true;
@@ -256,6 +271,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         setSelfId(msg.selfId);
         setSpeechToken(msg.speechToken ?? null);
         setVaultSeat(msg.vaultSeat ?? null);
+        setSharedContext(Boolean(msg.sharedContext));
         setCode(msg.code);
         setRoomId(msg.roomId);
         setIsCoHost(false);
@@ -311,6 +327,31 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
           ),
         );
         return;
+      case 'context':
+        setContextPool((prev) => {
+          const norm = msg.text.toLowerCase();
+          if (prev.some((e) => e.id === msg.id && e.text.toLowerCase() === norm && Math.abs(e.at - msg.at) < 3000)) {
+            return prev;
+          }
+          return [...prev, { key: nextKey(), id: msg.id, name: msg.name, text: msg.text, at: msg.at }].slice(
+            -MEETING_LIMITS.contextBuffer,
+          );
+        });
+        return;
+      case 'context-history':
+        setContextPool((prev) => {
+          const seen = new Set<string>();
+          const merged: ContextEntry[] = [];
+          for (const e of [...prev, ...msg.entries]) {
+            const k = `${e.id}|${e.at}|${e.text.toLowerCase()}`;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            merged.push('key' in e && typeof e.key === 'string' ? (e as ContextEntry) : { ...e, key: nextKey() });
+          }
+          merged.sort((a, b) => a.at - b.at);
+          return merged.slice(-MEETING_LIMITS.contextBuffer);
+        });
+        return;
       case 'card':
         setCards((prev) =>
           [
@@ -361,6 +402,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         terminalRef.current = true;
         setParticipants([]);
         setCards([]);
+        setContextPool([]);
+        setSharedContext(false);
         setWaitingForHost(false);
         setSketches({});
         setEndedBy(msg.t === 'removed' ? 'removed' : msg.by);
@@ -542,6 +585,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       rtc,
       chat,
       captions,
+      contextPool,
+      sharedContext,
       cards,
       sketches,
       reactions,
@@ -567,6 +612,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       rtc,
       chat,
       captions,
+      contextPool,
+      sharedContext,
       cards,
       sketches,
       reactions,

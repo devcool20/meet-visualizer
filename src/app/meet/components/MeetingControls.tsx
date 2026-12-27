@@ -394,9 +394,9 @@ function MoreMenu({ onOpenInvite, onType, mascot, toggleMascot }: { mascot: bool
                     {ctx.captionsSupported && <MenuRow icon={<Captions size={16} />}
                       label={ctx.captionsOn ? 'Turn captions off' : 'Turn captions on'}
                       onClick={() => { setOpen(false); ctx.setCaptionsOn(!ctx.captionsOn); }} />}
-                    {ctx.captionsSupported && <MenuRow icon={<AudioLines size={16} />}
+                    <MenuRow icon={<AudioLines size={16} />}
                       label={ctx.contextOn ? 'Turn context off' : 'Turn context on'}
-                      onClick={() => { setOpen(false); ctx.setContextOn(!ctx.contextOn); }} />}
+                      onClick={() => { setOpen(false); ctx.setContextOn(!ctx.contextOn); }} />
                     <MenuRow icon={<Sparkles size={16} />} label="Cards in this meeting"
                       onClick={() => { setOpen(false); ctx.setPanel(ctx.panel === 'cards' ? 'none' : 'cards'); }} />
                     <MenuRow icon={<Users size={16} />} label="People" detail={String(ctx.roster.length)}

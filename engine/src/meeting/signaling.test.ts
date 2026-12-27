@@ -401,6 +401,42 @@ describe('room broadcasts', () => {
     });
   });
 
+  it('shares silent context pool between participants without showing captions and replays to late joiners', async () => {
+    const h = await harness();
+    const { joined } = await h.host('host', 'Priya');
+    expect(joined.sharedContext).toBe(true);
+    const { client: ana } = await h.guest('ana', 'Ana', joined.code);
+
+    h.client('host').send({ t: 'context', text: 'Northwind looks inflated' });
+    expect(await ana.waitFor((f) => f.t === 'context' && f.name === 'Priya')).toMatchObject({
+      t: 'context',
+      name: 'Priya',
+      text: 'Northwind looks inflated',
+    });
+
+    ana.send({ t: 'context', text: 'Renewal target is 92%' });
+    expect(await h.client('host').waitFor((f) => f.t === 'context' && f.name === 'Ana')).toMatchObject({
+      t: 'context',
+      name: 'Ana',
+      text: 'Renewal target is 92%',
+    });
+
+    // Neither client received an on-screen caption frame
+    expect(ana.of('caption')).toHaveLength(0);
+    expect(h.client('host').of('caption')).toHaveLength(0);
+
+    // Late joiner receives the full pooled context history silently
+    const { client: sana } = await h.guest('sana', 'Sana', joined.code);
+    const history = await sana.waitFor((f) => f.t === 'context-history');
+    expect(history).toMatchObject({
+      t: 'context-history',
+      entries: [
+        expect.objectContaining({ name: 'Priya', text: 'Northwind looks inflated' }),
+        expect.objectContaining({ name: 'Ana', text: 'Renewal target is 92%' }),
+      ],
+    });
+  });
+
   it('drops a reaction outside the allow-list', async () => {
     const h = await harness();
     const { joined } = await h.host('host', 'Priya');

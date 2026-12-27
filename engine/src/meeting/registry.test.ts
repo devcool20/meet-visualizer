@@ -542,6 +542,32 @@ describe('handle', () => {
     expect(h.registry.handle(selfId, { t: 'caption', text: 'final', final: true })).toHaveLength(1);
   });
 
+  it('pools silent context lines and finalised captions while deduping immediate repeats', () => {
+    const h = makeRegistry({ ids: [] });
+    const { selfId } = seatHost(h);
+    const room = h.registry.locateParticipant(selfId)!.room;
+    expect(h.registry.handle(selfId, { t: 'context', text: 'Northwind is $18,400' })).toMatchObject([
+      { t: 'context', id: selfId, text: 'Northwind is $18,400' },
+    ]);
+    // Duplicate from same speaker within 3s is suppressed
+    expect(h.registry.handle(selfId, { t: 'context', text: 'Northwind is $18,400' })).toEqual([]);
+    // Finalized caption also joins contextPool without emitting an extra context frame
+    const capFrames = h.registry.handle(selfId, { t: 'caption', text: 'Renewal closes Friday', final: true });
+    expect(capFrames).toHaveLength(1);
+    expect(capFrames[0]).toMatchObject({ t: 'caption', text: 'Renewal closes Friday', final: true });
+    expect(h.registry.handle(selfId, { t: 'context', text: 'Renewal closes Friday' })).toEqual([]);
+    expect(room.contextPool.map((c) => c.text)).toEqual(['Northwind is $18,400', 'Renewal closes Friday']);
+    // Interim captions do not enter contextPool
+    h.registry.handle(selfId, { t: 'caption', text: 'draft line', final: false });
+    expect(room.contextPool).toHaveLength(2);
+    // Capped at contextBuffer
+    for (let i = 0; i < 80; i++) {
+      h.registry.handle(selfId, { t: 'context', text: `line ${i}` });
+    }
+    expect(room.contextPool.length).toBe(60);
+    expect(room.contextPool.at(-1)?.text).toBe('line 79');
+  });
+
   it('drops a reaction outside the allow-list', () => {
     const h = makeRegistry({ ids: [] });
     const { selfId } = seatHost(h);

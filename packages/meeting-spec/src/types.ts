@@ -138,6 +138,8 @@ export type MeetingClientMsg =
   | { t: 'state'; state: ParticipantStatePatch }
   | { t: 'chat'; text: string }
   | { t: 'caption'; text: string; final: boolean }
+  /** Silent finalized speech contributed to the room's shared queryable context pool (not shown as on-screen captions). */
+  | { t: 'context'; text: string }
   | { t: 'reaction'; emoji: string }
   | { t: 'card'; card: unknown; topic?: string; askedAt?: number; visualization?: VaultChart; companion?: VaultChart }
   | { t: 'sketch'; sketch: MeetingSketch | null }
@@ -176,6 +178,15 @@ export interface JoinedFrame {
   createdAt: number;
   /** Set when the room requires host approval. */
   gated?: boolean;
+  /** True when this engine supports silent shared room context frames (`t: 'context'`). */
+  sharedContext?: boolean;
+}
+
+export interface ContextPoolItem {
+  id: string;
+  name: string;
+  text: string;
+  at: number;
 }
 
 export interface AdmitRequestFrame {
@@ -195,6 +206,8 @@ export type MeetingServerMsg =
   | { t: 'state'; id: string; state: ParticipantStatePatch }
   | { t: 'chat'; id: string; name: string; text: string; at: number }
   | { t: 'caption'; id: string; name: string; text: string; final: boolean; at: number }
+  | { t: 'context'; id: string; name: string; text: string; at: number }
+  | { t: 'context-history'; entries: ContextPoolItem[] }
   | { t: 'reaction'; id: string; name: string; emoji: string; at: number }
   | ({ t: 'card'; id: string; name: string } & MeetingCardFrame)
   | { t: 'sketch'; id: string; sketch: MeetingSketch | null }
@@ -223,6 +236,8 @@ export const MEETING_LIMITS = {
   captionMax: 220,
   /** Max simultaneous captions kept in the room's transcript buffer. */
   captionBuffer: 50,
+  /** Max finalized spoken entries kept in the room's shared silent context pool. */
+  contextBuffer: 60,
   /** Max cards retained in the room's "cards in this meeting" rail. */
   cardBuffer: 24,
   /** Max chat messages retained in the room buffer. */

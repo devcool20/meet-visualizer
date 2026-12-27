@@ -91,6 +91,9 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
         visualization: card.visualization, companion: card.companion,
       });
     }
+    if (found.room.contextPool.length) {
+      conn.send({ t: 'context-history', entries: found.room.contextPool });
+    }
   }
 
   httpServer.on('upgrade', (request, socket, head) => {
@@ -123,7 +126,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
         if (ws.readyState !== WebSocket.OPEN) return false;
         try {
           const frame = msg.t === 'joined' || msg.t === 'admitted'
-            ? { ...msg, speechToken: session.speechToken, vaultSeat }
+            ? { ...msg, speechToken: session.speechToken, vaultSeat, sharedContext: true }
             : msg;
           ws.send(JSON.stringify(frame));
           return true;
@@ -157,7 +160,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
       if (++framesThisSecond > MEETING_LIMITS.rateLimitPerSecond) {
         const isCaptionBurst =
           framesThisSecond <= MEETING_LIMITS.rateLimitPerSecond * 3 &&
-          /"t"\s*:\s*"caption"/.test(data.toString('utf8', 0, Math.min(data instanceof Buffer ? data.length : 120, 120)));
+          /"t"\s*:\s*"(?:caption|context)"/.test(data.toString('utf8', 0, Math.min(data instanceof Buffer ? data.length : 120, 120)));
         if (isCaptionBurst) {
           if (framesThisSecond === MEETING_LIMITS.rateLimitPerSecond + 1) {
             log(`[meeting] throttling caption burst for ${session.id} (${framesThisSecond}/s)`);
@@ -346,6 +349,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
         case 'state':
         case 'chat':
         case 'caption':
+        case 'context':
         case 'reaction':
         case 'sketch':
         case 'card':
@@ -413,6 +417,7 @@ const KNOWN_TYPES = new Set([
   'state',
   'chat',
   'caption',
+  'context',
   'reaction',
   'sketch',
   'card',

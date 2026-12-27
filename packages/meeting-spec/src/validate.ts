@@ -121,6 +121,7 @@ export const meetingClientMsgSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('state'), state: participantStateSchema }),
   z.object({ t: z.literal('chat'), text: z.string().max(MEETING_LIMITS.chatMax) }),
   z.object({ t: z.literal('caption'), text: z.string().max(MEETING_LIMITS.captionMax), final: z.boolean() }),
+  z.object({ t: z.literal('context'), text: z.string().min(1).max(MEETING_LIMITS.captionMax) }),
   z.object({ t: z.literal('reaction'), emoji: z.enum(MEETING_REACTIONS) }),
   // The card is carried as `unknown` on purpose: `card-spec` is the only
   // authority on card legality, and it is applied by `parseCard` below.
@@ -164,7 +165,15 @@ const joinedShape = {
   rtc: rtcConfigSchema,
   createdAt: z.number(),
   gated: z.boolean().optional(),
+  sharedContext: z.boolean().optional(),
 } as const;
+
+const contextPoolItemSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string(),
+  text: z.string().max(MEETING_LIMITS.captionMax),
+  at: z.number(),
+});
 
 export const meetingServerMsgSchema = z.discriminatedUnion('t', [
   z.object(joinedShape),
@@ -184,6 +193,17 @@ export const meetingServerMsgSchema = z.discriminatedUnion('t', [
     text: z.string(),
     final: z.boolean(),
     at: z.number(),
+  }),
+  z.object({
+    t: z.literal('context'),
+    id: z.string().min(1).max(64),
+    name: z.string(),
+    text: z.string(),
+    at: z.number(),
+  }),
+  z.object({
+    t: z.literal('context-history'),
+    entries: z.array(contextPoolItemSchema).max(MEETING_LIMITS.contextBuffer),
   }),
   z.object({
     t: z.literal('reaction'),
