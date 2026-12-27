@@ -21,12 +21,12 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
     const positive = companion.series.filter(p => p.value > 0).length;
     return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">
       <h3>Largest contrast</h3>
-      {!collapsed && <>
+      <div className="card-collapse-body" aria-hidden={collapsed}><div>
         <strong>{contrast.label}</strong>
         <p>{first} was {relative(contrast.value)}, while {second.toLowerCase()} was {relative(contrast.other)}.</p>
         <p>{second} was above baseline in {positive === pairs.length ? 'all ' + positive : positive + ' of ' + pairs.length} categories. {peak.label} ranked highest ({percent(peak.value)}).</p>
         <div className="chart-context">{notes.join(' ')}</div>
-      </>}
+      </div></div>
     </article>;
   }
   if (chart.insight && !companion) {
@@ -34,7 +34,7 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
     const summaryText = chart.insight.summary?.trim();
     return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">
       {(!compact || collapsed) && <h3>{chart.measure}{collapsed ? ' · ' + chart.insight.headline : ''}</h3>}
-      {!collapsed && <>
+      <div className="card-collapse-body" aria-hidden={collapsed}><div>
         <strong>{chart.insight.headline}</strong>
         {hasBullets && (
           <ul className="vault-points">
@@ -45,24 +45,24 @@ export function ChartInsight({ chart, companion, card, compact = false, collapse
         {chart.insight.caveat && (
           <div className="chart-context">{chart.insight.caveat}</div>
         )}
-      </>}
+      </div></div>
     </article>;
   }
   if (notes.length === 2 && /(Figure \d+| · Chart$)/i.test(notes[1])) {
     const lead = chart.series.reduce((a,b) => a.value >= b.value ? a : b);
     return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">
       <h3>{chart.composition ? 'Largest share' : 'Highest value'}</h3>
-      {!collapsed && <><strong>{chart.composition ? lead.label : lead.value + (chart.unit || "")}</strong><p>{notes[0]}</p><div className="chart-context">{notes[1]}</div></>}
+      <div className="card-collapse-body" aria-hidden={collapsed}><div><strong>{chart.composition ? lead.label : lead.value + (chart.unit || "")}</strong><p>{notes[0]}</p><div className="chart-context">{notes[1]}</div></div></div>
     </article>;
   }
   const qualification = card && /forecast|budget|target|projected/i.test(card.title) && !notes.some(n => /forecast|budget|target|projected/i.test(n))
     ? card.title : '';
   return <article className={'chart-insight ' + (compact ? 'stage-fact stage-fact-live' : 'vault-answer-card')} data-collapsed={collapsed} aria-label="Chart insight">
     <h3>{measure}{collapsed ? ' · ' + headline : ''}</h3>
-    {!collapsed && <>
+    <div className="card-collapse-body" aria-hidden={collapsed}><div>
       <strong>{headline}</strong>
       <p>{detail}</p>
       {(qualification || notes.length > 0) && <div className="chart-context">{[qualification, ...notes].filter(Boolean).join(' ')}</div>}
-    </>}
+    </div></div>
   </article>;
 }

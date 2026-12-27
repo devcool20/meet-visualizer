@@ -547,10 +547,10 @@ export function CardLayer({
                 {entry.renderContent ? entry.renderContent(collapsed) : chart ?
                 <article className="stage-fact stage-fact-live" data-collapsed={collapsed}>
                   <h3>{chart.measure}</h3>
-                  {!collapsed && <>
+                  <div className="card-collapse-body" aria-hidden={collapsed}><div>
                     {figures.map(item => <p key={item.label}>{item.label} <b>{item.value}</b></p>)}
                     <VaultMiniChart chart={chart} />
-                  </>}
+                  </div></div>
                 </article> : <RoomCard card={entry.card} collapsed={collapsed} onAir prompt={entry.prompt} />}
               </AnswerReveal>}
               editable={entry.isSelf && !entry.pending}

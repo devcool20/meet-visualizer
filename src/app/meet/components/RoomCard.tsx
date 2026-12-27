@@ -2,7 +2,11 @@ import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } 
 import type { CardSpec } from "@stash/card-spec";
 import {
   bound,
-  displayCardSize,
+  clampCardScale,
+  responsiveCardMaxHeight,
+  responsiveCardWidth,
+  stepCardScaleDown,
+  stepCardScaleUp,
   type CardUpdate,
   type RoomPlacement,
 } from "../lib/card-layout";
@@ -59,7 +63,7 @@ export function RoomCard({
   return (
     <article className={onAir ? "stage-fact stage-fact-live" : "stage-fact"} data-collapsed={collapsed}>
       <h3>{heading}</h3>
-      {!collapsed && <>
+      <div className="card-collapse-body" aria-hidden={collapsed}><div>
         {imageVisible && <img className="stage-fact-image" src={image.url} alt={image.alt || card.title}
           referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(image.url)} />}
         {image && !imageVisible && <p>Image unavailable.</p>}
@@ -75,7 +79,7 @@ export function RoomCard({
               ? <a href="https://developers.openai.com/api/docs/models" target="_blank" rel="noopener noreferrer" onPointerDown={e=>e.stopPropagation()}>{attribution}</a>
               : attribution}
         </p>}
-      </>}
+      </div></div>
     </article>
   );
 }
@@ -107,23 +111,55 @@ export function MovableRoomCard({
   const [draft, setDraft] = useState<RoomPlacement | null>(null);
   const [area, setArea] = useState({ width: 1, height: 1, cardHeight: 0 });
   const resolved = { ...card, ...override };
+  const isMinimized = resolved.roomPresentation === "minimized";
+  const currentScale = clampCardScale(
+    resolved.roomPresentation === "expanded" ? Math.max(1.14, resolved.roomScale ?? 1) : (resolved.roomScale ?? 1),
+  );
+  const lastMinusRef = useRef<{ at: number; prevScale: number }>({ at: 0, prevScale: 1 });
   const placement = draft ??
     resolved.roomPlacement ?? {
       x: resolved.position === "left" ? 0 : 1,
-      y: 0.24,
+      y: area.width < 520 ? 0.02 : 0.24,
     };
-  const size = displayCardSize(resolved, area.width, area.height);
-  const length = resolved.blocks.reduce((n, block) => n + (block.kind === "text" ? block.paragraphs.join(" ").length :
-    block.kind === "bullets" ? block.items.join(" ").length : 0), resolved.title.length);
   const chart = paired || resolved.blocks.some(b => b.kind === "bar_chart" || b.kind === "line_chart");
-  const preferred = resolved.roomPresentation === "minimized" ? size.width :
-    Math.min(Math.max(1, area.width - 8), Math.max(size.width,
-      (chart ? 280 : Math.min(286, 190 + length * .32)) * (resolved.roomPresentation === "expanded" ? 1.19 : Math.min(1.2,resolved.roomScale ?? 1))));
-  const width = paired && resolved.roomPresentation !== "expanded"
-    ? Math.min(preferred, Math.max(1, (area.width - 14) / 2)) : preferred;
+  const width = responsiveCardWidth(resolved, area.width, area.height, chart, Boolean(paired));
+  const maxHeight = isMinimized ? (area.height > 1 ? area.height : undefined) : responsiveCardMaxHeight(area.width, area.height, chart);
   const freeX = Math.max(0, area.width - width),
     freeY = Math.max(0, area.height - area.cardHeight);
   const answerAnchor = fixedAnswerAnchor && !draft && placement.x === .03 && placement.y === .24;
+  const anchorY = answerAnchor && area.width < 520 ? 0.02 : placement.y;
+  const handleDecreaseSize = (clickDetail = 1) => {
+    if (isMinimized) {
+      onUpdate?.({ roomPresentation: "normal", roomScale: currentScale });
+      return;
+    }
+    if (clickDetail >= 2) return;
+    const now = Date.now();
+    lastMinusRef.current = { at: now, prevScale: currentScale };
+    const next = stepCardScaleDown(currentScale);
+    if (next === null) {
+      onUpdate?.({ roomPresentation: "minimized", roomScale: currentScale });
+    } else {
+      onUpdate?.({ roomPresentation: "normal", roomScale: next });
+    }
+  };
+  const handleQuickMinimize = () => {
+    if (isMinimized) {
+      onUpdate?.({ roomPresentation: "normal", roomScale: currentScale });
+      return;
+    }
+    // Preserve the scale from before the first click of a double-click so restoring keeps the user's size.
+    const keepScale = Date.now() - lastMinusRef.current.at < 600 ? lastMinusRef.current.prevScale : currentScale;
+    lastMinusRef.current.at = 0;
+    onUpdate?.({ roomPresentation: "minimized", roomScale: keepScale });
+  };
+  const handleIncreaseSize = () => {
+    if (isMinimized) {
+      onUpdate?.({ roomPresentation: "normal", roomScale: currentScale });
+      return;
+    }
+    onUpdate?.({ roomPresentation: "normal", roomScale: stepCardScaleUp(currentScale) });
+  };
   const drag = useRef<{
     id: number;
     x: number;
@@ -160,14 +196,15 @@ export function MovableRoomCard({
       data-card-id={card.id}
       data-editable={editable}
       data-grabbed={grabbed}
+      data-dragging={draft !== null || undefined}
       data-presentation={resolved.roomPresentation ?? "normal"}
       tabIndex={editable ? 0 : undefined}
       aria-label={
-        editable ? (prompt || card.title) + ". Arrow keys move, plus expands, minus minimizes, Delete removes." : undefined
+        editable ? (prompt || card.title) + ". Arrow keys move, plus increases size, minus decreases size, Shift+minus minimizes, Delete removes." : undefined
       }
-      style={{ width, maxHeight:area.height > 1 ? area.height : undefined,
+      style={{ width, maxHeight,
         left: answerAnchor ? Math.min(freeX, placement.x * area.width) : placement.x * freeX,
-        top: answerAnchor ? Math.min(freeY, placement.y * area.height) : placement.y * freeY }}
+        top: answerAnchor ? Math.min(freeY, anchorY * area.height) : placement.y * freeY }}
       onBlur={e => { delete e.currentTarget.dataset.pointerFocus; }}
       onPointerDown={(e) => {
         if (!editable || e.button !== 0) return;
@@ -213,9 +250,15 @@ export function MovableRoomCard({
           onDismiss();
           return;
         }
+        if (e.key === "_") {
+          e.preventDefault();
+          onUpdate?.({ roomPresentation: isMinimized ? "normal" : "minimized", roomScale: currentScale });
+          return;
+        }
         if (["+", "=", "-"].includes(e.key)) {
           e.preventDefault();
-          onUpdate?.({ roomPresentation: e.key === "-" ? "minimized" : "expanded", roomScale: 1 });
+          if (e.key === "-") handleDecreaseSize();
+          else handleIncreaseSize();
           return;
         }
         if (!d[e.key]) return;
@@ -230,17 +273,23 @@ export function MovableRoomCard({
     >
       <span className="card-glints" aria-hidden="true"><i/><i/></span>
       {editable && onUpdate && <div className="room-card-actions" onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
-        {onDismiss && <button type="button" aria-label="Dismiss card" onClick={onDismiss}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 4h12M6 4V2h4v2M4 5l1 9h6l1-9"/></svg></button>}
-        <button type="button" aria-label={resolved.roomPresentation === "minimized" ? "Restore card" : "Minimize card"}
-          onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "minimized" ? "normal" : "minimized", roomScale: 1 })}>{resolved.roomPresentation === "minimized" ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="2" y="5" width="9" height="9" rx="1"/><path d="M5 5V2h9v9h-3"/></svg> : "-"}</button>
-        <button type="button" aria-label={resolved.roomPresentation === "expanded" ? "Reset card size" : "Expand card"}
-          onClick={() => onUpdate({ roomPresentation: resolved.roomPresentation === "expanded" ? "normal" : "expanded", roomScale: 1 })}>{resolved.roomPresentation === "expanded" ? "↙" : "+"}</button>
+        {onDismiss && <button type="button" aria-label="Dismiss card" title="Dismiss card" onClick={onDismiss}><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 4h12M6 4V2h4v2M4 5l1 9h6l1-9"/></svg></button>}
+        <button type="button" aria-label={isMinimized ? "Restore card" : "Minimize card"} title={isMinimized ? "Restore card" : "Minimize to title"}
+          onClick={() => onUpdate({ roomPresentation: isMinimized ? "normal" : "minimized", roomScale: currentScale })}>
+          {isMinimized
+            ? <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="2" y="5" width="9" height="9" rx="1"/><path d="M5 5V2h9v9h-3"/></svg>
+            : <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 6l4 4 4-4"/></svg>}
+        </button>
+        {!isMinimized && <button type="button" aria-label="Decrease card size" title="Smaller (double-click to minimize)"
+          onClick={e => handleDecreaseSize(e.detail)} onDoubleClick={handleQuickMinimize}>−</button>}
+        <button type="button" aria-label={isMinimized ? "Restore and expand card" : "Increase card size"} title="Larger"
+          onClick={handleIncreaseSize}>+</button>
       </div>}
-      {renderContent ? renderContent(resolved.roomPresentation === "minimized") : <RoomCard
+      {renderContent ? renderContent(isMinimized) : <RoomCard
         card={card}
         onAir
         prompt={prompt}
-        collapsed={resolved.roomPresentation === "minimized"}
+        collapsed={isMinimized}
       />}
     </div>
   );

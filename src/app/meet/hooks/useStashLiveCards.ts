@@ -7,7 +7,7 @@ import { getApiClient, ApiError, type ApiCard, type ClientSessionContextPayload 
 import { getAnalyticsDistinctId } from '@/lib/analytics';
 import { recordGeneratedCard } from '@/lib/rehearsal';
 import { meetingApiBase } from '../lib/meeting-url';
-import type { CardUpdate } from '../lib/card-layout';
+import { clampCardScale, loadPreferredCardScale, savePreferredCardScale, type CardUpdate } from '../lib/card-layout';
 
 import type { RoomCardEntry } from './useMeetingSocket';
 import { canStreamSpeech, startDeepgramSpeech } from '../lib/deepgram-speech';
@@ -390,6 +390,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
           ...parsed.value,
           ...(privateAtRequest || presenter.current === false ? { visibility: 'private' as const } : {}),
           roomPlacement: lastPlacement.current ?? defaultPrivatePlacement ?? parsed.value.roomPlacement,
+          roomScale: loadPreferredCardScale(),
           position: parsed.value.position ?? settingsRef.current.position,
         };
         onAir.current = { card: placed, topic: options.topicLabel ?? corrected ?? text };
@@ -452,7 +453,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
     }
     setError(null);
     publishedVoiceCard.current = null;
-    const placed = { ...parsed.value, ...(presenter.current === false ? { visibility: 'private' as const } : {}), roomPlacement:lastPlacement.current ?? parsed.value.roomPlacement };
+    const placed = { ...parsed.value, ...(presenter.current === false ? { visibility: 'private' as const } : {}), roomPlacement:lastPlacement.current ?? parsed.value.roomPlacement, roomScale: loadPreferredCardScale() };
     onAir.current = { card: placed, topic: topic ?? placed.title };
     remember(placed, topic);
     stopCapture.current?.(false);
@@ -467,6 +468,7 @@ export function useStashLiveCards(opts: UseStashLiveCardsOptions): UseStashLiveC
 
   const updateOnAir = useCallback((patch: CardUpdate) => {
     if ("roomPlacement" in patch) lastPlacement.current = patch.roomPlacement;
+    if ("roomScale" in patch && typeof patch.roomScale === 'number') savePreferredCardScale(clampCardScale(patch.roomScale));
     const current = onAir.current;
     if (!current) return;
     const next = { ...current.card, ...patch, revision: current.card.revision + 1 };

@@ -51,31 +51,33 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
     <div ref={viewport} className={scrollable ? 'vault-answer-scroll' : 'vault-answer-unclipped'}>
     <article ref={article} className="vault-answer-card">
       <h3>{visualization?.measure || answer.card.title || question}</h3>
-      {!visualization && answer.card.blocks.map((block, index) => !collapsed && block.kind === 'image' ? (
+      <div className="card-collapse-body" aria-hidden={collapsed}><div>
+      {!visualization && answer.card.blocks.map((block, index) => block.kind === 'image' ? (
         <a key={index} className="vault-original" href={block.pageUrl || block.url} target="_blank" rel="noopener noreferrer"
           onPointerDown={event => event.stopPropagation()}>
           <img className="vault-answer-image" src={block.url} alt={block.alt ?? answer.card.title} draggable={false} />
           <span>Open original {answer.sources[0]?.location.split(' · ')[0]} ↗</span>
         </a>
       ) : null)}
-      {!collapsed && !!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
+      {!!metrics.length && <dl className="vault-answer-metrics">{metrics.map((item, index) => <div key={index}>
         <dt>{item.label}</dt><dd>{item.value}</dd>
       </div>)}</dl>}
-      {!collapsed && visualization && answer.companion && <FigurePlots first={visualization} second={answer.companion} />}
-      {!collapsed && visualization && !answer.companion && compact && <VaultMiniChart chart={visualization} />}
-      {!collapsed && visualization && !answer.companion && !compact && <><div className="vault-chart-narrow"><VaultMiniChart showValues={false} chart={visualization} /></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
+      {visualization && answer.companion && <FigurePlots first={visualization} second={answer.companion} />}
+      {visualization && !answer.companion && compact && <VaultMiniChart chart={visualization} />}
+      {visualization && !answer.companion && !compact && <><div className="vault-chart-narrow"><VaultMiniChart showValues={false} chart={visualization} /></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
         {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
       </dl>}><Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
         <VaultChartCard key={answer.card.id} chart={visualization} compact={compact} />
       </Suspense></ChartBoundary></div></>}
-      {!collapsed && !visualization && answer.card.blocks.map((block, index) => block.kind === 'text'
+      {!visualization && answer.card.blocks.map((block, index) => block.kind === 'text'
         ? block.paragraphs.map((text, paragraph) => <p className="vault-answer-note" key={index + ':' + paragraph}>{text}</p>)
         : block.kind === 'bullets' ? <AnswerPoints key={index} items={block.items} />
           : block.kind === 'status_list' ? <ol key={index} className="vault-answer-flow" data-ordered={block.ordered !== false}>{block.rows.map((row, i) =>
             <li key={i}>{block.ordered !== false && <span>{i + 1}</span>}{row.text}</li>)}</ol> : null)}
-      {!collapsed && !visualization && chart && <dl className="vault-answer-metrics">{chart.series.map(point =>
+      {!visualization && chart && <dl className="vault-answer-metrics">{chart.series.map(point =>
         <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {chart.unit}</dd></div>)}</dl>}
-      {!collapsed && feedbackToken && <VaultAnswerFeedback key={answer.card.id} cardId={answer.card.id} token={feedbackToken} question={question} card={answer.card} />}
+      {feedbackToken && <VaultAnswerFeedback key={answer.card.id} cardId={answer.card.id} token={feedbackToken} question={question} card={answer.card} />}
+      </div></div>
     </article>
     </div>
     {scrollable && scroll.overflow && <button type="button" className="vault-answer-more"

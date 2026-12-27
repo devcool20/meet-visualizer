@@ -77,6 +77,22 @@
   display: flex;
   width: 175px;
   height: 115px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  overflow: hidden;
+  clip-path: inset(0 round 12px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 20px rgba(0, 0, 0, 0.34);
+}
+.live-stage-room .pip-strip-item > button [data-participant-tile],
+.live-stage-room .native-stage[data-count="2"] .pip-feed-wrap > button [data-participant-tile] {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.live-stage-room .pip-strip-item > button video,
+.live-stage-room .native-stage[data-count="2"] .pip-feed-wrap > button video {
+  border-radius: 12px;
 }
 .live-stage-room .native-stage[data-count="2"] .native-filmstrip {
   left: 12px;
@@ -131,7 +147,13 @@
   display: flex;
   width: 112px;
   height: 64px;
-  border-radius: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  overflow: hidden;
+  clip-path: inset(0 round 12px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 20px rgba(0, 0, 0, 0.34);
 }
 .live-stage-room .native-stage[data-count="2"] .native-filmstrip [data-participant-tile] > .camera-nameplate {
   display: none;

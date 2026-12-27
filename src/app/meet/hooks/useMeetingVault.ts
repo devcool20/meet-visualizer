@@ -1,7 +1,7 @@
 import { expandQuestion } from '@/lib/vaultGlossary';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVaultChartPreference } from '@/lib/useVaultChartPreference';
-import type { CardUpdate } from '../lib/card-layout';
+import { clampCardScale, loadPreferredCardScale, savePreferredCardScale, type CardUpdate } from '../lib/card-layout';
 import { recentVaults, rememberVaults, askVault, VaultRequestError, vaultRequest, type AccessToken, type PriorMeetingSummary, type Vault, type VaultAnswer, type VaultClientContext, type VaultDocument, type VaultPartial, type VaultProgress } from '@/lib/vaults';
 
 export function useMeetingVault(seat: string | null, owner: string | undefined, token: AccessToken, sessionContext?: VaultClientContext) {
@@ -183,9 +183,10 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
     });
     if (!signal.aborted && generation.current === revision && activeIdentity.current === identity) {
       pendingPaint.current = { id:result.card.id,start };
-      const saved = { ...result, card: { ...result.card, position: 'left' as const, roomPlacement: lastPlacement.current ?? { x: .03, y: .24 } } };
+      const savedScale = loadPreferredCardScale();
+      const saved = { ...result, card: { ...result.card, position: 'left' as const, roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomScale: savedScale } };
       recordAnswer(saved, text, askedAt);
-      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomPresentation: 'normal' } } } : current);
+      setState(current => current?.identity === identity && current.vault?.id === selected.id ? { ...current, question:text.replace(/\b(draw|show|plot)(?:\s+\1)+\b/gi,'$1'), answer: { ...result, card: { ...result.card, position: 'left', roomPlacement: lastPlacement.current ?? { x: .03, y: .24 }, roomScale: savedScale, roomPresentation: 'normal' } } } : current);
     }
   } : undefined, [requested, selected, changing, token, seat, identity, owner, focusId, recordAnswer]);
 
@@ -206,7 +207,11 @@ export function useMeetingVault(seat: string | null, owner: string | undefined, 
       setState(value => value ? { ...value, answer: undefined, question: undefined } : value);
     },
     scope: identity ? identity + '/' + (changing ? 'changing' : selected?.id ?? 'public') + '/' + focusId : '',
-    updateCard: (patch: CardUpdate) => { if ("roomPlacement" in patch) lastPlacement.current = patch.roomPlacement; setState(value => value?.answer ? { ...value, answer: { ...value.answer, card: { ...value.answer.card, ...patch, revision: value.answer.card.revision + 1 } } } : value); },
+    updateCard: (patch: CardUpdate) => {
+      if ("roomPlacement" in patch) lastPlacement.current = patch.roomPlacement;
+      if ("roomScale" in patch && typeof patch.roomScale === 'number') savePreferredCardScale(clampCardScale(patch.roomScale));
+      setState(value => value?.answer ? { ...value, answer: { ...value.answer, card: { ...value.answer.card, ...patch, revision: value.answer.card.revision + 1 } } } : value);
+    },
     clearAnswer: () => setState(value => value ? { ...value, answer: undefined } : value),
   };
 }
