@@ -1,0 +1,29 @@
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_6182ec8014c9da 193-194,196,208,327-329,333-337,339-343,345-351,353-367,504-506,508,510-520,523,526-529,534,543-549,551,553,555,558-569,793,796,798-802,805-807,811,819,822,828,831,834-836,838-840,843,847,849-856,859-862,868,875-876,880-881,885-888,896-898,900-903,912,914,916-922,924-929,936,941-943,948,950,958-965
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_d7e94702d9656e 221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5702f7b13c1f8caa6d64a3eea157ca69443ba8fe",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
