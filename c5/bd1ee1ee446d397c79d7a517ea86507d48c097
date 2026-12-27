@@ -1,0 +1,66 @@
+src/app/meet/hooks/useMeetingSocket.ts
+  s_13d5ee580d78e8::t_df5a9b35eb6463 255
+  s_13d5ee580d78e8::t_f350ce296f88f3 145,188,261,263,348-351,353-354,539,564
+src/app/landing/MeetingExample.tsx
+  s_13d5ee580d78e8::t_ea01989dec92ea 232
+engine/src/meeting/registry.ts
+  s_13d5ee580d78e8::t_f350ce296f88f3 599,609,734
+src/app/meet/components/MeetingControls.tsx
+  s_13d5ee580d78e8::t_df5a9b35eb6463 88,119,276,279,288
+  s_13d5ee580d78e8::t_b52c18aec51096 77
+src/app/meet/components/NativeCardLayer.tsx
+  s_13d5ee580d78e8::t_df5a9b35eb6463 65-70
+  s_13d5ee580d78e8::t_1c5d2fc4cdabb3 64
+engine/src/meeting/signaling.ts
+  s_13d5ee580d78e8::t_f350ce296f88f3 91,275-285
+src/app/meet/MeetingProvider.tsx
+  s_13d5ee580d78e8::t_df5a9b35eb6463 326
+  s_13d5ee580d78e8::t_f350ce296f88f3 56-57,278-279,374,378,380,385,416,581,586,730,737,750-751
+  s_13d5ee580d78e8::t_1aa1be3808cb83 354
+src/app/meet/hooks/useMeetingVault.ts
+  s_13d5ee580d78e8::t_df5a9b35eb6463 102
+src/app/App.tsx
+  s_13d5ee580d78e8::t_ea01989dec92ea 156
+engine/src/routes/generate-card.ts
+  s_13d5ee580d78e8::t_0254a4f9472b70 127-128
+engine/src/server.ts
+  s_13d5ee580d78e8::t_f350ce296f88f3 140-141
+packages/meeting-spec/src/validate.ts
+  s_13d5ee580d78e8::t_f350ce296f88f3 56,139,210,247
+src/app/meet/components/CardLayer.tsx
+  s_13d5ee580d78e8::t_ee6fb2c9b1f12b 1,56,523-524,532-533,563-564,569,573-574,577
+src/app/meet/live-stage.css
+  s_13d5ee580d78e8::t_ee6fb2c9b1f12b 545,551,904-932
+packages/meeting-spec/src/types.ts
+  s_13d5ee580d78e8::t_f350ce296f88f3 49,145,207
+src/app/meet/hooks/useStashLiveCards.voice-review.test.tsx
+  s_13d5ee580d78e8::t_4fc15a2bc14c06 59-62
+  s_13d5ee580d78e8::t_2eb185d9f848b7 5-7,55-58,63-76
+src/app/helpGuides.ts
+  s_13d5ee580d78e8::t_ea01989dec92ea 55,91,139,283
+engine/src/meeting/signaling.test.ts
+  s_13d5ee580d78e8::t_ee6fb2c9b1f12b 444-472,476-479,492-495,512-515
+src/app/meet/components/PeoplePanel.tsx
+  s_13d5ee580d78e8::t_df5a9b35eb6463 74
+  s_13d5ee580d78e8::t_f6e1c6e2d9ec34 28-32,73,91-96,133,135
+src/app/meet/components/MeetingVault.tsx
+  s_13d5ee580d78e8::t_9b9a846ee74109 27
+src/app/meet/hooks/useStashLiveCards.ts
+  s_13d5ee580d78e8::t_806933f043b048 64,263-264,313,391,396,455,465,475
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c5bd1ee1ee446d397c79d7a517ea86507d48c097",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
