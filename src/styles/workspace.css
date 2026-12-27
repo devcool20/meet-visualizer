@@ -170,6 +170,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 .room-more-panel .ell{width:18px}
 
 #root .stage-fact-live,#root .vault-answer-card{background:var(--card);border:1px solid var(--border);color:var(--foreground);box-shadow:var(--float-shadow)}
+#root .card-seat .stage-fact-position > .stage-fact-live {box-shadow:none}
 #root :is(.stage-fact-live,.vault-answer-card) h3{color:var(--signal-violet);font-weight:620}
 #root .stage-fact-live :is(li,p),#root .stage-answer li::marker{color:var(--foreground)}
 #root .stage-fact-live .stage-fact-attribution{color:var(--muted-foreground);border-color:var(--border)}

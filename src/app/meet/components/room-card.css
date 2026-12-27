@@ -196,7 +196,15 @@
 @media (pointer:coarse) { .room-card-actions { opacity:1; } }
 
 /* Keep a reachable handle even when the presenter moves behind a card. */
-.card-seat .room-card-position.stage-fact-position {overflow:visible; display:flex;flex-direction:column}
+.card-seat .room-card-position.stage-fact-position {
+  --stage-card-radius: 16px;
+  border-radius: var(--stage-card-radius);
+  background: transparent;
+  box-shadow: 0 8px 28px #21182b29;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+}
 .card-seat .stage-fact-position[data-editable=true] {pointer-events:auto}
 .card-seat .stage-fact-position[data-face-covered=true] {opacity:.8}
 .card-seat .stage-fact-position:hover,.card-seat .stage-fact-position:focus-within {opacity:1}
@@ -285,13 +293,13 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
 
 /* Keep the card silhouette fixed while its contents move inside it. */
 .card-seat .room-card-position > :is(.vault-answer-compact,.stage-fact-live) {
-  border-radius:16px;
+  border-radius:var(--stage-card-radius, 16px);
   background:var(--card);
   overflow-x:hidden;
   overflow-y:auto;
   scrollbar-width:none;
   -ms-overflow-style:none;
-  clip-path:inset(0 round 16px);
+  clip-path:inset(0 round var(--stage-card-radius, 16px));
   padding-bottom:0;
 }
 .card-seat .room-card-position.stage-fact-position > .vault-answer.vault-answer-compact > article.vault-answer-card {
@@ -314,7 +322,7 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
   padding:0;
   border:0;
   background:var(--card);
-  box-shadow:0 8px 28px #21182b29;
+  box-shadow:none;
 }
 .card-seat .room-card-position.stage-fact-position > section.vault-answer.vault-answer-compact > article.vault-answer-card {
   padding:13px 14px 16px;
