@@ -23,7 +23,7 @@ import { isDemoSession } from '@/lib/auth';
 import { isAccountAuthEnabled } from '@/lib/env';
 import { AnimatePresence, motion } from 'motion/react';
 import { Users, Settings2, UserPlus } from "@/app/components/InkIcons";
-import { AlertTriangle, ChevronDown, Loader2, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Copy, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { Button } from '@/app/components/ui/button';
 import { cn } from '@/app/components/ui/utils';
 import { EASE } from '@/app/motion';
@@ -184,7 +184,15 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
 function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
   const ctx=useMeetingContext();
   const [devices,setDevices]=useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
   const tools = useRef<HTMLDivElement>(null);
+  const copyCode = () => {
+    if (!ctx.code) return;
+    void navigator.clipboard?.writeText(ctx.code).then(() => {
+      setCopiedCode(true);
+      window.setTimeout(() => setCopiedCode(false), 1600);
+    }).catch(() => {});
+  };
   useEffect(() => {
     function dismiss(event: PointerEvent | KeyboardEvent) {
       const panel = tools.current?.querySelector<HTMLDetailsElement>("details[open]");
@@ -214,18 +222,37 @@ function MeetingTopBar({ onOpenInvite }: { onOpenInvite: () => void }) {
     <MeetingVaultSelector />
     <details name="call-popover" className="live-room-options">
       <summary aria-label="Room options" title="Room options"><Settings2 size={17}/></summary>
-      <div>
-        <p>Meeting room <time aria-label="Meeting duration">{formatElapsed(ctx.elapsedMs)}</time></p>
-        <p>Room code <span>{ctx.code}</span></p>
-        <p className="live-room-identity"><span>{ctx.displayName} (you)</span>{ctx.isHost && <span>Host</span>}</p>
+      <div className="live-room-menu">
+        <div className="live-room-meta">
+          <div className="live-room-meta-row">
+            <span>Meeting room</span>
+            <time aria-label="Meeting duration">{formatElapsed(ctx.elapsedMs)}</time>
+          </div>
+          <div className="live-room-meta-row">
+            <span>Room code</span>
+            <button type="button" className="live-room-code-btn" onClick={copyCode} aria-label={copiedCode ? "Room code copied" : "Copy room code"}>
+              <span>{ctx.code}</span>
+              {copiedCode ? <Check size={12} /> : <Copy size={12} />}
+            </button>
+          </div>
+        </div>
+        <div className="live-room-identity-row">
+          <span className="live-room-identity-name">{ctx.displayName} <small>(you)</small></span>
+          {ctx.isHost && <span className="live-room-role-badge">Host</span>}
+        </div>
         <div className="live-layout-switch" role="group" aria-label="Meeting layout">
           <button type="button" aria-pressed={ctx.layout==="speaker"} onClick={()=>ctx.setLayout("speaker")}>Speaker</button>
           <button type="button" aria-pressed={ctx.layout==="grid"} onClick={()=>ctx.setLayout("grid")}>Grid</button>
         </div>
+        <div className="live-room-divider" />
         <button type="button" className="live-room-device-row" onClick={event=>{
           event.currentTarget.closest("details")?.removeAttribute("open");
           setDevices(true);
-        }}>Device settings</button>
+        }}>
+          <SlidersHorizontal size={14} />
+          <span>Device settings</span>
+          <ChevronRight size={14} className="live-room-device-chevron" />
+        </button>
       </div>
     </details>
     </div>
@@ -308,23 +335,23 @@ function SidePanel() {
           />
           <motion.aside
             initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 340, opacity: 1 }}
+            animate={{ width: 300, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
-            transition={{ duration: 0.24, ease: EASE }}
+            transition={{ duration: 0.22, ease: EASE }}
             aria-label={panelLabel(ctx.panel)}
             data-panel={ctx.panel}
-            className="room-side-panel absolute inset-y-0 right-0 z-20 flex shrink-0 flex-col overflow-hidden border-l border-border bg-background"
+            className="room-side-panel absolute inset-y-0 right-0 z-20 flex shrink-0 flex-col overflow-hidden"
           >
-            <div className="flex h-full min-h-0 w-[340px] max-w-[88vw] flex-col">
-              <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-2.5">
-                <h2 className="text-[0.875rem] font-medium text-foreground">{panelLabel(ctx.panel)}</h2>
+            <div className="room-side-panel-inner flex max-h-full min-h-0 w-[min(300px,calc(100vw-24px))] flex-col">
+              <div className="room-side-panel-header flex shrink-0 items-center justify-between">
+                <h2>{panelLabel(ctx.panel)}</h2>
                 <button
                   type="button"
                   onClick={() => ctx.setPanel('none')}
                   aria-label="Close panel"
-                  className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="room-side-panel-close"
                 >
-                  <X className="size-4" />
+                  <X className="size-3.5" />
                 </button>
               </div>
               {ctx.panel === 'people' ? <PeoplePanel /> : null}

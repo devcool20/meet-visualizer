@@ -185,7 +185,346 @@
 }
 .live-stage-room .room-side-panel {
   top: var(--top-dock) !important;
-  bottom: var(--bottom-dock) !important;
+  bottom: auto !important;
+  right: 14px !important;
+  max-height: calc(100dvh - var(--top-dock) - var(--bottom-dock) - 12px);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 3px 0 #36214420, 0 6px 22px #2c183626;
+  font-family: var(--signal-font);
+}
+@media (max-width: 650px) {
+  .live-stage-room .room-side-panel {
+    top: var(--top-dock) !important;
+    bottom: auto !important;
+    right: 8px !important;
+    border-radius: 16px;
+  }
+}
+.dark .live-stage-room .room-side-panel {
+  box-shadow: var(--float-shadow);
+}
+.live-stage-room .room-side-panel:is([data-panel='chat'], [data-panel='cards']) {
+  height: min(520px, calc(100dvh - var(--top-dock) - var(--bottom-dock) - 12px));
+}
+.live-stage-room .room-side-panel[data-panel='chat'] > .room-side-panel-inner,
+.live-stage-room .room-side-panel[data-panel='cards'] > .room-side-panel-inner {
+  height: 100%;
+}
+.live-stage-room .room-side-panel-header {
+  padding: 11px 12px 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.live-stage-room .room-side-panel-header h2 {
+  margin: 0;
+  font-family: var(--signal-font);
+  font-size: 13.5px;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+}
+.live-stage-room .room-side-panel-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.live-stage-room .room-side-panel-close:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.live-stage-room .room-side-panel :is(.people-panel, .meeting-cards, [role='log']) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.live-stage-room .room-side-panel :is(.people-panel, .meeting-cards, [role='log'])::-webkit-scrollbar,
+.live-stage-room .live-room-options > div::-webkit-scrollbar {
+  width: 6px;
+}
+.live-stage-room .room-side-panel :is(.people-panel, .meeting-cards, [role='log'])::-webkit-scrollbar-track,
+.live-stage-room .live-room-options > div::-webkit-scrollbar-track {
+  background: transparent;
+}
+.live-stage-room .room-side-panel :is(.people-panel, .meeting-cards, [role='log'])::-webkit-scrollbar-thumb,
+.live-stage-room .live-room-options > div::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.live-stage-room .people-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--signal-font);
+  color: var(--foreground);
+}
+.live-stage-room .people-note {
+  margin: 0;
+  padding: 11px 14px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.live-stage-room .people-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--border);
+}
+.live-stage-room .people-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--signal-font);
+  font-size: 11px;
+  font-weight: 620;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+}
+.live-stage-room .people-label-accent {
+  color: var(--signal-violet);
+}
+.live-stage-room .people-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.live-stage-room .people-wait-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: var(--secondary);
+}
+.live-stage-room .people-wait-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--foreground);
+}
+.live-stage-room .people-chip-btn {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.live-stage-room .people-chip-ghost {
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.live-stage-room .people-chip-btn:hover {
+  background: var(--border);
+  color: var(--foreground);
+}
+.live-stage-room .people-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+  padding: 6px 8px;
+  margin-inline: -4px;
+  border-radius: 10px;
+  transition: background 140ms ease;
+}
+.live-stage-room .people-row:hover {
+  background: var(--secondary);
+}
+.live-stage-room .people-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-family: var(--signal-font);
+  font-size: 11px;
+  font-weight: 660;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+.live-stage-room .people-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.live-stage-room .people-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+.live-stage-room .people-role-badge,
+.live-stage-room .live-room-role-badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--signal-violet) 15%, transparent);
+  color: var(--signal-violet);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+.live-stage-room .people-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.live-stage-room .people-sharing {
+  font-size: 10.5px;
+  font-weight: 550;
+  color: var(--signal-violet);
+}
+.live-stage-room .people-icon-on {
+  color: var(--muted-foreground);
+  display: inline-flex;
+}
+.live-stage-room .people-icon-off {
+  color: var(--destructive);
+  display: inline-flex;
+}
+.live-stage-room .people-empty {
+  margin: 0;
+  padding: 4px 0 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.live-stage-room .people-other-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.live-stage-room .people-other-item:last-child {
+  border-bottom: 0;
+}
+.live-stage-room .people-other-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.live-stage-room .people-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.live-stage-room .people-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.live-stage-room .people-icon-btn:hover:not(:disabled) {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.live-stage-room .people-icon-btn-danger {
+  color: var(--destructive);
+}
+.live-stage-room .people-icon-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+.live-stage-room .people-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.live-stage-room .people-cohost-btn {
+  align-self: flex-start;
+  margin-left: 37px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 11.5px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.live-stage-room .people-cohost-btn:hover {
+  background: color-mix(in srgb, var(--signal-violet) 14%, var(--secondary));
+  color: var(--signal-violet);
+}
+.live-stage-room .room-host-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--border);
+}
+.live-stage-room .room-host-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 38%, transparent);
+  background: color-mix(in srgb, var(--destructive) 9%, transparent);
+  color: var(--destructive);
+  font-family: var(--signal-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.live-stage-room .room-host-actions > button:hover {
+  background: color-mix(in srgb, var(--destructive) 16%, transparent);
+  border-color: color-mix(in srgb, var(--destructive) 56%, transparent);
+}
+.live-stage-room .people-footnote {
+  margin: 0;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
 }
 @media (max-width: 650px) {
   .native-room.live-stage-room {
@@ -401,20 +740,147 @@
 .live-stage-room .room-controls-compact > button { flex-shrink: 0; }
 .live-room-options { position: relative; }
 .live-room-options > div { right: 0; }
-.live-room-options > div p {
+.live-stage-room .live-room-menu {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  font-family: var(--signal-font);
+}
+.live-stage-room .live-room-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.live-stage-room .live-room-meta-row {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  padding: 5px 7px;
+  gap: 10px;
+  padding: 2px 4px;
   font-size: 12px;
+  line-height: 1.35;
 }
-.live-room-options .live-layout-switch {
-  margin: 6px 0;
+.live-stage-room .live-room-meta-row > span {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.live-stage-room .live-room-meta-row > time {
+  color: var(--foreground);
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+.live-stage-room .live-room-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-family: var(--signal-font);
+  font-size: 11.5px;
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.live-stage-room .live-room-code-btn:hover {
+  background: color-mix(in srgb, var(--signal-violet) 14%, var(--secondary));
+  color: var(--signal-violet);
+}
+.live-stage-room .live-room-identity-row {
   display: flex;
-  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--secondary) 65%, transparent);
 }
-.live-room-options .live-layout-switch button { flex: 1; }
+.live-stage-room .live-room-identity-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 580;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+.live-stage-room .live-room-identity-name small {
+  font-size: 11.5px;
+  font-weight: 480;
+  color: var(--muted-foreground);
+}
+.live-stage-room .live-room-options .live-layout-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--secondary);
+}
+.live-stage-room .live-room-options .live-layout-switch button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--signal-font);
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 1.2;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.live-stage-room .live-room-options .live-layout-switch button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 620;
+  box-shadow: 0 1px 3px #00000022;
+}
+.live-stage-room .live-room-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0;
+}
+.live-stage-room .live-room-device-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--signal-font);
+  font-size: 13px;
+  font-weight: 540;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.live-stage-room .live-room-device-row svg {
+  color: var(--muted-foreground);
+}
+.live-stage-room .live-room-device-chevron {
+  margin-left: auto;
+}
+.live-stage-room .live-room-device-row:hover {
+  background: var(--secondary);
+}
+.live-stage-room .live-room-device-row:hover svg {
+  color: var(--foreground);
+}
 .live-stage-room > .live-room-header > .live-invite {
   width: 38px;
   height: 38px;
@@ -513,8 +979,10 @@
   display:flex; align-items:center; justify-content:center; gap:7px; width:auto; min-width:38px; height:38px; padding:0 10px;
   color:var(--foreground); background:transparent; border:0; border-radius:11px; font-size:13px; font-weight:600;
 }
+.call-tools .live-invite > span { font-size:13px; font-weight:600; color:inherit; line-height:1; }
 .call-tools :is(.live-invite:hover,summary:hover,details[open] > summary) { background:var(--secondary); }
-.call-tools .live-room-options > div { top:calc(100% + 13px); width:min(278px,calc(100vw - 28px)); padding:14px; max-height:calc(100dvh - 158px); overflow:auto; }
+.call-tools .live-room-options > div { top:calc(100% + 12px); width:min(264px,calc(100vw - 28px)); padding:12px; max-height:calc(100dvh - 158px); overflow:auto; }
+.call-tools .live-room-options > .live-room-menu { padding:12px; }
 .call-tools .vault-picker > div { right:-47px; }
 .live-stage-room .room-controls-compact :is(button,.room-draw-ui > summary):not(.room-draw-menu *, .room-prompt-form *) { border-radius:12px; }
 .live-stage-room .room-controls-compact > button:not(.end-call,.voice-card-toggle,[aria-pressed=true]),
@@ -920,7 +1388,7 @@
 
 @media (min-width: 761px) {
   .live-stage-room.room-panel-open .room-context-dock {
-    right: 364px;
+    right: 326px;
   }
 }
 
