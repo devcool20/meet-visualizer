@@ -1,0 +1,29 @@
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_329231a7aeffd2 188-527,743-751,753-758,760-761,763-818,820-856,858-859,861-882,982,984-985,1391
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_5c89e2034c6f61 218-219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b57145cd1133646b2aaa578d240be11aa42376e",
+  "prompts": {},
+  "sessions": {
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
