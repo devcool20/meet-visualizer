@@ -216,14 +216,11 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 .dark #root .native-room :is(.room-draw-menu,.live-room-options,.room-more-panel,.vault-picker,.preflight-setup,.preflight-room-id) :is(p,small,label,span,button:not(.flow-primary)){color:var(--foreground)}
 .dark #root .live-stage-room :is(.room-draw-menu button[aria-pressed=true],details[open]>summary,.call-tools button:hover,.call-tools summary:hover,.live-room-device-row:hover,.room-more-panel button:hover){background:var(--secondary);color:var(--signal-violet)}
-.dark #root .live-stage-room .live-layout-switch button[aria-pressed=true]{background:color-mix(in srgb,white 13%,var(--secondary));color:var(--foreground);box-shadow:0 1px 2px #0004}
 @media(max-width:440px){#root .call-tools .theme-toggle{width:30px;height:30px}#root .call-identity .call-clock{display:none}}
 
-.dark #root .native-room :is(.preflight-hand-icon,.live-layout-switch){
+.dark #root .native-room .preflight-hand-icon{
   background:var(--card);color:var(--foreground);border-color:var(--border-strong)
 }
-.dark #root .live-stage-room .live-layout-switch button[aria-pressed=true]{background:#44365c;color:#eee7ff}
-.dark #root .live-stage-room .live-layout-switch button[aria-pressed=false]{background:transparent}
 .dark #root .live-stage-room .room-controls-compact>button[aria-pressed=true]:not(.voice-card-toggle){color:#ffb4c1;background:#40242f}
 @media(max-width:640px){
   #root .call-identity .room-brand span{display:inline;font-size:13px}
