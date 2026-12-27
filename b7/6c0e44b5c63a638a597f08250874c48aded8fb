@@ -1,0 +1,51 @@
+src/app/dashboard/ChartInsight.tsx
+  s_a6cd64d1999b29::t_46ce94ca0a4509 24,29,37,48,55,62,66
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_2ae471811b9e4d 550,553
+src/app/meet/components/RoomCard.tsx
+  s_6b6c307a1ff96a::t_5b64f58d6e11d6 5-9,66,82,114-118,122,125-126,130-162,199,203,205,207,253-257,260-261,276-286,288,292
+src/app/meet/components/room-card.css
+  s_6b6c307a1ff96a::t_fe08a19c4778f8 201,208-252,270-271,276-278,292-295,331,338-342
+src/app/meet/lib/card-layout.test.ts
+  s_6b6c307a1ff96a::t_9fcf7323d92645 1-13,23-24,51-98
+src/app/meet/lib/card-layout.ts
+  s_6b6c307a1ff96a::t_bb30bd6c80b601 18-128
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_a710dd98b1a5e6 80-95,150-156
+src/app/dashboard/VaultAnswerView.tsx
+  s_28c65ddc7927ba::t_edce79478b34b3 54-55,62,65-67,72,77,79-80
+src/app/meet/hooks/useMeetingVault.ts
+  s_28c65ddc7927ba::t_4f7ef7666845ee 4,186-187,189,210-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b76c0e44b5c63a638a597f08250874c48aded8fb",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
