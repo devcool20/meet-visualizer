@@ -719,24 +719,6 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 
 
-/* Form fields use a painted ring only when focus is keyboard-visible. */
-#root :is(input,textarea,select,.choice):focus {
-  caret-color: var(--foreground);
-}
-
-#root :is(button,a,summary,input,textarea,select,.choice,[tabindex]):focus-visible,
-.vault-edit-dialog input:focus-visible {
-  outline: 2px solid var(--orumi-focus);
-  outline-offset: 3px;
-}
-
-@media (forced-colors: active) {
-  #root :is(button,a,summary,input,textarea,select,.choice,[tabindex]):focus-visible,
-  .vault-edit-dialog input:focus-visible {
-    outline-color: Highlight;
-  }
-}
-
 /* Shared navigation surface. The opaque base also serves browsers without backdrop-filter. */
 #root :is(.sky-nav, .dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
   background: var(--card);

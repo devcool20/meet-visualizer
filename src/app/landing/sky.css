@@ -11,9 +11,9 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-logo{font-size:18px;font-weight:720;letter-spacing:-.055em;gap:7px;white-space:nowrap}
 .sky-logo .ell{width:34px}
 .sky-nav nav{margin-inline:auto;gap:1px}
-.sky-nav nav a{padding:8px 13px;border-radius:30px;font-weight:530;transition:background .18s}
-.sky-nav nav :is(a:hover,a[aria-current]){background:var(--border)}
-#root .sky-nav .ink-button{font-size:14px;min-height:38px;padding:0 16px}
+.orumi-nav-links > :is(a,button){padding:8px 13px;border-radius:30px;font-size:14px;font-weight:530;line-height:1.45;letter-spacing:-.03em;transition:background-color var(--orumi-motion-fast) var(--orumi-ease-out)}
+.orumi-nav-links > :is(a,button):is(:hover,:focus-visible,[aria-current]){background:var(--secondary)}
+#root .ink-button.orumi-nav-cta{font-size:14px;min-height:38px;padding:0 16px}
 .sky-menu{display:none}
 .sky-hero{position:relative;padding:clamp(109px,14vh,168px) 10px 0;text-align:center;isolation:isolate}
 .sky-weather{position:absolute;inset:0 0 -180px;z-index:-1;pointer-events:none;overflow:hidden}
@@ -161,8 +161,8 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 @media(max-width:650px){
   .sky-logo{font-size:16px;gap:4px}
   .sky-logo .ell{width:28px}
-  #root .sky-nav .ink-button{font-size:12px;padding:0 11px;min-height:34px}
-  #root .sky-nav .ink-button svg,.sky-weather i:nth-of-type(4),.sky-meteors .meteor:nth-child(n+4){display:none}
+  #root .ink-button.orumi-nav-cta{font-size:12px;padding:0 11px;min-height:34px}
+  #root .orumi-nav-cta svg,.sky-weather i:nth-of-type(4),.sky-meteors .meteor:nth-child(n+4){display:none}
   .sky-meteors .meteor:nth-child(1){top:10%;right:4%}
   .sky-meteors .meteor:nth-child(2){top:24%;right:-2%}
   .sky-meteors .meteor:nth-child(3){top:6%;right:12%}
@@ -328,10 +328,6 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
   border-radius: 999px;
   background: var(--card);
   box-shadow: 0 3px 12px #16102e0b;
-}
-.sky-home .listening-hero .listening-input > div:focus-within {
-  outline: 2px solid var(--signal-violet);
-  outline-offset: 2px;
 }
 .signal-home.sky-home .listening-hero .listening-input input {
   padding: 0;

@@ -315,3 +315,13 @@
   background: #6541c6;
   color: #fff;
 }
+
+#root .sky-nav,
+#root .sky-nav *,
+#root .sky-hero a {
+  border-color: transparent !important;
+  outline: none !important;
+}
+#root :is(.sky-nav .ink-button, .sky-hero a) {
+  box-shadow: none !important;
+}

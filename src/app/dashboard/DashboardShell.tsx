@@ -2,8 +2,8 @@ import { ThemeToggle } from "../components/Appearance";
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { Menu, X } from "lucide-react";
-import { isAccountAuthEnabled, isGuestVaultEnabled, isMockMode } from "@/lib/env";
+import { Menu, Video, X } from "lucide-react";
+import { isAccountAuthEnabled, isDashboardPreview, isGuestVaultEnabled, isMockMode } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient } from "@/lib/api";
 import { isDemoSession } from "@/lib/auth";
@@ -11,7 +11,6 @@ import { clearDashboardCaches, ensureOwnerBootstrapped, isOwnerBootstrapped } fr
 import { clearVaultSessionCaches } from "@/lib/vaults";
 import { Pill, StatusMessage } from "@/app/components/primitives";
 import { useActionFeedback } from "@/app/hooks/useActionFeedback";
-import { cn } from "@/app/components/ui/utils";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Vaults" },
@@ -23,6 +22,7 @@ const NAV_ITEMS = [
 export function DashboardShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const accountsEnabled = isAccountAuthEnabled();
+  const preview = isDashboardPreview();
   const { signOut, status, session, getAccessToken } = useAuth();
   const signOutAction = useActionFeedback();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -69,34 +69,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     );
 
   const nav = (
-    <nav aria-label="Dashboard" className="dashboard-nav flex flex-col gap-0.5">
-      {NAV_ITEMS.filter(item => accountsEnabled || item.to === "/dashboard" || (isGuestVaultEnabled() && item.to === "/dashboard/saved")).map(({ to, label }) => (
+    <nav aria-label="Dashboard" className="dashboard-nav orumi-nav-links flex flex-col gap-0.5">
+      {NAV_ITEMS.filter(item => preview || accountsEnabled || item.to === "/dashboard" || (isGuestVaultEnabled() && item.to === "/dashboard/saved")).map(({ to, label }) => (
         <NavLink
           key={to}
           to={to}
           end={to === '/dashboard'}
-          className={({ isActive }) =>
-            cn(
-              "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200",
-              isActive
-                ? "bg-accent font-medium text-foreground"
-                : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-            )
-          }
         >
-          {({ isActive }) => (
-            <>
-              {/* Active rule — a positional cue that survives a colour-blind read. */}
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-r-full bg-brand transition-opacity duration-200",
-                  isActive ? "opacity-100" : "opacity-0",
-                )}
-              />
-              {label}
-            </>
-          )}
+          {label}
         </NavLink>
       ))}
     </nav>
@@ -124,29 +104,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         {nav}
         <div className="workspace-actions">
           <ThemeToggle/>
-          <Link className="ink-button" to="/meet">Open meeting room</Link>
-          {accountsEnabled && <div className="workspace-account">
+          <Link className="ink-button orumi-nav-cta" to="/meet"><Video size={15} aria-hidden /> Open meeting room</Link>
+          {(accountsEnabled || preview) && <div className="workspace-account orumi-nav-links">
             <NavLink
               to="/dashboard/account" aria-label="Account" title="Account"
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-200",
-                  isActive
-                    ? "bg-accent font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                )
-              }
             >
               Account
             </NavLink>
-            <button
+            {!preview && <button
               type="button"
               disabled={signOutAction.pending !== null}
               onClick={handleSignOut} aria-label="Sign out" title="Sign out"
-             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
               Sign out
-            </button>
+            </button>}
           </div>}
         </div>
       </aside>
@@ -156,7 +127,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <Link to="/" aria-label="Orumi home" className="transition-opacity hover:opacity-70">
           <span className="dashboard-wordmark">Orumi</span>
         </Link>
-        <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button">Open meeting room</Link></div>
+        <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button orumi-nav-cta"><Video size={15} aria-hidden /> Open meeting room</Link></div>
         <button
           ref={menuButtonRef}
           type="button"
@@ -178,21 +149,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
          className="sticky top-[3.75rem] z-30 border-b border-border bg-background px-4 py-4 lg:hidden"
         >
           {nav}
-          {accountsEnabled && <div className="mt-4 hairline-t flex flex-col gap-1 pt-3">
+          {(accountsEnabled || preview) && <div className="orumi-nav-links mt-4 flex flex-col gap-1 pt-3">
             <NavLink
               to="/dashboard/account" aria-label="Account" title="Account"
-             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
               Account
             </NavLink>
-            <button
+            {!preview && <button
               type="button"
               disabled={signOutAction.pending !== null}
               onClick={handleSignOut} aria-label="Sign out" title="Sign out"
-             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors duration-200 hover:bg-accent/60 hover:text-foreground"
             >
               Sign out
-            </button>
+            </button>}
           </div>}
         </div>
       )}
@@ -201,6 +170,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <main id="dashboard-main" className="min-w-0 flex-1 px-[var(--gutter)] py-8 lg:py-10">
         <div className="mx-auto w-full max-w-5xl">
           {signOutAction.error && <StatusMessage tone="danger" className="mb-6">{signOutAction.error}</StatusMessage>}
+          {preview && <p className="dashboard-preview-note">Sample workspace for reviewing the dashboard. Documents are read-only here.</p>}
           <div className="dashboard-route" key={location.pathname}>{children}</div>
         </div>
       </main>
