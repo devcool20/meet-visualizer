@@ -15,6 +15,7 @@ import { identifyAnalyticsUser, initAnalytics, resetAnalytics, trackEvent, track
 import { preloadVaultsAndFirstDocs } from "./lib/vaults";
 import { MotionProvider } from "./app/motion";
 import MeetingEndedPageView from "./app/meet/MeetingEndedPage";
+import MeetGatePage from "./app/meet/MeetGatePage";
 import { apiBaseUrl, clerkPublishableKey, isAccountAuthEnabled, isClerkEnabled, isDashboardPreview, isGuestVaultEnabled } from "./lib/env";
 import "./styles/index.css";
 import "./styles/workspace.css";
@@ -114,9 +115,21 @@ function AnalyticsBridge() {
   return null;
 }
 
+// Reload once if a freshly deployed build replaced a lazy chunk behind an open tab.
+window.addEventListener("vite:preloadError", (event) => {
+  try {
+    const key = "orumi:chunk-reload";
+    if (sessionStorage.getItem(key) === location.pathname) return;
+    sessionStorage.setItem(key, location.pathname);
+    event.preventDefault();
+    location.reload();
+  } catch {
+    /* ignore storage errors; RouteErrorBoundary handles recovery */
+  }
+});
+
 const LegalPage = lazy(() => import("./app/LegalPage"));
 const EmailAccount = lazy(() => import("./app/auth/EmailAccount"));
-const MeetGatePage = lazy(() => import("./app/meet/MeetGatePage"));
 const MeetRoomPage = lazy(() => import("./app/meet/MeetRoomPage"));
 const SharedDashboard = lazy(() => import("./app/dashboard/SharedDashboard"));
 const VaultsPage = lazy(() => import("./app/dashboard/VaultsPage"));
@@ -206,7 +219,7 @@ function AppRoutes() {
         <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
         <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
         <Route path="/studio" element={<Page><StudioPage /></Page>} />
-        <Route path="/meet" element={<Page><MeetGatePage /></Page>} />
+        <Route path="/meet" element={<MeetGatePage />} />
         <Route path="/meet/ended" element={<MeetingEndedPageView />} />
         <Route path="/meet/:code" element={<MeetRoomPage />} />
 
