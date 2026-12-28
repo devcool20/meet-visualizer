@@ -1,0 +1,49 @@
+src/app/dashboard/preview-auth.ts
+  s_2e240e6d6a5c6d::t_577d32796dfd20 1-13
+src/app/landing/sky.css
+  s_2e240e6d6a5c6d::t_e1f5b7738b09f3 14-15
+  s_2e240e6d6a5c6d::t_3728ef097a239d 16,164-165
+src/app/dashboard/dashboard-shell.css
+  s_2e240e6d6a5c6d::t_3728ef097a239d 11-12,45,102-107
+src/app/dashboard/VaultsPage.tsx
+  s_2e240e6d6a5c6d::t_73944a5f0f2d22 405-420,422,440-442
+src/app/landing/ListeningHero.tsx
+  s_2e240e6d6a5c6d::t_73944a5f0f2d22 2,286
+src/lib/vaults.ts
+  s_2e240e6d6a5c6d::t_577d32796dfd20 3-4,84-88
+src/styles/orumi-design.css
+  s_2e240e6d6a5c6d::t_e1f5b7738b09f3 97-154
+  s_2e240e6d6a5c6d::t_3728ef097a239d 155
+src/styles/first-view.css
+  s_2e240e6d6a5c6d::t_3728ef097a239d 319-327
+  s_2e240e6d6a5c6d::t_84df3f61187120 318
+src/lib/env.ts
+  s_2e240e6d6a5c6d::t_577d32796dfd20 67-74,81
+src/app/dashboard/DashboardShell.tsx
+  s_2e240e6d6a5c6d::t_e1f5b7738b09f3 108,152
+  s_2e240e6d6a5c6d::t_73944a5f0f2d22 5-6,25,72-73,79,107,114,120,130,158,164,173
+src/app/App.tsx
+  s_2e240e6d6a5c6d::t_73944a5f0f2d22 112,124
+src/lib/dashboard-preview-token.ts
+  s_2e240e6d6a5c6d::t_577d32796dfd20 1
+src/main.tsx
+  s_2e240e6d6a5c6d::t_577d32796dfd20 10,12,17,27,170-172,229,232-234,236
+src/lib/dashboard-preview.ts
+  s_2e240e6d6a5c6d::t_577d32796dfd20 1-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61bbebb927a875508517825a08333e9e80e0e07c",
+  "prompts": {},
+  "sessions": {
+    "s_2e240e6d6a5c6d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2babc-ef3c-7b61-8abd-23542b4a3fbd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
