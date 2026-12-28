@@ -1,0 +1,44 @@
+engine/src/meeting/registry.test.ts
+  h_19ce13e54ae879 196-214
+engine/src/meeting/registry.ts
+  h_19ce13e54ae879 113-114,267,280,309,318,366,398-400,425,433,478-480
+engine/src/meeting/signaling.test.ts
+  h_19ce13e54ae879 23,76-82,105-110,810-839
+engine/src/meeting/signaling.ts
+  h_19ce13e54ae879 38,47-49,126,218,221,224-268
+engine/src/routes/meeting.ts
+  h_19ce13e54ae879 18-19,21-26,28-31,45,48,56,75,77,94
+engine/src/server.ts
+  h_19ce13e54ae879 169-172,178-181
+packages/meeting-spec/src/types.ts
+  h_19ce13e54ae879 135,165
+packages/meeting-spec/src/validate.ts
+  h_19ce13e54ae879 118
+src/app/meet/MeetGatePage.host.test.tsx
+  h_19ce13e54ae879 1,103-138
+src/app/meet/MeetGatePage.tsx
+  h_19ce13e54ae879 13,34-35,37-66,111,119,125,128-137,139-140
+src/app/meet/MeetRoomPage.tsx
+  h_19ce13e54ae879 50,88-90,102,105-125,166-169,472,474,478-484,504-508,513-517
+src/app/meet/MeetingProvider.tsx
+  h_19ce13e54ae879 275
+src/app/meet/hooks/useMeetingSocket.join.test.ts
+  h_19ce13e54ae879 49-50,52-66
+src/app/meet/hooks/useMeetingSocket.ts
+  h_19ce13e54ae879 98-100,108,110-112,116-117,120-126,139-140,189,241-242,425,488-509
+src/app/meet/lib/meeting-url.test.ts
+  h_19ce13e54ae879 21,144-168
+src/app/meet/lib/meeting-url.ts
+  h_19ce13e54ae879 96-100,134-136,166-167,170,242,260-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5fee0bbdbb6ad723ee9b3082bc9d31f65741b0ed",
+  "prompts": {},
+  "humans": {
+    "h_19ce13e54ae879": {
+      "author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
