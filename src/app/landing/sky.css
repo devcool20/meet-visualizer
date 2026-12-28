@@ -6,9 +6,10 @@
 .sky-home #demo{scroll-margin-top:20px}
 @media(max-width:650px){.sky-home #demo{scroll-margin-top:0}}
 html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
-.sky-top-guard{position:fixed;z-index:49;top:0;left:0;right:0;height:44px;pointer-events:none;background:transparent;mask-image:linear-gradient(to bottom,#000 68%,transparent);-webkit-mask-image:linear-gradient(to bottom,#000 68%,transparent);transition:background-color 180ms ease,backdrop-filter 180ms ease}
-.sky-top-guard[data-scrolled=true]{background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.sky-nav{position:fixed;z-index:50;top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--glass-bg);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border-radius:40px;border:1px solid #fff5;width:min(1104px,calc(100% - 32px));padding:8px 10px 8px 18px;box-shadow:var(--float-shadow);font-size:14px;letter-spacing:-.03em}
+.sky-top-guard{position:fixed;z-index:49;top:0;left:0;right:0;height:44px;pointer-events:none;opacity:0;background:transparent;mask-image:linear-gradient(to bottom,#000 68%,transparent);-webkit-mask-image:linear-gradient(to bottom,#000 68%,transparent);transition:opacity 180ms ease,background-color 180ms ease}
+.sky-top-guard[data-scrolled=true]{opacity:1;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.sky-nav{position:fixed;z-index:50;top:20px;left:0;right:0;margin-inline:auto;display:flex;align-items:center;gap:12px;background:var(--glass-bg);background-clip:padding-box;backdrop-filter:blur(20px) saturate(1.28);-webkit-backdrop-filter:blur(20px) saturate(1.28);border-radius:40px;border:0;width:min(1104px,calc(100% - 32px));padding:8px 10px 8px 18px;box-shadow:none;font-size:14px;letter-spacing:-.03em}
+.sky-nav-slot{display:inline-flex;flex:none;align-items:center}
 .sky-logo,.sky-nav nav{display:flex;align-items:center}
 .sky-logo{font-size:18px;font-weight:720;letter-spacing:-.055em;gap:7px;white-space:nowrap}
 .sky-logo .ell{width:34px}
@@ -243,17 +244,20 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-name:cloud-gli
 
 /* Match the painted edges as well as the layout boxes across both themes. */
 #root #about .sky-actions > a:is(.ink-button,.snow-button) {
-  width: 220px;
+  width: 192px;
   justify-content: center;
   box-sizing: border-box;
-  height: 52px;
+  height: 44px;
   min-height: 0;
   padding-block: 0;
+  padding-inline: 14px;
+  gap: 7px;
+  font-size: 14px;
   border: 1px solid transparent;
   box-shadow: 0 2px 4px #05071318, 0 6px 18px #05071314;
 }
 @media (max-width:650px) {
-  #root #about .sky-actions > a:is(.ink-button,.snow-button) { height:46px; }
+  #root #about .sky-actions > a:is(.ink-button,.snow-button) { height:40px; font-size:13px; }
 }
 
 .sky-home .demo-frame .demo-bar > span:last-child {color:#c1c1c7}
@@ -269,13 +273,13 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-name:cloud-gli
 
 @media (max-width:650px) {
   #root #about .sky-actions > a:is(.ink-button,.snow-button) {
-    width: min(176px, calc(50vw - 24px));
+    width: min(164px, calc(50vw - 24px));
     padding-inline: 4px;
     white-space: nowrap;
   }
 }
 @media (max-width:375px) {
-  #root #about .sky-actions > a:is(.ink-button,.snow-button) { width: min(220px, 88vw); }
+  #root #about .sky-actions > a:is(.ink-button,.snow-button) { width: min(192px, 88vw); }
   #root #about .sky-actions { flex-direction: column; }
 }
 

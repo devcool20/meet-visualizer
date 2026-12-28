@@ -114,10 +114,10 @@ export function FirstView({
       </p>
       <div className="sky-actions">
         <Link to="/meet" className="ink-button" onClick={onMeet}>
-          <Video size={20} /> Open meeting room
+          <Video size={16} /> Open meeting room
         </Link>
         <a href="#demo" className="snow-button" onClick={onDemo}>
-          <Play size={15} fill="currentColor" /> Try the demo
+          <Play size={13} fill="currentColor" /> Try the demo
         </a>
       </div>
     </section>

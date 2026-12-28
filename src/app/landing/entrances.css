@@ -97,8 +97,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion=reduced]) .sky-home {
-    & .sky-nav { animation: unfold-nav .58s cubic-bezier(.22,1,.36,1) both; }
-    & .sky-nav > * { animation: nav-content-arrival .46s cubic-bezier(.22,1,.36,1) .14s both; }
+    & .sky-nav { animation: unfold-nav 1s cubic-bezier(.32,.08,.24,1) backwards; }
+    & .sky-nav > * { animation: nav-content-arrival .8s cubic-bezier(.22,1,.36,1) .2s backwards; }
     & :is([data-arrive=in]:not(h2, :has(> h2), #voice, #voice *)) {
       animation: landing-arrival 220ms ease-out both;
     }

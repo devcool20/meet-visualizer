@@ -167,13 +167,14 @@ function RouteNotFound() {
 }
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const content = <Page>{children}</Page>;
   if (dashboardPreview) {
-    return <AuthContext.Provider value={dashboardPreviewAuth}><DashboardShell>{children}</DashboardShell></AuthContext.Provider>;
+    return <AuthContext.Provider value={dashboardPreviewAuth}><DashboardShell>{content}</DashboardShell></AuthContext.Provider>;
   }
-  if (!accountsEnabled) return <DashboardShell>{children}</DashboardShell>;
+  if (!accountsEnabled) return <DashboardShell>{content}</DashboardShell>;
   return (
     <ProtectedRoute>
-      <DashboardShell>{children}</DashboardShell>
+      <DashboardShell>{content}</DashboardShell>
     </ProtectedRoute>
   );
 }

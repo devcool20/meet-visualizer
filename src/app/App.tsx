@@ -68,8 +68,18 @@ function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
   window.scrollTo({ top: Math.max(0, Math.round(desiredTop)), behavior });
 }
 
+function readPrerenderOffset(baseDelaySec = 0): CSSProperties | undefined {
+  if (typeof window === "undefined") return undefined;
+  const t0 = (window as { __orumiHeroT0?: number }).__orumiHeroT0;
+  if (typeof t0 !== "number") return undefined;
+  const elapsed = Math.max(0, (performance.now() - t0) / 1000);
+  if (elapsed >= 1.2) return { animation: "none" };
+  return { animationDelay: `${(baseDelaySec - elapsed).toFixed(3)}s` };
+}
+
 function Header({workspace}:{workspace:boolean}) {
-  const [prerendered] = useState(() => !!document.getElementById("first-view"));
+  const [navStyle] = useState<CSSProperties | undefined>(() => readPrerenderOffset(0));
+  const [navItemStyle] = useState<CSSProperties | undefined>(() => readPrerenderOffset(0.2));
   const [open,setOpen] = useState(() => !!document.querySelector("#first-view details[open]"));
   useEffect(() => {
     if (!open) return;
@@ -111,8 +121,8 @@ function Header({workspace}:{workspace:boolean}) {
   },[]);
   return <>
     <div className="sky-top-guard" data-scrolled={scrolled} aria-hidden="true" />
-    <header className="sky-nav" data-open={open} data-prerendered={prerendered ? "" : undefined}>
-    <Link to="/" className="sky-logo" onClick={e => {
+    <header className="sky-nav" data-open={open} style={navStyle}>
+    <Link to="/" className="sky-logo" style={navItemStyle} onClick={e => {
       setOpen(false);
       if (window.location.pathname === "/") {
         e.preventDefault();
@@ -120,7 +130,7 @@ function Header({workspace}:{workspace:boolean}) {
         window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
       }
     }}>Orumi</Link>
-    <nav id="site-links" className="orumi-nav-links" onClick={()=>setOpen(false)}>
+    <nav id="site-links" className="orumi-nav-links" style={navItemStyle} onClick={()=>setOpen(false)}>
       {sections.map(([label,id],index)=><a style={{"--link-order":index} as CSSProperties} key={id} href={"#"+id} aria-current={current===id?"location":undefined} onClick={e=>{
         e.preventDefault();
         setOpen(false);
@@ -129,11 +139,16 @@ function Header({workspace}:{workspace:boolean}) {
         scrollToSection(id, reduced ? "auto" : "smooth");
         window.history.replaceState(null, "", "#" + id);
       }}>{label}</a>)}
-      <Link to={workspace?"/dashboard":"/login"} onClick={()=>trackEvent("cta_clicked",{cta_name:workspace?"dashboard":"sign_in",location:"header"})}>{workspace?"Dashboard":"Sign in"}</Link>
+      <Link
+        to={workspace?"/dashboard":"/login"}
+        onPointerEnter={() => { if (workspace) void import("./dashboard/VaultsPage").catch(() => {}); }}
+        onFocus={() => { if (workspace) void import("./dashboard/VaultsPage").catch(() => {}); }}
+        onClick={()=>trackEvent("cta_clicked",{cta_name:workspace?"dashboard":"sign_in",location:"header"})}
+      >{workspace?"Dashboard":"Sign in"}</Link>
     </nav>
-    <ThemeToggle/>
-    <Link className="ink-button orumi-nav-cta" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"header"})}><Video size={15}/> Open meeting room</Link>
-    <button type="button" className="sky-menu" aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}><span aria-hidden="true" className="menu-lines"><i/><i/><i/></span></button>
+    <span className="sky-nav-slot" style={navItemStyle}><ThemeToggle/></span>
+    <Link className="ink-button orumi-nav-cta" style={navItemStyle} to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"header"})}><Video size={15}/> Open meeting room</Link>
+    <button type="button" className="sky-menu" style={navItemStyle} aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}><span aria-hidden="true" className="menu-lines"><i/><i/><i/></span></button>
   </header>
   </>;
 }

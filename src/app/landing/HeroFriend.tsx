@@ -87,6 +87,14 @@ export function HeroFriend() {
   const {reduced} = useMotionPrefs();
   const [index,setIndex] = useState(0);
   const [beat,setBeat] = useState<Beat>("play");
+  const [perchStyle] = useState<React.CSSProperties | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    const t0 = (window as { __orumiHeroT0?: number }).__orumiHeroT0;
+    if (typeof t0 !== "number") return undefined;
+    const elapsed = Math.max(0, (performance.now() - t0) / 1000);
+    if (elapsed >= 1.2) return { animation: "none" };
+    return { animationDelay: `-${elapsed.toFixed(3)}s` };
+  });
   const act = acts[index];
   function advance() {
     setIndex(i=>(i+1)%acts.length);
@@ -100,7 +108,7 @@ export function HeroFriend() {
     },beat==="play" ? duration[act] : 950);
     return ()=>clearTimeout(timer);
   },[active,beat,act]);
-  return <div ref={ref} className="hero-friend" data-act={act} data-beat={reduced?"play":beat} data-running={active}>
+  return <div ref={ref} className="hero-friend" style={perchStyle} data-act={act} data-beat={reduced?"play":beat} data-running={active}>
     <Elephant interactive label="Show the elephant’s next trick" onPress={()=>{
       if (reduced || act==="hello") advance();
       else if (beat==="play") setBeat("return");

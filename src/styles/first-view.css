@@ -185,25 +185,31 @@
 #first-view .early-nav {
   position: fixed;
   top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   width: min(1104px, calc(100% - 32px));
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 8px 10px 8px 18px;
   border-radius: 40px;
-  border: 1px solid #fff5;
+  border: 0;
+  outline: 0;
   background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(22px) saturate(1.4);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  box-shadow: 0 5px 22px #1126531a;
+  background-clip: padding-box;
+  backdrop-filter: blur(20px) saturate(1.28);
+  -webkit-backdrop-filter: blur(20px) saturate(1.28);
+  box-shadow: none;
   z-index: 50;
 }
 .dark #first-view .early-nav,
 .dark #first-view details nav {
-  background: rgba(27, 28, 32, 0.86);
-  border-color: rgba(255, 255, 255, 0.10);
+  background: color-mix(in srgb, #1b1c20 82%, transparent);
+  background-clip: padding-box;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
 }
 #first-view .early-theme-slot {
   width: 36px;
@@ -300,7 +306,7 @@
   }
 }
 
-/* Smooth center-out expanding pill on initial load; React skips replay via data-prerendered. */
+/* Smooth 1s center-out expanding pill and elephant perch; React resumes elapsed time seamlessly. */
 @keyframes early-unfold {
   from { clip-path: inset(0 calc(50% - 42px) round 40px); }
   to { clip-path: inset(-45px -60px round 40px); }
@@ -317,48 +323,45 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion=reduced]) #first-view .early-nav {
-    animation: early-unfold .58s cubic-bezier(.22,1,.36,1) both;
+    animation: early-unfold 1s cubic-bezier(.32,.08,.24,1) backwards;
   }
   html:not([data-motion=reduced]) #first-view .early-nav > * {
-    animation: early-nav-content .46s cubic-bezier(.22,1,.36,1) .14s both;
+    animation: early-nav-content .8s cubic-bezier(.22,1,.36,1) .2s backwards;
   }
   html:not([data-motion=reduced]) #first-view .hero-friend {
-    animation: early-perch .82s cubic-bezier(.22,1,.36,1) .06s both;
+    animation: early-perch 1s cubic-bezier(.22,1,.36,1) backwards;
   }
-}
-#root .sky-nav[data-prerendered],
-#root .sky-nav[data-prerendered] > *,
-#root .sky-nav[data-prerendered] + main .hero-friend,
-#root .sky-nav[data-prerendered] + main .sky-hero :is(h1, .sky-actions) {
-  animation: none;
 }
 
 #first-view .early-nav:has(details[open]) { clip-path: none !important; }
 
 #first-view .sky-actions a {
-  width: 220px;
+  width: 192px;
   justify-content: center;
-  box-sizing:border-box;
-  height:52px;
-  border:1px solid transparent;
-  box-shadow:0 2px 4px #05071318, 0 6px 18px #05071314;
+  box-sizing: border-box;
+  height: 44px;
+  padding-inline: 14px;
+  gap: 7px;
+  font-size: 14px;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 4px #05071318, 0 6px 18px #05071314;
 }
 @media (max-width:650px) {
-  #first-view .sky-actions a {height:46px}
+  #first-view .sky-actions a { height: 40px; font-size: 13px; }
 }
 @media (max-width:350px) {
-  #first-view .sky-actions a {padding-inline:10px}
+  #first-view .sky-actions a { padding-inline: 10px; }
 }
 
 @media (max-width:650px) {
   #first-view .sky-actions a {
-    width: min(176px, calc(50vw - 24px));
+    width: min(164px, calc(50vw - 24px));
     padding-inline: 4px;
     white-space: nowrap;
   }
 }
 @media (max-width:375px) {
-  #first-view .sky-actions a { width: min(220px, 88vw); }
+  #first-view .sky-actions a { width: min(192px, 88vw); }
   #first-view .sky-actions { flex-direction: column; }
 }
 
@@ -370,7 +373,11 @@
   color: #fff;
 }
 
-#root .sky-nav,
+#root .sky-nav {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
 #root .sky-nav *,
 #root .sky-hero a {
   border-color: transparent !important;

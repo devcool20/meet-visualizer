@@ -51,6 +51,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    writeSignedInHint(false);
     clearDashboardCaches();
     clearVaultSessionCaches();
     await authRef.current.clerk.signOut();

@@ -63,6 +63,7 @@ export function firstView(): Plugin {
                   });
                 }
               } catch {}
+              window.__orumiHeroT0 = performance.now();
               hero.hidden = false;
               hero.addEventListener("click", event => {
                 if (!event.target.closest("summary")) hero.querySelector("details").open = false;
