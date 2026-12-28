@@ -1,0 +1,19 @@
+src/styles/orumi-design.css
+  s_2e240e6d6a5c6d::t_f5ca5bc4268be0 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f176413557108d00d5ce5b870bb60e9f38efa9aa",
+  "prompts": {},
+  "sessions": {
+    "s_2e240e6d6a5c6d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2babc-ef3c-7b61-8abd-23542b4a3fbd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
