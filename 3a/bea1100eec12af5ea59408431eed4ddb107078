@@ -1,0 +1,125 @@
+src/app/auth/EmailAccount.tsx
+  s_2e240e6d6a5c6d::t_67d4f6dcf490ed 12,18-39,177-178
+src/app/dashboard/VaultsPage.tsx
+  s_2e240e6d6a5c6d::t_47e4c2b06ab899 405,407-422
+  s_2e240e6d6a5c6d::t_14cec265d54a3b 406,423-426,428
+src/app/dashboard/PageHeader.tsx
+  s_2e240e6d6a5c6d::t_14cec265d54a3b 28
+src/main.tsx
+  s_2e240e6d6a5c6d::t_81f4d6f53b5c3b 4,7,143,145,152-166,232,245-247
+src/app/landing/composition.css
+  s_2e240e6d6a5c6d::t_06227f9fb44242 326-331
+  s_2e240e6d6a5c6d::t_a48df10f8e7977 1-325,332-367
+  s_2e240e6d6a5c6d::t_8e02a8778bac32 368
+src/app/landing/ProductFilm.tsx
+  s_2e240e6d6a5c6d::t_57aee94273cb96 1-3,7-8,10,15-21,23-24,26-27,32-48,50-86
+  s_2e240e6d6a5c6d::t_d7d39524d8f9dc 87
+src/app/onboarding/StepHeader.tsx
+  s_2e240e6d6a5c6d::t_67d4f6dcf490ed 23
+src/app/meet/room-paper.css
+  s_2e240e6d6a5c6d::t_c81e6f9205b0c8 1-206
+src/app/help.css
+  s_2e240e6d6a5c6d::t_de211e533e2094 489-622
+src/app/meet-addon/MeetAddonApp.tsx
+  s_2e240e6d6a5c6d::t_004f043b9ebb59 19-20,298,301-304,309-312,314-324,328-331,333-339,341-342,344,347-349,351,353,355,357-358,360-361,363-365,369,371-372,374-377,379,381-403,405,407-409,412-414,420-426,429-430,432,434,437,439,444,447-450,452,456,462-463,467
+  s_2e240e6d6a5c6d::t_fd65a3b58bbf39 18,350
+  s_2e240e6d6a5c6d::t_d1e728e60ae4c5 305-307
+src/app/components/RouteErrorBoundary.tsx
+  s_2e240e6d6a5c6d::t_81f4d6f53b5c3b 50-52,55,57,60
+src/app/landing/sky.css
+  s_2e240e6d6a5c6d::t_a48df10f8e7977 165
+src/app/onboarding/NotionInterstitialPage.tsx
+  s_2e240e6d6a5c6d::t_67d4f6dcf490ed 61
+src/app/studio/StudioPage.tsx
+  s_2e240e6d6a5c6d::t_d40b9799059aca 19
+  s_2e240e6d6a5c6d::t_fd65a3b58bbf39 410
+  s_2e240e6d6a5c6d::t_97ad79ea7a6d48 20,49,316,343,353,371,373,385,391-394,399,407-409,422,426,428
+src/styles/orumi-design.css
+  s_2e240e6d6a5c6d::t_420316260396c1 1-108
+src/app/meet/MeetRoomPage.tsx
+  s_2e240e6d6a5c6d::t_d40b9799059aca 29
+  s_2e240e6d6a5c6d::t_c0db10c70bd650 321,333,338-341,346
+src/app/dashboard/vaults.css
+  s_2e240e6d6a5c6d::t_14cec265d54a3b 512-646
+src/app/meet/MeetGatePage.tsx
+  s_2e240e6d6a5c6d::t_d1e728e60ae4c5 58,60,94
+  s_2e240e6d6a5c6d::t_5a8b654508eb4d 59,61-70,78-79,90,93,102
+src/app/dashboard/AccountPage.tsx
+  s_2e240e6d6a5c6d::t_47e4c2b06ab899 66,112
+src/app/dashboard/dashboard-shell.css
+  s_2e240e6d6a5c6d::t_47e4c2b06ab899 112-118
+  s_2e240e6d6a5c6d::t_14cec265d54a3b 44-111
+src/app/meet/components/room-card.css
+  s_2e240e6d6a5c6d::t_c0db10c70bd650 200,208-212,349,376
+src/styles/index.css
+  s_2e240e6d6a5c6d::t_f59071c0cb5bd5 6
+src/app/components/ui/button.tsx
+  s_2e240e6d6a5c6d::t_f59071c0cb5bd5 8,25-27
+src/app/meet/components/MeetingControls.tsx
+  s_2e240e6d6a5c6d::t_5a8b654508eb4d 76-89,177-180
+src/app/meet/MeetingEndedPage.tsx
+  s_2e240e6d6a5c6d::t_5a8b654508eb4d 53
+src/app/dashboard/SettingsPage.tsx
+  s_2e240e6d6a5c6d::t_47e4c2b06ab899 93
+src/app/onboarding/OnboardingShell.tsx
+  s_2e240e6d6a5c6d::t_67d4f6dcf490ed 3,35-36,41-44,76,78,80
+  s_2e240e6d6a5c6d::t_de211e533e2094 45-75
+src/app/dashboard/IntegrationsPage.tsx
+  s_2e240e6d6a5c6d::t_47e4c2b06ab899 146
+src/app/landing/landing-extras.css
+  s_2e240e6d6a5c6d::t_a48df10f8e7977 2
+src/app/landing/MeetingExample.tsx
+  s_2e240e6d6a5c6d::t_06227f9fb44242 3,163-181,183-220,222-226,229-232,235,240-241
+src/app/onboarding/WelcomePage.tsx
+  s_2e240e6d6a5c6d::t_67d4f6dcf490ed 76
+public/orumi-product-demo.en.vtt
+  s_2e240e6d6a5c6d::t_57aee94273cb96 1-25
+src/app/meet-addon/meet-addon.css
+  s_2e240e6d6a5c6d::t_fd65a3b58bbf39 153-155,219-220
+  s_2e240e6d6a5c6d::t_04ae86828bd86b 1-43,45-152,156-218
+  s_2e240e6d6a5c6d::t_d1e728e60ae4c5 44
+src/app/dashboard/SavedMeetingsPage.tsx
+  s_2e240e6d6a5c6d::t_14cec265d54a3b 54,63
+  s_2e240e6d6a5c6d::t_47e4c2b06ab899 51-52,68
+src/app/auth/account-pages.css
+  s_2e240e6d6a5c6d::t_47e4c2b06ab899 1-110
+  s_2e240e6d6a5c6d::t_67d4f6dcf490ed 111
+src/app/LegalPage.tsx
+  s_2e240e6d6a5c6d::t_de211e533e2094 1,23-61
+src/styles/workspace.css
+  s_2e240e6d6a5c6d::t_f59071c0cb5bd5 722-723,726-730,732,734-736,793-795
+src/app/auth/SignUpPage.tsx
+  s_2e240e6d6a5c6d::t_67d4f6dcf490ed 1,86
+src/app/meet/live-stage.css
+  s_2e240e6d6a5c6d::t_c0db10c70bd650 190,192-196,215-216,221,229-230,788-797,1070,1102-1104
+src/app/meet/components/screen-ask.css
+  s_2e240e6d6a5c6d::t_c0db10c70bd650 4-5
+src/app/components/ui/tooltip.tsx
+  s_2e240e6d6a5c6d::t_f59071c0cb5bd5 9-10,17,26,47
+src/app/App.tsx
+  s_2e240e6d6a5c6d::t_b3495866a60665 29,211
+src/app/landing/FirstView.tsx
+  s_2e240e6d6a5c6d::t_00264939cc1e16 132
+src/app/landing/InkHeading.tsx
+  s_2e240e6d6a5c6d::t_6962260148bdb1 5-6,8
+src/app/studio/studio.css
+  s_2e240e6d6a5c6d::t_b7ca6360124c11 1-53
+src/styles/first-view.css
+  s_2e240e6d6a5c6d::t_ade55dc904f1b1 163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3abea1100eec12af5ea59408431eed4ddb107078",
+  "prompts": {},
+  "sessions": {
+    "s_2e240e6d6a5c6d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2babc-ef3c-7b61-8abd-23542b4a3fbd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
