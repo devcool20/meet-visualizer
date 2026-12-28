@@ -93,7 +93,11 @@ export async function engineReachable(): Promise<boolean> {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  opts?: { allowNotFound?: boolean },
+): Promise<T> {
   const base = meetingApiBase();
   let res: Response;
   try {
@@ -127,6 +131,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const rec = (body ?? {}) as { code?: string; message?: string };
 
   if (res.status === 404) {
+    if (opts?.allowNotFound) {
+      throw new MeetingRequestError(404, rec.code ?? 'room_not_found', rec.message ?? 'No active meeting with that code.');
+    }
     // Distinguish "this deploy has no meetings" from "there is no such room".
     // `GET /rooms/:code` legitimately 404s for an unknown code, but reserving
     // one never should, so a 404 here is always a missing route.
@@ -156,10 +163,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   throw new MeetingRequestError(res.status, rec.code ?? 'http_error', rec.message ?? `Request failed (${res.status})`);
 }
 
-/** Reserves a meeting code. Used by the landing CTA and the gate page. */
-export function reserveRoom(code?: string): Promise<RoomReservation> {
+/** Reserves a meeting code. Used by authenticated host flows. */
+export function reserveRoom(code?: string, accessToken?: string | null): Promise<RoomReservation> {
   return request<RoomReservation>('/api/meeting/rooms', {
     method: 'POST',
+    ...(accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {}),
     body: JSON.stringify(code ? { code } : {}),
   });
 }
@@ -231,6 +239,7 @@ export async function diagnoseMeetingOutage(): Promise<MeetingUnavailableError> 
 export interface RoomProbe {
   code: string;
   exists: boolean;
+  active?: boolean;
   participantCount?: number;
   waitingCount?: number;
   locked?: boolean;
@@ -248,7 +257,11 @@ export interface RoomProbe {
  */
 export async function probeRoom(code: string): Promise<RoomProbe> {
   try {
-    return await request<RoomProbe>(`/api/meeting/rooms/${encodeURIComponent(code)}`);
+    return await request<RoomProbe>(
+      `/api/meeting/rooms/${encodeURIComponent(code)}`,
+      undefined,
+      { allowNotFound: true },
+    );
   } catch (err) {
     if (err instanceof MeetingRequestError && err.status === 404) {
       return { code, exists: false };

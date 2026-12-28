@@ -46,13 +46,25 @@ describe('nextJoinFrame', () => {
     });
   });
 
-  it('starts the meeting under the SAME code when a link\'s room has ended', () => {
-    // A dead link should keep working, not silently open a different meeting.
-    // Minting a new code here is exactly the bug that was reported.
-    expect(nextJoinFrame({ mode: 'enter', name: 'Ana', code: CODE }, 'room_not_found')).toEqual({
+  it('includes the host authToken when creating a meeting', () => {
+    expect(nextJoinFrame({ mode: 'create', name: 'Priya', code: CODE, lockOnJoin: true }, null, 'jwt-123')).toEqual({
       t: 'create',
+      name: 'Priya',
+      lockOnJoin: true,
+      code: CODE,
+      authToken: 'jwt-123',
+    });
+  });
+
+  it('never turns a guest link or join into a create on room_not_found', () => {
+    expect(nextJoinFrame({ mode: 'enter', name: 'Ana', code: CODE }, 'room_not_found')).toEqual({
+      t: 'join',
       name: 'Ana',
-      lockOnJoin: false,
+      code: CODE,
+    });
+    expect(nextJoinFrame({ mode: 'join', name: 'Ana', code: CODE }, 'room_not_found')).toEqual({
+      t: 'join',
+      name: 'Ana',
       code: CODE,
     });
   });

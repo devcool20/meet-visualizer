@@ -15,9 +15,20 @@
 import { Router, type Request, type Response } from 'express';
 import { codeToJoinUrl, isValidCode, normalizeCode } from '@stash/meeting-spec';
 import { MeetingRegistry } from '../meeting/registry.js';
+import { requireAuth, type AuthedRequest } from '../auth/middleware.js';
+import type { AuthProvider } from '../auth/supabase.js';
 
-export function createMeetingRouter(registry: MeetingRegistry): Router {
+export interface MeetingRouterOptions {
+  authProvider?: AuthProvider;
+  requireHostAuth?: boolean;
+}
+
+export function createMeetingRouter(registry: MeetingRegistry, opts: MeetingRouterOptions = {}): Router {
   const router = Router();
+  const reserveGuard =
+    opts.authProvider && opts.requireHostAuth !== false
+      ? [requireAuth(opts.authProvider)]
+      : [];
 
   /**
    * POST /api/meeting/rooms
@@ -31,9 +42,10 @@ export function createMeetingRouter(registry: MeetingRegistry): Router {
    * Body: `{ code?: string }`
    * 200:  `{ code, joinUrl }`
    * 400:  `{ code: 'invalid_code', message }`
+   * 401:  `{ error: 'missing_bearer_token' | 'invalid_token' }`
    * 409:  `{ code: 'room_full', message }` — requested code already in use
    */
-  router.post('/api/meeting/rooms', (req: Request, res: Response) => {
+  router.post('/api/meeting/rooms', ...reserveGuard, (req: AuthedRequest, res: Response) => {
     const requested = typeof req.body?.code === 'string' ? req.body.code : undefined;
 
     if (requested && !isValidCode(requested)) {
@@ -41,7 +53,7 @@ export function createMeetingRouter(registry: MeetingRegistry): Router {
       return;
     }
 
-    const reservation = registry.reserve(requested);
+    const reservation = registry.reserve(requested, req.user?.id);
     if (!reservation.ok) {
       res.status(reservation.code === 'invalid_code' ? 400 : 409).json({
         code: reservation.code,
@@ -60,10 +72,9 @@ export function createMeetingRouter(registry: MeetingRegistry): Router {
   /**
    * GET /api/meeting/rooms/:code
    *
-   * 200: `{ code, exists, participantCount, waitingCount, locked }`
+   * 200: `{ code, exists, active, participantCount, waitingCount, locked, ended, createdAt }`
    * 404: `{ code, exists: false }` — an unknown code is a normal state for a
-   *      mistyped invite, not an error, so this answers 200 with `exists:false`
-   *      for malformed input and 404 only for well-formed-but-absent codes.
+   *      mistyped invite, not an error.
    */
   router.get('/api/meeting/rooms/:code', (req: Request, res: Response) => {
     const raw = String(req.params.code ?? '');
@@ -80,6 +91,7 @@ export function createMeetingRouter(registry: MeetingRegistry): Router {
     res.json({
       code: room.code,
       exists: true,
+      active: room.active,
       participantCount: room.participantCount,
       waitingCount: room.waitingCount,
       locked: room.locked,

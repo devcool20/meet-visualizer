@@ -166,13 +166,19 @@ export async function buildApp() {
   app.use(createVirtualCamRouter(virtualCamEngine, authProvider));
   app.use(createAiKeysRouter(store, authProvider, encryptor));
   app.use(createGenerateCardRouter(authProvider, cardGenerator));
-  app.use(createMeetingRouter(meetingRegistry));
+  app.use(createMeetingRouter(meetingRegistry, {
+    authProvider,
+    requireHostAuth: !config.isLocal,
+  }));
 
   const httpServer = http.createServer(app);
   attachWsServer(httpServer, { store, deviceAuth, tier2, tier3, generator: cardGenerator });
   attachVirtualCamWs(httpServer, virtualCamEngine);
   const meetingWs = config.meeting.enabled ? attachMeetingWs(httpServer, {
-    registry: meetingRegistry, speechKey: process.env.DEEPGRAM_API_KEY?.trim(),
+    registry: meetingRegistry,
+    authProvider,
+    requireHostAuth: !config.isLocal,
+    speechKey: process.env.DEEPGRAM_API_KEY?.trim(),
     vaultAdmission: vaults.enabled ? {
       issue(id) { const token = randomUUID(); vaultSeats.set(token, id); return token; },
       release(token) { vaultSeats.delete(token); vaults.release(token); },

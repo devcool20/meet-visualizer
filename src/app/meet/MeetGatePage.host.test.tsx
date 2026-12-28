@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
@@ -99,5 +99,41 @@ describe('MeetGatePage host vs guest flow with Clerk enabled', () => {
       hostBtn!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(container!.textContent).toMatch(/^\/meet\/[a-z0-9-]+\?host=1\|from=$/);
+  });
+
+  it('blocks signed-out users from joining a non-existent 11-letter code', async () => {
+    __setTestEnv({ VITE_CLERK_PUBLISHABLE_KEY: 'pk_test_123', VITE_STASH_API_URL: 'https://engine.example', VITE_STASH_MOCK: '0' });
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false,
+      status: 404,
+      text: async () => '{"code":"abc-efgj-pqrt","exists":false}',
+    } as unknown as Response)));
+
+    try {
+      renderGate({
+        status: 'signed-out',
+        session: null,
+        signInWithGoogle: async () => {},
+        signOut: async () => {},
+        getAccessToken: async () => null,
+      });
+
+      const input = container!.querySelector<HTMLInputElement>('#room-code')!;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      act(() => {
+        setter.call(input, 'abc-efgj-pqrt');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      const form = container!.querySelector('form')!;
+      await act(async () => {
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await Promise.resolve();
+      });
+
+      expect(container!.querySelector('[role="alert"]')?.textContent).toMatch(/No active meeting found/i);
+      expect(container!.querySelector('[data-testid="route"]')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

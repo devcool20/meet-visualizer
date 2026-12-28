@@ -47,7 +47,7 @@ import { CardsRail } from './components/CardsRail';
 import { CaptionsOverlay, CaptionTranscript, ReactionsLayer } from './components/CaptionsOverlay';
 import { InviteDialog } from './components/InviteDialog';
 import { formatElapsed } from './hooks/useMeetingClock';
-import { MeetingUnavailableError, diagnoseMeetingOutage, engineReachable } from './lib/meeting-url';
+import { MeetingUnavailableError, diagnoseMeetingOutage, engineReachable, probeRoom } from './lib/meeting-url';
 
 export default function MeetRoomPage() {
   const params = useParams<{ code?: string }>();
@@ -85,10 +85,9 @@ export default function MeetRoomPage() {
   }
 
   return (
-    // `?host=1` means the gate proposed this code and is handing it to its
-    // own host, so claim it. Anything else is a link: join the meeting if one is
-    // there, and start it if not.
-    <MeetingProvider key={code} intent={{ mode: creating ? 'create' : 'enter', code }}>
+    // `?host=1` is the authenticated host flow that creates/claims the room.
+    // Every other URL strictly joins an existing active meeting — never creates one.
+    <MeetingProvider key={code} intent={{ mode: creating ? 'create' : 'join', code }}>
       <MeetingLifecycle creating={creating} code={code} />
     </MeetingProvider>
   );
@@ -100,9 +99,30 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [drawingDock, setDrawingDock] = useState<HTMLDivElement | null>(null);
+  const [missingRoom, setMissingRoom] = useState<{ code: string; message: string } | null>(null);
   const outage = useJoinStall(ctx.joined, ctx.status, ctx.selfId);
 
-  useEffect(() => { void engineReachable(); }, [code]);
+  useEffect(() => {
+    void engineReachable();
+    if (creating) return;
+    let cancelled = false;
+    setMissingRoom(null);
+    void probeRoom(code)
+      .then((room) => {
+        if (cancelled) return;
+        if (!room.exists) {
+          setMissingRoom({ code: 'room_not_found', message: 'No active meeting found with that code.' });
+        } else if (room.ended) {
+          setMissingRoom({ code: 'room_ended', message: 'That meeting has ended.' });
+        } else if (room.active === false) {
+          setMissingRoom({ code: 'room_not_found', message: 'This meeting has not started yet. Ask the host to start it.' });
+        }
+      })
+      .catch(() => {
+        // Network/outage errors are handled when the user connects so transient blips don't fake a 404.
+      });
+    return () => { cancelled = true; };
+  }, [code, creating]);
 
   /**
    * The address bar is the canonical link to this meeting.
@@ -141,6 +161,10 @@ function MeetingLifecycle({ creating, code }: { creating: boolean; code: string 
 
   if (ctx.failure) {
     return <JoinFailure failure={ctx.failure} code={code} />;
+  }
+
+  if (!creating && !ctx.selfId && missingRoom) {
+    return <JoinFailure failure={missingRoom} code={code} />;
   }
 
   if (ctx.waitingForHost) {
@@ -445,16 +469,19 @@ function JoinFailure({
   const navigate = useNavigate();
 
   const isDenied = failure.code === 'denied';
+  const isAuthRequired = failure.code === 'auth_required';
   const isOutage = !!outage;
-  const wasDropped = !!failure.wasInMeeting && !isDenied;
+  const wasDropped = !!failure.wasInMeeting && !isDenied && !isAuthRequired;
 
   const title = isDenied
     ? 'You were not let in'
-    : isOutage
-      ? 'Could not start the meeting'
-      : wasDropped
-        ? 'Meeting ended unexpectedly'
-        : 'Could not join this meeting';
+    : isAuthRequired
+      ? 'Sign in required'
+      : isOutage
+        ? 'Could not start the meeting'
+        : wasDropped
+          ? 'Meeting ended unexpectedly'
+          : 'Could not join this meeting';
 
   const detail = wasDropped
     ? failure.code === 'room_not_found'
@@ -474,13 +501,20 @@ function JoinFailure({
             {wasDropped ? `Error: ${failure.code} · ${code}` : code}
           </p>
         <div className="flex items-center gap-2">
+          {isAuthRequired ? (
+            <Button type="button" onClick={() => navigate('/login', { state: { from: `/meet/${code}?host=1` } })} className="rounded-full">
+              Sign in
+            </Button>
+          ) : null}
           <Button type="button" variant="secondary" onClick={() => navigate('/meet')} className="rounded-full">
             <Users className="size-4" />
             {wasDropped ? 'Start a new meeting' : 'Enter another code'}
           </Button>
-          <Button type="button" onClick={() => navigate('/')} className="rounded-full">
-            Back to site
-          </Button>
+          {!isAuthRequired ? (
+            <Button type="button" onClick={() => navigate('/')} className="rounded-full">
+              Back to site
+            </Button>
+          ) : null}
         </div>
     </MeetingNotice>
   );

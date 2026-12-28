@@ -193,6 +193,25 @@ describe('reserve / release', () => {
     const result = h.registry.create(h.connect(), 'Impostor', { code: 'abc-efgj-pqrt' });
     expect(result).toMatchObject({ kind: 'error', code: 'room_full' });
   });
+
+  it('refuses guests joining an unstarted reservation and marks peek inactive', () => {
+    const h = makeRegistry({ ids: [] });
+    const reserved = h.registry.reserve(undefined, 'user_host');
+    if (!reserved.ok) throw new Error('reserve failed');
+    expect(h.registry.peek(reserved.code)?.active).toBe(false);
+    expect(h.registry.join(h.connect(), reserved.code, 'Stranger')).toMatchObject({
+      kind: 'error',
+      code: 'room_not_found',
+    });
+    expect(h.registry.create(h.connect(), 'Thief', { code: reserved.code, ownerUserId: 'other_user' })).toMatchObject({
+      kind: 'error',
+      code: 'not_host',
+    });
+    const host = h.registry.create(h.connect(), 'Owner', { code: reserved.code, ownerUserId: 'user_host' });
+    expect(host.kind).toBe('joined');
+    expect(h.registry.peek(reserved.code)?.active).toBe(true);
+    expect(h.registry.join(h.connect(), reserved.code, 'Guest').kind).toBe('joined');
+  });
 });
 
 describe('the host gate', () => {

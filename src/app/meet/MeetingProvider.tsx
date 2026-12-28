@@ -272,6 +272,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
   const socket = useMeetingSocket({
     intent: joinIntent,
     enabled: joined,
+    getAuthToken: getAccessToken,
     onSignal: (from, data) => meshSignalRef.current(from, data),
   });
 

@@ -95,12 +95,9 @@ export interface MeetingSocketFailure {
 /**
  * How a client claims a room.
  *
- * - `create` — the gate just reserved this code; claim it and become host.
- * - `join`  — the code is known to exist; join it as a guest.
- * - `enter` — the code came from a link, so its existence is unknown. Join it,
- *   and if nobody is there, start it. This is what a shared link means: opening
- *   it takes you to whatever is happening, and never dead-ends on a code whose
- *   meeting already ended.
+ * - `create` — an authenticated host explicitly started this meeting; claim it.
+ * - `join` / `enter` — join an existing active meeting only. Never auto-creates
+ *   a room for an unknown or random code.
  */
 export type JoinIntent =
   | { mode: 'create'; name: string; code?: string; lockOnJoin?: boolean }
@@ -108,24 +105,25 @@ export type JoinIntent =
   | { mode: 'enter'; name: string; code: string };
 
 /**
- * The frame to send for an intent, given an error from the previous attempt.
+ * The frame to send for an intent.
  *
- * This is the rule that fixes "I opened the link and got a different meeting":
- * an `enter` that is told the room does not exist becomes a `create` for the
- * *same* code. It must never silently mint a new code, because a link is a
- * promise about which meeting you are going to.
+ * Only an explicit host `create` flow may create a meeting room. Guest links
+ * (`join` and `enter`) always send `join` so random or non-existent codes are
+ * rejected instead of silently creating unauthorized rooms.
  */
 export function nextJoinFrame(
   intent: JoinIntent,
-  failedWith: string | null,
+  _failedWith: string | null,
+  authToken?: string | null,
 ): MeetingClientMsg {
-  if (intent.mode === 'enter' && failedWith === 'room_not_found') {
-    // Same code, not a new one. Minting a fresh code here is what made an
-    // invite link open a different meeting entirely.
-    return { t: 'create', name: intent.name, lockOnJoin: false, code: intent.code };
-  }
   if (intent.mode === 'create') {
-    return { t: 'create', name: intent.name, lockOnJoin: intent.lockOnJoin, code: intent.code };
+    return {
+      t: 'create',
+      name: intent.name,
+      lockOnJoin: intent.lockOnJoin,
+      code: intent.code,
+      ...(authToken ? { authToken } : {}),
+    };
   }
   return { t: 'join', code: intent.code, name: intent.name };
 }
@@ -138,6 +136,8 @@ export interface UseMeetingSocketOptions {
    * to `true` is the "Join now" click.
    */
   enabled: boolean;
+  /** Supplies a fresh session JWT when creating a room as host. */
+  getAuthToken?: () => Promise<string | null>;
   /** Called for every relayed signalling frame. Supplied by the mesh. */
   onSignal?: (from: string, data: SignalPayload) => void;
   maxBackoffMs?: number;
@@ -186,7 +186,7 @@ const MAX_CHAT = 200;
 const MAX_CAPTIONS = 50;
 const MAX_CARDS = 24;
 /** A rejection is terminal — retrying a refused join would loop forever. */
-const TERMINAL_CODES = new Set(['room_not_found', 'invalid_code', 'room_full', 'room_ended', 'not_host']);
+const TERMINAL_CODES = new Set(['room_not_found', 'invalid_code', 'room_full', 'room_ended', 'not_host', 'auth_required']);
 
 let keyCounter = 0;
 const nextKey = () => `k${++keyCounter}`;
@@ -238,6 +238,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
   enabledRef.current = opts.enabled;
   const onSignalRef = useRef(opts.onSignal);
   onSignalRef.current = opts.onSignal;
+  const getAuthTokenRef = useRef(opts.getAuthToken);
+  getAuthTokenRef.current = opts.getAuthToken;
   const maxBackoffRef = useRef(opts.maxBackoffMs ?? MAX_BACKOFF_MS);
   maxBackoffRef.current = opts.maxBackoffMs ?? MAX_BACKOFF_MS;
   const selfIdRef = useRef<string | null>(null);
@@ -420,7 +422,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         lastErrorCodeRef.current = msg.code;
         if (terminal) {
           const recoverable = !fallbackRef.current && msg.code === 'room_not_found' &&
-            (intentRef.current.mode === 'enter' && !admissionRef.current || intentRef.current.mode === 'create');
+            intentRef.current.mode === 'create';
           if (recoverable) {
             fallbackRef.current = true;
             terminalRef.current = false;
@@ -483,14 +485,28 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
       const errorRef = lastErrorCodeRef.current;
       lastErrorCodeRef.current = null;
       const resume = admissionRef.current;
-      send(resume && errorRef !== 'room_not_found'
-        ? { t: 'join', code: resume, name: intentRef.current.name }
-        : nextJoinFrame(intentRef.current, errorRef));
-
-
-
-      if (heartbeatRef.current) clearInterval(heartbeatRef.current);
-      heartbeatRef.current = setInterval(() => send({ t: 'ping' }), HEARTBEAT_MS);
+      const startHeartbeat = () => {
+        if (wsRef.current !== ws || disposedRef.current || ws.readyState !== WebSocket.OPEN) return;
+        if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+        heartbeatRef.current = setInterval(() => send({ t: 'ping' }), HEARTBEAT_MS);
+      };
+      if (resume && errorRef !== 'room_not_found') {
+        send({ t: 'join', code: resume, name: intentRef.current.name });
+        startHeartbeat();
+        return;
+      }
+      if (intentRef.current.mode === 'create' && getAuthTokenRef.current) {
+        void getAuthTokenRef.current()
+          .catch(() => null)
+          .then((token) => {
+            if (wsRef.current !== ws || disposedRef.current || ws.readyState !== WebSocket.OPEN) return;
+            send(nextJoinFrame(intentRef.current, errorRef, token));
+            startHeartbeat();
+          });
+        return;
+      }
+      send(nextJoinFrame(intentRef.current, errorRef));
+      startHeartbeat();
     };
 
     ws.onmessage = (event: MessageEvent<string>) => {

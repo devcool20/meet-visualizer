@@ -10,6 +10,7 @@ import { isDemoSession } from "@/lib/auth";
 import { isAccountAuthEnabled } from "@/lib/env";
 import { MeetFrame } from "./components/MeetFrame";
 import { RoomBrand } from "./components/RoomBrand";
+import { MeetingUnavailableError, probeRoom } from "./lib/meeting-url";
 
 const nextCode = createCodeGenerator(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
 
@@ -30,7 +31,39 @@ export default function MeetGatePage() {
   const accountsEnabled = isAccountAuthEnabled();
   const signedInHost = !accountsEnabled || (status === "signed-in" && !!session && !isDemoSession(session));
   const [code, setCode] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const normalized = inviteCode(code);
+  async function handleJoin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!normalized || checking) return;
+    setChecking(true);
+    setJoinError(null);
+    try {
+      const room = await probeRoom(normalized);
+      if (!room.exists) {
+        setJoinError("No active meeting found with that code. Check the code with your host.");
+        return;
+      }
+      if (room.ended) {
+        setJoinError("This meeting has already ended.");
+        return;
+      }
+      if (room.active === false) {
+        setJoinError("This meeting has not started yet. Ask the host to start it.");
+        return;
+      }
+      navigate("/meet/" + normalized);
+    } catch (err) {
+      setJoinError(
+        err instanceof MeetingUnavailableError
+          ? err.message
+          : "Could not verify that meeting right now. Please try again.",
+      );
+    } finally {
+      setChecking(false);
+    }
+  }
   function create() {
     const hostTarget = "/meet/" + nextCode() + "?host=1";
     if (accountsEnabled && !signedInHost) {
@@ -75,12 +108,7 @@ export default function MeetGatePage() {
               <ArrowRight />
             </button>
           </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (normalized) navigate("/meet/" + normalized);
-            }}
-          >
+          <form onSubmit={(e) => { void handleJoin(e); }}>
             <h2>Join a meeting</h2>
             <label htmlFor="room-code">Meeting code or invite link</label>
             <input
@@ -88,21 +116,28 @@ export default function MeetGatePage() {
               value={code}
               onChange={(e) => {
                 setCode(e.target.value);
+                if (joinError) setJoinError(null);
               }}
               placeholder={CODE_PLACEHOLDER}
               autoCapitalize="none"
               autoComplete="off"
               spellCheck={false}
-              aria-invalid={code.trim() !== "" && !normalized}
+              aria-invalid={(code.trim() !== "" && !normalized) || !!joinError}
               aria-describedby="code-guidance"
             />
-            <p id="code-guidance" data-invalid={code.trim() !== "" && !normalized}>
-              {code.trim() && !normalized
-                ? "Check the code or paste the full invite link."
-                : "Use the code your host shared with you."}
+            <p
+              id="code-guidance"
+              role={joinError ? "alert" : undefined}
+              data-invalid={(code.trim() !== "" && !normalized) || !!joinError}
+            >
+              {joinError
+                ? joinError
+                : code.trim() && !normalized
+                  ? "Check the code or paste the full invite link."
+                  : "Use the code your host shared with you."}
             </p>
-            <button className="flow-secondary" disabled={!normalized} type="submit">
-              Join meeting
+            <button className="flow-secondary" disabled={!normalized || checking} type="submit">
+              {checking ? "Checking meeting…" : "Join meeting"}
               <ArrowRight />
             </button>
             <small>You can join with your camera off.</small>

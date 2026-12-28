@@ -18,7 +18,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { __setTestEnv } from '@/lib/env';
-import { diagnoseMeetingOutage, supportsMeetings, MeetingUnavailableError } from './meeting-url';
+import { diagnoseMeetingOutage, probeRoom, supportsMeetings, MeetingUnavailableError } from './meeting-url';
 
 const ENGINE = 'https://engine.example';
 const ORIGIN = 'https://stash.live';
@@ -140,5 +140,30 @@ describe('diagnoseMeetingOutage', () => {
     expect(outage.message.endsWith('.')).toBe(true);
     expect(outage.remedy.endsWith('.')).toBe(true);
     void ORIGIN;
+  });
+});
+
+describe('probeRoom', () => {
+  it('maps 404 from /api/meeting/rooms/:code to exists: false instead of old-engine', async () => {
+    vi.stubGlobal('fetch', stubFetch(() => ({ status: 404, body: '{"code":"abc-efgj-pqrt","exists":false}' })));
+    const result = await probeRoom('abc-efgj-pqrt');
+    expect(result).toEqual({ code: 'abc-efgj-pqrt', exists: false });
+    expect(requested[0]).toBe(`${ENGINE}/api/meeting/rooms/abc-efgj-pqrt`);
+  });
+
+  it('returns active room metadata on 200', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubFetch(() => ({
+        status: 200,
+        body: '{"code":"abc-efgj-pqrt","exists":true,"active":true,"participantCount":1}',
+      })),
+    );
+    expect(await probeRoom('abc-efgj-pqrt')).toMatchObject({
+      code: 'abc-efgj-pqrt',
+      exists: true,
+      active: true,
+      participantCount: 1,
+    });
   });
 });

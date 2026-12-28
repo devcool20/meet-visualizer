@@ -110,6 +110,8 @@ interface Room {
   id: string;
   code: string;
   createdAt: number;
+  /** Verified host user id that created or reserved this room (when auth is enforced). */
+  ownerUserId?: string;
   /** Host connection id, or null while the room is draining after an end. */
   hostId: string | null;
   /** When set, joiners are queued for host approval instead of admitted. */
@@ -262,6 +264,7 @@ export class MeetingRegistry {
   peek(code: string): {
     code: string;
     createdAt: number;
+    active: boolean;
     participantCount: number;
     waitingCount: number;
     locked: boolean;
@@ -274,6 +277,7 @@ export class MeetingRegistry {
     return {
       code: room.code,
       createdAt: room.createdAt,
+      active: !room.ended && room.hostId !== null && room.participants.size > 0,
       participantCount: room.participants.size,
       waitingCount: room.waiting.length,
       locked: room.locked,
@@ -302,7 +306,7 @@ export class MeetingRegistry {
    * an abandoned reservation is indistinguishable from an abandoned room, and
    * is reaped identically.
    */
-  reserve(requested?: string): { ok: true; code: string } | { ok: false; code: 'invalid_code' | 'room_full'; message: string } {
+  reserve(requested?: string, ownerUserId?: string): { ok: true; code: string } | { ok: false; code: 'invalid_code' | 'room_full'; message: string } {
     const allocated = this.allocateCode(requested);
     if (!allocated.ok) return allocated;
 
@@ -311,6 +315,7 @@ export class MeetingRegistry {
       id: this.newId(),
       code: allocated.code,
       createdAt: now,
+      ...(ownerUserId ? { ownerUserId } : {}),
       hostId: null,
       locked: false,
       ended: false,
@@ -358,7 +363,7 @@ export class MeetingRegistry {
 create(
     conn: MeetingConnection,
     rawName: string,
-    opts: { code?: string; lockOnJoin?: boolean } = {},
+    opts: { code?: string; lockOnJoin?: boolean; ownerUserId?: string } = {},
   ): CreateResult {
     // A connection may be a member of at most one room. The transport retires
     // the old room before re-creating; refusing here as well means a caller
@@ -390,6 +395,9 @@ create(
         if (existing.hostId !== null || existing.participants.size > 0) {
           return { kind: 'error', code: 'room_full', message: 'That meeting code is already in use' };
         }
+        if (existing.ownerUserId && existing.ownerUserId !== opts.ownerUserId) {
+          return { kind: 'error', code: 'not_host', message: 'That meeting code is reserved by another host' };
+        }
         claimed = existing;
       }
     }
@@ -414,6 +422,7 @@ create(
     if (claimed) {
       room = claimed;
       room.hostId = id;
+      if (opts.ownerUserId) room.ownerUserId = opts.ownerUserId;
       room.locked = opts.lockOnJoin === true;
       room.lastActivityAt = now;
     } else {
@@ -421,6 +430,7 @@ create(
         id: this.newId(),
         code: allocated.code,
         createdAt: now,
+        ...(opts.ownerUserId ? { ownerUserId: opts.ownerUserId } : {}),
         hostId: id,
         locked: opts.lockOnJoin === true,
         ended: false,
@@ -465,6 +475,9 @@ room.participants.set(id, { conn, participant });
       ? { kind: 'error', code: 'room_ended', message: 'That meeting has ended' }
       : { kind: 'error', code: 'room_not_found', message: 'No meeting with that code' };
     if (room.ended) return { kind: 'error', code: 'room_ended', message: 'That meeting has ended' };
+    if (room.hostId === null || room.participants.size === 0) {
+      return { kind: 'error', code: 'room_not_found', message: 'No active meeting with that code' };
+    }
 
     const name = sanitizeName(rawName);
 

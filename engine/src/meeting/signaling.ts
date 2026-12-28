@@ -35,6 +35,7 @@ import {
   type MeetingServerMsg,
 } from '@stash/meeting-spec';
 import { MeetingRegistry, type MeetingConnection } from './registry.js';
+import type { AuthProvider } from '../auth/supabase.js';
 
 export const MEETING_WS_PATH = '/ws/meeting';
 
@@ -43,6 +44,9 @@ const MAX_BUFFERED_BYTES = 1_000_000;
 
 export interface MeetingWsDeps {
   registry: MeetingRegistry;
+  authProvider?: AuthProvider;
+  /** When true (default whenever authProvider is supplied), `create` requires a verified user token. */
+  requireHostAuth?: boolean;
   speechKey?: string;
   vaultAdmission?: { issue(id: string): string; release(token: string): void };
   now?: () => number;
@@ -119,6 +123,7 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
     }
     let framesThisSecond = 0;
     let rateWindowStart = now();
+    let creatingRoom = false;
 
     const conn: MeetingConnection = {
       id: session.id,
@@ -210,30 +215,57 @@ export function attachMeetingWs(httpServer: HttpServer, deps: MeetingWsDeps): We
       }
 
       registry.touch(session.id);
-      route(parsed.value);
+      void route(parsed.value);
     });
 
-    const route = (msg: MeetingClientMsg): void => {
+    const route = async (msg: MeetingClientMsg): Promise<void> => {
       switch (msg.t) {
         case 'create': {
-          // If this socket already made a room, tear it down first: a client
-          // that double-taps "New meeting" should end up in exactly one room.
-          retireCurrentRoom(registry, session, 'create');
-          const result = registry.create(conn, msg.name, { lockOnJoin: msg.lockOnJoin, code: msg.code });
-          if (result.kind === 'error') return error(result.code, result.message);
-          session.code = result.room.code;
-          session.seated = true;
-          conn.send({
-            t: 'joined',
-            selfId: result.self.id,
-            code: result.room.code,
-            roomId: result.room.id,
-            role: result.self.role,
-            participants: result.others,
-            rtc: registry.rtcConfig,
-            createdAt: result.room.createdAt,
-          });
-          return;
+          if (creatingRoom) return;
+          creatingRoom = true;
+          try {
+            let ownerUserId: string | undefined;
+            if (deps.authProvider && deps.requireHostAuth !== false) {
+              if (!msg.authToken) {
+                return error('auth_required', 'Sign in required to start a meeting.');
+              }
+              let user: Awaited<ReturnType<AuthProvider['verifyAccessToken']>> = null;
+              try {
+                user = await deps.authProvider.verifyAccessToken(msg.authToken);
+              } catch {
+                user = null;
+              }
+              if (cleanedUp || ws.readyState !== WebSocket.OPEN) return;
+              if (!user) {
+                return error('auth_required', 'Your session could not be verified. Sign in again to start a meeting.');
+              }
+              ownerUserId = user.id;
+            }
+            // If this socket already made a room, tear it down first: a client
+            // that double-taps "New meeting" should end up in exactly one room.
+            retireCurrentRoom(registry, session, 'create');
+            const result = registry.create(conn, msg.name, {
+              lockOnJoin: msg.lockOnJoin,
+              code: msg.code,
+              ownerUserId,
+            });
+            if (result.kind === 'error') return error(result.code, result.message);
+            session.code = result.room.code;
+            session.seated = true;
+            conn.send({
+              t: 'joined',
+              selfId: result.self.id,
+              code: result.room.code,
+              roomId: result.room.id,
+              role: result.self.role,
+              participants: result.others,
+              rtc: registry.rtcConfig,
+              createdAt: result.room.createdAt,
+            });
+            return;
+          } finally {
+            creatingRoom = false;
+          }
         }
 
         case 'join': {

@@ -132,7 +132,7 @@ export interface MeetingCardFrame {
 export type ParticipantStatePatch = Partial<ParticipantState>;
 
 export type MeetingClientMsg =
-  | { t: 'create'; name: string; lockOnJoin?: boolean; code?: string }
+  | { t: 'create'; name: string; lockOnJoin?: boolean; code?: string; authToken?: string }
   | { t: 'join'; code: string; name: string }
   | { t: 'signal'; to: string; data: SignalPayload }
   | { t: 'state'; state: ParticipantStatePatch }
@@ -162,6 +162,7 @@ export type MeetingErrorCode =
   | 'room_ended'
   | 'not_in_room'
   | 'not_host'
+  | 'auth_required'
   | 'peer_not_found'
   | 'internal';
 

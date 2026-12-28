@@ -20,6 +20,7 @@ import { REVENUE_CARD } from '@stash/card-core';
 import { MEETING_LIMITS, type MeetingServerMsg } from '@stash/meeting-spec';
 import { MeetingRegistry, buildRtcConfig } from './registry.js';
 import { attachMeetingWs, MEETING_WS_PATH } from './signaling.js';
+import { MockAuthProvider } from '../auth/supabase.js';
 
 const cleanups: (() => void)[] = [];
 
@@ -72,7 +73,13 @@ interface Harness {
 }
 
 async function harness(
-  opts: { meshLimit?: number; now?: () => number; rivalPaths?: string[] } = {},
+  opts: {
+    meshLimit?: number;
+    now?: () => number;
+    rivalPaths?: string[];
+    authProvider?: MockAuthProvider;
+    requireHostAuth?: boolean;
+  } = {},
 ): Promise<Harness> {
   const registry = new MeetingRegistry({
     rtc: buildRtcConfig({ meshLimit: opts.meshLimit }),
@@ -95,7 +102,12 @@ async function harness(
     });
   }
 
-  attachMeetingWs(server, { registry, now: opts.now });
+  attachMeetingWs(server, {
+    registry,
+    now: opts.now,
+    authProvider: opts.authProvider,
+    requireHostAuth: opts.requireHostAuth,
+  });
   cleanups.push(() => server.close());
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as { port: number }).port;
@@ -793,5 +805,35 @@ describe('complete meeting lifecycle', () => {
     host.send({ t: 'end' });
     for (const c of [host, guest, waiting]) expect(await c.waitFor(f => f.t === 'ended')).toMatchObject({ by: 'the host' });
     expect(h.registry.has(code)).toBe(false);
+  });
+});
+
+describe('host auth enforcement on /ws/meeting', () => {
+  it('rejects unauthenticated or invalid-token create and allows guests to join only active rooms', async () => {
+    const authProvider = new MockAuthProvider();
+    authProvider.addUser('valid-host-jwt', { id: 'user_host', email: 'host@orumi.live', name: 'Host' });
+    const h = await harness({ authProvider, requireHostAuth: true });
+
+    const anon = await h.join('anon');
+    anon.send({ t: 'create', name: 'Anon', code: 'abc-efgj-pqrt' });
+    expect(await anon.waitFor(f => f.t === 'error')).toMatchObject({ code: 'auth_required' });
+    expect(h.registry.has('abc-efgj-pqrt')).toBe(false);
+
+    const spoof = await h.join('spoof');
+    spoof.send({ t: 'create', name: 'Spoof', code: 'abc-efgj-pqrt', authToken: 'forged-jwt' });
+    expect(await spoof.waitFor(f => f.t === 'error')).toMatchObject({ code: 'auth_required' });
+    expect(h.registry.has('abc-efgj-pqrt')).toBe(false);
+
+    const randomGuest = await h.join('randomGuest');
+    randomGuest.send({ t: 'join', name: 'Random', code: 'abc-efgj-pqrt' });
+    expect(await randomGuest.waitFor(f => f.t === 'error')).toMatchObject({ code: 'room_not_found' });
+
+    const host = await h.join('host');
+    host.send({ t: 'create', name: 'Host', code: 'abc-efgj-pqrt', authToken: 'valid-host-jwt' });
+    const created = await host.waitFor(f => f.t === 'joined');
+    expect(created).toMatchObject({ t: 'joined', code: 'abc-efgj-pqrt', role: 'host' });
+
+    const { frame: guestFrame } = await h.guest('guest', 'Guest', 'abc-efgj-pqrt');
+    expect(guestFrame).toMatchObject({ t: 'joined', code: 'abc-efgj-pqrt', role: 'guest' });
   });
 });
