@@ -84,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (isAccountAuthEnabled()) await (await import("@/lib/auth")).getAuthClient().signInWithGoogle();
       },
       signOut: async () => {
+        writeSignedInHint(false);
         clearDashboardCaches();
         clearVaultSessionCaches();
         if (isAccountAuthEnabled()) await (await import("@/lib/auth")).getAuthClient().signOut();

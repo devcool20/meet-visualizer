@@ -89,9 +89,11 @@ function Header({workspace}:{workspace:boolean}) {
     };
   }, [open]);
   const [current,setCurrent] = useState("");
+  const [scrolled,setScrolled] = useState(() => typeof window !== "undefined" && window.scrollY > 36);
   useEffect(()=>{
     const targets = sections.map(([,id])=>document.getElementById(id));
     const update = () => {
+      setScrolled(window.scrollY > 36);
       const y = window.innerHeight * .42;
       setCurrent(targets.find(el => el && el.getBoundingClientRect().top <= y && el.getBoundingClientRect().bottom > y)?.id ?? "");
     };
@@ -107,7 +109,9 @@ function Header({workspace}:{workspace:boolean}) {
     }
     return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("keydown",close)};
   },[]);
-  return <header className="sky-nav" data-open={open} data-prerendered={prerendered ? "" : undefined}>
+  return <>
+    <div className="sky-top-guard" data-scrolled={scrolled} aria-hidden="true" />
+    <header className="sky-nav" data-open={open} data-prerendered={prerendered ? "" : undefined}>
     <Link to="/" className="sky-logo" onClick={e => {
       setOpen(false);
       if (window.location.pathname === "/") {
@@ -131,6 +135,7 @@ function Header({workspace}:{workspace:boolean}) {
     <Link className="ink-button orumi-nav-cta" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"header"})}><Video size={15}/> Open meeting room</Link>
     <button type="button" className="sky-menu" aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}><span aria-hidden="true" className="menu-lines"><i/><i/><i/></span></button>
   </header>
+  </>;
 }
 
 function Meadow() {

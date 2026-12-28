@@ -184,28 +184,26 @@
 }
 #first-view .early-nav {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  transform: none;
-  width: 100%;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1104px, calc(100% - 32px));
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px max(20px, calc((100% - 1104px) / 2));
-  border-radius: 0;
-  border: 0;
-  border-bottom: 1px solid #17181b14;
+  padding: 8px 10px 8px 18px;
+  border-radius: 40px;
+  border: 1px solid #fff5;
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(22px) saturate(1.4);
   -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  box-shadow: 0 4px 20px rgba(10, 14, 28, 0.06);
+  box-shadow: 0 5px 22px #1126531a;
   z-index: 50;
 }
 .dark #first-view .early-nav,
 .dark #first-view details nav {
   background: rgba(27, 28, 32, 0.86);
-  border-bottom-color: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.10);
 }
 #first-view .early-theme-slot {
   width: 36px;
@@ -249,8 +247,8 @@
 }
 @media (max-width: 900px) {
   #first-view .early-nav {
-    top: 0;
-    padding: 8px 14px;
+    top: 12px;
+    padding: 7px 10px 7px 14px;
     gap: 8px;
   }
   #first-view .early-nav .early-brand {
@@ -271,11 +269,11 @@
   }
   #first-view details nav {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 9px);
     left: 0;
     right: 0;
     background: white;
-    border-radius: 0 0 22px 22px;
+    border-radius: 22px;
     box-shadow: 0 8px 28px #11265322;
     padding: 8px;
     display: grid;
@@ -302,14 +300,35 @@
   }
 }
 
-/* Keep initial navbar steady on load so reload/hydration never replays an unfold glitch. */
-#first-view .early-nav {
-  animation: none;
+/* Smooth center-out expanding pill on initial load; React skips replay via data-prerendered. */
+@keyframes early-unfold {
+  from { clip-path: inset(0 calc(50% - 42px) round 40px); }
+  to { clip-path: inset(-45px -60px round 40px); }
 }
-#root .sky-nav,
-#root .sky-nav > *,
+@keyframes early-nav-content {
+  from { opacity: 0; translate: 0 6px; scale: .98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes early-perch {
+  0% { opacity: 0; translate: 0 -64%; rotate: -10deg; scale: .94; }
+  46% { opacity: 1; translate: 0 3%; rotate: 2deg; scale: 1.07 .93; }
+  72% { translate: 0 -5%; rotate: -1deg; scale: .985 1.02; }
+  100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion=reduced]) #first-view .early-nav {
+    animation: early-unfold .58s cubic-bezier(.22,1,.36,1) both;
+  }
+  html:not([data-motion=reduced]) #first-view .early-nav > * {
+    animation: early-nav-content .46s cubic-bezier(.22,1,.36,1) .14s both;
+  }
+  html:not([data-motion=reduced]) #first-view .hero-friend {
+    animation: early-perch .82s cubic-bezier(.22,1,.36,1) .06s both;
+  }
+}
 #root .sky-nav[data-prerendered],
 #root .sky-nav[data-prerendered] > *,
+#root .sky-nav[data-prerendered] + main .hero-friend,
 #root .sky-nav[data-prerendered] + main .sky-hero :is(h1, .sky-actions) {
   animation: none;
 }

@@ -55,6 +55,14 @@ export function firstView(): Plugin {
             if (location.pathname === "/") {
               const hero = document.getElementById("first-view");
               hero.querySelector(".hero-friend").inert = true;
+              try {
+                if (localStorage.getItem("orumi:signed-in") === "1") {
+                  hero.querySelectorAll('a[href="/login"]').forEach(a => {
+                    a.setAttribute("href", "/dashboard");
+                    a.textContent = "Dashboard";
+                  });
+                }
+              } catch {}
               hero.hidden = false;
               hero.addEventListener("click", event => {
                 if (!event.target.closest("summary")) hero.querySelector("details").open = false;

@@ -40,7 +40,7 @@
 .hero-friend[data-act=read][data-beat=play] :is(.ell-arm,.ell-wave){transform:rotate(-22deg)}
 .hero-friend[data-act=music][data-beat=play] .ell-trunk {transform:none}
 .hero-friend .ell-head{transform-origin:center 80%}
-html[data-motion=full] .hero-friend{animation:perch .75s cubic-bezier(.23,1,.32,1)}
+html[data-motion=full] .hero-friend{animation:perch .82s cubic-bezier(.22,1,.36,1) .06s both}
 html[data-motion=full] .hero-friend[data-act=hello] .ell-wave{animation:hello-wave 1.6s .4s ease-in-out}
 html[data-motion=full] .hello-bubble{animation:say-hello 3.1s both}
 .hero-friend[data-beat=take] .take-prop{animation:unpack .95s both}

@@ -36,10 +36,17 @@
     </script>
 
     <style>
-      /* Reserve the brand canvas before the bundle paints so there is no flash. */
-      html,
+      /* Reserve the brand canvas and scrollbar gutter before the bundle paints so there is no flash or shift. */
+      html {
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        min-height: 100%;
+        margin: 0;
+        background: #f5f6f8;
+        color: #1a1512;
+      }
       body {
-        height: 100%;
+        min-height: 100%;
         margin: 0;
         background: #f5f6f8;
         color: #1a1512;
