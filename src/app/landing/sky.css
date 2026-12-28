@@ -6,7 +6,7 @@
 .sky-home #demo{scroll-margin-top:20px}
 @media(max-width:650px){.sky-home #demo{scroll-margin-top:0}}
 html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
-.sky-nav{position:fixed;z-index:50;top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--glass-bg);backdrop-filter:blur(22px) saturate(1.4);border-radius:40px;border:1px solid #fff5;width:min(950px,94%);padding:8px 10px 8px 18px;box-shadow:var(--float-shadow);font-size:14px;letter-spacing:-.03em}
+.sky-nav{position:fixed;z-index:50;top:0;left:0;right:0;transform:none;display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border-radius:0;border:0;border-bottom:1px solid var(--border);width:100%;padding:10px max(20px,calc((100% - 1104px) / 2));box-shadow:0 4px 20px rgba(10,14,28,.06);font-size:14px;letter-spacing:-.03em}
 .sky-logo,.sky-nav nav{display:flex;align-items:center}
 .sky-logo{font-size:18px;font-weight:720;letter-spacing:-.055em;gap:7px;white-space:nowrap}
 .sky-logo .ell{width:34px}
@@ -15,8 +15,8 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .orumi-nav-links > :is(a,button):is(:hover,:focus-visible,[aria-current]){background:var(--secondary)}
 #root .ink-button.orumi-nav-cta{font-size:14px;min-height:38px;padding:0 16px}
 .sky-menu{display:none}
-.sky-hero{position:relative;padding:clamp(109px,14vh,168px) 10px 0;text-align:center;isolation:isolate}
-.sky-weather{position:absolute;inset:0 0 -180px;z-index:-1;pointer-events:none;overflow:hidden}
+.sky-hero{position:relative;padding:clamp(109px,14vh,168px) 10px 0;text-align:center;isolation:isolate;overflow:hidden}
+.sky-weather{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 .sky-meteors{position:absolute;inset:0;pointer-events:none}
 .meteor{position:absolute;width:0;height:0;transform:rotate(var(--tilt,120deg))}
 .sky-meteors .meteor:nth-child(1){top:-8%;right:11%}
@@ -46,10 +46,10 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .dark .meteor-blaze{background:linear-gradient(90deg,transparent 0%,rgba(186,208,255,.1) 10%,#fff 100%)}
 .sky-weather svg{position:absolute;width:clamp(120px,18vw,340px);fill:var(--cloud);color:#c0dafc;filter:drop-shadow(0 6px 8px #3972ae0d)}
 .dark .sky-weather svg{color:#172750}
-.sky-weather svg:first-child{left:3%;top:30%}
-.sky-weather svg:nth-child(2){right:5%;top:22%;width:13%;transform:scaleX(-1)}
-.sky-weather svg:nth-child(3){right:-6%;top:57%;width:24%}
-.sky-weather svg:nth-child(4){left:-8%;top:69%;width:26%;transform:scaleX(-1)}
+.sky-weather svg:nth-of-type(1){left:3%;top:30%}
+.sky-weather svg:nth-of-type(2){right:5%;top:22%;width:13%;transform:scaleX(-1)}
+.sky-weather svg:nth-of-type(3){right:-6%;top:57%;width:24%}
+.sky-weather svg:nth-of-type(4){left:-8%;top:69%;width:26%;transform:scaleX(-1)}
 .sky-weather i{position:absolute;top:25%;left:34%;width:16px;height:20px;filter:drop-shadow(0 0 5px #ffffffad)}
 .sky-weather i::before{content:"";position:absolute;inset:0;background:white;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 .sky-weather i:nth-of-type(2){top:37%;left:73%;scale:1.4}
@@ -146,16 +146,16 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .field-type{font-weight:830;letter-spacing:-.085em;font-size:20vw;line-height:.85;color:#12363233;overflow:hidden;height:.72em;white-space:nowrap}
 .dark .field-type{color:#fff2}
 @media(max-width:900px){
-  .sky-nav{gap:8px;top:12px;padding:7px 10px 7px 14px}
+  .sky-nav{gap:8px;top:0;padding:8px 14px}
   .sky-logo{margin-right:auto}
   .sky-menu{display:grid;place-items:center;width:32px}
   .sky-nav nav{display:none}
-  .sky-nav[data-open=true] nav{display:grid;position:absolute;top:calc(100% + 9px);left:0;right:0;padding:12px;background:var(--card);border-radius:22px;box-shadow:var(--float-shadow)}
+  .sky-nav[data-open=true] nav{display:grid;position:absolute;top:100%;left:0;right:0;padding:12px;background:var(--card);border-radius:0 0 22px 22px;box-shadow:var(--float-shadow)}
   .sky-home :is(.sky-story,.sr-hero,.sr-sketch-section){grid-template-columns:1fr;gap:36px;max-width:580px;padding:54px 0}
   .move-story>div:first-child,.sky-home .sr-sketch-copy{order:0}
   .sky-home .sky-hero h1{font-size:16vw}
-  .sky-weather svg:first-child{left:-5%}
-  .sky-weather svg:nth-child(2){width:20%;right:-2%}
+  .sky-weather svg:nth-of-type(1){left:-5%}
+  .sky-weather svg:nth-of-type(2){width:20%;right:-2%}
   .meadow-links strong{width:100%}
 }
 @media(max-width:650px){
@@ -168,8 +168,8 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
   .sky-meteors .meteor:nth-child(3){top:6%;right:12%}
   .meteor-body{width:120px}
   .meteor-blaze{width:188px}
-  .sky-weather svg:first-child{width:25%;top:24%}
-  .sky-weather svg:nth-child(3){top:76%}
+  .sky-weather svg:nth-of-type(1){width:25%;top:24%}
+  .sky-weather svg:nth-of-type(3){top:76%}
   .sky-home .sky-hero h1{font-size:17vw}
   .sky-home .sky-hero p{max-width:24ch;margin-top:17px}
   .sky-actions{gap:8px;flex-wrap:wrap;margin-top:22px}

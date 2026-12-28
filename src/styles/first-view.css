@@ -1,13 +1,13 @@
 /* Inline the first screen on / so Chrome can paint before downloading app CSS. */
 #first-view {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro", "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  background: linear-gradient(#83bfff, #f4faff 700px, white 1100px);
+  background: linear-gradient(#83bfff, #f4faff min(600px, 76svh), #f7f5ef calc(100svh + 180px));
   color: #101114;
-  --cloud: white;
+  --cloud: #fff;
   overflow: clip;
 }
 .dark #first-view {
-  background: linear-gradient(#101d38, #273b69 700px, #1b1c20 1100px);
+  background: linear-gradient(#101d38, #273b69 min(600px, 76svh), #18191e calc(100svh + 180px));
   color: white;
   --cloud: #8292cc55;
 }
@@ -25,11 +25,13 @@
   padding: 100px 12px 60px;
   position: relative;
   isolation: isolate;
+  overflow: hidden;
 }
 #first-view .sky-weather {
   position: absolute;
   inset: 0;
   z-index: -1;
+  pointer-events: none;
   overflow: hidden;
 }
 #first-view .sky-weather svg {
@@ -37,28 +39,51 @@
   width: clamp(120px, 18vw, 340px);
   fill: var(--cloud);
   color: #c0dafc;
+  filter: drop-shadow(0 6px 8px #3972ae0d);
 }
-#first-view .sky-weather svg:nth-child(2) {
+.dark #first-view .sky-weather svg {
+  color: #172750;
+}
+#first-view .sky-weather svg:nth-of-type(1) {
+  left: 3%;
+  top: 30%;
+}
+#first-view .sky-weather svg:nth-of-type(2) {
   right: 5%;
   top: 22%;
   width: 13%;
   transform: scaleX(-1);
 }
-#first-view .sky-weather svg:nth-child(3) {
+#first-view .sky-weather svg:nth-of-type(3) {
   right: -6%;
   top: 57%;
   width: 24%;
 }
-#first-view .sky-weather svg:nth-child(4) {
+#first-view .sky-weather svg:nth-of-type(4) {
   left: -8%;
   top: 69%;
   width: 26%;
   transform: scaleX(-1);
 }
-#first-view .sky-weather svg:nth-child(5) {
-  left: 0;
-  top: 0;
+#first-view .sky-weather i {
+  position: absolute;
+  top: 25%;
+  left: 34%;
+  width: 16px;
+  height: 20px;
+  filter: drop-shadow(0 0 5px #ffffffad);
 }
+#first-view .sky-weather i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: white;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+#first-view .sky-weather i:nth-of-type(2) { top: 37%; left: 73%; scale: 1.4; }
+#first-view .sky-weather i:nth-of-type(3) { top: 55%; left: 19%; scale: .7; }
+#first-view .sky-weather i:nth-of-type(4) { top: 24%; left: 65%; scale: .56; }
+#first-view .sky-weather i:nth-of-type(5) { top: 35%; left: 28%; scale: .6; }
 #first-view .hero-friend {
   width: clamp(122px, 11.7vw, 170px);
   position: relative;
@@ -153,28 +178,47 @@
   #first-view .hero-friend .bag-part {
     translate: 0 -13px;
   }
-  #first-view .sky-weather svg:nth-child(3) {
+  #first-view .sky-weather svg:nth-of-type(3) {
     top: 76%;
   }
 }
 #first-view .early-nav {
   position: fixed;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(1104px, calc(100% - 32px));
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: none;
+  width: 100%;
   display: flex;
   align-items: center;
-  padding: 8px 10px 8px 18px;
-  border-radius: 40px;
-  border: 1px solid #fff5;
-  background: #ffffffe0;
-  box-shadow: 0 5px 22px #1126531a;
-  z-index: 2;
+  gap: 12px;
+  padding: 10px max(20px, calc((100% - 1104px) / 2));
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid #17181b14;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: 0 4px 20px rgba(10, 14, 28, 0.06);
+  z-index: 50;
 }
 .dark #first-view .early-nav,
 .dark #first-view details nav {
-  background: #1b1c20f2;
+  background: rgba(27, 28, 32, 0.86);
+  border-bottom-color: rgba(255, 255, 255, 0.10);
+}
+#first-view .early-theme-slot {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(23, 24, 27, 0.08);
+}
+.dark #first-view .early-theme-slot {
+  background: rgba(255, 255, 255, 0.10);
+}
+@media (max-width: 900px) {
+  #first-view .early-theme-slot { display: none; }
 }
 #first-view .early-nav a {
   color: inherit;
@@ -205,8 +249,8 @@
 }
 @media (max-width: 900px) {
   #first-view .early-nav {
-    top: 12px;
-    padding: 7px 10px 7px 14px;
+    top: 0;
+    padding: 8px 14px;
     gap: 8px;
   }
   #first-view .early-nav .early-brand {
@@ -227,11 +271,11 @@
   }
   #first-view details nav {
     position: absolute;
-    top: calc(100% + 9px);
+    top: 100%;
     left: 0;
     right: 0;
     background: white;
-    border-radius: 22px;
+    border-radius: 0 0 22px 22px;
     box-shadow: 0 8px 28px #11265322;
     padding: 8px;
     display: grid;

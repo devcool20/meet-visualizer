@@ -18,7 +18,7 @@
 }
 
 .sky-home .sky-nav {
-  width: min(1104px, calc(100% - 32px));
+  width: 100%;
 }
 
 .sky-home .landing-product-proof {

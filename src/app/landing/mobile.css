@@ -3,10 +3,6 @@
 }
 
 @media (max-width: 900px) {
-  /* Release the reveal mask so the dropdown can extend beyond the pill. */
-  html:not([data-motion="reduced"]) .sky-home .sky-nav {
-    animation-fill-mode: backwards;
-  }
   .sky-home .sky-nav[data-open="true"] {
     clip-path: none !important;
   }

@@ -144,15 +144,22 @@ export function EarlyNavigation() {
       <a href="/" className="early-brand">
         Orumi
       </a>
-      <nav>{links}</nav>
-      <a href="/meet" className="ink-button">
+      <nav>
+        {links}
+        <a href="/login">Sign in</a>
+      </nav>
+      <span className="early-theme-slot" aria-hidden="true" />
+      <a href="/meet" className="ink-button orumi-nav-cta">
         <Video size={15} /> Open meeting room
       </a>
       <details>
         <summary aria-label="Menu">
           <Menu size={20} />
         </summary>
-        <nav>{links}</nav>
+        <nav>
+          {links}
+          <a href="/login">Sign in</a>
+        </nav>
       </details>
     </header>
   );

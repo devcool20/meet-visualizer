@@ -14,6 +14,7 @@ import { isDemoSession } from "./lib/auth";
 import { identifyAnalyticsUser, initAnalytics, resetAnalytics, trackEvent, trackPageView } from "./lib/analytics";
 import { preloadVaultsAndFirstDocs } from "./lib/vaults";
 import { MotionProvider } from "./app/motion";
+import MeetingEndedPageView from "./app/meet/MeetingEndedPage";
 import { apiBaseUrl, clerkPublishableKey, isAccountAuthEnabled, isClerkEnabled, isDashboardPreview, isGuestVaultEnabled } from "./lib/env";
 import "./styles/index.css";
 import "./styles/workspace.css";
@@ -113,7 +114,6 @@ function AnalyticsBridge() {
   return null;
 }
 
-const MeetingEndedPageView = lazy(() => import("./app/meet/MeetingEndedPage"));
 const LegalPage = lazy(() => import("./app/LegalPage"));
 const EmailAccount = lazy(() => import("./app/auth/EmailAccount"));
 const MeetGatePage = lazy(() => import("./app/meet/MeetGatePage"));

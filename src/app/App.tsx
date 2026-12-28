@@ -108,7 +108,14 @@ function Header({workspace}:{workspace:boolean}) {
     return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("keydown",close)};
   },[]);
   return <header className="sky-nav" data-open={open} data-prerendered={prerendered ? "" : undefined}>
-    <a href="/" className="sky-logo" onClick={()=>setOpen(false)}>Orumi</a>
+    <Link to="/" className="sky-logo" onClick={e => {
+      setOpen(false);
+      if (window.location.pathname === "/") {
+        e.preventDefault();
+        const reduced = document.documentElement.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      }
+    }}>Orumi</Link>
     <nav id="site-links" className="orumi-nav-links" onClick={()=>setOpen(false)}>
       {sections.map(([label,id],index)=><a style={{"--link-order":index} as CSSProperties} key={id} href={"#"+id} aria-current={current===id?"location":undefined} onClick={e=>{
         e.preventDefault();
