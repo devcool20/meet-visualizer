@@ -1,0 +1,35 @@
+scripts/first-view.ts
+  s_13d5ee580d78e8::t_fce0c7ea2b4813 58-65
+src/app/landing/entrances.css
+  s_a6cd64d1999b29::t_a3553ff35b236a 82-89,100-101
+src/app/landing/friends.css
+  s_a6cd64d1999b29::t_c78cb8b61ab87d 43
+src/app/landing/sky.css
+  s_a6cd64d1999b29::t_8cea716eb4329d 9-11,62,151,155
+src/styles/first-view.css
+  s_13d5ee580d78e8::t_45cab13656c79a 187-190,194-196,200,206,250-251,272,276,303-327,331
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "800392c81a0ac7139eadb25575c20e4288f78823",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
