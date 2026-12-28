@@ -1,3 +1,5 @@
+@layer orumi-edges;
+
 @import './fonts.css';
 @import './signal-tokens.css';
 @import './tailwind.css';

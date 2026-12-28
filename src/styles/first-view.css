@@ -322,6 +322,6 @@
   border-color: transparent !important;
   outline: none !important;
 }
-#root :is(.sky-nav .ink-button, .sky-hero a) {
+#root :is(.sky-nav, .sky-nav .ink-button, .sky-hero a) {
   box-shadow: none !important;
 }

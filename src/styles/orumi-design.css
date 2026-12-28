@@ -95,26 +95,30 @@ html[data-motion="reduced"] {
   margin-top: 4px;
 }
 
-/* Surfaces are separated by tone and spacing. The rule also covers CSS rings
-   and third-party controls, which may otherwise paint a second edge. */
-#root *,
-#root *::before,
-#root *::after,
-body [data-radix-popper-content-wrapper] *,
-body :is([role="dialog"], [data-slot="popover-content"]) *,
-body :is([role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-slot="popover-content"]) {
-  border-color: transparent !important;
-  outline: none !important;
-  --tw-ring-shadow: 0 0 transparent !important;
-  --tw-ring-offset-shadow: 0 0 transparent !important;
-  --tw-inset-ring-shadow: 0 0 transparent !important;
-}
+@layer orumi-edges {
+  /* Surfaces are separated by tone and spacing. The rule also covers CSS rings
+     and third-party controls, which may otherwise paint a second edge. */
+  #root *,
+  #root *::before,
+  #root *::after,
+  body [data-radix-popper-content-wrapper] *,
+  body :is([role="dialog"], [data-slot="popover-content"]) *,
+  body :is([role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-slot="popover-content"]) {
+    border-color: transparent !important;
+    outline: none !important;
+    --tw-ring-shadow: 0 0 transparent !important;
+    --tw-ring-offset-shadow: 0 0 transparent !important;
+    --tw-inset-ring-shadow: 0 0 transparent !important;
+  }
 
-#root :is(button, a, input, textarea, select, summary, [role="button"], .listening-input > div),
-#root :is(.listening-plate, .demo-report, .sketch-workbench, .peer-mesh-frame, .sa-frame, .dashboard-panel),
-body :is([data-slot="button"], [data-slot="dialog-content"]),
-body :is([role="dialog"],[data-slot="popover-content"]) :is(button,input,select,textarea) {
-  box-shadow: none !important;
+  #root :is(button, a, input, textarea, select, summary, [role="button"], .listening-input > div),
+  #root :is(.listening-plate, .demo-report, .sketch-workbench, .peer-mesh-frame, .sa-frame, .dashboard-panel, .sky-nav, .dashboard-sidebar, .workspace-mobile, .vault-section, .vault-workspace, .entry-door, .preflight-setup, .room-card),
+  #root :is(button, input, textarea, select, [role="button"])::before,
+  #root :is(button, input, textarea, select, [role="button"])::after,
+  body :is([data-slot="button"], [data-slot="dialog-content"]),
+  body :is([role="dialog"],[data-slot="popover-content"]) :is(button,input,select,textarea) {
+    box-shadow: none !important;
+  }
 }
 
 #root :is(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
