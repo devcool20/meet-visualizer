@@ -205,3 +205,56 @@
     min-width: 0;
   }
 }
+
+/* Fit the lobby between its header and help link, including short windows. */
+#root .native-room.meeting-entry {
+  overflow: auto;
+}
+
+#root .meeting-entry .flow-header {
+  min-height: clamp(48px, 8dvh, 66px);
+}
+
+#root .meeting-entry .entry-layout {
+  flex: 1 0 auto;
+  margin-block: 0;
+  align-content: center;
+  align-items: center;
+  padding-block: clamp(8px, 2.3dvh, 24px);
+}
+
+#root .meeting-entry .entry-door {
+  padding: clamp(14px, 3dvh, 30px) clamp(16px, 3vw, 32px);
+}
+
+#root .meeting-entry :is(.entry-host, .entry-door form) {
+  gap: clamp(5px, 1dvh, 9px);
+}
+
+#root .meeting-entry .entry-door form {
+  margin-top: clamp(11px, 2.6dvh, 23px);
+  padding-top: 0;
+  border: 0;
+}
+
+#root .meeting-entry :is(.flow-primary, .flow-secondary, #room-code) {
+  min-height: clamp(36px, 6.5dvh, 46px);
+  padding-block: 7px;
+}
+
+#root .meeting-entry .flow-bottom {
+  padding-block: clamp(7px, 1.5dvh, 12px);
+}
+
+@media (max-width: 740px) {
+  #root .meeting-entry .entry-layout { gap: clamp(8px, 2dvh, 18px); }
+  #root .native-room.meeting-entry .entry-intro .ell { width: clamp(52px, 13dvh, 92px); }
+  #root .meeting-entry .entry-door h2 { font-size: clamp(20px, 3.6dvh, 26px); }
+}
+
+@media (max-height: 630px) {
+  #root .meeting-entry .entry-door form h2,
+  #root .meeting-entry .entry-host .flow-primary { margin: 0; }
+  #root .meeting-entry .entry-door :is(small, #code-guidance),
+  #root .meeting-entry .entry-host > p { line-height: 1.35; }
+}

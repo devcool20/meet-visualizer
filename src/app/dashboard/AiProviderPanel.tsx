@@ -322,7 +322,7 @@ export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps
             </p>
           )}
           <Button
-            className="ink-button"
+            className="ink-button dashboard-action"
             size="sm"
             onClick={() => {
               setMode('none');
@@ -341,7 +341,7 @@ export function AiProviderPanel({ initialState, onChange }: AiProviderPanelProps
             The shared server key has an error: {errorMessage}
           </p>
           <Button
-            className="ink-button"
+            className="ink-button dashboard-action"
             size="sm"
             onClick={() => {
               setMode('none');

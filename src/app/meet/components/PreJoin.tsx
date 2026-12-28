@@ -1,3 +1,4 @@
+import { isDashboardPreview } from "@/lib/env";
 import { Choice } from "@/app/components/Choice";
 import "./prejoin.css";
 import { useId } from "react";
@@ -224,6 +225,9 @@ function VaultChoice({disabled}: {disabled:boolean}) {
   const { owner, listing, requested, setRequested } = vault;
   const items = listing?.items ?? [];
   const status = !listing ? "Loading vaults..." : listing.error || (items.length ? "" : "No vaults in this workspace.");
+  const noOwnerMessage = isDashboardPreview()
+    ? "Private vaults are unavailable in this preview."
+    : "Vaults require a signed-in host account.";
   return <div className="preflight-vault">
     <label htmlFor="meeting-vault">Meeting vault</label>
     <Choice id="meeting-vault" disabled={disabled || !items.length} value={requested ?? ""}
@@ -231,7 +235,7 @@ function VaultChoice({disabled}: {disabled:boolean}) {
       <option value="">No vault</option>
       {items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
     </Choice>
-    <small role="status">{!owner ? "Vaults require a signed-in host account." : status || (requested
+    <small role="status">{!owner ? noOwnerMessage : status || (requested
       ? "Only you can see answers from this vault."
       : "Public answers are shared with everyone in the room.")}
       {owner && listing && !listing.error && !items.length && <> <Link to="/dashboard" className="underline">Create a vault ↗</Link></>}

@@ -9,6 +9,7 @@
  * once.
  */
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { AlignCenter, AlignLeft, AlignRight, ShieldCheck } from "lucide-react";
 import { Slider } from "@/app/components/ui/slider";
 import { Switch } from "@/app/components/ui/switch";
@@ -157,6 +158,7 @@ export default function SettingsPage() {
     <div className="max-w-2xl space-y-10">
       <PageHeader
         title="Settings"
+        actions={<Link className="ink-button dashboard-action" to="/dashboard/account">Manage account</Link>}
         description="These apply straight away — including in a meeting you are already in. There is nothing to rejoin."
       />
 

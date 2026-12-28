@@ -215,7 +215,7 @@ function LegacyNotion() {
 
           {!connection && loaded && !loadError && (
             <div className="border-t border-border px-6 py-5">
-              <Button disabled={action.pending !== null} onClick={handleConnect}>
+              <Button className="dashboard-action" disabled={action.pending !== null} onClick={handleConnect}>
                 {action.pending === "connect" ? "Connecting…" : "Connect Notion"}
                 <ArrowRight className="size-3.5" strokeWidth={2} aria-hidden />
               </Button>

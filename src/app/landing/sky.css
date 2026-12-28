@@ -356,3 +356,27 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
   background: #6541c6;
   color: #fff;
 }
+
+#root .sky-home .listening-controls .listen-button {
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding-block: 0;
+  transform: none;
+  translate: none;
+  scale: none;
+  transition: background-color var(--orumi-motion-fast), color var(--orumi-motion-fast);
+}
+
+.listen-label { display: grid; }
+
+.listen-label > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.listen-label > [hidden] {
+  display: block;
+  visibility: hidden;
+}

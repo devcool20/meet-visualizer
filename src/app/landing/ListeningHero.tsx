@@ -261,9 +261,10 @@ export default function ListeningHero() {
                 onClick={() => void listen()}
               >
                 {phase === "listening" ? <Square /> : <Mic />}
-                {phase === "listening"
-                  ? "Finish listening"
-                  : "Ask by voice"}
+                <span className="listen-label">
+                  <span hidden={phase === "listening"}>Ask by voice</span>
+                  <span hidden={phase !== "listening"}>Finish listening</span>
+                </span>
               </button>
               <button
                 className="listen-example"

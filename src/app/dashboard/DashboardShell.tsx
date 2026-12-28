@@ -3,14 +3,11 @@ import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { Menu, Video, X } from "lucide-react";
-import { isAccountAuthEnabled, isDashboardPreview, isGuestVaultEnabled, isMockMode } from "@/lib/env";
+import { isAccountAuthEnabled, isDashboardPreview, isGuestVaultEnabled } from "@/lib/env";
 import { useAuth } from "@/app/auth/AuthContext";
 import { getApiClient } from "@/lib/api";
 import { isDemoSession } from "@/lib/auth";
-import { clearDashboardCaches, ensureOwnerBootstrapped, isOwnerBootstrapped } from "@/lib/dashboard-cache";
-import { clearVaultSessionCaches } from "@/lib/vaults";
-import { Pill, StatusMessage } from "@/app/components/primitives";
-import { useActionFeedback } from "@/app/hooks/useActionFeedback";
+import { ensureOwnerBootstrapped, isOwnerBootstrapped } from "@/lib/dashboard-cache";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Vaults" },
@@ -23,8 +20,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const accountsEnabled = isAccountAuthEnabled();
   const preview = isDashboardPreview();
-  const { signOut, status, session, getAccessToken } = useAuth();
-  const signOutAction = useActionFeedback();
+  const { status, session, getAccessToken } = useAuth();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,17 +53,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     return () => { desktop.removeEventListener('change', resize); window.removeEventListener('keydown', onKey); menuButtonRef.current?.focus(); };
   }, [menuOpen]);
 
-  const handleSignOut = () =>
-    signOutAction.run(
-      "sign-out",
-      async () => {
-        clearDashboardCaches();
-        clearVaultSessionCaches();
-        await signOut();
-      },
-      "Could not sign out. Try again.",
-    );
-
   const nav = (
     <nav aria-label="Dashboard" className="dashboard-nav orumi-nav-links flex flex-col gap-0.5">
       {NAV_ITEMS.filter(item => preview || accountsEnabled || item.to === "/dashboard" || (isGuestVaultEnabled() && item.to === "/dashboard/saved")).map(({ to, label }) => (
@@ -92,33 +77,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-
       <aside className="dashboard-sidebar sticky top-0 z-40 hidden lg:flex">
         <div className="mb-8 flex items-center justify-between gap-2 px-1">
           <Link to="/" aria-label="Orumi home" className="transition-opacity hover:opacity-70">
             <span className="dashboard-wordmark">Orumi</span>
           </Link>
-          {isMockMode() && <Pill tone="brand">Demo</Pill>}
+
         </div>
 
         {nav}
         <div className="workspace-actions">
-          <ThemeToggle/>
+          <ThemeToggle />
           <Link className="ink-button orumi-nav-cta" to="/meet"><Video size={15} aria-hidden /> Open meeting room</Link>
-          {(accountsEnabled || preview) && <div className="workspace-account orumi-nav-links">
-            <NavLink
-              to="/dashboard/account" aria-label="Account" title="Account"
-            >
-              Account
-            </NavLink>
-            {!preview && <button
-              type="button"
-              disabled={signOutAction.pending !== null}
-              onClick={handleSignOut} aria-label="Sign out" title="Sign out"
-            >
-              Sign out
-            </button>}
-          </div>}
         </div>
       </aside>
 
@@ -127,18 +97,21 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <Link to="/" aria-label="Orumi home" className="transition-opacity hover:opacity-70">
           <span className="dashboard-wordmark">Orumi</span>
         </Link>
-        <div className="ml-auto flex items-center gap-2"><ThemeToggle/><Link to="/meet" className="ink-button orumi-nav-cta"><Video size={15} aria-hidden /> Open meeting room</Link></div>
-        <button
-          ref={menuButtonRef}
-          type="button"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-expanded={menuOpen}
-          aria-controls="dashboard-drawer"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-         className="flex size-9 items-center justify-center rounded-lg text-foreground transition-colors duration-200 hover:bg-accent"
-        >
-          {menuOpen ? <X className="size-4.5" strokeWidth={2} /> : <Menu className="size-4.5" strokeWidth={2} />}
-        </button>
+        <div className="workspace-actions ml-auto">
+          <ThemeToggle />
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => setMenuOpen((value) => !value)}
+            aria-expanded={menuOpen}
+            aria-controls="dashboard-drawer"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className="workspace-menu flex size-9 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-accent"
+          >
+            {menuOpen ? <X className="size-4.5" /> : <Menu className="size-4.5" />}
+          </button>
+          <Link to="/meet" className="ink-button orumi-nav-cta"><Video size={15} aria-hidden /> Open meeting room</Link>
+        </div>
       </div>
 
       {/* ── Mobile drawer ── */}
@@ -149,28 +122,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
          className="sticky top-[3.75rem] z-30 border-b border-border bg-background px-4 py-4 lg:hidden"
         >
           {nav}
-          {(accountsEnabled || preview) && <div className="orumi-nav-links mt-4 flex flex-col gap-1 pt-3">
-            <NavLink
-              to="/dashboard/account" aria-label="Account" title="Account"
-            >
-              Account
-            </NavLink>
-            {!preview && <button
-              type="button"
-              disabled={signOutAction.pending !== null}
-              onClick={handleSignOut} aria-label="Sign out" title="Sign out"
-            >
-              Sign out
-            </button>}
-          </div>}
         </div>
       )}
 
       {/* ── Main ── */}
       <main id="dashboard-main" className="min-w-0 flex-1 px-[var(--gutter)] py-8 lg:py-10">
         <div className="mx-auto w-full max-w-5xl">
-          {signOutAction.error && <StatusMessage tone="danger" className="mb-6">{signOutAction.error}</StatusMessage>}
-          {preview && <p className="dashboard-preview-note">Sample workspace for reviewing the dashboard. Documents are read-only here.</p>}
           <div className="dashboard-route" key={location.pathname}>{children}</div>
         </div>
       </main>

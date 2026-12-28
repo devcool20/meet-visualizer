@@ -167,7 +167,7 @@ function VaultWorkspace({ token, owner }: { token: AccessToken; owner: string })
         setError('');
         setName('');
       }}>
-        <Dialog.Trigger className="ink-button"><Plus size={16}/>New vault</Dialog.Trigger>
+        <Dialog.Trigger className="ink-button dashboard-action"><Plus size={16}/>New vault</Dialog.Trigger>
         <Dialog.Portal>
           <Dialog.Overlay className="vault-edit-overlay"/>
           <Dialog.Content className="vault-edit-dialog">
@@ -361,7 +361,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDropping(false)}}
     onDrop={event=>{event.preventDefault();setDropping(false);if(!busy)upload(Array.from(event.dataTransfer.files))}}>
     <div className="vault-doc-header"><div><h2>{vault.name}</h2><p>{docs.length ? docs.filter(doc => doc.status === 'ready').length + ' of ' + docs.length + ' ready for questions' : 'Add files to get started'}</p></div>
-      <label className="vault-upload ink-button"><Upload size={16} /> {busy ? 'Working…' : 'Upload documents'}
+      <label className="vault-upload ink-button dashboard-action"><Upload size={16} /> {busy ? 'Working…' : 'Upload documents'}
         <input type="file" accept=".pdf,.docx,.csv,.xlsx" multiple disabled={busy} onChange={event => {
           const files = [...(event.target.files ?? [])];
           event.target.value = '';
@@ -414,7 +414,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
         {docs.filter(doc => doc.status === 'ready').map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
       </Choice></label>
       <VaultChartSelect value={chartPreference} onChange={setChartPreference} />
-      <button className="ink-button" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
+      <button className="ink-button dashboard-action" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
         {asking ? 'Searching…' : 'Preview answer'} <ArrowRight size={16} />
       </button>
     </form>}

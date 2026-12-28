@@ -114,9 +114,6 @@
   width: 17px;
   height: 17px;
 }
-.meeting-entry {
-  overflow: auto !important;
-}
 .entry-layout {
   width: min(1150px, calc(100% - 96px));
   margin: auto;

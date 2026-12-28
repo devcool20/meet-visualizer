@@ -162,9 +162,9 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       {vaultError && <p role="alert">{vaultError}</p>}
       {vaults?.length === 0 && !vaultError && <Link className="underline" to="/dashboard">Create a vault first</Link>}
       {!key ? <div className="flex flex-wrap gap-3">
-        <Button className="ink-button" disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
+        <Button className="ink-button dashboard-action" disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
         <div className="grid gap-2">
-          <Button className="ink-button justify-self-start" aria-describedby={configured?.notion===false ? 'notion-pending' : undefined}
+          <Button className="ink-button dashboard-action justify-self-start" aria-describedby={configured?.notion===false ? 'notion-pending' : undefined}
             disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
           {configured?.notion===false && <p id="notion-pending" className="text-xs text-muted-foreground">Notion setup is pending.</p>}
         </div>
