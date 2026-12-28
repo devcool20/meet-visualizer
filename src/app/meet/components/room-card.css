@@ -197,7 +197,7 @@
 
 /* Keep a reachable handle even when the presenter moves behind a card. */
 .card-seat .room-card-position.stage-fact-position {
-  --stage-card-radius: 16px;
+  --stage-card-radius: min(18px, var(--orumi-radius-panel, 18px));
   container-type: inline-size;
   border-radius: var(--stage-card-radius);
   background: transparent;
@@ -205,11 +205,11 @@
   overflow: visible;
   display: flex;
   flex-direction: column;
-  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    max-height 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    left 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    top 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease;
+  transition: width var(--orumi-motion-panel, 220ms) var(--orumi-ease-out, ease-out),
+    max-height var(--orumi-motion-panel, 220ms) var(--orumi-ease-out, ease-out),
+    left var(--orumi-motion-panel, 220ms) var(--orumi-ease-out, ease-out),
+    top var(--orumi-motion-panel, 220ms) var(--orumi-ease-out, ease-out),
+    opacity var(--orumi-motion-fast, 180ms) ease;
 }
 .card-seat .room-card-position.stage-fact-position[data-dragging="true"],
 .card-seat .room-card-position.stage-fact-position[data-grabbed="true"] {
@@ -346,7 +346,7 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
 /* Keep the card silhouette fixed while its contents move inside it. */
 .card-seat .room-card-position > :is(.vault-answer-compact,.stage-fact-live) {
   border-radius:var(--stage-card-radius, 16px);
-  background:var(--card);
+  background:var(--orumi-surface, var(--card));
   overflow-x:hidden;
   overflow-y:auto;
   scrollbar-width:none;
@@ -373,7 +373,7 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
   display:block;
   padding:0;
   border:0;
-  background:var(--card);
+  background:var(--orumi-surface, var(--card));
   box-shadow:none;
 }
 .card-seat .room-card-position.stage-fact-position > section.vault-answer.vault-answer-compact > article.vault-answer-card {

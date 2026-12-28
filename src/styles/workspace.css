@@ -57,7 +57,6 @@ html:root,html:root.dark {
 .theme-choice span{margin-left:auto}
 .theme-choice[data-state=checked]{color:var(--signal-violet);background:color-mix(in srgb,var(--signal-violet) 12%,transparent)}
 .theme-choice[data-highlighted]{box-shadow:none;background:var(--secondary)}
-.theme-choice:focus-visible{outline:none}
 #root :is(.ink-button,.snow-button) {
   font:var(--weight-control) 15px/1.2 var(--signal-font);letter-spacing:-.025em;display:inline-flex;align-items:center;justify-content:center;gap:9px;
   border-radius:999px;min-height:52px;padding:0 24px;text-decoration:none;white-space:nowrap;
@@ -106,7 +105,6 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root :is(.vault-workspace,.vault-auth,.entry-door:not(.orumi-auth-door),.preflight-setup,.vault-picker) :is(input:not([type=checkbox],[type=file]),select){
   font-size:14px;border:1px solid var(--border-strong);background:var(--background);color:var(--foreground);border-radius:12px;padding:12px
 }
-#root :is(.vault-workspace,.vault-auth,.entry-door:not(.orumi-auth-door),.preflight-setup) :is(input,select):focus-visible{outline:none}
 #root .vault-section nav button{padding:12px;font-size:15px;font-weight:550}
 #root .vault-section nav button[aria-pressed=true]{color:var(--signal-violet);background:color-mix(in srgb,var(--accent-brand) 10%,transparent)}
 #root .vault-files[data-dropping=true]{outline:2px dashed var(--ring);outline-offset:-5px}
@@ -248,8 +246,6 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 .choice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:10px;border-radius:9px;outline:none;overflow-wrap:anywhere}
 .choice-row[data-highlighted]{background:var(--secondary)}
-#root :is(button,a,summary,input,textarea):not(.theme-choice):focus-visible{outline:none;box-shadow:none}
-#root .listening-input input:focus,#root .listening-input input:focus-visible{outline:none;box-shadow:none;background:transparent!important}
 #root :is(.native-room,.meeting-room,.paper-workspace){--accent:var(--secondary);--ring:var(--muted-foreground)}
 #root .native-room .flow-header>:last-child{color:var(--foreground);font-weight:620}
 #root .native-room .entry-or span{background:var(--border)}
@@ -723,32 +719,6 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 
 
-/* Remove harsh focus borders, outlines, and purple fills across inputs and controls. */
-#root :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=submit],[type=button]),textarea,select,.choice,.cl-formFieldInputGroup),
-.vault-edit-dialog input {
-  border: 0 !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-#root :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=submit],[type=button]),textarea,select,.choice):focus,
-#root .cl-formFieldInputGroup:focus-within,
-.vault-edit-dialog input:focus {
-  outline: none !important;
-  box-shadow: none !important;
-  caret-color: var(--foreground);
-}
-#root button:focus-visible,
-#root a:focus-visible,
-#root summary:focus-visible {
-  outline: none !important;
-  box-shadow: none;
-}
-@media (forced-colors: active) {
-  #root :is(input,textarea,select,.choice,button,a):focus-visible,.vault-edit-dialog input:focus-visible {
-    outline: 2px solid Highlight !important;
-  }
-}
-
 /* Shared navigation surface. The opaque base also serves browsers without backdrop-filter. */
 #root :is(.sky-nav, .dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
   background: var(--card);
@@ -802,7 +772,9 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
     animation: orumi-sketch-grow 440ms ease-out both;
   }
   html:not([data-motion=reduced]) #root :is(.dashboard-shell, .sky-home) :is(a, button) {
-    transition: background-color 130ms ease-out, color 130ms ease-out, filter 130ms ease-out;
+    transition: background-color var(--orumi-motion-fast) var(--orumi-ease-out),
+      color var(--orumi-motion-fast) var(--orumi-ease-out),
+      filter var(--orumi-motion-fast) var(--orumi-ease-out);
   }
 }
 @keyframes orumi-sketch-grow { from { scale: 1 0; } to { scale: 1 1; } }

@@ -1,3 +1,4 @@
+import "./account-pages.css";
 /**
  * `/signup` — step 1 of the funnel: one Google click plus consent.
  *
@@ -82,7 +83,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-background px-[var(--gutter)] py-8">
+    <div className="orumi-google-signup relative flex min-h-screen w-full flex-col overflow-hidden bg-background px-[var(--gutter)] py-8">
       {!reduced && <AmbientBackground />}
 
       {/* Top bar — a visitor landing here must be able to get back. */}

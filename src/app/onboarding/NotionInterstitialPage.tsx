@@ -58,7 +58,7 @@ export default function NotionInterstitialPage() {
         description="Notion is an optional source for cards. An AI key on its own is enough to continue — you can skip this entirely."
       />
 
-      <Surface className="mt-10 p-6 text-left">
+      <Surface className="onboarding-sample mt-10 p-6 text-left">
         <div className="mb-5 flex flex-wrap items-center gap-2.5">
           <ShieldCheck className="size-4 text-brand" strokeWidth={1.9} aria-hidden />
           <h2 className="font-serif text-lg font-normal text-foreground">What happens next</h2>

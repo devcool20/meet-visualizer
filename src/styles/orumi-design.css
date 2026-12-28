@@ -1,0 +1,151 @@
+:root {
+  --orumi-page: #f7f5ef;
+  --orumi-surface: #fffdf9;
+  --orumi-inset: #f0ede6;
+  --orumi-ink: #24232b;
+  --orumi-muted: #615d6b;
+  --orumi-line: #e1dcd3;
+  --orumi-accent: #6644b4;
+  --orumi-focus: #6c43cb;
+  --orumi-radius-panel: 18px;
+  --orumi-radius-control: 10px;
+  --orumi-space-page: clamp(16px, 3.1vw, 44px);
+  --orumi-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --orumi-motion-fast: 140ms;
+  --orumi-motion-panel: 210ms;
+}
+
+.dark {
+  --orumi-page: #18191e;
+  --orumi-surface: #212228;
+  --orumi-inset: #17181d;
+  --orumi-ink: #f5f2fa;
+  --orumi-muted: #b9b4c4;
+  --orumi-line: #363640;
+  --orumi-accent: #c3aafd;
+  --orumi-focus: #c4a5ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --orumi-motion-fast: 0ms;
+    --orumi-motion-panel: 0ms;
+  }
+}
+
+html[data-motion="reduced"] {
+  --orumi-motion-fast: 0ms;
+  --orumi-motion-panel: 0ms;
+}
+
+.route-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--orumi-space-page);
+  background: var(--orumi-page);
+  color: var(--orumi-ink);
+}
+
+.route-loading-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--orumi-muted);
+  font-size: 14px;
+  font-weight: var(--weight-control);
+}
+
+.route-loading-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--orumi-accent);
+}
+
+.route-message {
+  display: grid;
+  width: min(100%, 420px);
+  gap: 14px;
+  padding: clamp(20px, 5vw, 36px);
+  border-radius: var(--orumi-radius-panel);
+  background: var(--orumi-surface);
+}
+
+.route-message h1 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 32px);
+  line-height: 1.12;
+  font-weight: var(--weight-heading);
+  letter-spacing: -.045em;
+}
+
+.route-message p {
+  margin: 0;
+  color: var(--orumi-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.route-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@layer orumi-edges {
+  /* Surfaces are separated by tone and spacing. The rule also covers CSS rings
+     and third-party controls, which may otherwise paint a second edge. */
+  #root *,
+  #root *::before,
+  #root *::after,
+  body [data-radix-popper-content-wrapper] *,
+  body :is([role="dialog"], [data-slot="popover-content"]) *,
+  body :is([role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-slot="popover-content"]) {
+    border-color: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 transparent !important;
+    --tw-ring-offset-shadow: 0 0 transparent !important;
+    --tw-inset-ring-shadow: 0 0 transparent !important;
+  }
+}
+
+#root :is(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
+body :is([role="menuitem"], [role="menuitemradio"], [role="option"], [data-slot="button"]):focus-visible {
+  filter: brightness(.88) saturate(1.15);
+  text-decoration-thickness: 2px;
+}
+
+.dark #root :is(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
+.dark body :is([role="menuitem"], [role="menuitemradio"], [role="option"], [data-slot="button"]):focus-visible {
+  filter: brightness(1.22) saturate(1.15);
+}
+
+#root a:focus-visible {
+  text-decoration-line: underline;
+  text-underline-offset: .2em;
+}
+
+#root .listening-input > div:has(input:focus-visible) {
+  background-color: var(--secondary);
+}
+
+#root .listening-hero .listening-plate {
+  background: transparent;
+}
+
+#root .listening-input input:focus-visible {
+  filter: none;
+}
+
+@media (forced-colors: active) {
+  #root :is(button, a, input, textarea, select, summary, [tabindex]):focus-visible,
+  body :is([role="menuitem"], [role="menuitemradio"], [role="option"], [data-slot="button"]):focus-visible {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+}

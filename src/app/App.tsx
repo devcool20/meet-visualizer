@@ -1,4 +1,3 @@
-import { ProductFilm } from './landing/ProductFilm';
 import { InkHeading } from "./landing/InkHeading";
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
@@ -27,6 +26,7 @@ import "./landing/entrances.css";
 import "./landing/friends.css";
 import "./landing/landing-extras.css";
 import "./landing/mobile.css";
+import "./landing/composition.css";
 
 
 
@@ -109,7 +109,7 @@ function Header({workspace}:{workspace:boolean}) {
   },[]);
   return <header className="sky-nav" data-open={open} data-prerendered={prerendered ? "" : undefined}>
     <a href="/" className="sky-logo" onClick={()=>setOpen(false)}>Orumi</a>
-    <nav id="site-links" onClick={()=>setOpen(false)}>
+    <nav id="site-links" className="orumi-nav-links" onClick={()=>setOpen(false)}>
       {sections.map(([label,id],index)=><a style={{"--link-order":index} as CSSProperties} key={id} href={"#"+id} aria-current={current===id?"location":undefined} onClick={e=>{
         e.preventDefault();
         setOpen(false);
@@ -121,7 +121,7 @@ function Header({workspace}:{workspace:boolean}) {
       <Link to={workspace?"/dashboard":"/login"} onClick={()=>trackEvent("cta_clicked",{cta_name:workspace?"dashboard":"sign_in",location:"header"})}>{workspace?"Dashboard":"Sign in"}</Link>
     </nav>
     <ThemeToggle/>
-    <Link className="ink-button" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"header"})}><Video size={15}/> Open meeting room</Link>
+    <Link className="ink-button orumi-nav-cta" to="/meet" onClick={()=>trackEvent("cta_clicked",{cta_name:"open_room",location:"header"})}><Video size={15}/> Open meeting room</Link>
     <button type="button" className="sky-menu" aria-label="Menu" aria-expanded={open} aria-controls="site-links" onClick={()=>setOpen(!open)}><span aria-hidden="true" className="menu-lines"><i/><i/><i/></span></button>
   </header>
 }
@@ -204,12 +204,11 @@ export default function App() {
           window.history.replaceState(null, "", "#demo");
         }}
       />
-      <ProductFilm/>
       <MeetingExample/>
       <ListeningHero/>
-      <PeerMeshSection/>
       <ScreenAskShowcase/>
       <SketchBench/>
+      <PeerMeshSection/>
       <section className="sky-faq" id="integrations">
         <InkHeading>Before <span className="story-accent">the call</span></InkHeading>
         {questions.map(([q,a])=><details name="questions" key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}

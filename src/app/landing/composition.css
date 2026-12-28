@@ -1,0 +1,368 @@
+.signal-home.sky-home {
+  --landing-gutter: clamp(16px, 4vw, 48px);
+  --inner: min(1104px, calc(100% - 2 * var(--landing-gutter)));
+  --landing-chapter-gap: clamp(56px, 8vw, 112px);
+  --landing-stage-radius: var(--orumi-radius-panel, 22px);
+  --landing-line: var(--orumi-line, var(--border));
+  --landing-page: var(--orumi-page, var(--card));
+  --landing-muted: var(--orumi-muted, var(--muted-foreground));
+  background: var(--landing-page);
+}
+
+.signal-home.sky-home main#main {
+  background: linear-gradient(
+    var(--haze),
+    var(--horizon) min(600px, 76svh),
+    var(--landing-page) calc(100svh + 180px)
+  );
+}
+
+.sky-home .sky-nav {
+  width: min(1104px, calc(100% - 32px));
+}
+
+.sky-home .landing-product-proof {
+  width: var(--inner);
+  margin: 0 auto;
+  padding-block: clamp(32px, 5vw, 72px) var(--landing-chapter-gap);
+}
+
+.sky-home .product-film {
+  display: grid;
+  grid-template-columns: minmax(0, .64fr) minmax(0, 1.36fr);
+  align-items: center;
+  gap: clamp(24px, 6vw, 88px);
+  width: auto;
+  margin: 0 0 clamp(40px, 6vw, 76px);
+}
+
+.product-film-copy h2,
+.sky-home :is(.sky-story, .sr-hero, .sr-sketch-section, .sky-faq) h2.ink-light {
+  font: 560 clamp(35px, 4vw, 56px)/1.06 var(--signal-font);
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+
+.sky-home .product-film-copy p {
+  max-width: 32ch;
+  margin-top: 15px;
+  color: var(--landing-muted);
+  font-size: clamp(16px, 1.55vw, 18px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.product-film-player {
+  min-width: 0;
+  padding: 8px 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--landing-line);
+  border-radius: var(--landing-stage-radius);
+  background: var(--orumi-surface, var(--card));
+  box-shadow: var(--control-shadow);
+}
+
+.product-film-player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--landing-stage-radius) - 8px);
+  background: var(--orumi-inset, var(--muted));
+}
+
+.product-film-controls,
+.product-film-controls > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.product-film-controls {
+  padding: 5px 0;
+}
+
+.product-film-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 42px;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 13px;
+  transition: background-color var(--orumi-motion-fast, 150ms) var(--orumi-ease-out, ease-out);
+}
+
+.product-film-controls button:is(:hover, [aria-pressed="true"]) {
+  background: var(--orumi-inset, var(--secondary));
+}
+
+.product-film-controls [aria-pressed="true"] {
+  color: var(--orumi-accent, var(--signal-violet));
+}
+
+.product-film-controls svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.sky-home .sky-demo {
+  width: 100%;
+  margin: 0;
+}
+
+.sky-home .demo-intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 28px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.sky-home .demo-intro h2 {
+  font: 620 clamp(21px, 2.7vw, 32px)/1.2 var(--signal-font);
+  letter-spacing: -.035em;
+}
+
+.sky-home .demo-intro p,
+.sky-home .demo-caption {
+  color: var(--landing-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.sky-home .demo-caption {
+  min-height: 2lh;
+  margin: 10px 0 0;
+  max-width: none;
+  text-align: start;
+}
+
+.sky-home .demo-frame {
+  border: 1px solid #ffffff24;
+  border-radius: var(--landing-stage-radius);
+  background: #17191f;
+}
+
+.sky-home .demo-stage {
+  height: clamp(300px, 34vw, 424px);
+}
+
+.sky-home .demo-stage .scene-tile {
+  border-radius: calc(var(--landing-stage-radius) - 10px);
+}
+
+.sky-home .demo-frame .demo-bar,
+.sky-home .demo-frame .demo-bottom {
+  font-variant-numeric: tabular-nums;
+}
+
+.signal-home.sky-home :is(.sky-story, .sr-hero, .sr-sketch-section) {
+  width: var(--inner);
+  max-width: none;
+  gap: clamp(24px, 5vw, 76px);
+  padding-block: var(--landing-chapter-gap);
+  border-top: 1px solid var(--landing-line);
+}
+
+.signal-home.sky-home :is(#features, #voice) {
+  grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+}
+
+.signal-home.sky-home #voice {
+  padding-top: clamp(18px, 3vw, 46px);
+  border-top: 0;
+}
+
+.signal-home.sky-home .sr-hero-copy,
+.signal-home.sky-home .listening-hero .listening-plate {
+  order: 0;
+  justify-self: stretch;
+  width: 100%;
+  max-width: none;
+}
+
+.signal-home.sky-home :is(.screen-ask-story, .sr-sketch-section) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 34px);
+}
+
+.sky-home :is(.screen-ask-copy, .sr-sketch-copy) {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+  align-items: end;
+  align-self: start;
+  column-gap: clamp(20px, 6vw, 84px);
+  order: 0;
+}
+
+.sky-home :is(.screen-ask-copy, .sr-sketch-copy) > h2 {
+  grid-row: span 2;
+  align-self: start;
+}
+
+.sky-home :is(.screen-ask-copy, .sr-sketch-copy) > p:not(.sr-label) {
+  margin: 0 0 9px;
+  max-width: 44ch;
+}
+
+.sky-home .sr-sketch-copy .depth-study {
+  display: none;
+}
+
+.signal-home.sky-home :is(.demo-report, .listening-plate, .sketch-workbench, .peer-mesh-frame, .sa-frame) {
+  border-color: var(--landing-line);
+  border-radius: var(--landing-stage-radius);
+  background-color: var(--orumi-surface, var(--background));
+}
+
+.sky-home .demo-report :is(th, td) {
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-home .demo-report a {
+  margin-top: 5px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--orumi-inset, var(--card));
+}
+
+.sky-home .demo-report a svg {
+  flex: none;
+}
+
+.sky-home .sa-screen-area {
+  aspect-ratio: auto;
+  height: clamp(270px, 45vw, 472px);
+}
+
+.sky-home .sa-slide {
+  padding: clamp(10px, 2vw, 24px);
+}
+
+.sky-home .sa-slide-title {
+  font-size: clamp(14px, 2.1vw, 22px);
+}
+
+.sky-home .sa-cutout-layer {
+  transition-duration: var(--orumi-motion-panel, 210ms);
+}
+
+.sky-home .sketch-panes {
+  border-radius: calc(var(--landing-stage-radius) - 8px);
+  overflow: hidden;
+}
+
+.sky-home :is(.sketch-input, .sketch-webgl) {
+  height: clamp(210px, 34vw, 345px);
+}
+
+.sky-home .sketch-input-pane {
+  border-color: var(--landing-line);
+}
+
+.signal-home.sky-home .peer-mesh-story {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+}
+
+.sky-home .peer-mesh-bar {
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sky-home .peer-mesh-svg {
+  max-height: min(294px, 54vh);
+}
+
+.sky-home .pm-size-pick button {
+  min-width: 29px;
+  min-height: 29px;
+}
+
+.sky-home .sky-faq {
+  width: min(650px, calc(100% - 2 * var(--landing-gutter)));
+  margin: clamp(36px, 6vw, 80px) auto var(--landing-chapter-gap);
+}
+
+.sky-home .sky-faq h2 {
+  margin-bottom: clamp(18px, 4vw, 40px);
+  text-align: start;
+}
+
+.sky-home .sky-faq summary {
+  padding-inline: 2px;
+}
+
+.sky-home .sky-faq details p {
+  max-width: 61ch;
+  text-wrap: pretty;
+}
+
+.sky-home .meadow {
+  background: linear-gradient(var(--landing-page), #badcff 22%, #ffe9ce 48%);
+  padding-top: clamp(64px, 10vw, 128px);
+}
+
+.dark .sky-home .meadow {
+  background: linear-gradient(var(--landing-page), #152441 22%, #51416c 48%);
+}
+
+.sky-home .meadow-links {
+  padding-inline: max(var(--landing-gutter), calc((100% - 1104px) / 2));
+}
+
+.sky-home :is(.product-film-controls, .demo-frame, .demo-report, .sky-faq) :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--orumi-focus, var(--ring));
+  outline-offset: 2px;
+}
+
+@media (min-width: 651px) and (max-height: 650px) {
+  .sky-home .demo-stage {
+    height: clamp(260px, calc(100svh - 202px), 424px);
+  }
+}
+
+@media (max-width: 650px) {
+  .sky-home .product-film,
+  .signal-home.sky-home :is(#features, #voice, .peer-mesh-story),
+  .sky-home :is(.screen-ask-copy, .sr-sketch-copy) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sky-home .product-film-copy p {
+    margin-top: 10px;
+  }
+
+  .sky-home :is(.screen-ask-copy, .sr-sketch-copy) > h2 {
+    grid-row: auto;
+    margin-bottom: 12px;
+  }
+
+  .sky-home .demo-stage {
+    height: clamp(410px, 105vw, 460px);
+  }
+
+  .sky-home .sketch-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sky-home .sketch-input-pane {
+    border-right: 0;
+    border-bottom: 1px solid var(--landing-line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-film-controls button { transition: none; }
+}
+
+html[data-motion="reduced"] .product-film-controls button {
+  transition: none;
+}

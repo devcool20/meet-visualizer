@@ -47,36 +47,20 @@ export class RouteErrorBoundary extends Component<Props, State> {
     if (!this.state.error) return this.props.children;
     const chunkErr = isChunkLoadError(this.state.error);
     return (
-      <main
-        className="route-loading"
-        role="alert"
-        style={{ padding: '24px', textAlign: 'center' }}
-      >
-        <div
-          style={{
-            display: 'grid',
-            gap: '14px',
-            maxWidth: '400px',
-            padding: '28px 24px',
-            borderRadius: '20px',
-            background: 'var(--card)',
-            color: 'var(--foreground)',
-            boxShadow: 'var(--control-shadow)',
-          }}
-        >
-          <h1 style={{ fontSize: '20px', fontWeight: 660, letterSpacing: '-0.03em', margin: 0 }}>
+      <main className="route-loading" role="alert">
+        <div className="route-message">
+          <h1>
             {chunkErr ? 'A newer version is ready' : 'Could not open this page'}
           </h1>
-          <p style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--muted-foreground)', margin: 0 }}>
+          <p>
             {chunkErr
-              ? 'Reload to finish opening your meeting room.'
+              ? 'Reload to open the current version of this page.'
               : 'Something interrupted loading this screen. Try reloading or returning to meetings.'}
           </p>
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '4px' }}>
+          <div className="route-message-actions">
             <button
               type="button"
               className="ink-button"
-              style={{ minHeight: '40px', padding: '0 18px', fontSize: '14px' }}
               onClick={() => window.location.reload()}
             >
               Reload
@@ -84,7 +68,6 @@ export class RouteErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               className="snow-button"
-              style={{ minHeight: '40px', padding: '0 18px', fontSize: '14px' }}
               onClick={() => window.location.assign('/meet')}
             >
               Meetings

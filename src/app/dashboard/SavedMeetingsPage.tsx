@@ -48,10 +48,10 @@ export default function SavedMeetingsPage() {
     <PageHeader title="Saved meetings" description="Open a saved meeting to revisit or download its cards, chat, and captions." />
     {(error || identityError) && <StatusMessage tone="danger">{error || identityError}</StatusMessage>}
     {!meetings && !error && !identityError && <div role="status" aria-label="Loading meetings"><SkeletonRows count={3} /></div>}
-    {meetings?.length === 0 && <Surface className="flex items-center gap-4 p-5"><Bookmark size={20} aria-hidden /><div><h2 className="font-medium">No saved meetings yet</h2><p className="text-sm text-muted-foreground">Choose Save and end when closing a meeting.</p></div></Surface>}
-    {!!meetings?.length && <Surface className="overflow-hidden"><ul className="divide-y divide-border">
+    {meetings?.length === 0 && <Surface className="dashboard-panel flex items-center gap-4 p-5"><Bookmark size={20} aria-hidden /><div><h2 className="font-medium">No saved meetings yet</h2><p className="text-sm text-muted-foreground">Choose Save and end when closing a meeting.</p></div></Surface>}
+    {!!meetings?.length && <Surface className="dashboard-panel overflow-hidden"><ul className="divide-y divide-border">
       {meetings.map(meeting => <li key={meeting.id}>
-        <button className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-accent/50 aria-pressed:bg-accent/60 focus-visible:outline focus-visible:outline-inset"
+        <button className="dashboard-saved-row flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-accent/50 aria-pressed:bg-accent/60 focus-visible:outline focus-visible:outline-inset"
           type="button" disabled={busy} aria-pressed={selected?.id === meeting.id}
           onClick={() => void act(async () => {
             const archive = await vaultRequest<MeetingArchive>(getAccessToken, '/archives/' + meeting.id);
@@ -60,12 +60,12 @@ export default function SavedMeetingsPage() {
           })}>
           <Bookmark size={17} aria-hidden className="shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 break-words font-medium">{meeting.name.replace(/^\d{4}-\d{2}-\d{2}(?:\s*·\s*|$)/, '') || 'Meeting'}</span>
-          <time dateTime={meeting.started_at} className="text-right text-sm text-muted-foreground">{new Date(meeting.started_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>
+          <time dateTime={meeting.started_at} className="dashboard-saved-date text-right text-sm text-muted-foreground">{new Date(meeting.started_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>
           <ChevronRight size={16} aria-hidden className="shrink-0 text-muted-foreground" />
         </button>
       </li>)}
     </ul></Surface>}
-    {selected && <Surface className="space-y-5 p-5 sm:p-6">
+    {selected && <Surface className="dashboard-panel space-y-5 p-5 sm:p-6">
       <h2 className="break-words text-lg font-semibold">{selected.name}</h2>
       <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
         event.preventDefault();

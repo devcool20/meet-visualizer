@@ -1,0 +1,220 @@
+.meet-addon {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--orumi-page, var(--background));
+  color: var(--orumi-ink, var(--foreground));
+}
+
+.meet-addon-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 12px clamp(12px, 3vw, 24px);
+  background: var(--orumi-surface, var(--card));
+  border-bottom: 1px solid var(--orumi-line, var(--border));
+}
+
+.meet-addon-identity h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 690;
+  line-height: 1.1;
+  letter-spacing: -.05em;
+}
+
+.meet-addon-identity p,
+.meet-addon-status {
+  margin: 3px 0 0;
+  color: var(--orumi-muted, var(--muted-foreground));
+  font-size: 11px;
+}
+
+.meet-addon-header-actions,
+.meet-addon-status,
+.meet-addon-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meet-addon-status { margin: 0; }
+.meet-addon-identity code { font-variant-numeric: tabular-nums; }
+
+.meet-addon-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orumi-muted, var(--muted-foreground));
+}
+
+.meet-addon-status[data-connection="connected"] i { background: var(--success); }
+.meet-addon-status[data-connection="error"] i { background: var(--destructive); }
+
+.meet-addon-workspace {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  align-content: start;
+  gap: 12px;
+  width: min(100%, 860px);
+  margin-inline: auto;
+  padding: clamp(12px, 3vw, 24px);
+}
+
+.meet-addon-stage {
+  display: grid;
+  place-items: center;
+  min-height: clamp(148px, 42vh, 320px);
+  min-height: clamp(148px, 42dvh, 320px);
+  padding: 12px;
+  border: 1px solid var(--orumi-line, var(--border));
+  border-radius: var(--orumi-radius-panel, 20px);
+  background: var(--orumi-inset, var(--secondary));
+}
+
+.meet-addon[data-stage="true"] .meet-addon-stage { min-height: min(62dvh, 520px); }
+
+.meet-addon-stage-message {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  max-width: 28ch;
+  text-align: center;
+}
+
+.meet-addon-stage-message svg {
+  margin-bottom: 4px;
+  color: var(--orumi-accent, var(--signal-violet));
+}
+
+.meet-addon-stage-message h2,
+.meet-addon-history h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -.02em;
+}
+
+.meet-addon-stage-message p,
+.meet-addon-history-grid span {
+  margin: 0;
+  color: var(--orumi-muted, var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.meet-addon-result {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.meet-addon-controls,
+.meet-addon-history {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--orumi-line, var(--border));
+  border-radius: var(--orumi-radius-panel, 20px);
+  background: var(--orumi-surface, var(--card));
+}
+
+.meet-addon-action-row > :is(input, .meet-addon-speak) { flex: 1; min-width: 0; }
+.meet-addon-action-row > :is(input, button) { min-height: 40px; }
+
+.meet-addon-action-row input {
+  background: var(--orumi-inset, var(--secondary));
+  color: var(--orumi-ink, var(--foreground));
+}
+
+.meet-addon-speak {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--orumi-line, var(--border));
+  border-radius: 999px;
+  background: var(--orumi-inset, var(--secondary));
+  font-size: 13px;
+  font-weight: 620;
+  touch-action: none;
+  user-select: none;
+  transition: background-color var(--orumi-motion-fast, 140ms), scale var(--orumi-motion-fast, 140ms);
+}
+
+.meet-addon-speak:active { scale: .985; }
+.meet-addon-speak[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--orumi-accent, var(--signal-violet)) 16%, var(--orumi-surface, var(--card)));
+  color: var(--orumi-ink, var(--foreground));
+  border-color: var(--orumi-accent, var(--signal-violet));
+}
+
+.meet-addon-speak svg, .meet-addon-listening svg { width: 15px; height: 15px; flex: none; }
+.meet-addon-speak kbd { opacity: .72; font-size: 10px; }
+.meet-addon-error, .meet-addon-listening {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--orumi-inset, var(--secondary));
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.meet-addon-error { color: var(--destructive); }
+
+.meet-addon-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.meet-addon-topics button,
+.meet-addon-history-grid button {
+  padding: 5px 9px;
+  border: 1px solid var(--orumi-line, var(--border));
+  border-radius: 999px;
+  color: var(--orumi-muted, var(--muted-foreground));
+  font-size: 12px;
+  transition: background-color var(--orumi-motion-fast, 140ms);
+}
+
+.meet-addon-topics button:hover,
+.meet-addon-history-grid button:hover { background: var(--orumi-inset, var(--secondary)); }
+
+.meet-addon-history-header { display: flex; justify-content: space-between; align-items: center; }
+
+.meet-addon-history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 7px;
+}
+
+.meet-addon-history-grid button {
+  display: grid;
+  gap: 3px;
+  border-radius: 10px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.meet-addon-history-grid strong { color: var(--orumi-ink, var(--foreground)); }
+
+@media (max-width: 420px) {
+  .meet-addon-header-actions { margin-left: auto; }
+  .meet-addon-speak kbd { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meet-addon :is(.meet-addon-speak, .meet-addon-topics button, .meet-addon-history-grid button) { transition: none; }
+  .meet-addon-speak:active { scale: 1; }
+}
+
+html[data-motion="reduced"] .meet-addon-speak:active { scale: 1; }

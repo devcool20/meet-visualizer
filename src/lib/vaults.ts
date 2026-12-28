@@ -1,6 +1,7 @@
 import { parseCardSpec, vaultChartSchema, type CardSpec, type VaultChart, type VaultChartPreference } from '@stash/card-spec';
 import { getAnalyticsDistinctId } from './analytics';
-import { apiBaseUrl } from './env';
+import { DASHBOARD_PREVIEW_TOKEN } from './dashboard-preview-token';
+import { apiBaseUrl, isDashboardPreview } from './env';
 
 export interface Vault { id: string; name: string }
 export interface VaultDocument {
@@ -80,6 +81,11 @@ export async function vaultRequest<T>(
 ): Promise<T> {
   const access = await token();
   if (!access) throw new Error('Log in to use private vaults.');
+  if (access === DASHBOARD_PREVIEW_TOKEN) {
+    if (!isDashboardPreview()) throw new Error('Log in to use private vaults.');
+    const { dashboardPreviewRequest } = await import('./dashboard-preview');
+    return dashboardPreviewRequest<T>(path, init);
+  }
   const headers = new Headers(init.headers);
   headers.set('Authorization', 'Bearer ' + access);
   const distinctId = getAnalyticsDistinctId();

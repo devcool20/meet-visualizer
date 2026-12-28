@@ -25,7 +25,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-5 workspace-title text-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+        "dashboard-page-header flex flex-col gap-5 workspace-title text-foreground sm:flex-row sm:flex-wrap sm:items-end sm:justify-between",
         className,
       )}
     >

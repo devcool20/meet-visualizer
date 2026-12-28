@@ -63,7 +63,7 @@ export default function AccountPage() {
       {action.error && <StatusMessage tone="danger">{action.error}</StatusMessage>}
       {user === null && !error && <SkeletonRows count={1} />}
 
-      <Surface className="max-w-xl p-6">
+      <Surface className="dashboard-panel max-w-xl p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-4">
           <span
             aria-hidden
@@ -109,7 +109,7 @@ export default function AccountPage() {
       </Surface>
 
       {/* Sign-out destroys the session immediately, so it gets its own zone. */}
-      <Surface tone="outline" className="max-w-xl p-6">
+      <Surface tone="outline" className="max-w-xl p-4 sm:p-6">
         <h2 className="text-sm font-medium text-foreground">Session</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
           Signing out ends this session on this device. Your cards and connected workspaces are

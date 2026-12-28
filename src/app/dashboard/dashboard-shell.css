@@ -1,20 +1,15 @@
 .dashboard-shell{font-family:var(--signal-font);letter-spacing:-.018em}
 .dashboard-sidebar,.workspace-mobile{padding:14px clamp(16px,4vw,80px);background:var(--glass-bg-strong);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);align-items:center;justify-content:space-between}
 .dashboard-sidebar>div:first-child{margin:0;padding:0}
-.dashboard-wordmark,.workspace-actions,.workspace-account,.workspace-account>a,.workspace-account button{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.dashboard-wordmark,.workspace-actions{display:flex;align-items:center;gap:10px;white-space:nowrap}
 .dashboard-wordmark{font:710 20px var(--signal-font);letter-spacing:-.05em;gap:6px}
 .dashboard-wordmark .ell{width:36px}
 .dashboard-sidebar .dashboard-nav{flex-direction:row;gap:4px}
-.dashboard-nav > a{font-size:14px;letter-spacing:-.018em;padding:10px 15px;gap:8px;border-radius:22px}
-.dashboard-nav > a > span[aria-hidden]{display:none}
-.dashboard-nav > a[aria-current=page]{color:var(--signal-violet);background:color-mix(in srgb,var(--accent-brand) 10%,transparent)}
-#root .dashboard-shell .ink-button{min-height:40px;font-size:14px;padding:0 17px}
-.workspace-account button,.workspace-account a{font-size:12px;padding:6px;width:auto;gap:0}
 #dashboard-main{padding:clamp(26px,4vw,64px) max(16px,5vw)}
 #dashboard-main>div{max-width:1140px}
 #dashboard-main [data-testid=extension-status-chip]{margin:36px 0 0;width:fit-content;background:none;padding:0}
-@media(max-width:1290px){.dashboard-sidebar .dashboard-nav a{padding:9px 11px}.dashboard-sidebar .dashboard-nav svg{display:none}.dashboard-sidebar{padding-inline:2vw}}
-@media(max-width:520px){.workspace-mobile{gap:7px;padding:12px}.workspace-mobile .dashboard-wordmark{font-size:16px}.workspace-mobile .ell{width:26px}#root .workspace-mobile .ink-button{font-size:12px;padding:0 12px;min-height:35px}}
+@media(max-width:1290px){.dashboard-sidebar{padding-inline:2vw}}
+@media(max-width:520px){.workspace-mobile{gap:7px;padding:12px}.workspace-mobile .dashboard-wordmark{font-size:16px}.workspace-mobile .ell{width:26px}}
 @media(max-width:365px){.workspace-mobile .ell{display:none}}
 
 .dashboard-shell :is(.dashboard-sidebar,.workspace-mobile){
@@ -41,3 +36,91 @@ html:has(.dashboard-shell) { scrollbar-gutter: stable; }
 @keyframes dashboard-route-fade { from { opacity: .85; } to { opacity: 1; } }
 
 html:has(.dashboard-shell) body[data-scroll-locked] { margin-right:0 !important; padding-right:0 !important; }
+.dashboard-shell {
+  background: var(--orumi-page);
+  color: var(--orumi-ink);
+}
+
+.dashboard-shell :is(.dashboard-sidebar, .workspace-mobile) {
+  width: min(950px, 94%);
+  background: color-mix(in srgb, var(--orumi-surface) 92%, transparent);
+  border-color: var(--orumi-line);
+  box-shadow: 0 5px 24px color-mix(in srgb, #171120 7%, transparent);
+}
+
+#dashboard-main {
+  padding: clamp(32px, 6vw, 76px) clamp(16px, 4vw, 48px) clamp(40px, 7vw, 96px);
+}
+
+#dashboard-main > div {
+  max-width: 1120px;
+}
+
+.dashboard-page-header {
+  padding-block-end: clamp(18px, 3vw, 28px);
+  border-block-end: 1px solid var(--orumi-line);
+}
+
+#root .dashboard-page-header h1 {
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1.12;
+  font-weight: 630;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.dashboard-saved-date {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .dashboard-saved-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 3px;
+  }
+
+  .dashboard-saved-row > svg:last-child {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .dashboard-saved-date {
+    grid-column: 2;
+    text-align: start;
+  }
+}
+
+#root .dashboard-shell .dashboard-panel {
+  background: var(--orumi-surface);
+  border: 1px solid var(--orumi-line);
+  border-radius: var(--orumi-radius-panel);
+  box-shadow: none;
+}
+
+
+#root .dashboard-shell .dashboard-action {
+  min-height: 36px;
+  height: auto;
+  padding: 7px 12px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: var(--weight-control);
+  line-height: 20px;
+}
+
+#root .dashboard-shell .dashboard-action svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.dashboard-sidebar > .dashboard-nav { margin-inline: auto; }
+.dashboard-sidebar > .workspace-actions { padding-inline-end: 1px; }
+
+@media (max-width: 520px) {
+  .workspace-mobile .workspace-actions { gap: 4px; }
+  .workspace-mobile .workspace-menu { width: 32px; height: 34px; }
+}

@@ -64,12 +64,21 @@ export function isAccountAuthEnabled(): boolean {
   return flag === '1' || flag === 'true';
 }
 
+// Only the review build, with no configured identity provider, can use sample data.
+export function isDashboardPreview(): boolean {
+  const e = env();
+  return e.VITE_ORUMI_DASHBOARD_PREVIEW === '1'
+    && !isAccountAuthEnabled()
+    && !supabaseUrl();
+}
+
 export function isGuestVaultEnabled(): boolean {
   return !isAccountAuthEnabled() && env().VITE_STASH_GUEST_VAULTS === '1';
 }
 
 export function isMockMode(): boolean {
   const e = env();
+  if (isDashboardPreview()) return true;
   const flag = e.VITE_STASH_MOCK;
   if (flag === '0' || flag === 'false') return false;
   if (flag === '1' || flag === 'true') return true;

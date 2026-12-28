@@ -143,7 +143,7 @@ function LegacyNotion() {
           Available now
         </h2>
 
-        <Surface className="overflow-hidden">
+        <Surface className="dashboard-panel overflow-hidden">
           <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background">
@@ -215,7 +215,7 @@ function LegacyNotion() {
 
           {!connection && loaded && !loadError && (
             <div className="border-t border-border px-6 py-5">
-              <Button disabled={action.pending !== null} onClick={handleConnect}>
+              <Button className="dashboard-action" disabled={action.pending !== null} onClick={handleConnect}>
                 {action.pending === "connect" ? "Connecting…" : "Connect Notion"}
                 <ArrowRight className="size-3.5" strokeWidth={2} aria-hidden />
               </Button>

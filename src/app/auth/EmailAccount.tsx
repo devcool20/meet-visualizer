@@ -9,11 +9,33 @@ import { ClerkFailed, ClerkLoaded, SignIn, SignUp } from '@clerk/react';
 import { getEmailAuth, isDemoSession } from '@/lib/auth';
 import { isClerkEnabled } from '@/lib/env';
 import { useAuth } from './AuthContext';
-import '../dashboard/vaults.css';
+import './account-pages.css';
 
 type Mode = 'login' | 'signup' | 'forgot' | 'reset';
 const labels: Record<Mode, string> = {
   login: 'Log in', signup: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password',
+};
+const intro: Record<Mode, { heading: string; accent: string; description: string }> = {
+  login: {
+    heading: 'Welcome back to',
+    accent: 'Orumi.',
+    description: 'Sign in to host meetings and surface answers from your private vaults.',
+  },
+  signup: {
+    heading: 'Start with',
+    accent: 'Orumi.',
+    description: 'Create an account to host meetings and connect your private vaults.',
+  },
+  forgot: {
+    heading: 'Reset your',
+    accent: 'password.',
+    description: 'Enter the email address on your account to request a reset link.',
+  },
+  reset: {
+    heading: 'Choose a new',
+    accent: 'password.',
+    description: 'Use your new password the next time you sign in to Orumi.',
+  },
 };
 
 function useIsDarkTheme(): boolean {
@@ -152,16 +174,8 @@ function AccountForm({ mode }: { mode: Mode }) {
       </header>
       <main className="entry-layout">
         <section className="entry-intro">
-          <h1>
-            {mode === 'signup'
-              ? <>Start with <em>Orumi.</em></>
-              : <>Welcome back to <em>Orumi.</em></>}
-          </h1>
-          <p>
-            {mode === 'signup'
-              ? 'Create an account to host meetings and connect your private vaults.'
-              : 'Sign in to host meetings and surface answers from your private vaults.'}
-          </p>
+          <h1>{intro[mode].heading} <em>{intro[mode].accent}</em></h1>
+          <p>{intro[mode].description}</p>
           <Elephant interactive mood={mode === 'signup' ? 'live' : 'idle'} />
         </section>
 

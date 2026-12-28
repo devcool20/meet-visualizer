@@ -50,7 +50,7 @@ export default function MeetingEndedPage() {
             : draft && <button className="flow-primary" disabled={saving || !owner} onClick={() => void save()}>
               {saving ? 'Saving…' : 'Save meeting'}
             </button>}
-          <Link className="flow-primary" to="/meet">
+          <Link className={draft ? "flow-secondary" : "flow-primary"} to="/meet">
             Back to meetings
             <ArrowRight />
           </Link>

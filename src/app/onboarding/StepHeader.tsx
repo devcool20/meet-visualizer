@@ -20,7 +20,7 @@ export function StepHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("text-center", className)}>
+    <div className={cn("onboarding-heading text-center", className)}>
       <p className="eyebrow mb-4">{step}</p>
       <Display size="sm" align="center">
         {title}

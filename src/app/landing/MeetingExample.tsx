@@ -1,5 +1,6 @@
 import { SpringRail } from '@/app/components/SpringRail';
 import { InkHeading } from "./InkHeading";
+import { ProductFilm } from "./ProductFilm";
 import "../dashboard/vaults.css";
 import "../dashboard/vault-answer-feedback.css";
 import { Elephant } from "../components/Elephant";
@@ -159,83 +160,85 @@ export default function MeetingExample() {
     blocks:[{kind:"text",paragraphs:["An overnight flight that arrives the next morning."]}],
   };
   return <>
-    <section className="sky-demo" id="demo" ref={ref} aria-label="Interactive meeting preview">
-      <div className="try-hint" data-visible={revealed}>{row ? "Drag either card" : "Drag the card"}
-        <svg width="61" height="44" viewBox="0 0 61 44" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M4 4Q3 30 51 33m-11-9 13 9-13 7"/>
-        </svg>
-      </div>
-      <div className="demo-frame">
-        <div className="demo-bar"><div className="demo-status" aria-live="polite" data-key={step===1 || step===5}>{!revealed && (step<=1 || step===4 || step===5) && <kbd>⇧</kbd>}{status}</div><span><b/>Quarterly review</span><span>{selected<2?<><LockKeyhole size={13}/>Private vault</>:"Shared card"}</span></div>
-        <div className="demo-stage" data-results={revealed} data-speaking={step===3 && playing && inView}>
-          <div className="scene-tile"><DemoPortrait/><span>Mira · You</span></div>
-          <div className="scene-tile"><DemoPortrait person={1}/><span>Jamie</span></div>
-          {listening && step>=3 && <div className="mira-speech" aria-label={example.question}>
-            {spoken.slice(0,step===4 ? spoken.length : words).map((word,i)=><span key={i}>{word} </span>)}
-          </div>}
-          <div className="card-seat" data-play={playing} onPointerDown={()=>{setStep(-1);pause(false)}}>
-            {revealed && <MovableRoomCard card={card} prompt={example.question} editable paired={!!row} override={update}
-              onUpdate={patch=>{setStep(-1);pause(false);setUpdate(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
-              renderContent={collapsed=>
-                <article className="stage-fact stage-fact-live meeting-exact-card" data-collapsed={collapsed}>
-                  <h3>{selected===3 ? "Red-eye flight" : example.question}</h3>
-                  {!collapsed && (row ? <>
-                    <strong>{row.total}</strong>
-                    <VaultMiniChart chart={row.chart}/>
-                  </> : selected===2 ? (
-                    <svg className="meeting-geo-svg" viewBox="0 0 200 100" fill="#e8dbfa" stroke="#69449d" strokeWidth="3" aria-label="Circle and rectangle"><circle cx="46" cy="50" r="36"/><rect x="102" y="20" width="88" height="60" rx="4"/></svg>
-                  ) : (
-                    <p className="meeting-card-body">An overnight flight that departs late at night and arrives early the next morning.</p>
-                  ))}
-                  {!collapsed && <DemoCardFooter />}
-                </article>}/>
-            }
-            {revealed && row && <MovableRoomCard
-              card={{...card,id:"sample-insight",title:row.metric+" insight",roomScale:.76,roomPlacement:{x:1,y:.03}}}
-              editable paired override={insight}
-              onUpdate={patch=>{setStep(-1);pause(false);setInsight(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
-              renderContent={collapsed=>{
-                const summary = chartInsight(row.chart);
-                return (
+    <div className="landing-product-proof">
+      <ProductFilm/>
+      <section className="sky-demo" id="demo" ref={ref} aria-labelledby="meeting-example-title">
+        <div className="demo-intro">
+          <h2 id="meeting-example-title">Try a sample meeting</h2>
+          <p>Press Shift or tap Ask to play Mira’s question. Your microphone stays off.</p>
+        </div>
+        <div className="demo-frame">
+          <div className="demo-bar"><div className="demo-status" aria-live="polite" data-key={step===1 || step===5}>{!revealed && (step<=1 || step===4 || step===5) && <kbd>⇧</kbd>}{status}</div><span><b/>Quarterly review</span><span>{selected<2?<><LockKeyhole size={13}/>Private vault</>:"Shared card"}</span></div>
+          <div className="demo-stage" data-results={revealed} data-speaking={step===3 && playing && inView}>
+            <div className="scene-tile"><DemoPortrait/><span>Mira · You</span></div>
+            <div className="scene-tile"><DemoPortrait person={1}/><span>Jamie</span></div>
+            {listening && step>=3 && <div className="mira-speech" aria-label={example.question}>
+              {spoken.slice(0,step===4 ? spoken.length : words).map((word,i)=><span key={i}>{word} </span>)}
+            </div>}
+            <div className="card-seat" data-play={playing} onPointerDown={()=>{setStep(-1);pause(false)}}>
+              {revealed && <MovableRoomCard card={card} prompt={example.question} editable paired={!!row} override={update}
+                onUpdate={patch=>{setStep(-1);pause(false);setUpdate(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
+                renderContent={collapsed=>
                   <article className="stage-fact stage-fact-live meeting-exact-card" data-collapsed={collapsed}>
-                    <h3>{summary.measure}</h3>
-                    {!collapsed && <>
-                      <strong className="meeting-insight-headline">{summary.headline}</strong>
-                      <p className="meeting-card-body">{summary.detail}</p>
-                      <DemoCardFooter />
-                    </>}
-                  </article>
-                );
-              }}
-            />}
+                    <h3>{selected===3 ? "Red-eye flight" : example.question}</h3>
+                    {!collapsed && (row ? <>
+                      <strong>{row.total}</strong>
+                      <VaultMiniChart chart={row.chart}/>
+                    </> : selected===2 ? (
+                      <svg className="meeting-geo-svg" viewBox="0 0 200 100" fill="#e8dbfa" stroke="#69449d" strokeWidth="3" aria-label="Circle and rectangle"><circle cx="46" cy="50" r="36"/><rect x="102" y="20" width="88" height="60" rx="4"/></svg>
+                    ) : (
+                      <p className="meeting-card-body">An overnight flight that departs late at night and arrives early the next morning.</p>
+                    ))}
+                    {!collapsed && <DemoCardFooter />}
+                  </article>}/>
+              }
+              {revealed && row && <MovableRoomCard
+                card={{...card,id:"sample-insight",title:row.metric+" insight",roomScale:.76,roomPlacement:{x:1,y:.03}}}
+                editable paired override={insight}
+                onUpdate={patch=>{setStep(-1);pause(false);setInsight(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
+                renderContent={collapsed=>{
+                  const summary = chartInsight(row.chart);
+                  return (
+                    <article className="stage-fact stage-fact-live meeting-exact-card" data-collapsed={collapsed}>
+                      <h3>{summary.measure}</h3>
+                      {!collapsed && <>
+                        <strong className="meeting-insight-headline">{summary.headline}</strong>
+                        <p className="meeting-card-body">{summary.detail}</p>
+                        <DemoCardFooter />
+                      </>}
+                    </article>
+                  );
+                }}
+              />}
+            </div>
+            <div className="demo-dock">
+              <div className="demo-friend" data-private={!!row}><Elephant mood={listening?"listening":step===5?"generating":"idle"}/></div>
+              <Mic size={17}/><Video size={18}/>
+              <button type="button" onClick={advance} disabled={step===5} aria-pressed={listening}>
+                <Sparkles size={16}/>{listening?"Listening…":step===5?"Building…":row?"Ask vault":"Ask"}
+              </button>
+            </div>
           </div>
-          <div className="demo-dock">
-            <div className="demo-friend" data-private={!!row}><Elephant mood={listening?"listening":step===5?"generating":"idle"}/></div>
-            <Mic size={17}/><Video size={18}/>
-            <button type="button" onClick={advance} disabled={step===5} aria-pressed={listening}>
-              <Sparkles size={16}/>{listening?"Listening…":step===5?"Building…":row?"Ask vault":"Ask"}
-            </button>
+          <div className="demo-bottom">
+            <div role="group" aria-label="Example questions"><SpringRail/>{examples.map(({metric},i)=>
+              <button key={metric} type="button" aria-pressed={selected===i} onClick={()=>show(i)}>{metric}</button>)}</div>
+            <button type="button" onClick={()=>{if(playing) pause(true);else if(paused) pause(false);else show(0,0)}}>
+              {playing?<Pause size={14}/>:<RotateCcw size={14}/>}{playing?"Pause":paused?"Resume":active?"Replay":"Reset"}</button>
           </div>
         </div>
-        <div className="demo-bottom">
-          <div role="group" aria-label="Example questions"><SpringRail/>{examples.map(({metric},i)=>
-            <button key={metric} type="button" aria-pressed={selected===i} onClick={()=>show(i)}>{metric}</button>)}</div>
-          <button type="button" onClick={()=>{if(playing) pause(true);else if(paused) pause(false);else show(0,0)}}>
-            {playing?<Pause size={14}/>:<RotateCcw size={14}/>}{playing?"Pause":paused?"Resume":active?"Replay":"Reset"}</button>
-        </div>
-      </div>
-      <p className="demo-caption">{dragged ? "Place your next answer where you want it." :
-        "Sample meeting · Press Shift or tap Ask to play Mira’s question. Your microphone stays off."}</p>
-    </section>
+        <p className="demo-caption">{dragged ? "Place your next answer where you want it." :
+          revealed ? "Drag an answer card to move it." : "Choose a sample question or follow Mira’s example."}</p>
+      </section>
+    </div>
     <section id="features" className="sky-story">
       <div><InkHeading>Your reports,<br/><span className="story-accent">within reach.</span></InkHeading>
-        <p>Add a document to a vault before your call. As host or co-host, choose your vault to show the room an answer from your files.</p>
+        <p>Mira uses this sample report in the quarterly review. Add your own documents to a vault, then choose it as host or co-host to share answers from your files.</p>
         <Link to="/dashboard">Open your vaults <ArrowUpRight size={16}/></Link>
       </div>
       <div className="demo-report">
         <strong><FileText size={21}/>Q3 financial report.pdf</strong>
-        <table><thead><tr><th>Sample data</th><th>Jul</th><th>Aug</th><th>Sep</th></tr></thead>
-          <tbody>{report.map((r,i)=><tr key={r.metric} data-selected={selected===i}><th>{r.metric}</th>{r.values.map(v=><td key={v}>${v}k</td>)}</tr>)}</tbody>
+        <table><thead><tr><th scope="col">Sample data</th><th scope="col">Jul</th><th scope="col">Aug</th><th scope="col">Sep</th></tr></thead>
+          <tbody>{report.map((r,i)=><tr key={r.metric} data-selected={selected===i}><th scope="row">{r.metric}</th>{r.values.map(v=><td key={v}>${v}k</td>)}</tr>)}</tbody>
         </table>
         <p>Ask this report</p>
         {report.map((r,i)=><a key={r.metric} href="#demo" onClick={()=>show(i,-1)}>{r.question}<ArrowUpRight size={14}/></a>)}

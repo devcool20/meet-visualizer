@@ -1,0 +1,111 @@
+#root .native-room.orumi-auth-page,
+#root .orumi-google-signup,
+#root .orumi-onboarding {
+  color: var(--orumi-ink);
+  background: var(--orumi-page);
+}
+
+#root .native-room.orumi-auth-page {
+  position: relative;
+  inset: auto;
+  overflow: visible !important;
+  min-height: 100dvh;
+}
+
+#root .native-room.orumi-auth-page .entry-layout {
+  width: min(1040px, calc(100% - 2 * clamp(18px, 4vw, 48px)));
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  gap: clamp(28px, 7vw, 108px);
+  padding-block: clamp(28px, 6vh, 72px);
+}
+
+#root .native-room.orumi-auth-page .entry-intro h1 {
+  max-width: 12ch;
+  margin-inline: 0;
+  color: var(--orumi-ink);
+  font-size: clamp(38px, 5.5vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -0.063em;
+  text-wrap: balance;
+}
+
+#root .orumi-auth-page .entry-intro em {
+  color: var(--orumi-accent);
+}
+
+#root .orumi-auth-page .entry-intro p {
+  max-width: 36ch;
+  color: var(--orumi-muted);
+}
+
+#root .orumi-auth-page .orumi-auth-door {
+  min-width: 0;
+  padding: clamp(18px, 3.2vw, 34px);
+  background: var(--orumi-surface);
+  border: 1px solid var(--orumi-line);
+  border-radius: var(--orumi-radius-panel);
+  box-shadow: 0 12px 40px color-mix(in srgb, #171120 8%, transparent);
+}
+
+#root .orumi-auth-page .orumi-auth-door :is(.orumi-cl-input, input:not([type=checkbox])) {
+  color: var(--orumi-ink);
+  background: var(--orumi-inset);
+  border: 1px solid var(--orumi-line);
+}
+
+#root .orumi-auth-page .orumi-auth-door :is(a, button, input):focus-visible,
+#root .orumi-onboarding :is(a, button):focus-visible,
+#root .orumi-google-signup :is(a, button):focus-visible {
+  outline: 2px solid var(--orumi-focus);
+  outline-offset: 2px;
+}
+
+#root .orumi-auth-page .orumi-auth-door :is(.orumi-cl-title, h2) {
+  color: var(--orumi-ink);
+  line-height: 1.15;
+  font-size: clamp(22px, 4vw, 29px);
+}
+
+#root .orumi-auth-page .orumi-auth-door :is(.orumi-cl-subtitle, .orumi-cl-label) {
+  color: var(--orumi-muted);
+}
+
+.orumi-onboarding .onboarding-top {
+  padding-block-end: 14px;
+  border-block-end: 1px solid var(--orumi-line);
+}
+
+#root .orumi-onboarding .onboarding-heading h1 {
+  color: var(--orumi-ink);
+  font-size: clamp(30px, 5vw, 48px);
+  letter-spacing: -0.052em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+#root .orumi-onboarding .onboarding-sample {
+  background: var(--orumi-surface);
+  border: 1px solid var(--orumi-line);
+  border-radius: var(--orumi-radius-panel);
+}
+
+.onboarding-sample li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 820px) {
+  #root .native-room.orumi-auth-page .entry-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 460px;
+    align-items: start;
+  }
+
+  #root .native-room.orumi-auth-page .entry-intro h1 {
+    max-width: 16ch;
+    margin-inline: auto;
+  }
+
+  #root .orumi-auth-page .entry-intro p {
+    margin-inline: auto;
+  }
+}

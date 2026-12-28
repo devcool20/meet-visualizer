@@ -55,8 +55,8 @@
   html[data-motion="full"] .garden-tree[data-shy="true"] .monkey-pose { animation:monkey-peek 1.9s var(--signal-ease) both; transform-origin:187px 95px; }
   html[data-motion="full"] .curious-tail { transform-origin:110px 192px; animation:tail-curl 5s ease-in-out infinite; }
   html[data-motion="full"] .monkey-eyes { transform-origin:125px 124px; animation:blink-twice 5s ease-in-out infinite; }
-  html[data-motion="full"] .listening-hero :is(.listen-button,.listening-input button,.sr-primary),html[data-motion="full"] .print-button { transition:transform 160ms ease-out,background-color 180ms ease; }
-  html[data-motion="full"] .listening-hero :is(.listen-button,.listening-input button,.sr-primary):active,html[data-motion="full"] .print-button:active { transform:scale(.96); }
+  html[data-motion="full"] .listening-hero :is(.listening-input button,.sr-primary),html[data-motion="full"] .print-button { transition:transform 160ms ease-out,background-color 180ms ease; }
+  html[data-motion="full"] .listening-hero :is(.listening-input button,.sr-primary):active,html[data-motion="full"] .print-button:active { transform:scale(.96); }
 }
 @keyframes paper-enter { from { opacity:0; transform:translateY(13px) rotate(.65deg); } }
 @keyframes trace-ink { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
