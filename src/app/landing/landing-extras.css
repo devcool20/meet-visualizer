@@ -52,13 +52,16 @@
     transform: translateX(-108px) scale(0.76);
   }
   .demo-stage .card-seat {
-    inset: 14px 12px 72px;
+    inset: 14px 12px 68px;
+  }
+  .demo-stage .card-seat .room-card-position {
+    max-height: calc(100% - 4px) !important;
   }
   .demo-stage .card-seat .room-card-position[data-card-id="sample"] {
-    max-width: 248px;
+    max-width: 228px;
   }
   .demo-stage .card-seat .room-card-position[data-card-id="sample-insight"] {
-    max-width: 222px;
+    max-width: 214px;
   }
   .demo-stage .mira-speech {
     left: auto;
@@ -83,14 +86,16 @@
 
 .card-seat .room-card-position > .stage-fact-live.meeting-exact-card {
   display: grid;
-  gap: 8px;
-  padding: 13px 14px 11px;
+  gap: 5px;
+  padding: 10px 12px 9px;
   border-radius: 15px;
   background: var(--card);
   color: var(--foreground);
   border: 1px solid var(--border);
   box-shadow: 0 8px 28px #21182b24;
   min-height: 0;
+  max-height: none;
+  overflow: visible;
   text-align: left;
 }
 .card-seat .room-card-position > .stage-fact-live.meeting-exact-card > * + * {
@@ -102,49 +107,55 @@
 }
 .card-seat .room-card-position > .stage-fact-live.meeting-exact-card > h3 {
   margin: 0;
-  font: 600 12px/1.25 var(--signal-font);
+  font: 600 11.5px/1.2 var(--signal-font);
   letter-spacing: -0.015em;
   color: var(--signal-violet) !important;
   -webkit-line-clamp: 2;
 }
 .card-seat .room-card-position[data-card-id="sample"] > .stage-fact-live.meeting-exact-card > strong {
   display: block;
-  margin: -2px 0 0;
-  font: 600 15px/1.15 var(--signal-font);
+  margin: 0;
+  font: 600 15px/1.12 var(--signal-font);
   letter-spacing: -0.03em;
   color: var(--foreground);
 }
 .card-seat .room-card-position > .stage-fact-live.meeting-exact-card > strong.meeting-insight-headline {
   display: block;
   margin: 0;
-  font: 600 17px/1.2 var(--signal-font);
+  font: 600 16px/1.18 var(--signal-font);
   letter-spacing: -0.035em;
   color: var(--foreground);
 }
 .meeting-card-body {
   margin: 0;
-  font: 400 12px/1.44 var(--signal-font);
+  font: 400 11.5px/1.4 var(--signal-font);
   color: var(--muted-foreground);
 }
 .meeting-geo-svg {
   width: 100%;
-  max-height: 82px;
+  max-height: 76px;
   display: block;
 }
 .demo-stage .stage-fact figure {
   width: 100%;
-  margin: 2px 0 0;
+  margin: 0;
   display: block;
 }
 .demo-stage .stage-fact figure svg {
   width: 100%;
   height: auto;
-  max-height: 138px;
+  max-height: 106px;
   display: block;
 }
 .demo-stage .stage-fact .chart-values {
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: 10.5px;
+}
+.demo-stage .card-seat .vault-mini-chart figcaption {
+  display: none;
+}
+.demo-stage .card-seat .room-card-position {
+  max-height: calc(100% - 4px) !important;
 }
 .demo-card-footer {
   margin-top: 0;
@@ -156,16 +167,16 @@
 .demo-card-details summary {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   cursor: pointer;
   list-style: none;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 520;
   line-height: 1;
-  padding: 4px 6px;
-  margin-left: -6px;
-  border-radius: 7px;
+  padding: 2px 5px;
+  margin-left: -5px;
+  border-radius: 6px;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .demo-card-details summary::before,

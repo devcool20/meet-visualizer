@@ -1,6 +1,6 @@
 import { Choice } from "@/app/components/Choice";
 import { Elephant } from "../../components/Elephant";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageSquare, Mic, MicOff, MoreVertical, PencilLine, PhoneOff, Sparkles, Users, Video, VideoOff } from "@/app/components/InkIcons";
@@ -64,9 +64,14 @@ export function MeetingControls({
   const [typing, setTyping] = useState(false);
   const vaultProgress = stash.phase === 'generating' && vault.selected ? vault.progress : undefined;
   useEffect(() => { setTyping(false); }, [vault.scope]);
+  const askLabel = stash.supported
+    ? stash.phase === 'idle' ? ctx.vault.selected ? 'Ask vault' : 'Ask' : stashLabel(stash.phase)
+    : 'Type';
+  const isListening = stash.phase === 'listening';
+  const isBuilding = stash.phase === 'generating';
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="room-controls room-controls-compact">
+      <div className="room-controls room-controls-compact" data-phase={stash.phase}>
         <ControlButton label={media.micOn ? 'Mute' : 'Unmute'} pressed={!media.micOn}
           onClick={() => ctx.setMicOn(!media.micOn)} danger={!media.micOn}
           icon={media.micOn ? <Mic size={19} /> : <MicOff size={19} />} />
@@ -74,28 +79,24 @@ export function MeetingControls({
           onClick={() => ctx.setCamOn(!media.camOn)} danger={!media.camOn}
           icon={media.camOn ? <Video size={19} /> : <VideoOff size={19} />} />
         {mascot && (
-          <>
-            <span className="room-elephant-anchor" aria-hidden="true" />
-            <DraggableElephant
-              privateMode={privateMode}
-              busy={vault.changing}
-              interactive={vault.enabled}
-              mood={vaultProgress ?? stash.phase}
-              label={sourceLabel}
-              title={vaultProgress ? vaultProgressLabel[vaultProgress] : vault.enabled ? `${sourceLabel} (drag to move)` : 'Internet · Only hosts and co-hosts can use a vault (drag to move)'}
-              onPress={switchSource}
-            />
-          </>
+          <DockElephant
+            privateMode={privateMode}
+            busy={vault.changing}
+            interactive={vault.enabled}
+            mood={vaultProgress ?? stash.phase}
+            label={sourceLabel}
+            title={vaultProgress ? vaultProgressLabel[vaultProgress] : vault.enabled ? sourceLabel : 'Internet · Only hosts and co-hosts can use a vault'}
+            onPress={switchSource}
+          />
         )}
-        <ControlButton
+        <AskPillButton
           label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + (ctx.canPresent ? ' · Cards shared with everyone' : ' · Only you see your cards') + ' (Hold Shift to speak · Ctrl+Shift to review)' : 'Type a prompt'}
-          pressed={stash.phase === 'listening'} active={stash.phase === 'listening'}
-          disabled={ctx.vault.changing || stash.phase === 'generating'}
+          text={askLabel}
+          pressed={isListening}
+          active={isListening}
+          building={isBuilding}
+          disabled={ctx.vault.changing || isBuilding}
           onClick={stash.supported ? stash.toggleListening : () => setTyping(true)}
-          icon={<><Sparkles size={17} /><span>{stash.supported
-            ? stash.phase === 'idle' ? ctx.vault.selected ? 'Ask vault' : 'Ask' : stashLabel(stash.phase)
-            : 'Type'}</span></>}
-          className={stash.phase === 'generating' ? 'voice-card-toggle is-building' : 'voice-card-toggle'}
         />
         <div className="drawing-dock" ref={drawingDockRef} />
         <MoreMenu mascot={mascot} toggleMascot={toggleMascot} onOpenInvite={onOpenInvite} onType={() => setTyping(true)} />
@@ -127,7 +128,7 @@ export function MeetingControls({
   );
 }
 
-function DraggableElephant({
+function DockElephant({
   privateMode,
   busy,
   interactive,
@@ -144,134 +145,84 @@ function DraggableElephant({
   title: string;
   onPress: () => void;
 }) {
-  const ELEPHANT_SIZE = 34;
-  const POS_KEY = 'stash.elephantPos.v2';
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
-    try {
-      const raw = localStorage.getItem(POS_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as { x?: unknown; y?: unknown };
-      if (typeof parsed.x === 'number' && typeof parsed.y === 'number' && Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
-        return { x: parsed.x, y: parsed.y };
-      }
-    } catch { /* session only */ }
-    return null;
-  });
-  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; origX: number; origY: number; moved: boolean; captured: boolean } | null>(null);
-  const suppressClickRef = useRef(false);
-
-  const clampPos = (x: number, y: number) => {
-    const maxX = Math.max(8, window.innerWidth - ELEPHANT_SIZE - 8);
-    const maxY = Math.max(8, window.innerHeight - ELEPHANT_SIZE - 8);
-    return { x: Math.min(maxX, Math.max(8, Math.round(x))), y: Math.min(maxY, Math.max(8, Math.round(y))) };
-  };
-
-  useEffect(() => {
-    const sync = () => {
-      if (pos) {
-        setPos((prev) => (prev ? clampPos(prev.x, prev.y) : null));
-        return;
-      }
-      const slot = document.querySelector<HTMLElement>('.live-stage-room .room-elephant-anchor');
-      if (!slot) return;
-      const r = slot.getBoundingClientRect();
-      setAnchor(clampPos(r.left + (r.width - ELEPHANT_SIZE) / 2, r.top + (r.height - ELEPHANT_SIZE) / 2));
-    };
-    sync();
-    window.addEventListener('resize', sync);
-    const dock = document.querySelector<HTMLElement>('.live-stage-room .room-controls-compact');
-    const ro = dock && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(sync) : null;
-    if (dock && ro) ro.observe(dock);
-    return () => {
-      window.removeEventListener('resize', sync);
-      ro?.disconnect();
-    };
-  }, [Boolean(pos)]);
-
-  const activePos = pos ?? anchor;
-
-  const onPointerDown = (e: React.PointerEvent<HTMLSpanElement>) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: rect.left,
-      origY: rect.top,
-      moved: false,
-      captured: false,
-    };
-  };
-
-  const onPointerMove = (e: React.PointerEvent<HTMLSpanElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    const dx = e.clientX - drag.startX;
-    const dy = e.clientY - drag.startY;
-    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-    if (!drag.captured) {
-      drag.captured = true;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-    }
-    drag.moved = true;
-    setDragging(true);
-    setPos(clampPos(drag.origX + dx, drag.origY + dy));
-  };
-
-  const finishDrag = (e: React.PointerEvent<HTMLSpanElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    if (drag.captured) {
-      e.currentTarget.releasePointerCapture?.(e.pointerId);
-    }
-    setDragging(false);
-    if (drag.moved) {
-      suppressClickRef.current = true;
-      const finalPos = clampPos(drag.origX + (e.clientX - drag.startX), drag.origY + (e.clientY - drag.startY));
-      setPos(finalPos);
-      try { localStorage.setItem(POS_KEY, JSON.stringify(finalPos)); } catch { /* session only */ }
-    }
-  };
-
-  const onDoubleClick = () => {
-    setPos(null);
-    try { localStorage.removeItem(POS_KEY); } catch { /* session only */ }
-  };
-
-  const handlePress = () => {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
-    onPress();
-  };
-
-  if (typeof document === 'undefined' || !activePos) return null;
-
-  // Always portal to document.body so .room-controls `translate` never traps `position: fixed`
-  // and dragging never remounts the node or drops pointer capture.
-  return createPortal(
+  return (
     <span
-      className="room-elephant room-elephant-floating"
+      className="room-elephant room-elephant-dock"
       data-private={privateMode}
-      data-moved={pos ? 'true' : 'false'}
-      data-dragging={dragging ? 'true' : 'false'}
       aria-busy={busy}
       title={title}
-      style={{ left: activePos.x, top: activePos.y }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={finishDrag}
-      onPointerCancel={finishDrag}
-      onDoubleClick={onDoubleClick}
     >
-      <Elephant interactive={interactive} mood={mood} label={label} onPress={handlePress} />
-    </span>,
-    document.body,
+      <Elephant interactive={interactive} mood={mood} label={label} onPress={onPress} />
+    </span>
+  );
+}
+
+function AskPillButton({
+  label,
+  text,
+  pressed,
+  active,
+  building,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  text: string;
+  pressed: boolean;
+  active: boolean;
+  building: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const innerRef = useRef<HTMLSpanElement>(null);
+  const [measuredWidth, setMeasuredWidth] = useState<number>();
+
+  useLayoutEffect(() => {
+    const el = innerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const next = Math.ceil(el.getBoundingClientRect().width);
+      if (next > 0) setMeasuredWidth(next);
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [text]);
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          onClick={onClick}
+          disabled={disabled}
+          aria-pressed={pressed}
+          aria-label={label}
+          className={cn(
+            'inline-flex h-10 shrink-0 items-center justify-center rounded-full border p-0 transition-colors sm:h-11',
+            active
+              ? 'border-brand/50 bg-brand text-primary-foreground'
+              : 'border-border bg-secondary text-foreground hover:bg-secondary/80',
+            building ? 'voice-card-toggle is-building' : 'voice-card-toggle',
+          )}
+          data-state={pressed ? 'listening' : building ? 'building' : 'idle'}
+        >
+          <span
+            className="ask-pill-sizer"
+            style={measuredWidth ? { width: measuredWidth } : undefined}
+          >
+            <span ref={innerRef} className="ask-pill-inner">
+              <Sparkles size={17} />
+              <span key={text} className="ask-pill-label">{text}</span>
+            </span>
+          </span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={8}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

@@ -85,9 +85,9 @@
 }
 #first-view p {
   font-size: clamp(18px, 1.8vw, 25px);
-  font-weight: 400;
+  font-weight: 560;
   line-height: 1.32;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   margin: 22px auto 0;
   text-wrap: balance;
 }
@@ -117,13 +117,15 @@
 }
 #first-view .ink-button,
 .dark #first-view .snow-button {
-  color: #fff;
-  background: #25262e;
+  color: #f6f6f9;
+  background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 48%, rgba(0,0,0,.10) 100%), #25262e;
+  border: 1px solid rgba(255,255,255,.16);
 }
 #first-view .snow-button,
 .dark #first-view .ink-button {
   color: #17181b;
-  background: white;
+  background: linear-gradient(180deg, #ffffff 0%, #ebedf3 100%);
+  border: 1px solid rgba(255,255,255,.72);
 }
 @media (max-width: 900px) {
   #first-view h1 {
@@ -256,23 +258,12 @@
   }
 }
 
-/* The initial navbar has already opened by the time React takes over. */
-@media (prefers-reduced-motion: no-preference) {
-  #first-view .early-nav {
-    animation: early-unfold 0.4s cubic-bezier(0.3, 0.78, 0.2, 1);
-  }
+/* Keep initial navbar steady on load so reload/hydration never replays an unfold glitch. */
+#first-view .early-nav {
+  animation: none;
 }
-@keyframes early-unfold {
-  from {
-    clip-path: inset(30% calc(50% - 23px) round 50px);
-  }
-  24% {
-    clip-path: inset(0 calc(50% - 40px) round 50px);
-  }
-  to {
-    clip-path: inset(-45px -60px round 50px);
-  }
-}
+#root .sky-nav,
+#root .sky-nav > *,
 #root .sky-nav[data-prerendered],
 #root .sky-nav[data-prerendered] > *,
 #root .sky-nav[data-prerendered] + main .sky-hero :is(h1, .sky-actions) {

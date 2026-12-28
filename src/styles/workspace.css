@@ -154,18 +154,70 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .live-stage-room .room-controls-compact>.voice-card-toggle{background:var(--primary);color:var(--primary-foreground);border:0}
 #root .live-stage-room .room-controls-compact>.voice-card-toggle[aria-pressed=true]{background:var(--accent-brand);color:var(--card)}
 #root .live-stage-room .room-controls-compact>.end-call{background:#cb354c;border-color:transparent;color:white}
-#root .live-stage-room .room-controls-compact .room-elephant{position:absolute;left:16px;right:auto;transform:none;bottom:calc(100% + 2px);width:46px;pointer-events:auto;cursor:grab;touch-action:none;user-select:none}
-.room-elephant-floating{position:fixed;z-index:30;width:34px;height:34px;margin:0;padding:0;display:grid;place-items:center;pointer-events:auto;cursor:grab;touch-action:none;user-select:none}
-.room-elephant-floating[data-dragging=true]{cursor:grabbing}
-.room-elephant-floating .ell{display:block;width:100%;height:100%}
-.room-elephant-floating .ell button{background:transparent;border:0;padding:0;margin:0;width:100%;height:100%;display:block;box-shadow:none;touch-action:none;cursor:inherit}
-.room-elephant-floating .ell svg{display:block;width:100%;height:100%;transition:filter .18s ease}
-.room-elephant-floating[data-private=true] svg{filter:hue-rotate(42deg) saturate(1.4)}
-.room-elephant-floating[aria-busy=true]{cursor:progress;opacity:.75}
-@media(max-width:760px){.room-elephant-floating{width:32px;height:32px}}
-#root .live-stage-room .room-controls-compact:has(.room-voice-popover) .room-elephant:not([data-moved=true]){display:none}
+#root .live-stage-room .room-controls-compact .room-elephant-dock{
+  position:static;flex:0 0 auto;width:36px;height:36px;margin:0 2px;padding:0;
+  display:grid;place-items:center;pointer-events:auto;cursor:pointer;user-select:none;
+  transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .18s ease;
+}
+#root .live-stage-room .room-controls-compact .room-elephant-dock:hover{transform:scale(1.06)}
+#root .live-stage-room .room-controls-compact .room-elephant-dock:active{transform:scale(.94)}
+#root .live-stage-room .room-controls-compact .room-elephant-dock .ell{display:block;width:100%;height:100%}
+#root .live-stage-room .room-controls-compact .room-elephant-dock .ell button{background:transparent;border:0;padding:0;margin:0;width:100%;height:100%;display:block;box-shadow:none;cursor:inherit}
+#root .live-stage-room .room-controls-compact .room-elephant-dock .ell svg{display:block;width:100%;height:100%;transition:filter .18s ease}
+#root .live-stage-room .room-controls-compact .room-elephant-dock[data-private=true] svg{filter:hue-rotate(42deg) saturate(1.4)}
+#root .live-stage-room .room-controls-compact .room-elephant-dock[aria-busy=true]{cursor:progress;opacity:.75}
 #root .live-stage-room .room-controls-compact .ell svg{width:100%;height:auto}
 .room-more-panel .ell{width:18px}
+
+/* Smooth dock expansion/collapse and Ask pill motion */
+#root .live-stage-room .room-controls-compact{
+  transition:padding .28s cubic-bezier(.22,1,.36,1),box-shadow .28s ease;
+}
+#root .live-stage-room .room-controls-compact:has(.voice-card-toggle[data-state=listening]){
+  box-shadow:0 0 0 1px color-mix(in srgb,#8b5cf6 32%,transparent),var(--float-shadow);
+}
+#root .live-stage-room .room-controls-compact>.voice-card-toggle{
+  overflow:hidden;
+  transition:padding .28s cubic-bezier(.22,1,.36,1),background-color .22s ease,box-shadow .26s ease,transform .24s cubic-bezier(.22,1,.36,1),filter .16s ease;
+}
+#root .live-stage-room .room-controls-compact>.voice-card-toggle .ask-pill-sizer{
+  display:inline-flex;align-items:center;justify-content:center;overflow:hidden;
+  transition:width .32s cubic-bezier(.22,1,.36,1);
+}
+#root .live-stage-room .room-controls-compact>.voice-card-toggle .ask-pill-inner{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;flex:none;
+}
+#root .live-stage-room .room-controls-compact>.voice-card-toggle .ask-pill-label{
+  display:inline-block;
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=reduced]) #root .live-stage-room .room-controls-compact>.voice-card-toggle[data-state=listening]{
+    animation:ask-pill-expand .34s cubic-bezier(.22,1,.36,1) both;
+    box-shadow:0 0 0 4px color-mix(in srgb,#8b5cf6 24%,transparent),0 6px 18px color-mix(in srgb,#6541c6 34%,transparent);
+  }
+  html:not([data-motion=reduced]) #root .live-stage-room .room-controls-compact>.voice-card-toggle[data-state=building]{
+    animation:ask-pill-expand .32s cubic-bezier(.22,1,.36,1) both;
+  }
+  html:not([data-motion=reduced]) #root .live-stage-room .room-controls-compact>.voice-card-toggle[data-state=idle]{
+    animation:ask-pill-settle .28s cubic-bezier(.22,1,.36,1) both;
+  }
+  html:not([data-motion=reduced]) #root .live-stage-room .room-controls-compact>.voice-card-toggle .ask-pill-label{
+    animation:ask-label-in .24s cubic-bezier(.22,1,.36,1) both;
+  }
+}
+@keyframes ask-pill-expand{
+  0%{transform:scale(.95)}
+  52%{transform:scale(1.045)}
+  100%{transform:scale(1)}
+}
+@keyframes ask-pill-settle{
+  0%{transform:scale(1.035)}
+  100%{transform:scale(1)}
+}
+@keyframes ask-label-in{
+  from{opacity:0;transform:translateY(5px)}
+  to{opacity:1;transform:translateY(0)}
+}
 
 #root .stage-fact-live,#root .vault-answer-card{background:var(--card);border:1px solid var(--border);color:var(--foreground);box-shadow:var(--float-shadow)}
 #root .card-seat .stage-fact-position > .stage-fact-live {box-shadow:none}
@@ -177,10 +229,10 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   #root .entry-intro .ell{display:none}
   #root .native-room .flow-header{gap:10px}
   #root .native-room .room-brand{font-size:16px}
-  #root .live-stage-room .room-controls-compact .room-elephant{width:42px}
+  #root .live-stage-room .room-controls-compact .room-elephant-dock{width:32px;height:32px}
 }
 @media(max-width:649px){
-  #root .live-stage-room .room-controls-compact .room-elephant{width:38px}
+  #root .live-stage-room .room-controls-compact .room-elephant-dock{width:30px;height:30px}
 }
 
 .library-controls,.library-controls label,.library-controls button{display:flex;align-items:center;gap:8px}
@@ -304,7 +356,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .native-room :is(.call-tools,.call-identity,.room-controls.room-controls-compact){border:0}
 
 #root .room-elephant .ell{display:block;width:100%}
-#root .room-elephant .ell button{background:transparent;border:0;padding:0;width:100%;height:auto;box-shadow:none;touch-action:none;cursor:inherit}
+#root .room-elephant .ell button{background:transparent;border:0;padding:0;width:100%;height:auto;box-shadow:none;cursor:inherit}
 #root .room-elephant svg{transition:filter .18s ease}
 #root .room-elephant[data-private=true] svg{filter:hue-rotate(42deg) saturate(1.4)}
 #root .room-elephant[aria-busy=true]{cursor:progress;opacity:.75}

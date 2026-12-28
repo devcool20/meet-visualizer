@@ -1050,7 +1050,7 @@ body .room-elephant-floating {
 .drawing-dock .room-draw-ui > summary { width: 40px; height: 40px; }
 .drawing-dock .room-draw-menu { top: auto; bottom: calc(100% + 9px); right: 0; }
 @media (max-width: 420px) {
-  .live-stage-room .voice-card-toggle span { display: none; }
+  .live-stage-room .voice-card-toggle .ask-pill-label { display: none; }
   .live-stage-room .voice-card-toggle { padding-inline: 10px; }
 }
 

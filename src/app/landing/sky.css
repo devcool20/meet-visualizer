@@ -60,7 +60,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 @keyframes perch{0%{translate:0 -22%;rotate:-8deg}50%{translate:0 2%;scale:1.07 .94}75%{translate:0 -4%}}
 .sky-home .sky-hero h1{font:500 clamp(64px,11.3vw,152px)/.95 var(--signal-font);letter-spacing:-.056em;padding-right:.06em;color:#101114}
 .dark .sky-home .sky-hero h1{color:white}
-.sky-home .sky-hero p{font-size:clamp(18px,1.8vw,25px);font-weight:400;line-height:1.32;letter-spacing:-.045em;margin:22px auto 0;text-wrap:balance}
+.sky-home .sky-hero p{font-size:clamp(18px,1.8vw,25px);font-weight:560;line-height:1.32;letter-spacing:-.04em;margin:22px auto 0;text-wrap:balance}
 .sky-actions{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:27px}
 .sky-demo{position:relative;width:min(960px,91vw);margin:80px auto 0;isolation:isolate}
 .demo-frame{background:#000;color:#fff;padding:0 10px;border-radius:24px}
@@ -209,8 +209,8 @@ html[data-motion=full] .sky-weather[data-active=true] .meteor-body{animation:met
 html[data-motion=full] .sky-weather i{animation:sky-pulse 3.4s ease-in-out infinite}
 html[data-motion=full] .sky-weather i:nth-of-type(even){animation-delay:-1.6s}
 html[data-motion=full] .sky-weather i:nth-of-type(3n){animation-delay:-.85s}
-html[data-motion=full] .sky-weather svg{animation:cloud-glide 19s ease-in-out infinite alternate}
-html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;animation-delay:-16s}
+html[data-motion=full] .sky-weather svg{animation:cloud-glide-right 24s ease-in-out infinite}
+html[data-motion=full] .sky-weather svg:nth-child(even){animation-name:cloud-glide-left;animation-duration:28s;animation-delay:0s}
 @keyframes meteor-streak{
   0%{opacity:0;transform:translate3d(0,0,0) scaleX(.4)}
   1.2%{opacity:1}
@@ -219,8 +219,9 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
   18%{opacity:0;transform:translate3d(var(--travel),0,0) scaleX(.8)}
   100%{opacity:0;transform:translate3d(var(--travel),0,0) scaleX(.8)}
 }
-@keyframes sky-pulse{0%,100%{transform:scale(.52);opacity:.55}50%{transform:scale(1.23);opacity:1}}
-@keyframes cloud-glide{from{translate:-12% 0}to{translate:12% 0}}
+@keyframes sky-pulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(.62);opacity:.5}}
+@keyframes cloud-glide-right{0%,100%{translate:0 0}50%{translate:7% 0}}
+@keyframes cloud-glide-left{0%,100%{translate:0 0}50%{translate:-7% 0}}
 .listening-hero[data-active=true] .voice-answer{animation:present-answer .46s .33s cubic-bezier(.18,.88,.24,1.16) backwards;transform-origin:left center}
 .listening-hero[data-active=true] .try-voice[data-answer=true] .ell{animation:make-room .38s ease-out backwards}
 @keyframes make-room{from{transform:translateX(85%) scale(1.18)}}
