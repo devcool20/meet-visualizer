@@ -1,0 +1,43 @@
+src/app/dashboard/IntegrationsPage.tsx
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 218
+src/app/meet/room-paper.css
+  s_2e240e6d6a5c6d::t_0ef4e9e894f341 208-260
+src/app/dashboard/VaultsPage.tsx
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 170,364,417
+src/app/dashboard/AiProviderPanel.tsx
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 325,344
+src/app/landing/motion-print.css
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 58-59
+src/app/dashboard/ImportDocuments.tsx
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 165,167
+src/app/meet/components/PreJoin.tsx
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 1,228-230,238
+src/app/landing/ListeningHero.tsx
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 264-267
+src/app/landing/sky.css
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 360-382
+  s_2e240e6d6a5c6d::t_0ff286a50e14da 359
+src/app/dashboard/SettingsPage.tsx
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 12,161
+src/app/dashboard/DashboardShell.tsx
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 6,10,23,85,100-114
+  s_2e240e6d6a5c6d::t_0ef4e9e894f341 90
+src/app/dashboard/dashboard-shell.css
+  s_2e240e6d6a5c6d::t_b1cfb253ba8c7f 4,103-108,110-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b7c39cb4cc9f11746dbdcde43b5db2377c472bcd",
+  "prompts": {},
+  "sessions": {
+    "s_2e240e6d6a5c6d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2babc-ef3c-7b61-8abd-23542b4a3fbd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
