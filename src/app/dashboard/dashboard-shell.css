@@ -1,5 +1,5 @@
 .dashboard-shell{font-family:var(--signal-font);letter-spacing:-.018em}
-.dashboard-sidebar,.workspace-mobile{padding:14px clamp(16px,4vw,80px);background:var(--glass-bg-strong);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);align-items:center;justify-content:space-between}
+.dashboard-sidebar,.workspace-mobile{padding:14px clamp(16px,4vw,80px);background:var(--glass-bg-strong);backdrop-filter:blur(24px);border:0;align-items:center;justify-content:space-between}
 .dashboard-sidebar>div:first-child{margin:0;padding:0}
 .dashboard-wordmark,.workspace-actions{display:flex;align-items:center;gap:10px;white-space:nowrap}
 .dashboard-wordmark{font:710 20px var(--signal-font);letter-spacing:-.05em;gap:6px}
@@ -14,8 +14,8 @@
 
 .dashboard-shell :is(.dashboard-sidebar,.workspace-mobile){
   top:14px;margin:14px auto 0;width:min(1140px,94%);
-  border:1px solid var(--border);border-radius:999px;
-  padding:7px 9px 7px 22px;box-shadow:var(--control-shadow);
+  border:0;border-radius:999px;
+  padding:7px 9px 7px 22px;box-shadow:none;
 }
 .dashboard-shell #dashboard-drawer{
   top:76px;width:94%;margin:8px auto 0;border:1px solid var(--border);
@@ -44,8 +44,9 @@ html:has(.dashboard-shell) body[data-scroll-locked] { margin-right:0 !important;
 .dashboard-shell :is(.dashboard-sidebar, .workspace-mobile) {
   width: min(950px, 94%);
   background: color-mix(in srgb, var(--orumi-surface) 92%, transparent);
-  border-color: var(--orumi-line);
-  box-shadow: 0 5px 24px color-mix(in srgb, #171120 7%, transparent);
+  background-clip: padding-box;
+  border: 0;
+  box-shadow: none;
 }
 
 #dashboard-main {

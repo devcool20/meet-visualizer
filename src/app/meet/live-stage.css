@@ -348,14 +348,15 @@
 .live-stage-room .people-chip-ghost {
   color: var(--foreground);
   background: var(--glass-bg-strong);
-  border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent), 0 1px 3px rgba(0, 0, 0, 0.14);
+  border: 0;
+  background-clip: padding-box;
+  box-shadow: var(--control-shadow);
 }
 .dark .live-stage-room .people-chip-ghost {
   color: var(--mirror-dark-ink);
   background: var(--mirror-dark-bg);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.22);
+  border: 0;
+  box-shadow: none;
 }
 .live-stage-room .people-chip-ghost:hover {
   background: var(--secondary);
@@ -513,8 +514,9 @@
 .dark .live-stage-room .people-cohost-btn {
   color: var(--mirror-dark-ink);
   background: var(--mirror-dark-bg);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 1px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.24);
+  border: 0;
+  background-clip: padding-box;
+  box-shadow: none;
 }
 .live-stage-room .people-cohost-btn:hover {
   background: var(--mirror-light-bg-hover);
@@ -540,30 +542,30 @@
   min-height: 40px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid rgba(180, 35, 61, 0.22);
-  background: linear-gradient(180deg, #fff5f6 0%, #fde6ea 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 1px rgba(180, 35, 61, 0.08), 0 1px 2px rgba(180, 35, 61, 0.1), 0 5px 14px rgba(180, 35, 61, 0.08);
+  border: 0;
+  background: #fde6ea;
+  background-clip: padding-box;
+  box-shadow: none;
   color: #b4233d;
   font-family: var(--signal-font);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, filter 140ms ease;
+  transition: background 150ms ease, filter 140ms ease;
 }
 .live-stage-room .room-host-actions > button:hover {
-  background: linear-gradient(180deg, #ffeef1 0%, #fbd8df 100%);
-  border-color: rgba(180, 35, 61, 0.34);
+  background: #fbd8df;
 }
 .dark .live-stage-room .room-host-actions > button {
-  border: 1px solid rgba(255, 160, 178, 0.24);
-  background: linear-gradient(180deg, rgba(255, 148, 168, 0.22) 0%, rgba(196, 52, 78, 0.16) 52%, rgba(0, 0, 0, 0.18) 100%), #30171f;
-  box-shadow: inset 0 1px 0 rgba(255, 224, 230, 0.24), inset 0 -1px 1px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.2);
+  border: 0;
+  background: #471c29;
+  background-clip: padding-box;
+  box-shadow: none;
   color: #ffd6de;
 }
 .dark .live-stage-room .room-host-actions > button:hover {
-  background: linear-gradient(180deg, rgba(255, 158, 176, 0.28) 0%, rgba(208, 58, 86, 0.22) 52%, rgba(0, 0, 0, 0.12) 100%), #3c1b25;
-  border-color: rgba(255, 176, 192, 0.36);
+  background: #5a2333;
 }
 .live-stage-room .people-footnote {
   margin: 0;
@@ -803,14 +805,15 @@ body .room-elephant-floating {
   gap: 9px;
   padding: 12px;
   border-radius: 18px;
-  border: 1px solid var(--border);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 48%), color-mix(in srgb, var(--card) 88%, transparent);
+  border: 0;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  background-clip: padding-box;
   backdrop-filter: blur(20px) saturate(1.25);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent), var(--float-shadow);
+  box-shadow: var(--float-shadow);
   font-family: var(--signal-font);
 }
 .dark #root .live-stage-room .live-room-options > .live-room-menu {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), var(--float-shadow);
+  box-shadow: var(--float-shadow);
 }
 .live-stage-room .live-room-meta {
   display: flex;
@@ -856,8 +859,9 @@ body .room-elephant-floating {
 .dark #root .live-stage-room .live-room-code-btn {
   color: var(--mirror-dark-ink);
   background: var(--mirror-dark-bg);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 1px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.24);
+  border: 0;
+  background-clip: padding-box;
+  box-shadow: none;
 }
 #root .live-stage-room .live-room-code-btn:hover {
   background: var(--mirror-light-bg-hover);
@@ -968,7 +972,7 @@ body .room-elephant-floating {
 }
 .dark #root .live-stage-room .live-room-device-row:hover {
   background: var(--mirror-dark-bg-hover);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.24);
+  box-shadow: none;
   color: var(--foreground);
 }
 .live-stage-room .live-room-device-row:hover svg {

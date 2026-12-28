@@ -161,15 +161,15 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
       </label>
       {vaultError && <p role="alert">{vaultError}</p>}
       {vaults?.length === 0 && !vaultError && <Link className="underline" to="/dashboard">Create a vault first</Link>}
-      {!key ? <div className="flex flex-wrap gap-3">
-        <Button className="ink-button dashboard-action" disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
-        <div className="grid gap-2">
-          <Button className="ink-button dashboard-action justify-self-start" aria-describedby={configured?.notion===false ? 'notion-pending' : undefined}
+      {!key ? <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button className="ink-button dashboard-action !h-10 !min-h-[40px] !px-5 !text-sm" disabled={!!busy||!vault||configured?.drive===false||(browserDrive&&!ready)} onClick={()=>connect('drive')}>Connect Google Drive</Button>
+          <Button className="ink-button dashboard-action !h-10 !min-h-[40px] !px-5 !text-sm" aria-describedby={configured?.notion===false ? 'notion-pending' : undefined}
             disabled={!!busy||!vault||configured?.notion===false} onClick={()=>connect('notion')}>Connect Notion</Button>
-          {configured?.notion===false && <p id="notion-pending" className="text-xs text-muted-foreground">Notion setup is pending.</p>}
         </div>
-        {browserDrive && <p className="w-full text-sm">Google grants access only to files you choose for Orumi. Only selected files are uploaded to Orumi.</p>}
-        {configured?.drive===false && <p className="w-full text-sm text-muted-foreground" role="status">Google Drive setup is pending.</p>}
+        {configured?.notion===false && <p id="notion-pending" className="text-xs text-muted-foreground">Notion setup is pending.</p>}
+        {browserDrive && <p className="text-sm">Google grants access only to files you choose for Orumi. Only selected files are uploaded to Orumi.</p>}
+        {configured?.drive===false && <p className="text-sm text-muted-foreground" role="status">Google Drive setup is pending.</p>}
       </div>:<>
         <div className="flex justify-between items-center"><strong>{provider==='drive'?'Google Drive':'Notion'}</strong>
         <Button className="ink-button" disabled={!!busy} onClick={async()=>{

@@ -5,15 +5,15 @@ html:root {
   --control-shadow:0 1px 2px #12244814,0 6px 22px #14204508;
   --float-shadow:0 1px 2px #18244412,0 8px 28px #12244812,0 20px 50px -30px #11265344;
   --muted-foreground-subtle:#696e79;--success:#25794a;
-  --mirror-dark-bg:linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 48%, rgba(0,0,0,.10) 100%), #25262e;
-  --mirror-dark-bg-hover:linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.06) 48%, rgba(0,0,0,.06) 100%), #2e303a;
-  --mirror-dark-border:1px solid rgba(255,255,255,.16);
-  --mirror-dark-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 1px rgba(0,0,0,.28), 0 1px 2px rgba(10,12,20,.22), 0 8px 20px rgba(15,18,32,.16);
+  --mirror-dark-bg:#1e2028;
+  --mirror-dark-bg-hover:#292b35;
+  --mirror-dark-border:0;
+  --mirror-dark-shadow:0 2px 5px rgba(10,12,20,.20), 0 8px 20px rgba(15,18,32,.14);
   --mirror-dark-ink:#f6f6f9;
-  --mirror-light-bg:linear-gradient(180deg, #ffffff 0%, #f1f2f6 100%);
-  --mirror-light-bg-hover:linear-gradient(180deg, #ffffff 0%, #e7e9f0 100%);
-  --mirror-light-border:1px solid rgba(23,24,27,.10);
-  --mirror-light-shadow:inset 0 1px 0 rgba(255,255,255,.94), inset 0 -1px 1px rgba(23,24,27,.05), 0 1px 2px rgba(18,36,72,.08), 0 6px 16px rgba(18,36,72,.06);
+  --mirror-light-bg:#ffffff;
+  --mirror-light-bg-hover:#f1f2f6;
+  --mirror-light-border:0;
+  --mirror-light-shadow:0 1px 2px rgba(18,36,72,.08), 0 6px 16px rgba(18,36,72,.06);
   --mirror-light-ink:#17181b;
 }
 html:root.dark {
@@ -24,15 +24,15 @@ html:root.dark {
   --muted-foreground-subtle:#a0a4af;--success:#76daa3;--warning:#fec777;
   --control-shadow:0 1px 2px #0003,0 5px 20px #0002;
   --float-shadow:0 12px 34px #0005;
-  --mirror-dark-bg:linear-gradient(180deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.02) 48%, rgba(0,0,0,.14) 100%), #24262e;
-  --mirror-dark-bg-hover:linear-gradient(180deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.04) 48%, rgba(0,0,0,.09) 100%), #2f313b;
-  --mirror-dark-border:1px solid transparent;
+  --mirror-dark-bg:#24262e;
+  --mirror-dark-bg-hover:#2f313b;
+  --mirror-dark-border:0;
   --mirror-dark-shadow:0 2px 4px rgba(0,0,0,.28), 0 8px 22px rgba(0,0,0,.20);
   --mirror-dark-ink:#f5f5f7;
-  --mirror-light-bg:linear-gradient(180deg, #ffffff 0%, #ebedf3 100%);
-  --mirror-light-bg-hover:linear-gradient(180deg, #ffffff 0%, #dfe3ec 100%);
-  --mirror-light-border:1px solid rgba(255,255,255,.72);
-  --mirror-light-shadow:inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 2px rgba(16,17,20,.10), 0 2px 6px rgba(0,0,0,.30), 0 8px 22px rgba(0,0,0,.22);
+  --mirror-light-bg:#ffffff;
+  --mirror-light-bg-hover:#ebedf3;
+  --mirror-light-border:0;
+  --mirror-light-shadow:0 2px 6px rgba(0,0,0,.26), 0 8px 22px rgba(0,0,0,.18);
   --mirror-light-ink:#14151a;
 }
 html:root,html:root.dark {
@@ -68,7 +68,8 @@ html:root,html:root.dark {
   color:var(--mirror-light-ink);background:var(--mirror-light-bg);border:var(--mirror-light-border);
   box-shadow:var(--mirror-light-shadow);
 }
-#root .snow-button {color:var(--foreground);background:var(--glass-bg-strong);border:1px solid var(--border);box-shadow:inset 0 1px #fff5,var(--control-shadow)}
+#root :is(.ink-button,.snow-button){background-clip:padding-box}
+#root .snow-button {color:var(--foreground);background:var(--glass-bg-strong);border:0;box-shadow:var(--control-shadow)}
 @media(hover:hover){
   #root .ink-button:hover{background:var(--mirror-dark-bg-hover)}
   .dark #root .ink-button:hover{background:var(--mirror-light-bg-hover)}
@@ -96,8 +97,8 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 }
 #root :is(.vault-primary,.vault-upload,.flow-primary):not(.room-end-dialog .flow-primary):not([data-danger=true]):hover:not(:disabled){background:var(--mirror-dark-bg-hover)}
 .dark #root :is(.vault-primary,.vault-upload,.flow-primary):not(.room-end-dialog .flow-primary):not([data-danger=true]):hover:not(:disabled){background:var(--mirror-light-bg-hover)}
-#root .flow-secondary{border-radius:999px;color:var(--foreground);background:var(--secondary);border:1px solid var(--border)}
-.dark #root .flow-secondary{background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);box-shadow:var(--mirror-dark-shadow)}
+#root .flow-secondary{border-radius:999px;color:var(--foreground);background:var(--secondary);border:0;background-clip:padding-box}
+.dark #root .flow-secondary{background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:0;box-shadow:none}
 .dark #root .flow-secondary:hover:not(:disabled){background:var(--mirror-dark-bg-hover)}
 #root .room-end-dialog .flow-primary{background:var(--destructive);border:1px solid var(--destructive);color:#fff;box-shadow:none}
 #root .vault-edit-dialog [data-danger=true]{background:#b22c46;border:1px solid transparent;color:#fff;box-shadow:none}
@@ -421,13 +422,13 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 
 #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:40px;min-width:178px;padding:0 17px;border:1px solid var(--border);border-radius:999px;
+  min-height:40px;min-width:178px;padding:0 17px;border:0;border-radius:999px;background-clip:padding-box;
   background:var(--card);color:var(--foreground);box-shadow:var(--control-shadow);cursor:pointer;
   transition:background .18s,box-shadow .18s,filter .15s;
 }
 .dark #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child{
-  background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:var(--mirror-dark-border);
-  box-shadow:var(--mirror-dark-shadow);
+  background:var(--mirror-dark-bg);color:var(--mirror-dark-ink);border:0;
+  box-shadow:none;
 }
 #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:hover{background:var(--secondary)}
 .dark #root .native-room .flow-header>:is(a,button):not(.theme-toggle):last-child:hover{background:#343640;border-color:transparent;box-shadow:0 3px 9px #0002}
@@ -772,12 +773,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 
 
 /* Shared navigation surface. The opaque base also serves browsers without backdrop-filter. */
-#root :is(.dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
-  background: var(--card);
-  border-color: var(--border-strong);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 34%, transparent), inset 0 -1px 0 rgb(0 0 0 / .06), var(--float-shadow);
-}
-#root .sky-nav {
+#root :is(.sky-nav, .dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
   background: color-mix(in srgb, var(--card) 86%, transparent);
   background-clip: padding-box;
   border: 0;
@@ -785,11 +781,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   box-shadow: none;
 }
 @supports (backdrop-filter: blur(1px)) {
-  #root :is(.dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
-    background: linear-gradient(180deg, rgb(255 255 255 / .10), transparent 65%), color-mix(in srgb, var(--card) 79%, transparent);
-    backdrop-filter: blur(20px) saturate(1.28);
-  }
-  #root .sky-nav {
+  #root :is(.sky-nav, .dashboard-shell .dashboard-sidebar, .dashboard-shell .workspace-mobile) {
     background: color-mix(in srgb, var(--card) 82%, transparent);
     background-clip: padding-box;
     border: 0;

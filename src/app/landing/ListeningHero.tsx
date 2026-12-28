@@ -287,6 +287,7 @@ export default function ListeningHero() {
 
                 <input
                   id="hero-thought"
+                  autoComplete="off"
                   value={text}
                   maxLength={140}
                   onChange={(e) => setText(e.target.value)}

@@ -211,17 +211,17 @@ function AppRoutes() {
         <Route path="/help" element={<Page><HelpPage /></Page>} />
         <Route path="/privacy" element={<Page><LegalPage kind="privacy" /></Page>} />
         <Route path="/terms" element={<Page><LegalPage kind="terms" /></Page>} />
-        <Route path="/signup/*" element={accountsEnabled ? <EmailAccount mode="signup" /> : <Navigate to="/dashboard" replace />} />
-        <Route path="/login/*" element={accountsEnabled ? <EmailAccount mode="login" /> : <Navigate to="/dashboard" replace />} />
-        <Route path="/forgot-password" element={accountsEnabled ? <EmailAccount mode="forgot" /> : <Navigate to="/dashboard" replace />} />
-        <Route path="/reset-password" element={accountsEnabled ? <EmailAccount mode="reset" /> : <Navigate to="/dashboard" replace />} />
+        <Route path="/signup/*" element={accountsEnabled ? <Page><EmailAccount mode="signup" /></Page> : <Navigate to="/dashboard" replace />} />
+        <Route path="/login/*" element={accountsEnabled ? <Page><EmailAccount mode="login" /></Page> : <Navigate to="/dashboard" replace />} />
+        <Route path="/forgot-password" element={accountsEnabled ? <Page><EmailAccount mode="forgot" /></Page> : <Navigate to="/dashboard" replace />} />
+        <Route path="/reset-password" element={accountsEnabled ? <Page><EmailAccount mode="reset" /></Page> : <Navigate to="/dashboard" replace />} />
         <Route path="/signup/google" element={accountsEnabled ? (isClerkEnabled() ? <Navigate to="/signup" replace /> : <Page><SignUpPage /></Page>) : <Navigate to="/dashboard" replace />} />
         <Route path="/meet-addon" element={<Page><MeetAddonApp /></Page>} />
         <Route path="/meet-app" element={<Page><MeetAddonApp /></Page>} />
         <Route path="/studio" element={<Page><StudioPage /></Page>} />
         <Route path="/meet" element={<MeetGatePage />} />
         <Route path="/meet/ended" element={<MeetingEndedPageView />} />
-        <Route path="/meet/:code" element={<MeetRoomPage />} />
+        <Route path="/meet/:code" element={<Page><MeetRoomPage /></Page>} />
 
         <Route
           path="/welcome"

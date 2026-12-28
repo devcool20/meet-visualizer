@@ -63,7 +63,13 @@ export default function MeetGatePage() {
                 ? "Sign in to host a meeting and connect your private vaults."
                 : "Check your camera and microphone before you join."}
             </p>
-            <button className="flow-primary" onClick={create} disabled={accountsEnabled && status === "loading"}>
+            <button
+              className="flow-primary"
+              onPointerEnter={() => { void import("./MeetRoomPage").catch(() => {}); }}
+              onFocus={() => { void import("./MeetRoomPage").catch(() => {}); }}
+              onClick={create}
+              disabled={accountsEnabled && status === "loading"}
+            >
               <Video />
               {accountsEnabled && !signedInHost ? "Sign in to start a meeting" : "New meeting"}
               <ArrowRight />
