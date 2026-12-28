@@ -1,0 +1,23 @@
+src/styles/first-view.css
+  s_2e240e6d6a5c6d::t_2f81eb608f3827 325
+src/styles/index.css
+  s_2e240e6d6a5c6d::t_0c9e4d0ff76800 1-2
+src/styles/orumi-design.css
+  s_2e240e6d6a5c6d::t_9f77da296f965d 98-112,114-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aebcb223a7c23304372cdb7b845dd7c7199ebb7f",
+  "prompts": {},
+  "sessions": {
+    "s_2e240e6d6a5c6d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2babc-ef3c-7b61-8abd-23542b4a3fbd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
