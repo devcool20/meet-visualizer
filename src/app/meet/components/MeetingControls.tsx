@@ -67,23 +67,26 @@ export function MeetingControls({
   return (
     <TooltipProvider delayDuration={300}>
       <div className="room-controls room-controls-compact">
-        {mascot && (
-          <DraggableElephant
-            privateMode={privateMode}
-            busy={vault.changing}
-            interactive={vault.enabled}
-            mood={vaultProgress ?? stash.phase}
-            label={sourceLabel}
-            title={vaultProgress ? vaultProgressLabel[vaultProgress] : vault.enabled ? `${sourceLabel} (drag to move)` : 'Internet · Only hosts and co-hosts can use a vault (drag to move)'}
-            onPress={switchSource}
-          />
-        )}
         <ControlButton label={media.micOn ? 'Mute' : 'Unmute'} pressed={!media.micOn}
           onClick={() => ctx.setMicOn(!media.micOn)} danger={!media.micOn}
           icon={media.micOn ? <Mic size={19} /> : <MicOff size={19} />} />
         <ControlButton label={media.camOn ? 'Stop video' : 'Start video'} pressed={!media.camOn}
           onClick={() => ctx.setCamOn(!media.camOn)} danger={!media.camOn}
           icon={media.camOn ? <Video size={19} /> : <VideoOff size={19} />} />
+        {mascot && (
+          <>
+            <span className="room-elephant-anchor" aria-hidden="true" />
+            <DraggableElephant
+              privateMode={privateMode}
+              busy={vault.changing}
+              interactive={vault.enabled}
+              mood={vaultProgress ?? stash.phase}
+              label={sourceLabel}
+              title={vaultProgress ? vaultProgressLabel[vaultProgress] : vault.enabled ? `${sourceLabel} (drag to move)` : 'Internet · Only hosts and co-hosts can use a vault (drag to move)'}
+              onPress={switchSource}
+            />
+          </>
+        )}
         <ControlButton
           label={stash.supported ? (ctx.vault.selected && stash.phase === "idle" ? "Ask vault" : stashLabel(stash.phase)) + (ctx.canPresent ? ' · Cards shared with everyone' : ' · Only you see your cards') + ' (Hold Shift to speak · Ctrl+Shift to review)' : 'Type a prompt'}
           pressed={stash.phase === 'listening'} active={stash.phase === 'listening'}
@@ -171,11 +174,10 @@ function DraggableElephant({
         setPos((prev) => (prev ? clampPos(prev.x, prev.y) : null));
         return;
       }
-      const dock = document.querySelector<HTMLElement>('.live-stage-room .room-controls-compact');
-      if (!dock) return;
-      const r = dock.getBoundingClientRect();
-      // Default spot: right beside the left edge of the microphone button, vertically centered on the bar.
-      setAnchor(clampPos(r.left - ELEPHANT_SIZE - 8, r.top + (r.height - ELEPHANT_SIZE) / 2));
+      const slot = document.querySelector<HTMLElement>('.live-stage-room .room-elephant-anchor');
+      if (!slot) return;
+      const r = slot.getBoundingClientRect();
+      setAnchor(clampPos(r.left + (r.width - ELEPHANT_SIZE) / 2, r.top + (r.height - ELEPHANT_SIZE) / 2));
     };
     sync();
     window.addEventListener('resize', sync);

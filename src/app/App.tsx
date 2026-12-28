@@ -1,4 +1,3 @@
-import { ProductFilm } from './landing/ProductFilm';
 import { InkHeading } from "./landing/InkHeading";
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
@@ -27,6 +26,7 @@ import "./landing/entrances.css";
 import "./landing/friends.css";
 import "./landing/landing-extras.css";
 import "./landing/mobile.css";
+import "./landing/composition.css";
 
 
 
@@ -204,12 +204,11 @@ export default function App() {
           window.history.replaceState(null, "", "#demo");
         }}
       />
-      <ProductFilm/>
       <MeetingExample/>
       <ListeningHero/>
-      <PeerMeshSection/>
       <ScreenAskShowcase/>
       <SketchBench/>
+      <PeerMeshSection/>
       <section className="sky-faq" id="integrations">
         <InkHeading>Before <span className="story-accent">the call</span></InkHeading>
         {questions.map(([q,a])=><details name="questions" key={q}><summary>{q}<ChevronDown size={18}/></summary><p>{a}</p></details>)}

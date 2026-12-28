@@ -143,7 +143,7 @@ function LegacyNotion() {
           Available now
         </h2>
 
-        <Surface className="overflow-hidden">
+        <Surface className="dashboard-panel overflow-hidden">
           <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background">

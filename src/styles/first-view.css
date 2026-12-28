@@ -160,7 +160,7 @@
   top: 20px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(950px, 94%);
+  width: min(1104px, calc(100% - 32px));
   display: flex;
   align-items: center;
   padding: 8px 10px 8px 18px;

@@ -16,10 +16,6 @@
   margin: 14px 16px 0;
   isolation: isolate;
 }
-.native-room button:focus-visible,
-.room-preview button:focus-visible {
-  outline: none;
-}
 .native-stage {
   display: flex;
   flex: 1;

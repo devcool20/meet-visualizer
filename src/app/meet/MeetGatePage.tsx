@@ -55,22 +55,19 @@ export default function MeetGatePage() {
           <p>Bring a report, ask a question, or sketch an idea together.</p>
           <Elephant interactive/>
         </section>
-        <section className="entry-door" aria-labelledby="entry-title">
-          <h2 id="entry-title">Start a meeting</h2>
-          <p>
-            {accountsEnabled && !signedInHost
-              ? "Sign in with your Orumi account to host a meeting and connect your private vaults."
-              : "Check your camera and microphone before you join."}
-          </p>
-          <button className="flow-primary" onClick={create} disabled={accountsEnabled && status === "loading"}>
-            <Video />
-            {accountsEnabled && !signedInHost ? "Sign in to start a meeting" : "New meeting"}
-            <ArrowRight />
-          </button>
-          <div className="entry-or">
-            <span />
-            or
-            <span />
+        <section className="entry-door" aria-label="Start or join a meeting">
+          <div className="entry-host">
+            <h2>Start a meeting</h2>
+            <p>
+              {accountsEnabled && !signedInHost
+                ? "Sign in to host a meeting and connect your private vaults."
+                : "Check your camera and microphone before you join."}
+            </p>
+            <button className="flow-primary" onClick={create} disabled={accountsEnabled && status === "loading"}>
+              <Video />
+              {accountsEnabled && !signedInHost ? "Sign in to start a meeting" : "New meeting"}
+              <ArrowRight />
+            </button>
           </div>
           <form
             onSubmit={(e) => {
@@ -78,7 +75,8 @@ export default function MeetGatePage() {
               if (normalized) navigate("/meet/" + normalized);
             }}
           >
-            <label htmlFor="room-code">Join with a code or link</label>
+            <h2>Join a meeting</h2>
+            <label htmlFor="room-code">Meeting code or invite link</label>
             <input
               id="room-code"
               value={code}
@@ -89,10 +87,11 @@ export default function MeetGatePage() {
               autoCapitalize="none"
               autoComplete="off"
               spellCheck={false}
+              aria-invalid={code.trim() !== "" && !normalized}
               aria-describedby="code-guidance"
             />
-            <p id="code-guidance">
-              {code && !normalized
+            <p id="code-guidance" data-invalid={code.trim() !== "" && !normalized}>
+              {code.trim() && !normalized
                 ? "Check the code or paste the full invite link."
                 : "Use the code your host shared with you."}
             </p>
@@ -100,8 +99,8 @@ export default function MeetGatePage() {
               Join meeting
               <ArrowRight />
             </button>
+            <small>You can join with your camera off.</small>
           </form>
-          <small>You can join with your camera off.</small>
         </section>
       </main>
       <footer className="flow-bottom">

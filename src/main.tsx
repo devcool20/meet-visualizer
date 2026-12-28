@@ -1,9 +1,10 @@
 import { Appearance } from "./app/components/Appearance";
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigate } from "react-router";
+import { BrowserRouter, Link, Navigate, Routes, Route, useLocation, useNavigate } from "react-router";
 import { ClerkProvider } from "@clerk/react";
 import App from "./app/App";
+import { TooltipProvider } from "./app/components/ui/tooltip";
 import { RouteErrorBoundary } from "./app/components/RouteErrorBoundary";
 import { DashboardShell } from "./app/dashboard/DashboardShell";
 import { AuthProvider, ProtectedRoute, useAuth } from "./app/auth/AuthContext";
@@ -139,22 +140,27 @@ const StudioPage = lazy(() => import("./app/studio/StudioPage"));
  */
 function RouteFallback() {
   return (
-    <div
-     className="route-loading"
-      role="status"
-      aria-label="Loading"
-    >
+    <div className="route-loading" role="status">
       <span className="route-loading-label">
-        <span className="relative flex size-1.5">
-          <span
-           className="absolute inset-0 rounded-full bg-[#73549d]"
-            style={{ animation: "pulse-ring 1.8s cubic-bezier(0.16,1,0.3,1) infinite" }}
-          />
-          <span className="relative size-1.5 rounded-full bg-[#73549d]" />
-        </span>
+        <span className="route-loading-dot" aria-hidden="true" />
         Loading
       </span>
     </div>
+  );
+}
+
+function RouteNotFound() {
+  return (
+    <main className="route-loading">
+      <div className="route-message">
+        <h1>Page not found</h1>
+        <p>Check the address or open Orumi to find what you need.</p>
+        <div className="route-message-actions">
+          <Link to="/" className="ink-button">Orumi home</Link>
+          <Link to="/meet" className="snow-button">Meeting room</Link>
+        </div>
+      </div>
+    </main>
   );
 }
 
@@ -223,6 +229,7 @@ function AppRoutes() {
         <Route path="/dashboard/settings" element={accountsEnabled ? <DashboardLayout><SettingsPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
         <Route path="/dashboard/activity" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard/account" element={accountsEnabled ? <DashboardLayout><AccountPage /></DashboardLayout> : <Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<RouteNotFound />} />
       </Routes>
       </Page>
     </RouteErrorBoundary>
@@ -235,7 +242,9 @@ createRoot(document.getElementById("root")!).render(
     <RootAuthProvider>
       <AnalyticsBridge />
       <MotionProvider>
-        <AppRoutes />
+        <TooltipProvider>
+          <AppRoutes />
+        </TooltipProvider>
       </MotionProvider>
     </RootAuthProvider>
   </BrowserRouter>,

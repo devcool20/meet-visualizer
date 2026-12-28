@@ -26,7 +26,7 @@ import { Users, Settings2, UserPlus } from "@/app/components/InkIcons";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Copy, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { Button } from '@/app/components/ui/button';
 import { cn } from '@/app/components/ui/utils';
-import { EASE } from '@/app/motion';
+import { EASE, useReducedMotion } from '@/app/motion';
 import { normalizeCode } from '@stash/meeting-spec';
 import { MeetingProvider, useMeetingContext } from './MeetingProvider';
 import { MeetFrame, MeetScrim } from './components/MeetFrame';
@@ -318,6 +318,7 @@ function MeetingWarnings() {
 function SidePanel() {
   const ctx = useMeetingContext();
   const open = ctx.panel !== 'none';
+  const reduceMotion = useReducedMotion();
 
   return (
     <AnimatePresence>
@@ -329,20 +330,20 @@ function SidePanel() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: reduceMotion ? 0 : 0.14 }}
             onClick={() => ctx.setPanel('none')}
             className="absolute inset-0 z-10 cursor-default bg-background/40 lg:hidden"
           />
           <motion.aside
-            initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 300, opacity: 1 }}
-            exit={{ width: 0, opacity: 0 }}
-            transition={{ duration: 0.22, ease: EASE }}
+            initial={reduceMotion ? false : { x: 12, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={reduceMotion ? undefined : { x: 6, opacity: 0, transition: { duration: 0.12 } }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: EASE }}
             aria-label={panelLabel(ctx.panel)}
             data-panel={ctx.panel}
             className="room-side-panel absolute inset-y-0 right-0 z-20 flex shrink-0 flex-col overflow-hidden"
           >
-            <div className="room-side-panel-inner flex max-h-full min-h-0 w-[min(300px,calc(100vw-24px))] flex-col">
+            <div className="room-side-panel-inner flex max-h-full min-h-0 w-full flex-col">
               <div className="room-side-panel-header flex shrink-0 items-center justify-between">
                 <h2>{panelLabel(ctx.panel)}</h2>
                 <button

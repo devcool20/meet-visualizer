@@ -402,24 +402,30 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
       </Menu.Root></li>)}
     </ul>
     {!docs.length && <p className="vault-empty-note">Drop files here or choose Upload documents above.</p>}
-    {!!docs.length && <form className="vault-preview" onSubmit={preview}>
-      <label>Ask this vault<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
-        placeholder="Compare Q3 revenue" required /></label>
-      <label>Source<Choice aria-label="Source" value={focusedDocument} disabled={asking} onValueChange={value => {
-        setFocusedDocument(value);
-        history.current = [];
-        setAnswer(undefined);
-      }}>
-        <option value="">All ready documents</option>
-        {docs.filter(doc => doc.status === 'ready').map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
-      </Choice></label>
-      <VaultChartSelect value={chartPreference} onChange={setChartPreference} />
-      <button className="ink-button" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
-        {asking ? 'Searching…' : 'Preview answer'} <ArrowRight size={16} />
-      </button>
-    </form>}
+    {(docs.length > 0 || asking || answer) && <section className="vault-query" aria-labelledby="vault-query-title">
+      <h3 id="vault-query-title">Preview an answer</h3>
+      {docs.length > 0 && <form className="vault-preview" onSubmit={preview}>
+        <label>Ask this vault<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
+          placeholder="Compare Q3 revenue" required /></label>
+        <label>Source<Choice aria-label="Source" value={focusedDocument} disabled={asking} onValueChange={value => {
+          setFocusedDocument(value);
+          history.current = [];
+          setAnswer(undefined);
+        }}>
+          <option value="">All ready documents</option>
+          {docs.filter(doc => doc.status === 'ready').map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
+        </Choice></label>
+        <VaultChartSelect value={chartPreference} onChange={setChartPreference} />
+        <button className="ink-button" disabled={asking || question.trim().length < 2 || !docs.some(doc => doc.status === 'ready')}>
+          {asking ? 'Searching…' : 'Preview answer'} <ArrowRight size={16} />
+        </button>
+      </form>}
+      {(asking || answer) && <AnswerReveal pending={asking} label={progress ? vaultProgressLabel[progress] : 'Preparing the answer'}>
+        {answer && <VaultAnswerView answer={answer} feedbackToken={token} />}
+      </AnswerReveal>}
+    </section>}
     {error && <p role="alert">{error}</p>}
-    <details className="mt-4 text-sm">
+    <details className="vault-vocabulary text-sm">
       <summary className="cursor-pointer">My vocabulary</summary>
       <p className="my-2">One shortcut per line, up to 30. Applies to this vault in previews and meetings on this device.</p>
       <textarea className="w-full rounded-xl bg-secondary p-3" aria-label="Vault vocabulary" rows={3}
@@ -437,8 +443,5 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
         } catch { setError('This browser could not save your vocabulary.'); }
       }}>{saved ? 'Saved' : 'Save vocabulary'}</button>
     </details>
-    {(asking || answer) && <AnswerReveal pending={asking} label={progress ? vaultProgressLabel[progress] : 'Preparing the answer'}>
-      {answer && <VaultAnswerView answer={answer} feedbackToken={token} />}
-    </AnswerReveal>}
   </section>;
 }

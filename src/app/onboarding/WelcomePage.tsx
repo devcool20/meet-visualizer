@@ -73,7 +73,7 @@ export default function WelcomePage() {
             {cards.map((card) => (
               <li
                 key={card.id}
-               className="flex flex-col items-center gap-4 rounded-card border border-border bg-background-sunken/50 p-5"
+               className="onboarding-sample flex min-w-0 flex-col items-center gap-4 p-5"
               >
                 <CardPreview spec={card.spec} maxWidth={252} />
                 {card.phrases.length > 0 && (

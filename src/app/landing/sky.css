@@ -64,8 +64,6 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-actions{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:27px}
 .sky-demo{position:relative;width:min(960px,91vw);margin:80px auto 0;isolation:isolate}
 .demo-frame{background:#000;color:#fff;padding:0 10px;border-radius:24px}
-.try-hint{position:absolute;right:94%;top:-57px;display:flex;white-space:nowrap;font:500 18px var(--signal-font);transform:rotate(-8deg);color:var(--signal-violet)}
-.try-hint svg{margin-top:19px;transform:rotate(30deg)}
 .demo-bar,.demo-bottom,.demo-bar span,.demo-dock,.demo-dock>button,.demo-bottom div,.demo-bottom button{display:flex;align-items:center;gap:8px}
 .demo-bar,.demo-bottom{justify-content:space-between;padding:14px 13px;font-size:13px;font-weight:550}
 .demo-bar span+span{color:var(--muted-foreground)}
@@ -147,7 +145,6 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .meadow-links strong{margin-right:auto}
 .field-type{font-weight:830;letter-spacing:-.085em;font-size:20vw;line-height:.85;color:#12363233;overflow:hidden;height:.72em;white-space:nowrap}
 .dark .field-type{color:#fff2}
-@media(max-width:1260px){.try-hint{right:auto;left:2%;font-size:22px}}
 @media(max-width:900px){
   .sky-nav{gap:8px;top:12px;padding:7px 10px 7px 14px}
   .sky-logo{margin-right:auto}
@@ -165,7 +162,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
   .sky-logo{font-size:16px;gap:4px}
   .sky-logo .ell{width:28px}
   #root .sky-nav .ink-button{font-size:12px;padding:0 11px;min-height:34px}
-  #root .sky-nav .ink-button svg,.try-hint,.sky-weather i:nth-of-type(4),.sky-meteors .meteor:nth-child(n+4){display:none}
+  #root .sky-nav .ink-button svg,.sky-weather i:nth-of-type(4),.sky-meteors .meteor:nth-child(n+4){display:none}
   .sky-meteors .meteor:nth-child(1){top:10%;right:4%}
   .sky-meteors .meteor:nth-child(2){top:24%;right:-2%}
   .sky-meteors .meteor:nth-child(3){top:6%;right:12%}
@@ -240,35 +237,6 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-duration:25s;a
 }
 
 .sky-home .field-type{font-size:27vw;letter-spacing:-.045em}
-
-.product-film {
-  position: relative;
-  width: min(1160px, 94vw);
-  margin: clamp(24px, 5vw, 72px) auto 0;
-}
-.product-film > video {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border-radius: 12px;
-}
-#root .product-film-sound {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: #fff;
-  cursor: pointer;
-}
-.product-film-sound > svg { filter: drop-shadow(0 1px 3px #000); }
-.product-film-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* Match the painted edges as well as the layout boxes across both themes. */
 #root #about .sky-actions > a:is(.ink-button,.snow-button) {

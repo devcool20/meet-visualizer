@@ -127,9 +127,9 @@ export function FirstView({
 export const sections = [
   ["Demo", "demo"],
   ["Vaults", "features"],
-  ["Peer mesh", "peer-mesh"],
   ["Screen Ask", "screen-ask"],
   ["Sketchpad", "sketchpad"],
+  ["Peer mesh", "peer-mesh"],
 ];
 
 // Native links and disclosure work even before the React event handlers load.

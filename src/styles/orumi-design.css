@@ -1,0 +1,108 @@
+:root {
+  --orumi-page: #f7f5ef;
+  --orumi-surface: #fffdf9;
+  --orumi-inset: #f0ede6;
+  --orumi-ink: #24232b;
+  --orumi-muted: #615d6b;
+  --orumi-line: #e1dcd3;
+  --orumi-accent: #6644b4;
+  --orumi-focus: #6c43cb;
+  --orumi-radius-panel: 18px;
+  --orumi-radius-control: 10px;
+  --orumi-space-page: clamp(16px, 3.1vw, 44px);
+  --orumi-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --orumi-motion-fast: 140ms;
+  --orumi-motion-panel: 210ms;
+}
+
+.dark {
+  --orumi-page: #18191e;
+  --orumi-surface: #212228;
+  --orumi-inset: #17181d;
+  --orumi-ink: #f5f2fa;
+  --orumi-muted: #b9b4c4;
+  --orumi-line: #363640;
+  --orumi-accent: #c3aafd;
+  --orumi-focus: #c4a5ff;
+}
+
+:where(button, a, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--orumi-focus);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :where(button, a, summary, input, textarea, select, [tabindex]):focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --orumi-motion-fast: 0ms;
+    --orumi-motion-panel: 0ms;
+  }
+}
+
+html[data-motion="reduced"] {
+  --orumi-motion-fast: 0ms;
+  --orumi-motion-panel: 0ms;
+}
+
+.route-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--orumi-space-page);
+  background: var(--orumi-page);
+  color: var(--orumi-ink);
+}
+
+.route-loading-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--orumi-muted);
+  font-size: 14px;
+  font-weight: var(--weight-control);
+}
+
+.route-loading-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--orumi-accent);
+}
+
+.route-message {
+  display: grid;
+  width: min(100%, 420px);
+  gap: 14px;
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--orumi-line);
+  border-radius: var(--orumi-radius-panel);
+  background: var(--orumi-surface);
+}
+
+.route-message h1 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 32px);
+  line-height: 1.12;
+  font-weight: var(--weight-heading);
+  letter-spacing: -.045em;
+}
+
+.route-message p {
+  margin: 0;
+  color: var(--orumi-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.route-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}

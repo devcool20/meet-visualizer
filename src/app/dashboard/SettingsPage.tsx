@@ -90,7 +90,7 @@ function SettingsSection({
         </h2>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      <Surface className="px-6">{children}</Surface>
+      <Surface className="dashboard-panel px-4 sm:px-6">{children}</Surface>
     </section>
   );
 }

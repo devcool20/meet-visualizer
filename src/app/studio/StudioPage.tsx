@@ -16,6 +16,8 @@ import { getApiClient } from '@/lib/api';
 import { useAuth } from '@/app/auth/AuthContext';
 import { Button } from '@/app/components/ui/button';
 import { Input } from '@/app/components/ui/input';
+import { EASE, useReducedMotion } from '@/app/motion';
+import './studio.css';
 import {
   Dialog,
   DialogContent,
@@ -44,6 +46,7 @@ const QUICK_TOPICS = [
 
 export default function StudioPage() {
   const { getAccessToken } = useAuth();
+  const reduceMotion = useReducedMotion();
 
   const [activeCard, setActiveCard] = useState<CardSpec | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -310,7 +313,7 @@ export default function StudioPage() {
     // below is a token rather than a raw hex or a stock Tailwind grey.
     <div className="studio flex min-h-screen w-full flex-col bg-background text-foreground">
       {/* ── Studio Header ── */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card/90 px-[var(--gutter)] py-3 backdrop-blur-md">
+      <header className="studio-header flex flex-wrap items-center justify-between gap-3 px-[var(--gutter)] py-3">
         <div className="flex items-center gap-4">
           <Link to="/" className="flex items-center gap-2 text-foreground transition-opacity hover:opacity-75">
             <Wordmark size="sm" className="block" />
@@ -337,7 +340,7 @@ export default function StudioPage() {
 
           {/* Position selector */}
           <div
-            className="flex items-center gap-0.5 rounded-lg border border-border bg-accent/60 p-0.5 text-xs"
+            className="studio-position flex items-center gap-0.5 rounded-full p-0.5 text-xs"
             role="group"
             aria-label="Card position"
           >
@@ -347,11 +350,7 @@ export default function StudioPage() {
                 type="button"
                 onClick={() => setPositionMode(mode)}
                 aria-pressed={positionMode === mode}
-                className={`rounded-md px-2.5 py-1 capitalize transition-all duration-200 ${
-                  positionMode === mode
-                    ? "bg-brand font-medium text-white"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className="rounded-full px-2.5 py-1 capitalize"
               >
                 {mode}
               </button>
@@ -369,9 +368,9 @@ export default function StudioPage() {
       </header>
 
       {/* ── Main Studio Presenter Stage ── */}
-      <main className="relative flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden px-[var(--gutter)] py-6">
+      <main className="studio-workspace relative flex flex-1 flex-col items-center gap-4 px-[var(--gutter)] py-6">
         {/* Widescreen Video Frame Container */}
-        <div className="relative flex aspect-video w-full max-w-5xl items-center justify-center overflow-hidden rounded-panel border border-border bg-black shadow-lifted">
+        <div className="studio-stage relative flex aspect-video w-full max-w-5xl items-center justify-center overflow-hidden bg-black">
           <video
             ref={videoRef}
             autoPlay
@@ -383,20 +382,21 @@ export default function StudioPage() {
           <div
             className={`absolute inset-y-3 w-[44%] sm:inset-y-8 ${
               effectiveSide === 'left' ? 'left-3 sm:left-8' : 'right-3 sm:right-8'
-            } z-20 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]`}
+            } z-20 studio-card-position`}
           >
             <AnimatePresence mode="wait">
               {isGenerating && (
                 <motion.div
                   key="generating-box"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
+                  initial={reduceMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.14 }}
                   className="flex max-w-full flex-wrap items-center gap-3 rounded-card border border-border bg-black/60 p-4 text-xs shadow-lifted backdrop-blur-xl"
                   role="status"
                 >
                   <Loader2 className="size-4 animate-spin text-brand" strokeWidth={2.2} aria-hidden />
-                  <span>Synthesizing card…</span>
+                  <span>Preparing your card…</span>
                 </motion.div>
               )}
 
@@ -404,10 +404,10 @@ export default function StudioPage() {
                 <motion.div
                   className="h-full w-full"
                   key={activeCard.id || activeCard.title}
-                  initial={{ opacity: 0, scale: 0.92, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, y: -10 }}
-                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.2, ease: EASE }}
                 >
                   <CardPreview spec={activeCard} maxWidth={220} fitHeight />
                 </motion.div>
@@ -415,21 +415,17 @@ export default function StudioPage() {
             </AnimatePresence>
           </div>
 
-          {/* Presenter badge */}
-          <div className="absolute bottom-6 left-6 z-20 flex items-center gap-2 rounded-full border border-border bg-black/60 px-3 py-1.5 text-xs text-foreground backdrop-blur-md">
-            <StatusDot tone="brand" pulse />
-            <span>Studio broadcaster</span>
-          </div>
         </div>
 
         {cameraError && <StatusMessage tone="neutral" className="w-full max-w-3xl">{cameraError} <button type="button" className="underline" onClick={() => setMediaAttempt((n) => n + 1)}>Try again</button></StatusMessage>}
         {/* ── Studio Bottom Controls ── */}
-        <div className="w-full max-w-3xl space-y-3">
+        <div className="studio-controls w-full max-w-3xl space-y-3">
           {/* Live Voice Indicator */}
           {isListening && (
             <motion.div
-              initial={{ opacity: 0, y: 4 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.16 }}
               className="flex items-center gap-3 rounded-xl border border-warning-border bg-warning-surface px-3 py-2.5 text-xs text-foreground shadow-brand"
               role="status"
             >

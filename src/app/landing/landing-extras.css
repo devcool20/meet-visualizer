@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Landing Extras: Exact 5-Section Alternation, Clean Peer-to-Peer Mesh,
+   Landing Extras: Peer-to-Peer Mesh,
    Clean ScreenAsk, Exact Meeting Card UI, Meadow Flowers, Sparkling Wordmark
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -14,58 +14,6 @@
   .signal-home.sky-home #demo {
     scroll-margin-top: 76px;
   }
-}
-
-/* ── 1. Exact Alternating Layout ───────────────────────────────────────────
-   Row 1: #features   (Your reports)  -> Text LEFT   | Report RIGHT (original)
-   Row 2: #voice      (Ask anything)  -> Visual LEFT | Text RIGHT
-   Row 3: #peer-mesh  (Peer to peer)  -> Text LEFT   | Mesh RIGHT
-   Row 4: #screen-ask (Screen Ask)    -> Visual LEFT | Text RIGHT
-   Row 5: #sketchpad  (Draw the idea) -> Text LEFT   | Sketchpad RIGHT
-   ─────────────────────────────────────────────────────────────────────────── */
-.signal-home.sky-home .sr-hero {
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
-  gap: clamp(28px, 4vw, 56px);
-  align-items: center;
-  width: var(--inner);
-  max-width: var(--inner);
-  margin: 0 auto;
-}
-.signal-home.sky-home .sr-hero-copy {
-  order: 2;
-  justify-self: center;
-  align-self: center;
-  width: 100%;
-  max-width: 39ch;
-  padding: 0;
-}
-.signal-home.sky-home .listening-hero .listening-plate {
-  order: 1;
-  width: 100%;
-  max-width: 500px;
-  justify-self: start;
-  margin: 0;
-}
-
-.sky-home .peer-mesh-story {
-  grid-template-columns: 0.82fr 1.18fr;
-}
-.sky-home .peer-mesh-copy {
-  order: 0;
-}
-
-.sky-home .screen-ask-story {
-  grid-template-columns: 1.18fr 0.82fr;
-}
-.sky-home .screen-ask-copy {
-  order: 2;
-}
-
-.sky-home .sr-sketch-section {
-  grid-template-columns: 0.88fr 1.12fr;
-}
-.sky-home .sr-sketch-copy {
-  order: 0;
 }
 
 .sky-home :is(.peer-mesh-copy, .screen-ask-copy) > p {

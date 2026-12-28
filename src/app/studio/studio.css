@@ -1,0 +1,53 @@
+.studio .studio-header {
+  background: var(--orumi-surface, var(--card));
+  border-bottom: 1px solid var(--orumi-line, var(--border));
+}
+
+.studio .studio-workspace {
+  justify-content: safe center;
+  background: var(--orumi-page, var(--background));
+}
+
+.studio-stage {
+  border: 1px solid var(--orumi-line, var(--border));
+  border-radius: var(--orumi-radius-panel, 24px);
+}
+
+.studio .studio-position {
+  color: var(--orumi-muted, var(--muted-foreground));
+  background: var(--orumi-inset, var(--secondary));
+  border: 1px solid var(--orumi-line, var(--border));
+}
+
+.studio-position button {
+  min-height: 30px;
+  transition: background-color var(--orumi-motion-fast, 140ms), color var(--orumi-motion-fast, 140ms);
+}
+
+.studio-position button[aria-pressed="true"] {
+  background: var(--orumi-surface, var(--card));
+  color: var(--orumi-ink, var(--foreground));
+  box-shadow: 0 1px 2px #0002;
+}
+
+.studio-card-position {
+  transition: inset var(--orumi-motion-panel, 220ms) var(--orumi-ease-out, ease-out);
+}
+
+.studio-controls {
+  background: var(--orumi-surface, var(--card));
+  border: 1px solid var(--orumi-line, var(--border));
+  border-radius: var(--orumi-radius-panel, 24px);
+  padding: clamp(12px, 2.5vw, 20px);
+}
+
+.studio-controls form > input { min-width: 0; }
+
+@media (max-height: 740px) {
+  .studio .studio-workspace { justify-content: flex-start; }
+  .studio .studio-stage { max-width: min(100%, 80vh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio :is(.studio-card-position, .studio-position button) { transition: none; }
+}

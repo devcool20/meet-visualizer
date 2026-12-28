@@ -1,66 +1,90 @@
-import { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import { Captions, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { InkHeading } from "./InkHeading";
 
 export function ProductFilm() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const captionsRef = useRef<HTMLTrackElement>(null);
+  const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [captions, setCaptions] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    let inView = false;
-    let tryMobileSound = matchMedia("(max-width: 650px)").matches;
-    let active = true;
-    const sync = () => {
-      if (inView && !document.hidden) {
-        if (tryMobileSound) {
-          tryMobileSound = false;
-          video.muted = false;
-          void video.play().then(() => {
-            if (active) setMuted(video.muted);
-          }).catch(() => {
-            if (!active || !video.paused) return;
-            video.muted = true;
-            setMuted(true);
-            if (inView && !document.hidden) void video.play().catch(() => {});
-          });
-        } else {
-          void video.play().catch(() => {});
-        }
-      } else {
-        video.pause();
-      }
+    const observer = typeof IntersectionObserver === "undefined"
+      ? undefined
+      : new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) video.pause();
+        });
+    const pauseWhenHidden = () => {
+      if (document.hidden) video.pause();
     };
-    const threshold = .100001;
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting && entry.intersectionRatio > .1;
-      sync();
-    }, { threshold });
-    observer.observe(video);
-    document.addEventListener('visibilitychange', sync);
+    observer?.observe(video);
+    document.addEventListener("visibilitychange", pauseWhenHidden);
     return () => {
-      active = false;
-      observer.disconnect();
-      document.removeEventListener('visibilitychange', sync);
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", pauseWhenHidden);
       video.pause();
     };
   }, []);
 
-  return (
-    <section className="product-film" aria-label="Orumi product video">
-      <video ref={videoRef} src="/orumi-product-demo.mp4?v=final-60fps" poster="/orumi-product-demo.webp?v=final-60fps"
-        muted={muted} playsInline loop preload="none" width={1920} height={1080} />
-      <button type="button" className="product-film-sound" aria-label={muted ? 'Unmute video' : 'Mute video'}
-        onClick={() => {
-          const video = videoRef.current;
-          if (!video) return;
-          video.muted = !video.muted;
-          setMuted(video.muted);
-          void video.play().catch(() => {});
+  function togglePlayback() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play().catch(() => setPlaying(false));
+    } else {
+      video.pause();
+    }
+  }
 
-        }}>
-        {muted ? <VolumeX size={24} aria-hidden /> : <Volume2 size={24} aria-hidden />}
-      </button>
+  function toggleCaptions() {
+    const track = captionsRef.current?.track;
+    if (!track) return;
+    const next = track.mode !== "showing";
+    track.mode = next ? "showing" : "hidden";
+    setCaptions(next);
+  }
+
+  return (
+    <section className="product-film" aria-labelledby="product-film-title">
+      <div className="product-film-copy">
+        <InkHeading id="product-film-title">See it in a call.</InkHeading>
+        <p>Follow a question from the conversation to the report, then try it in the sample meeting below.</p>
+      </div>
+      <div className="product-film-player">
+        <video
+          ref={videoRef}
+          src="/orumi-product-demo.mp4?v=final-60fps"
+          poster="/orumi-product-demo.webp?v=final-60fps"
+          muted={muted}
+          playsInline
+          preload="none"
+          width={1920}
+          height={1080}
+          aria-label="Orumi product video"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+        >
+          <track ref={captionsRef} kind="captions" label="English" srcLang="en" src="/orumi-product-demo.en.vtt" />
+        </video>
+        <div className="product-film-controls" role="group" aria-label="Video controls">
+          <button type="button" onClick={togglePlayback}>
+            {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+            {playing ? "Pause film" : "Play film"}
+          </button>
+          <div>
+            <button type="button" aria-label={muted ? "Unmute film" : "Mute film"} onClick={() => setMuted(!muted)}>
+              {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+            </button>
+            <button type="button" aria-label="English captions" aria-pressed={captions} onClick={toggleCaptions}>
+              <Captions aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

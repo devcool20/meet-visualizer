@@ -15,6 +15,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
+import { EASE, useReducedMotion } from '@/app/motion';
+import { AudioLines, History, Mic, PanelTop, ScanLine } from 'lucide-react';
+import './meet-addon.css';
 import { CardPreview } from '@/app/components/CardPreview';
 import type { CardSpec } from '@stash/card-spec';
 import {
@@ -292,317 +295,176 @@ export default function MeetAddonApp() {
   };
 
   const isMainStage = sessionState.frameType === 'MAIN_STAGE';
+  const reduceMotion = useReducedMotion();
 
   return (
-    <div
-      className="min-h-screen w-full flex flex-col text-foreground select-none"
-      style={{
-        background: isMainStage ? 'var(--foreground)' : 'var(--background)',
-        fontFamily: "var(--signal-font)",
-      }}
-    >
-      {/* ── Top Bar / Header ── */}
-      <header
-        className="px-4 py-3 flex items-center justify-between border-b"
-        style={{
-          borderColor: isMainStage ? 'rgba(255,255,255,0.08)' : 'rgba(26,21,18,0.06)',
-          background: isMainStage ? 'rgba(26,21,18,0.95)' : 'rgba(255,255,255,0.85)',
-          backdropFilter: 'blur(12px)',
-        }}
-      >
-        <div className="flex items-center gap-2.5">
-          <span
-            className="w-2.5 h-2.5 rounded-full"
-            style={{
-              background: engineStatus === 'connected' ? '#22c55e' : engineStatus === 'connecting' ? 'var(--accent-brand)' : '#ef4444',
-            }}
-          />
-          <div>
-            <h1
-              className="text-xs font-semibold tracking-wide uppercase"
-              style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}
-            >
-              Orumi
-            </h1>
-            <span className="text-[10px]" style={{ color: isMainStage ? '#9CA3AF' : 'var(--muted-foreground)' }}>
-              {sessionState.isMeetContext ? `Google Meet · ${sessionState.meetingCode || 'Live'}` : 'Standalone Studio'}
-            </span>
-          </div>
+    <div className="meet-addon" data-stage={isMainStage}>
+      <header className="meet-addon-header">
+        <div className="meet-addon-identity">
+          <h1>Orumi</h1>
+          <p>{sessionState.isMeetContext ? 'Google Meet' : 'Standalone'}
+            {sessionState.isMeetContext && sessionState.meetingCode && <> · <code>{sessionState.meetingCode}</code></>}
+          </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          {/* Frame Type Badge */}
-          <span
-            className="text-[10px] px-2 py-0.5 rounded-full font-medium"
-            style={{
-              background: isMainStage ? 'rgba(251,133,0,0.2)' : 'rgba(26,21,18,0.06)',
-              color: isMainStage ? 'var(--accent-brand)' : 'var(--muted-foreground)',
-            }}
-          >
-            {isMainStage ? 'Main Stage' : 'Side Panel'}
+        <div className="meet-addon-header-actions">
+          <span className="meet-addon-status" data-connection={engineStatus} role="status">
+            <i aria-hidden="true" />
+            {engineStatus === 'connected' ? 'Connected' : engineStatus === 'error' ? 'Disconnected' : 'Connecting'}
           </span>
-
-          {!isMainStage && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handlePromoteToMainStage}
-              className="text-[11px] h-7 px-2.5 border-[#fb8500]/40 text-[#fb8500] hover:bg-brand/10"
-              title="Expand to meeting main stage for all participants"
-            >
-              Expand to Stage
-            </Button>
-          )}
-
-          {isMainStage && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setSessionState((prev) => ({ ...prev, frameType: 'SIDE_PANEL' }))}
-              className="text-[11px] h-7 px-2 text-muted-foreground border-border-strong hover:bg-white/10"
-            >
-              Side View
-            </Button>
-          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={isMainStage
+              ? () => setSessionState((prev) => ({ ...prev, frameType: 'SIDE_PANEL' }))
+              : handlePromoteToMainStage}
+          >
+            <PanelTop aria-hidden="true" />
+            {isMainStage ? 'Side view' : 'Expand to stage'}
+          </Button>
         </div>
       </header>
 
-      {/* ── Main Workspace Body ── */}
-      <main className="flex-1 flex flex-col p-4 overflow-y-auto max-w-4xl mx-auto w-full">
-        {/* Dynamic Card Display Area */}
-        <div className="flex-1 flex flex-col items-center justify-center min-h-[340px] relative py-2">
-          <AnimatePresence mode="wait">
-            {isGenerating && (
+      <main className="meet-addon-workspace">
+        <section className="meet-addon-stage" aria-label="Meeting card" aria-busy={isGenerating}>
+          <AnimatePresence initial={false} mode="wait">
+            {isGenerating ? (
               <motion.div
-                key="generating"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="flex flex-col items-center justify-center p-6 rounded-2xl text-center space-y-3"
-                style={{
-                  background: isMainStage ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.6)',
-                  backdropFilter: 'blur(16px)',
-                  border: isMainStage ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(26,21,18,0.06)',
-                  width: isMainStage ? '360px' : '280px',
-                  maxWidth: '100%',
-                }}
+                key="pending"
+                initial={reduceMotion ? false : { opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.16 }}
+                className="meet-addon-stage-message"
+                role="status"
               >
-                <div className="w-8 h-8 rounded-full border-2 border-[#fb8500] border-t-transparent animate-spin" />
-                <p className="text-xs font-medium" style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
-                  Synthesizing card…
-                </p>
-                <p className="text-[11px]" style={{ color: isMainStage ? '#9CA3AF' : 'var(--muted-foreground)' }}>
-                  Grounding entity details via Drive & Wikipedia
-                </p>
+                <AudioLines aria-hidden="true" />
+                <h2>Preparing your card…</h2>
               </motion.div>
-            )}
-
-            {!isGenerating && activeCard && (
+            ) : activeCard ? (
               <motion.div
                 key={activeCard.id || activeCard.title}
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="flex justify-center w-full"
+                initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.2, ease: EASE }}
+                className="meet-addon-result"
               >
-                <CardPreview
-                  spec={activeCard}
-                  maxWidth={isMainStage ? 358 : 280}
-                />
+                <CardPreview spec={activeCard} maxWidth={isMainStage ? 358 : 280} />
               </motion.div>
-            )}
-
-            {!isGenerating && !activeCard && (
+            ) : (
               <motion.div
-                key="empty-state"
-                initial={{ opacity: 0 }}
+                key="empty"
+                initial={reduceMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="text-center p-6 rounded-2xl space-y-2 max-w-sm"
-                style={{
-                  background: isMainStage ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.4)',
-                  border: isMainStage ? '1px dashed rgba(255,255,255,0.1)' : '1px dashed rgba(26,21,18,0.1)',
-                }}
+                transition={{ duration: reduceMotion ? 0 : 0.14 }}
+                className="meet-addon-stage-message"
               >
-                <div className="w-10 h-10 rounded-full mx-auto flex items-center justify-center bg-brand/10 text-[#fb8500] text-lg font-bold">
-                  🎛️
-                </div>
-                <h3 className="text-sm font-semibold" style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
-                  Ready for Presentation
-                </h3>
-                <p className="text-xs" style={{ color: isMainStage ? '#9CA3AF' : 'var(--muted-foreground)' }}>
-                  Hold the button below or speak naturally to materialize visual cards into Google Meet.
-                </p>
+                <ScanLine aria-hidden="true" />
+                <h2>Your answer appears here</h2>
+                <p>Speak or type a topic to make a card.</p>
               </motion.div>
             )}
           </AnimatePresence>
+        </section>
 
-          {errorMessage && (
-            <div className="mt-3 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-1.5 text-xs text-destructive">
-              {errorMessage}
-            </div>
-          )}
-        </div>
-
-        {/* ── Hold-to-Talk / Interaction Control Footer ── */}
-        <div className="mt-auto space-y-3 pt-3">
-          {/* Live Speech HUD Bar */}
+        <section className="meet-addon-controls" aria-label="Ask in this meeting">
+          {errorMessage && <p className="meet-addon-error" role="alert">{errorMessage}</p>}
           {isListening && (
-            <motion.div
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="p-3 rounded-xl flex items-center gap-3 border shadow-sm"
-              style={{
-                background: isMainStage ? 'rgba(251,133,0,0.15)' : 'var(--secondary)',
-                borderColor: 'var(--accent-brand)',
-              }}
-            >
-              <span className="w-2.5 h-2.5 rounded-full bg-brand animate-pulse" />
-              <div className="flex-1 text-xs">
-                <span className="font-semibold text-[#fb8500]">Listening: </span>
-                <span style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
-                  {interimTranscript || 'Speak topic, entity, or metric…'}
-                </span>
-              </div>
-            </motion.div>
+            <p className="meet-addon-listening" role="status">
+              <AudioLines aria-hidden="true" />
+              <span>{interimTranscript || 'Listening…'}</span>
+            </p>
           )}
-
-          {/* Controls: Voice Button & Topic Text Input */}
-          <div className="flex items-center gap-2">
+          <div className="meet-addon-action-row">
             <button
-              onMouseDown={startListening}
-              onMouseUp={stopListening}
-              onTouchStart={startListening}
-              onTouchEnd={stopListening}
-              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-xs transition-all flex-1 select-none ${
-                isListening
-                  ? 'bg-brand text-white shadow-lg scale-[0.98]'
-                  : 'bg-[#1A1512] text-white hover:bg-[#2D2520] active:scale-[0.98]'
-              }`}
-              style={{
-                boxShadow: isListening ? '0 0 20px rgba(251,133,0,0.5)' : 'none',
+              type="button"
+              className="meet-addon-speak"
+              aria-pressed={isListening}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                startListening();
               }}
+              onPointerUp={stopListening}
+              onPointerCancel={stopListening}
+              onLostPointerCapture={stopListening}
+              onKeyDown={(event) => {
+                if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+                  event.preventDefault();
+                  startListening();
+                }
+              }}
+              onKeyUp={(event) => {
+                if (event.key === ' ' || event.key === 'Enter') {
+                  event.preventDefault();
+                  stopListening();
+                }
+              }}
+              onBlur={stopListening}
             >
-              <span>{isListening ? '🎙️ Release to Generate' : '🎙️ Hold to Speak'}</span>
-              <kbd className="text-[10px] px-1.5 py-0.5 rounded bg-white/20 font-mono">
-                Alt+Shift+Space
-              </kbd>
+              <Mic aria-hidden="true" />
+              <span>{isListening ? 'Release to generate' : 'Hold to speak'}</span>
+              <kbd>Alt⇧Space</kbd>
             </button>
-
             {cardHistory.length > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowHistory(!showHistory)}
-                className="h-10 px-3 text-xs"
-                style={{
-                  color: isMainStage ? 'var(--background)' : 'var(--foreground)',
-                  borderColor: isMainStage ? 'rgba(255,255,255,0.15)' : 'rgba(26,21,18,0.1)',
-                }}
-              >
+              <Button type="button" variant="outline" onClick={() => setShowHistory(!showHistory)}
+                aria-expanded={showHistory} aria-controls={showHistory ? 'meet-addon-history' : undefined}>
+                <History aria-hidden="true" />
                 Cards ({cardHistory.length})
               </Button>
             )}
           </div>
 
-          {/* Quick Query Input Bar */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (manualInput.trim()) {
-                void handleGenerate(manualInput);
-                setManualInput('');
-              }
-            }}
-            className="flex items-center gap-2"
-          >
+          <form className="meet-addon-action-row" onSubmit={(event) => {
+            event.preventDefault();
+            if (manualInput.trim()) {
+              void handleGenerate(manualInput);
+              setManualInput('');
+            }
+          }}>
             <Input
               type="text"
-              placeholder="Or type a topic: e.g. Ranbir Kapoor, Q2 Revenue, Fable 5…"
+              aria-label="Topic to generate a card"
+              placeholder="Type a topic"
               value={manualInput}
-              onChange={(e) => setManualInput(e.target.value)}
-              className="text-xs h-9"
-              style={{
-                background: isMainStage ? 'rgba(255,255,255,0.06)' : 'var(--card)',
-                color: isMainStage ? 'var(--background)' : 'var(--foreground)',
-                borderColor: isMainStage ? 'rgba(255,255,255,0.15)' : 'rgba(26,21,18,0.1)',
-              }}
+              onChange={(event) => setManualInput(event.target.value)}
             />
-            <Button
-              type="submit"
-              size="sm"
-              disabled={!manualInput.trim() || isGenerating}
-              className="h-9 px-3 text-xs bg-brand hover:bg-[#ea7700] text-white"
-            >
-              Send
-            </Button>
+            <Button type="submit" disabled={!manualInput.trim() || isGenerating}>Send</Button>
           </form>
 
-          {/* Topic Suggestion Chips */}
-          <div className="flex items-center gap-1.5 flex-wrap pt-1">
-            <span className="text-[10px] text-muted-subtle mr-1">Try:</span>
+          <div className="meet-addon-topics" aria-label="Example topics" role="group">
             {QUICK_TOPICS.map((topic) => (
-              <button
-                key={topic.label}
-                type="button"
-                onClick={() => void handleGenerate(topic.prompt)}
-                className="text-[10px] px-2 py-0.5 rounded-md border transition-colors hover:border-[#fb8500] hover:text-[#fb8500]"
-                style={{
-                  background: isMainStage ? 'rgba(255,255,255,0.04)' : 'rgba(26,21,18,0.03)',
-                  borderColor: isMainStage ? 'rgba(255,255,255,0.08)' : 'rgba(26,21,18,0.06)',
-                  color: isMainStage ? '#D1D5DB' : 'var(--muted-foreground)',
-                }}
-              >
+              <button key={topic.label} type="button" onClick={() => void handleGenerate(topic.prompt)}>
                 {topic.label}
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* ── Card History Drawer ── */}
         {showHistory && cardHistory.length > 0 && (
-          <div
-            className="mt-4 p-3 rounded-xl border space-y-2"
-            style={{
-              background: isMainStage ? 'rgba(255,255,255,0.04)' : 'rgba(26,21,18,0.02)',
-              borderColor: isMainStage ? 'rgba(255,255,255,0.1)' : 'rgba(26,21,18,0.08)',
-            }}
-          >
-            <div className="flex flex-wrap items-center justify-between">
-              <span className="text-xs font-semibold" style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
-                Recent Meeting Cards
-              </span>
-              <button
-                onClick={() => setShowHistory(false)}
-                className="text-[11px] text-muted-subtle hover:text-muted-foreground"
-              >
-                Close
-              </button>
+          <section className="meet-addon-history" id="meet-addon-history" aria-labelledby="meet-addon-history-label">
+            <div className="meet-addon-history-header">
+              <h2 id="meet-addon-history-label">Recent cards</h2>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowHistory(false)}>Close</Button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="meet-addon-history-grid">
               {cardHistory.map((card) => (
                 <button
                   key={card.id || card.title}
+                  type="button"
                   onClick={() => {
                     setActiveCard(card);
                     meetAddonManager.broadcastCard(card, 'Presenter');
                   }}
-                  className="text-left p-2 rounded-lg border text-xs transition-colors hover:border-[#fb8500]"
-                  style={{
-                    background: isMainStage ? 'rgba(255,255,255,0.03)' : 'var(--card)',
-                    borderColor: isMainStage ? 'rgba(255,255,255,0.08)' : 'rgba(26,21,18,0.06)',
-                  }}
                 >
-                  <p className="font-semibold truncate" style={{ color: isMainStage ? 'var(--background)' : 'var(--foreground)' }}>
-                    {card.title}
-                  </p>
-                  {card.subtitle && (
-                    <p className="text-[10px] truncate text-muted-subtle">{card.subtitle}</p>
-                  )}
+                  <strong>{card.title}</strong>
+                  {card.subtitle && <span>{card.subtitle}</span>}
                 </button>
               ))}
             </div>
-          </div>
+          </section>
         )}
       </main>
     </div>

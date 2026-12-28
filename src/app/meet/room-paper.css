@@ -1,32 +1,207 @@
-/* Paper surfaces in the lobby, private preview and post-call view. */
-.native-room .flow-header { padding:0; margin:0 auto !important; width:min(1150px,92%); border:0; border-bottom:1px solid var(--border-strong); border-radius:0; background:transparent; min-height:80px; }
-.native-room .flow-header > :last-child { font-size:14px; color:var(--signal-violet); }
-.native-room .entry-intro h1 { font-weight:520; font-size:clamp(44px,5.55vw,82px); }
-.entry-intro em { margin-left:.09em; color:var(--signal-violet); font-style:normal; }
-.native-room .entry-intro p { max-width:36ch; line-height:1.55; font-size:clamp(16px,1.35vw,20px); }
-.native-room :is(.entry-door,.preflight-setup) { border:1px solid var(--border-strong); border-radius:22px; background:var(--card); box-shadow:0 5px 0 -1px #e9dfed,0 6px 0 #cebed7; }
-.native-room .entry-door h2 { margin-top:0; }
-.native-room :is(.entry-door,.preflight-setup) :is(label,small,.entry-or,#code-guidance) { font-size:13px; line-height:1.5; color:var(--muted-foreground); }
-.native-room :is(.entry-door,.preflight-setup) :is(input:not([type=checkbox]),select) { background:var(--card); font-size:16px; }
-.native-room :is(.flow-primary,.flow-secondary) { font-size:15px; border-radius:999px; min-height:48px; }
-.native-room .preflight-heading h1 { font-size:clamp(32px,3.6vw,56px); margin:0 0 20px; }
-.native-room .preflight-preview { border-radius:24px; overflow:hidden; }
-.native-room .preflight-setup h2 { font-size:30px; margin-block:0; }
-.native-room .preflight-device-buttons > button { min-height:42px; border-radius:12px; }
-.native-room .preflight-device-buttons > button[aria-pressed=false] { background:#f8e5e6; color:#8a344c; }
-.native-room .after-meeting > .paper-scene { display:block; margin:0 auto; width:min(405px,84vw); }
-.native-room .after-meeting h1 { font-size:clamp(36px,5vw,68px); }
-.native-room :is(button,a,summary):focus-visible { outline: none; }
-@media(max-width:680px){
-  .native-room .flow-header { min-height:64px; gap:8px; }
-  .native-room .flow-header .room-brand { font-size:19px; gap:5px; }
-  .native-room .flow-header > :last-child { font-size:12px; }
-  .native-room .entry-layout { display:flex; flex-direction:column; width:min(92%,460px); gap:16px; padding:20px 0; }
-  .entry-intro .paper-scene { max-width:230px; margin:4px auto 0; }
-  .native-room .entry-intro { text-align:center; }
-  .native-room .entry-intro > p { display:none; }
-  .native-room .entry-door { padding:20px; width:100%; }
-  .native-room .entry-door h2 { font-size:26px; }
-  .native-room .preflight-layout { display:flex; flex-direction:column; gap:20px; }
-  .native-room :is(.preflight-camera,.preflight-setup) { width:100%; min-width:0; }
+/* Shared page frame for the lobby, device check, notices and call outcome. */
+#root .native-room:is(.meeting-entry, .meeting-ended, .meeting-notice-flow) {
+  background: var(--orumi-page, var(--background));
+  color: var(--orumi-ink, var(--foreground));
+  overflow-y: auto;
+}
+
+#root .native-room.meeting-entry {
+  background: radial-gradient(ellipse at 10% 0%, color-mix(in srgb, var(--orumi-accent, var(--signal-violet)) 8%, transparent), transparent 53%),
+    var(--orumi-page, var(--background));
+}
+
+#root .native-room :is(.flow-header, .flow-bottom) {
+  width: min(var(--orumi-content-width, 1100px), calc(100% - 48px));
+  padding-inline: 0;
+  margin-inline: auto !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+#root .native-room .flow-header {
+  min-height: 72px;
+  margin-top: 0 !important;
+  gap: 12px;
+  border-bottom: 1px solid var(--orumi-line, var(--border));
+}
+
+.native-room .flow-header > :last-child:not(.theme-toggle) {
+  font-size: 13px;
+  color: var(--orumi-ink, var(--foreground));
+}
+
+.native-room :is(.entry-layout, .preflight-layout) {
+  width: min(var(--orumi-content-width, 1100px), calc(100% - 48px));
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(28px, 6vw, 96px);
+  padding-block: clamp(30px, 6vh, 76px);
+}
+
+#root .native-room.meeting-entry .entry-intro h1 {
+  font-size: clamp(42px, 5.2vw, 74px);
+  font-weight: 570;
+  line-height: 1.04;
+  margin: 0 0 14px;
+}
+
+.entry-intro em {
+  margin-left: .06em;
+  font-style: normal;
+}
+
+#root .native-room .entry-intro p {
+  max-width: 34ch;
+  color: var(--orumi-muted, var(--muted-foreground));
+  line-height: 1.55;
+  font-size: clamp(16px, 1.35vw, 20px);
+}
+
+#root .native-room .entry-intro .ell {
+  width: clamp(124px, 15vw, 218px);
+  margin-top: 20px;
+}
+
+#root .native-room :is(.entry-door, .preflight-flow .preflight-setup) {
+  min-width: 0;
+  padding: clamp(21px, 3vw, 34px);
+  border: 1px solid var(--orumi-line, var(--border));
+  border-radius: var(--orumi-radius-panel, 24px);
+  background: var(--orumi-surface, var(--card));
+  box-shadow: 0 16px 38px -30px color-mix(in srgb, var(--orumi-ink, var(--foreground)) 40%, transparent);
+}
+
+#root .native-room :is(.entry-door, .preflight-setup) h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 610;
+  line-height: 1.12;
+  letter-spacing: -.04em;
+}
+
+.entry-host, .entry-door form {
+  display: grid;
+  gap: 10px;
+}
+
+.entry-host > p,
+#root .native-room :is(.entry-door, .preflight-setup) :is(small, #code-guidance) {
+  color: var(--orumi-muted, var(--muted-foreground));
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.entry-host .flow-primary { margin-top: 4px; }
+
+.entry-door form {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid var(--orumi-line, var(--border));
+}
+
+.entry-door form h2 { margin-bottom: 4px; }
+
+#root .native-room .entry-door form label {
+  color: var(--orumi-ink, var(--foreground));
+  font-size: 13px;
+}
+
+#root .native-room :is(.entry-door, .preflight-setup) :is(input:not([type=checkbox]), select) {
+  min-height: 44px;
+  background: var(--orumi-inset, var(--secondary));
+  color: var(--orumi-ink, var(--foreground));
+  font-size: 16px;
+}
+
+#root .native-room .entry-door #code-guidance[data-invalid="true"] { color: var(--destructive); }
+
+.native-room :is(.flow-primary, .flow-secondary) {
+  min-height: 46px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.native-room .preflight-heading h1 {
+  margin: 0 0 16px;
+  font-size: clamp(32px, 3.6vw, 52px);
+}
+
+.native-room .preflight-preview {
+  border-radius: var(--orumi-radius-panel, 24px);
+  overflow: hidden;
+}
+
+.native-room .preflight-device-buttons > button {
+  min-height: 42px;
+  border-radius: 12px;
+}
+
+.native-room .meeting-notice { gap: 14px; }
+
+.native-room .meeting-notice-icon {
+  border-color: var(--orumi-line, var(--border));
+  background: var(--orumi-inset, var(--secondary));
+  color: var(--orumi-accent, var(--signal-violet));
+}
+
+#root .native-room .after-meeting .ell {
+  width: clamp(88px, 16vmin, 150px);
+  margin: 0 auto 7px;
+}
+
+.native-room .after-meeting h1 {
+  font-size: clamp(34px, 5vw, 64px);
+  text-wrap: balance;
+}
+
+.native-room .after-duration { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 740px) {
+  #root .native-room :is(.flow-header, .flow-bottom),
+  .native-room :is(.entry-layout, .preflight-layout) {
+    width: min(calc(100% - 32px), 480px);
+  }
+
+  #root .native-room .flow-header { min-height: 60px; }
+
+  .native-room :is(.entry-layout, .preflight-layout) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding-block: 26px;
+  }
+
+  .native-room .entry-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    text-align: start;
+  }
+
+  #root .native-room.meeting-entry .entry-intro h1 {
+    grid-column: 1;
+    font-size: clamp(30px, 8vw, 46px);
+    margin: 0 0 4px;
+  }
+
+  #root .native-room .entry-intro > p {
+    display: block;
+    grid-column: 1;
+    margin: 0;
+    font-size: 14px;
+  }
+
+  #root .native-room .entry-intro .ell {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    display: block;
+    width: clamp(62px, 19vw, 96px);
+    margin: 0;
+  }
+
+  .native-room :is(.preflight-camera, .preflight-setup) {
+    width: 100%;
+    min-width: 0;
+  }
 }

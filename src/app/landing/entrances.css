@@ -112,7 +112,6 @@
   }
 }
 
-.try-hint[data-visible=false]{visibility:hidden}
 @media(max-width:650px){
   .demo-stage{height:460px}
   .demo-stage .scene-tile:first-child{background:linear-gradient(130deg,#e7d9cd,#c5c2ba)}

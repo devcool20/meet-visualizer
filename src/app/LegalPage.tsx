@@ -1,3 +1,4 @@
+import "./help.css";
 import {Link} from 'react-router';
 
 const privacy=[
@@ -19,13 +20,43 @@ const terms=[
 ['Responsibility and ending use','To the extent allowed by applicable law, Orumi disclaims implied warranties and liability for indirect or consequential losses arising from use of the service. Nothing here excludes rights or liabilities that cannot lawfully be excluded. We may restrict access for misuse or security reasons. You can stop using Orumi and remove your stored documents through the dashboard.'],
 ['Changes and contact','Updated terms will be published here. Material changes apply prospectively as permitted by law. For service questions or complaints, contact the Orumi team through the project support channel linked below.']
 ];
-export default function LegalPage({kind}:{kind:'privacy'|'terms'}){
-const title=kind==='privacy'?'Privacy Policy':'Terms of Service';
-return <div style={{minHeight:'100vh',background:'var(--background)',color:'var(--foreground)',fontFamily:'var(--signal-font, sans-serif)'}}>
-<header style={{maxWidth:800,margin:'0 auto',padding:'28px 24px',display:'flex',justifyContent:'space-between'}}><Link to="/" style={{fontSize:22,fontWeight:650}}>Orumi</Link><Link to="/">Back to home</Link></header>
-<main style={{maxWidth:720,margin:'0 auto',padding:'44px 24px 80px'}}><p style={{fontSize:13,color:'var(--muted-foreground)'}}>Legal · Updated 19 December 2026</p><h1 style={{fontSize:'clamp(30px,6vw,44px)',fontWeight:620,letterSpacing:'-.04em',margin:'12px 0 40px'}}>{title}</h1>
-{(kind==='privacy'?privacy:terms).map(([heading,body])=><section key={heading} style={{marginBottom:30}}><h2 style={{fontSize:19,fontWeight:600,letterSpacing:'-.02em',marginBottom:9}}>{heading}</h2><p style={{fontSize:16,lineHeight:1.75,margin:0}}>{body}</p></section>)}
-<p><a href="https://github.com/devcool20/meet-visualizer/issues">Contact Orumi support</a> · Please keep personal documents and private account details out of public support requests.</p>
-{kind==='privacy'&&<p><a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> · <a href="https://myaccount.google.com/connections">Manage Google access</a></p>}
-</main><footer style={{maxWidth:800,margin:'0 auto',padding:'24px',display:'flex',gap:24,flexWrap:'wrap'}}><Link to="/">Orumi</Link><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Service</Link><Link to="/help">Help</Link></footer></div>;
+export default function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
+  const title = kind === 'privacy' ? 'Privacy Policy' : 'Terms of Service';
+  const sections = kind === 'privacy' ? privacy : terms;
+
+  return (
+    <div className="guide-page legal-page">
+      <header>
+        <Link to="/" className="guide-logo">Orumi</Link>
+        <Link to="/" className="legal-home">Back to home</Link>
+      </header>
+      <main className="legal-document">
+        <h1>{title}</h1>
+        <p className="legal-date">Updated <time dateTime="2026-12-19">19 December 2026</time></p>
+        {sections.map(([heading, body]) => (
+          <section key={heading}>
+            <h2>{heading}</h2>
+            <p>{body}</p>
+          </section>
+        ))}
+        <div className="legal-resources">
+          <p>
+            <a href="https://github.com/devcool20/meet-visualizer/issues">Contact Orumi support</a>
+            {' · Please keep personal documents and private account details out of public support requests.'}
+          </p>
+          {kind === 'privacy' && <p>
+            <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>
+            {' · '}
+            <a href="https://myaccount.google.com/connections">Manage Google access</a>
+          </p>}
+        </div>
+      </main>
+      <footer>
+        <Link to="/">Orumi</Link>
+        <Link to="/privacy" aria-current={kind === 'privacy' ? 'page' : undefined}>Privacy Policy</Link>
+        <Link to="/terms" aria-current={kind === 'terms' ? 'page' : undefined}>Terms of Service</Link>
+        <Link to="/help">Help</Link>
+      </footer>
+    </div>
+  );
 }
