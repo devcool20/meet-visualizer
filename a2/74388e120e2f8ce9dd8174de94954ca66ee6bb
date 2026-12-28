@@ -1,0 +1,16 @@
+src/main.tsx
+  h_19ce13e54ae879 18,118-130,222
+vercel.json
+  h_19ce13e54ae879 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a274388e120e2f8ce9dd8174de94954ca66ee6bb",
+  "prompts": {},
+  "humans": {
+    "h_19ce13e54ae879": {
+      "author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
