@@ -1,15 +1,15 @@
 /* Inline the first screen on / so Chrome can paint before downloading app CSS. */
 #first-view {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro", "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  background: linear-gradient(#83bfff, #f4faff min(600px, 76svh), #f7f5ef calc(100svh + 180px));
-  color: #101114;
+  font-family: "Manrope Variable", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", system-ui, sans-serif;
+  background: linear-gradient(180deg, #7db9ff 0%, #dceeff min(420px, 52svh), #f3f7fc min(680px, 80svh), #f6f7f9 calc(100svh + 180px));
+  color: #16151c;
   --cloud: #fff;
   overflow: clip;
 }
 .dark #first-view {
-  background: linear-gradient(#101d38, #273b69 min(600px, 76svh), #18191e calc(100svh + 180px));
-  color: white;
-  --cloud: #8292cc55;
+  background: linear-gradient(180deg, #0c1730 0%, #1d2e56 min(460px, 58svh), #151929 min(740px, 86svh), #0f1014 calc(100svh + 180px));
+  color: #f4f3f8;
+  --cloud: rgba(130, 152, 214, 0.28);
 }
 #first-view * {
   box-sizing: border-box;
@@ -102,17 +102,17 @@
   padding: 0;
 }
 #first-view h1 {
-  font-size: clamp(64px, 11.3vw, 152px);
-  line-height: 1.08;
-  letter-spacing: -0.044em;
-  font-weight: 500;
-  margin: calc(-0.385em - 5px) 0 0;
+  font-size: clamp(64px, 11.2vw, 152px);
+  line-height: 1.02;
+  letter-spacing: -0.048em;
+  font-weight: 600;
+  margin: calc(-0.36em - 4px) 0 0;
 }
 #first-view p {
-  font-size: clamp(18px, 1.8vw, 25px);
-  font-weight: 560;
-  line-height: 1.32;
-  letter-spacing: -0.04em;
+  font-size: clamp(17px, 1.65vw, 23px);
+  font-weight: 500;
+  line-height: 1.38;
+  letter-spacing: -0.022em;
   margin: 22px auto 0;
   text-wrap: balance;
 }
@@ -188,7 +188,7 @@
   left: 0;
   right: 0;
   margin-inline: auto;
-  width: min(1104px, calc(100% - 32px));
+  width: min(1140px, calc(100% - 32px));
   display: flex;
   align-items: center;
   gap: 12px;
@@ -370,12 +370,12 @@
   justify-items: center;
   align-items: center;
   position: relative;
-  max-width: min(860px, 92vw);
-  margin: 22px auto 0;
-  font-size: clamp(18px, 1.8vw, 25px);
-  font-weight: 560;
-  line-height: 1.32;
-  letter-spacing: -0.04em;
+  max-width: min(820px, 92vw);
+  margin: 20px auto 0;
+  font-size: clamp(17px, 1.65vw, 23px);
+  font-weight: 500;
+  line-height: 1.38;
+  letter-spacing: -0.022em;
   text-wrap: balance;
 }
 @media (max-width: 650px) {

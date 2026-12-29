@@ -8,7 +8,8 @@ import type {
 import { meetingApiBase } from "../meet/lib/meeting-url";
 import { getAnalyticsDistinctId, trackEvent } from "@/lib/analytics";
 import { parseCardSpec, type CardSpec } from "@stash/card-spec";
-import { RoomCard } from "../meet/components/RoomCard";
+import { buildOpenUIAnswerProgram } from "@/lib/openui/fromCardSpec";
+import { OrumiOpenUIRenderer } from "@/lib/openui/OrumiOpenUIRenderer";
 import { Elephant } from "../components/Elephant";
 import "./hero-refinement.css";
 import "./motion-print.css";
@@ -250,7 +251,21 @@ export default function ListeningHero() {
           <figure className="sr-plate listening-plate">
             <div className="try-voice" data-answer={!!card}>
               <Elephant interactive mood={phase==="error"?"failed":phase}/>
-              {card && <div className="voice-answer"><RoomCard card={card} prompt={prompt} onAir/></div>}
+              {card && (
+                <div className="voice-answer">
+                  <OrumiOpenUIRenderer
+                    key={card.id + ":" + card.revision}
+                    compact
+                    streamIn
+                    program={buildOpenUIAnswerProgram({
+                      mode: "compact",
+                      card,
+                      eyebrow: prompt ? prompt.slice(0, 48) : undefined,
+                      visibility: "room",
+                    })}
+                  />
+                </div>
+              )}
             </div>
             <div className="listening-controls">
               <button

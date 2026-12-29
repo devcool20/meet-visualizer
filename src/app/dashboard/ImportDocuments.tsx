@@ -12,7 +12,7 @@ let activeDrive: { owner: string; reader: Awaited<ReturnType<typeof authorizeDri
 type Listing={pending?:boolean;items:{id:string;name:string}[];more:boolean};
 export default function ImportDocuments(){
   const {owner,token,error}=useVaultIdentity(true);
-  if(!owner)return <p role="status">{error||'Opening workspaceâ€¦'}</p>;
+  if(!owner)return <p role="status">{error||'Opening workspace…'}</p>;
   return <Picker key={owner} token={token} owner={owner}/>;
 }
 function Picker({token,owner}:{token:AccessToken;owner:string}){
@@ -70,10 +70,10 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
   useEffect(()=>()=>{generation.current++},[]);
   async function connect(source:string){
     if(source==='drive' && browserDrive){
-      setBusy('Waiting for Googleâ€¦');setMessage('');
+      setBusy('Waiting for Google…');setMessage('');
       try{
         const reader=await authorizeDrive();
-        setBusy('Reading Drive documentsâ€¦');
+        setBusy('Reading Drive documents…');
         const listing=await reader.pick();
         localStorage.setItem('orumi-drive:'+owner,'connected');activeDrive={owner,reader};drive.current=reader;setList(listing);setKey('browser');setProvider(source);
       }catch(e){setMessage((e as Error).message);}
@@ -84,7 +84,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     if(!popup){setMessage('Allow pop-ups to connect your account.');return;}
     popup.opener=null;
     const run=++generation.current;
-    setMessage('');setBusy('Waiting for authorizationâ€¦');
+    setMessage('');setBusy('Waiting for authorization…');
     try{
       const result=await request<{session:string;url:string}>('connect',{provider:source});
       popup.location.replace(result.url);
@@ -102,7 +102,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     finally{popup.close();if(generation.current===run)setBusy('');}
   }
   async function search(more=false){
-    setBusy('Reading documentsâ€¦');setMessage('');
+    setBusy('Reading documents…');setMessage('');
     try{
       const term=more?searched:query;
       setList(drive.current?await drive.current.browse(term,more):await request<Listing>('list',{session:key,query:term,more}));
@@ -127,7 +127,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
     }
     for(const id of selected){
       if(imported.current[id])continue;
-      setBusy('Importing '+(selected.indexOf(id)+1)+' of '+selected.length+'â€¦');
+      setBusy('Importing '+(selected.indexOf(id)+1)+' of '+selected.length+'…');
       try{
         const file=await drive.current?.file(id);
         const added=await vaultRequest<{id:string}>(token,'/'+vault+'/documents',file?

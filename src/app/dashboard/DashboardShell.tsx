@@ -1,4 +1,5 @@
 import { ThemeToggle } from "../components/Appearance";
+import { SpringRail } from "../components/SpringRail";
 import "./dashboard-shell.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
@@ -55,6 +56,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav aria-label="Dashboard" className="dashboard-nav orumi-nav-links flex flex-col gap-0.5">
+      <SpringRail />
       {NAV_ITEMS.filter(item => preview || accountsEnabled || item.to === "/dashboard" || (isGuestVaultEnabled() && item.to === "/dashboard/saved")).map(({ to, label }) => (
         <NavLink
           key={to}

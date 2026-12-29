@@ -30,10 +30,10 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0 flex-1 break-words sm:basis-64">
-        {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-        <h1 className="text-4xl font-medium tracking-[-0.045em]">{title}</h1>
+        {eyebrow && <p className="mb-2 text-xs font-medium tracking-[0.04em] text-[var(--signal-violet)]">{eyebrow}</p>}
+        <h1 className="text-[clamp(1.75rem,3.4vw,2.375rem)] font-semibold leading-[1.1] tracking-[-0.035em]">{title}</h1>
         {description && (
-          <p className="mt-3 max-w-[var(--measure)] text-[0.9375rem] leading-relaxed text-muted-foreground">
+          <p className="mt-2.5 max-w-[var(--measure)] text-[0.9375rem] leading-[1.58] text-muted-foreground">
             {description}
           </p>
         )}

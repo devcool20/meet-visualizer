@@ -1,6 +1,6 @@
-.sky-home.signal-home{--haze:#83bfff;--horizon:#f4faff;--cloud:#fff;--inner:min(1060px,90vw);background:var(--card);color:var(--foreground);overflow:clip}
-.dark .sky-home.signal-home{--haze:#101d38;--horizon:#273b69;--cloud:#8292cc55}
-.signal-home.sky-home main#main{padding-top:0;background:linear-gradient(var(--haze),var(--horizon) 700px,var(--card) 1100px)}
+.sky-home.signal-home{--haze:#7db9ff;--horizon:#eaf4ff;--cloud:#fff;--inner:min(1140px,90vw);background:var(--background);color:var(--foreground);overflow:clip}
+.dark .sky-home.signal-home{--haze:#0c1730;--horizon:#1d2e56;--cloud:rgba(130,152,214,.28)}
+.signal-home.sky-home main#main{padding-top:0;background:linear-gradient(var(--haze),var(--horizon) 700px,var(--background) 1100px)}
 /* The document already reserves the fixed navigation height. */
 .sky-home :is(section,main,#model-bench){scroll-margin-top:0}
 .sky-home #demo{scroll-margin-top:20px}
@@ -8,7 +8,7 @@
 html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-top-guard{position:fixed;z-index:49;top:0;left:0;right:0;height:44px;pointer-events:none;opacity:0;background:transparent;mask-image:linear-gradient(to bottom,#000 68%,transparent);-webkit-mask-image:linear-gradient(to bottom,#000 68%,transparent);transition:opacity 180ms ease,background-color 180ms ease}
 .sky-top-guard[data-scrolled=true]{opacity:1;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.sky-nav{position:fixed;z-index:50;top:20px;left:0;right:0;margin-inline:auto;display:flex;align-items:center;gap:12px;background:var(--glass-bg);background-clip:padding-box;backdrop-filter:blur(20px) saturate(1.28);-webkit-backdrop-filter:blur(20px) saturate(1.28);border-radius:40px;border:0;width:min(1104px,calc(100% - 32px));padding:8px 10px 8px 18px;box-shadow:none;font-size:14px;letter-spacing:-.03em}
+.sky-nav{position:fixed;z-index:50;top:20px;left:0;right:0;margin-inline:auto;display:flex;align-items:center;gap:12px;background:var(--glass-bg);background-clip:padding-box;backdrop-filter:blur(20px) saturate(1.28);-webkit-backdrop-filter:blur(20px) saturate(1.28);border-radius:40px;border:0;width:min(1140px,calc(100% - 32px));padding:8px 10px 8px 18px;box-shadow:none;font-size:14px;letter-spacing:-.03em}
 .sky-nav-slot{display:inline-flex;flex:none;align-items:center}
 .sky-logo,.sky-nav nav{display:flex;align-items:center}
 .sky-logo{font-size:18px;font-weight:720;letter-spacing:-.055em;gap:7px;white-space:nowrap}
@@ -61,9 +61,9 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-weather i:nth-of-type(5){top:35%;left:28%;scale:.6}
 .hero-friend{width:clamp(122px,11.7vw,170px);margin:0 auto;z-index:1;position:relative}
 @keyframes perch{0%{opacity:0;translate:0 -64%;rotate:-10deg;scale:.94}46%{opacity:1;translate:0 3%;rotate:2deg;scale:1.07 .93}72%{translate:0 -5%;rotate:-1deg;scale:.985 1.02}100%{opacity:1;translate:0 0;rotate:0deg;scale:1}}
-.sky-home .sky-hero h1{font:500 clamp(64px,11.3vw,152px)/.95 var(--signal-font);letter-spacing:-.056em;padding-right:.06em;color:#101114}
-.dark .sky-home .sky-hero h1{color:white}
-.sky-home .sky-hero p{font-size:clamp(18px,1.8vw,25px);font-weight:560;line-height:1.32;letter-spacing:-.04em;margin:22px auto 0;text-wrap:balance}
+.sky-home .sky-hero h1{font:600 clamp(64px,11.2vw,152px)/.96 var(--signal-font);letter-spacing:-.048em;padding-right:.06em;color:#16151c}
+.dark .sky-home .sky-hero h1{color:#f4f3f8}
+.sky-home .sky-hero p{font-size:clamp(17px,1.65vw,23px);font-weight:500;line-height:1.38;letter-spacing:-.022em;margin:22px auto 0;text-wrap:balance}
 .sky-actions{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:27px}
 .sky-demo{position:relative;width:min(960px,91vw);margin:80px auto 0;isolation:isolate}
 .demo-frame{background:#000;color:#fff;padding:0 10px;border-radius:24px}
@@ -405,9 +405,10 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-name:cloud-gli
   z-index: 2;
 }
 .sky-home :is(.sky-story,.sr-hero,.sr-sketch-section,.sky-faq) h2.ink-light {
-  font-size: clamp(34px, 3.7vw, 56px);
+  font-size: clamp(34px, 3.7vw, 52px);
   line-height: 1.06;
-  letter-spacing: -.05em;
+  letter-spacing: -.038em;
+  font-weight: 600;
 }
 .sky-home :is(.sky-story>div:first-child,.sr-sketch-copy,.sr-hero-copy)>p:not(.sr-label) {
   font-size: clamp(16px, 1.28vw, 18px);

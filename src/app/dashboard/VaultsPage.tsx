@@ -256,6 +256,7 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
   const [progress, setProgress] = useState<VaultProgress>();
   const [answer, setAnswer] = useState<VaultAnswer>();
   const [revision, setRevision] = useState(0);
+  const [deleteDoc, setDeleteDoc] = useState<VaultDocument>();
   const history = useRef<string[]>([]);
   const documentPath = '/' + vault.id + '/documents';
 
@@ -323,23 +324,29 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
     }
   }
 
-  async function preview(event: FormEvent) {
-    event.preventDefault();
-    if (asking || question.trim().length < 2) return;
+  async function runQuestion(raw: string) {
+    const trimmed = raw.trim();
+    if (asking || trimmed.length < 2) return;
+    setQuestion(trimmed);
     setAsking(true);
     setProgress(undefined);
     setAnswer(undefined);
     setError('');
     try {
-      const result = await askVault(token, vault.id, expandQuestion(owner,vault.id,question.trim()), {
+      const result = await askVault(token, vault.id, expandQuestion(owner, vault.id, trimmed), {
         chartPreference, history: history.current, documentIds: focusedDocument ? [focusedDocument] : undefined,
         onProgress: setProgress,
       });
       setAnswer(result);
-      history.current = [question.trim() + ' | ' + result.card.title + (result.visualization ? ' | ' + result.visualization.measure + ' | ' + result.visualization.series.map(point => point.label).join(', ') : '')];
+      history.current = [trimmed + ' | ' + result.card.title + (result.visualization ? ' | ' + result.visualization.measure + ' | ' + result.visualization.series.map(point => point.label).join(', ') : '')];
     }
     catch (err) { setError((err as Error).message); }
     finally { setAsking(false); }
+  }
+
+  async function preview(event: FormEvent) {
+    event.preventDefault();
+    await runQuestion(question);
   }
 
   const [dropping,setDropping] = useState(false);
@@ -393,14 +400,39 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
         <Menu.Portal><Menu.Content className="choice-list document-menu" side="left" align="center" collisionPadding={12} sideOffset={6}>
         {(doc.status === 'failed' || doc.status === 'ready') && <Menu.Item className="choice-row" disabled={busy} onSelect={() => { setAnswer(undefined); void action(() =>
           vaultRequest(token, documentPath + '/' + doc.id + '/retry', { method: 'POST' })); }}><RefreshCw size={16}/>{doc.status === 'failed' ? 'Retry' : 'Reindex'}</Menu.Item>}
-        <Menu.Item className="choice-row" disabled={busy} onSelect={() => {
-          if (!window.confirm('Delete ' + doc.name + '? This removes the original file and its search index.')) return;
-          setAnswer(undefined);
-          void action(() => vaultRequest(token, documentPath + '/' + doc.id, { method: 'DELETE' }));
-        }}><Trash2 size={16}/>Delete</Menu.Item>
+        <Menu.Item className="choice-row vault-danger" disabled={busy} onSelect={() => setDeleteDoc(doc)}><Trash2 size={16}/>Delete</Menu.Item>
         </Menu.Content></Menu.Portal>
       </Menu.Root></li>)}
     </ul>
+    <Dialog.Root open={!!deleteDoc} onOpenChange={open => { if (!open && !busy) setDeleteDoc(undefined); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="vault-edit-overlay" />
+        <Dialog.Content className="vault-edit-dialog">
+          <Dialog.Title>Delete document?</Dialog.Title>
+          <Dialog.Description>
+            This permanently deletes “{deleteDoc?.name}” and removes it from this vault’s search index.
+          </Dialog.Description>
+          <footer>
+            <Dialog.Close type="button" disabled={busy}>Cancel</Dialog.Close>
+            <button
+              type="button"
+              className="ink-button"
+              data-danger="true"
+              disabled={busy || !deleteDoc}
+              onClick={() => {
+                const target = deleteDoc;
+                if (!target) return;
+                setDeleteDoc(undefined);
+                setAnswer(undefined);
+                void action(() => vaultRequest(token, documentPath + '/' + target.id, { method: 'DELETE' }));
+              }}
+            >
+              Delete file
+            </button>
+          </footer>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
     {!docs.length && <p className="vault-empty-note">Drop files here or choose Upload documents above.</p>}
     {!!docs.length && <form className="vault-preview" onSubmit={preview}>
       <label>Ask this vault<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={260}
@@ -437,8 +469,26 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
         } catch { setError('This browser could not save your vocabulary.'); }
       }}>{saved ? 'Saved' : 'Save vocabulary'}</button>
     </details>
+    {!asking && !answer && docs.some(doc => doc.status === 'ready') && (
+      <div className="ou-followups vault-starters" role="group" aria-label="Suggested questions">
+        {['Summarize the key takeaways', 'Show the main chart', 'List key numbers and trends'].map(prompt => (
+          <button key={prompt} type="button" className="ou-followup-chip" onClick={() => void runQuestion(prompt)}>
+            <span>{prompt}</span>
+          </button>
+        ))}
+      </div>
+    )}
     {(asking || answer) && <AnswerReveal pending={asking} label={progress ? vaultProgressLabel[progress] : 'Preparing the answer'}>
-      {answer && <VaultAnswerView answer={answer} feedbackToken={token} />}
+      {answer && (
+        <VaultAnswerView
+          answer={answer}
+          question={question}
+          feedbackToken={token}
+          streamIn
+          showCitations
+          onFollowUp={(prompt) => void runQuestion(prompt)}
+        />
+      )}
     </AnswerReveal>}
   </section>;
 }

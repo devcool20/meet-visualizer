@@ -68,14 +68,14 @@
 @keyframes blink-twice { 0%,62%,66%,70%,74%,100% { transform:scaleY(1); } 64%,72% { transform:scaleY(.08); } }
 
 .signal-home .listening-hero .listening-input > div {
-  border:1px solid #cbbbd6; border-radius:12px; background:#fffcf9;
-  align-items:center; padding:4px 5px 4px 13px; gap:3px; transition:box-shadow 160ms ease;
+  border:1px solid var(--border-strong); border-radius:999px; background:var(--background);
+  align-items:center; padding:5px 6px 5px 16px; gap:4px; transition:box-shadow 160ms ease, background-color 160ms ease;
 }
-.listening-hero .listening-input label { display:block; margin-bottom:6px; font-size:12px; }
-.listening-hero .listening-input input { font-size:14px; color:#392956; }
-.listening-hero .listening-input button { width:34px; height:34px; display:grid; place-items:center; border-radius:9px; }
-.listening-hero .listening-input button[type="submit"] { color:white; background:#704b92; }
-.listening-hero .listen-example { font-size:13px; font-weight:550; }
+.listening-hero .listening-input label { display:block; margin-bottom:6px; font-size:12px; font-weight:500; color:var(--muted-foreground); }
+.listening-hero .listening-input input { font-size:14.5px; color:var(--foreground); }
+.listening-hero .listening-input button { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; }
+.listening-hero .listening-input button[type="submit"] { color:#fff; background:var(--accent-brand); }
+.listening-hero .listen-example { font-size:13px; font-weight:500; }
 .signal-home .listening-hero .listen-button { font-size:14px; padding:10px 17px; }
 @container (max-width:385px) {
   .listening-hero .listening-input input { font-size:16px; }
