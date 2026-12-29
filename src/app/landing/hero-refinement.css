@@ -149,7 +149,7 @@
 .signal-home .press-fact p {
   margin: 0;
   min-width: 0;
-  font: 450 13px/1.43 var(--signal-font);
+  font: 400 13px/1.43 var(--signal-font);
   color: #5e5460;
   overflow-wrap: anywhere;
 }
@@ -163,7 +163,7 @@
   color: #493551;
   font-size: clamp(16px, 3.6cqw, 23px);
   line-height: 1.18;
-  font-weight: 620;
+  font-weight: 600;
   letter-spacing: -0.035em;
 }
 .press-answer footer {

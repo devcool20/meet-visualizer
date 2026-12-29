@@ -9,7 +9,7 @@
   padding-block:24px;
 }
 .sound-source { min-width:0; position:relative; }
-.spoken-example { display:flex; align-items:center; justify-content:center; gap:7px; font-size:clamp(11px,2.4cqw,14px); color:#513860; font-weight:550; }
+.spoken-example { display:flex; align-items:center; justify-content:center; gap:7px; font-size:clamp(11px,2.4cqw,14px); color:#513860; font-weight:600; }
 .voice-ribbon { display:flex; height:18px; gap:2px; align-items:center; }
 .voice-ribbon i { width:2px; border-radius:2px; background:#74518a; transform:scaleY(.72); }
 .printing-bed[data-state="listening"] .voice-ribbon i { transform:scaleY(calc(.6 + var(--voice-level,.12) * 2)); }

@@ -135,7 +135,7 @@ function Picker({token,owner}:{token:AccessToken;owner:string}){
           {method:'POST',body:JSON.stringify({id,session:key})});
         imported.current[id]=added.id;
       }
-      catch(e){failed.push(id);errors.push(list?.items.find(x=>x.id===id)?.name+' Â· '+(e as Error).message);}
+      catch(e){failed.push(id);errors.push(list?.items.find(x=>x.id===id)?.name+' · '+(e as Error).message);}
     }
     localStorage.setItem('orumi-imports:'+owner+':'+vault+':'+provider,JSON.stringify(imported.current));
     invalidateVaultDocumentsCache(owner,vault);setSelectedVaultInCache(owner,vault);

@@ -114,7 +114,7 @@ export function Display({
   return (
     <h1
       className={cn(
-        "font-serif font-light tracking-[-0.025em] leading-[1.08] text-balance",
+        "font-sans font-semibold tracking-[-0.032em] leading-[1.08] text-balance",
         align === "center" && "text-center",
         className,
       )}
@@ -463,7 +463,7 @@ export function Wordmark({
   const scale = { sm: "1.125rem", md: "1.35rem", lg: "1.6rem" }[size];
   return (
     <Tag
-      className={cn("font-serif font-medium tracking-tight leading-none", className)}
+      className={cn("font-sans font-semibold tracking-[-0.03em] leading-none tabular-nums", className)}
       style={{ fontSize: scale }}
     >
       Orumi
@@ -562,7 +562,7 @@ export function EmptyState({
             {icon}
           </div>
         )}
-        <p className="font-serif text-lg font-normal text-foreground">{title}</p>
+        <p className="text-lg font-semibold tracking-[-0.02em] text-foreground">{title}</p>
         {description && (
           <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
         )}
@@ -660,7 +660,7 @@ export function AmbientBackground({ className }: { className?: string }) {
             width: blob.size,
             height: blob.size,
             background:
-              "radial-gradient(circle, rgba(251,133,0,0.14) 0%, rgba(251,133,0,0.05) 45%, transparent 70%)",
+              "radial-gradient(circle, rgba(99,66,196,0.16) 0%, rgba(99,66,196,0.06) 45%, transparent 70%)",
           }}
           animate={
             reduced

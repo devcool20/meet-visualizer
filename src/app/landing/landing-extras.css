@@ -172,7 +172,7 @@
   list-style: none;
   color: var(--muted-foreground);
   font-size: 10.5px;
-  font-weight: 520;
+  font-weight: 500;
   line-height: 1;
   padding: 2px 5px;
   margin-left: -5px;
@@ -205,7 +205,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 540 11.5px/1.2 var(--signal-font);
+  font: 500 11.5px/1.2 var(--signal-font);
   color: var(--success, #25794a);
   padding: 4px 0;
 }
@@ -218,7 +218,7 @@
   margin-left: -6px;
   border-radius: 6px;
   font-size: 11.5px;
-  font-weight: 540;
+  font-weight: 500;
   transition: background-color 0.15s ease;
 }
 .card-seat .chart-values summary:hover {
@@ -246,7 +246,7 @@
 .pm-live,
 .sa-status {
   font-size: 13px;
-  font-weight: 580;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--foreground);
   white-space: nowrap;
@@ -266,7 +266,7 @@
   place-items: center;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 580;
+  font-weight: 600;
   color: var(--muted-foreground);
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
@@ -281,7 +281,7 @@
 }
 .pm-enc {
   font-size: 12px;
-  font-weight: 520;
+  font-weight: 500;
   color: var(--muted-foreground);
   white-space: nowrap;
 }
@@ -378,7 +378,7 @@
   fill: color-mix(in srgb, var(--accent-brand) 10%, var(--card));
 }
 .pm-relay-label {
-  font: 560 11px var(--signal-font);
+  font: 600 11px var(--signal-font);
   fill: var(--muted-foreground);
   letter-spacing: -0.01em;
 }
@@ -413,7 +413,7 @@
   stroke-width: 2.4;
 }
 .pm-name-text {
-  font: 560 11px var(--signal-font);
+  font: 600 11px var(--signal-font);
   fill: var(--foreground);
   letter-spacing: -0.015em;
 }
@@ -476,7 +476,7 @@
   gap: 3px;
   font-size: 11px;
   color: var(--muted-foreground);
-  font-weight: 560;
+  font-weight: 600;
 }
 .sa-hotkey kbd {
   padding: 3px 7px;
@@ -551,11 +551,11 @@
   border-bottom: 1px solid var(--border);
 }
 .sa-slide-title {
-  font: 640 13px var(--signal-font);
+  font: 600 13px var(--signal-font);
   letter-spacing: -0.02em;
 }
 .sa-slide-tag {
-  font: 520 10.5px var(--signal-font);
+  font: 500 10.5px var(--signal-font);
   color: var(--muted-foreground);
 }
 .sa-slide-grid {
@@ -582,7 +582,7 @@
   gap: 6px;
 }
 .sa-widget-head > span {
-  font: 560 11px var(--signal-font);
+  font: 600 11px var(--signal-font);
   color: var(--muted-foreground);
 }
 .sa-widget-head strong {
@@ -613,7 +613,7 @@
   fill: var(--accent-brand);
 }
 .sa-mini-bars text {
-  font: 580 10px var(--signal-font);
+  font: 600 10px var(--signal-font);
   fill: var(--muted-foreground);
 }
 .sa-mini-bars .sa-bar-hi {
@@ -643,7 +643,7 @@
   color: var(--muted-foreground);
 }
 .sa-rows b {
-  font-weight: 640;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -661,11 +661,11 @@
 }
 .sa-banner strong {
   color: var(--foreground);
-  font-weight: 640;
+  font-weight: 600;
 }
 .sa-banner span {
   color: var(--muted-foreground);
-  font-weight: 480;
+  font-weight: 500;
 }
 
 /* Clean precision viewfinder aperture rectangle matching ScreenAsk.tsx */

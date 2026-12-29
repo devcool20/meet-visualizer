@@ -48,7 +48,7 @@
 .vault-document-list strong { overflow-wrap:anywhere; }
 .vault-status { text-transform:capitalize; font-size:12px; }
 .vault-status[data-status=ready] { color:var(--signal-violet); font-weight:600; }
-.vault-status[data-status=partial] { color:var(--foreground);font-weight:650; }
+.vault-status[data-status=partial] { color:var(--foreground);font-weight:600; }
 .vault-status[data-status=failed],[role=alert] { color:#913953; }
 .vault-empty { display:grid; gap:12px; place-content:center; min-height:250px; text-align:center; justify-items:center; }
 .vault-empty-note { padding:14px 0; }
@@ -56,11 +56,11 @@
 .vault-preview label { flex:1 1 210px; }
 .vault-answer { color:var(--foreground); }
 .vault-answer-card { padding:20px; border:1px solid var(--border-strong); border-radius:16px; background:var(--card); min-width:0; }
-.vault-answer-card > h3 { margin:0 0 14px; font-size:22px; font-weight:730; line-height:1.18; letter-spacing:-.035em; overflow-wrap:anywhere; }
+.vault-answer-card > h3 { margin:0 0 14px; font-size:22px; font-weight:700; line-height:1.18; letter-spacing:-.035em; overflow-wrap:anywhere; }
 .vault-answer-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:12px; margin:0 0 16px; }
 .vault-answer-metrics > div { min-width:0; }
 .vault-answer-metrics dt { font-size:11px; color:var(--muted-foreground); line-height:1.4; margin-bottom:4px; overflow-wrap:anywhere; }
-.vault-answer-metrics dd { margin:0; font-size:22px; font-weight:740; font-variant-numeric:tabular-nums; line-height:1.15; overflow-wrap:anywhere; }
+.vault-answer-metrics dd { margin:0; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.15; overflow-wrap:anywhere; }
 .vault-answer-note { font-size:13px; line-height:1.5; color:var(--muted-foreground); margin:12px 0 0; }
 .vault-chart-loading { min-height:230px; display:grid; place-items:center; color:var(--muted-foreground); font-size:13px; }
 .vault-picker summary { position:relative; }
@@ -69,14 +69,14 @@
 .meeting-private-vault { position:absolute; z-index:11; left:16px; top:calc(var(--top-dock) + 12px); width:min(390px,calc(100% - 32px)); max-height:calc(100% - var(--top-dock) - var(--bottom-dock) - 22px); overflow:auto; border-radius:16px; box-shadow:0 8px 22px #35254835; }
 @media (max-width:740px) { .vault-grid,.vault-auth { grid-template-columns:1fr; } .vault-auth-art { display:none; } }
 
-.vault-chart-preference { display:grid; gap:7px; font-weight:690; font-size:13px; }
+.vault-chart-preference { display:grid; gap:7px; font-weight:700; font-size:13px; }
 .vault-chart-preference select,.vault-chart-card header select {
   border:1px solid var(--border-strong); border-radius:9px; background:var(--card); padding:8px 9px; min-width:0; color:var(--foreground);
 }
 .vault-preview .vault-chart-preference { flex:0 1 128px; }
 .vault-chart-card { container-type:inline-size; margin:0; min-width:0; }
-.vault-chart-card figcaption { font-size:11px; font-weight:650; color:var(--muted-foreground); margin-bottom:8px; }
-.vault-chart-card > h3 { margin:0 0 14px; font-size:22px; line-height:1.18; font-weight:730; }
+.vault-chart-card figcaption { font-size:11px; font-weight:600; color:var(--muted-foreground); margin-bottom:8px; }
+.vault-chart-card > h3 { margin:0 0 14px; font-size:22px; line-height:1.18; font-weight:700; }
 .vault-chart-plot { min-width:0; }
 .vault-chart-wheel { position:relative; }
 .vault-chart-radial { display:grid; gap:4px 12px; align-items:center; }
@@ -131,7 +131,7 @@
   align-items:start;
 }
 .chart-insight {overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.chart-insight > strong {display:block;font-size:clamp(20px,6cqw,29px);font-weight:730;letter-spacing:-.045em;line-height:1.12;text-wrap:balance}
+.chart-insight > strong {display:block;font-size:clamp(20px,6cqw,29px);font-weight:700;letter-spacing:-.045em;line-height:1.12;text-wrap:balance}
 .chart-insight > p {margin:10px 0 0;font-size:15px;line-height:1.45}
 .chart-insight .chart-context {margin-top:12px;padding-top:9px;border-top:1px solid var(--border);font-size:12px;line-height:1.4;color:var(--muted-foreground)}
 .card-seat .stage-fact-live.chart-insight {min-height:0;overflow:hidden;scrollbar-width:none}
@@ -159,7 +159,7 @@
 .figure-plots figure+figure{color:light-dark(#166e76,#70d5cd);padding-top:10px;border-top:1px solid var(--border)}
 .figure-plots figcaption{font-size:13px;font-weight:700}
 .figure-row{display:grid;grid-template-columns:1fr auto;gap:3px;font-size:clamp(11px,4.6cqw,14px);color:var(--foreground)}
-.figure-row b{font-weight:620}
+.figure-row b{font-weight:600}
 .figure-row>div{position:relative;grid-column:1/-1;background:var(--secondary);height:6px;border-radius:3px}
 .figure-row i,.figure-row em{position:absolute;height:100%;border-radius:3px;background:var(--signal-violet)}
 .figure-plots figure+figure em{background:light-dark(#21848b,#70d5cd)}
@@ -211,7 +211,7 @@
   background: var(--card); color: var(--foreground); box-shadow: 0 16px 70px #130b3126;
   overflow-wrap: anywhere;
 }
-.vault-edit-dialog h2 { font-size: 21px; letter-spacing: -.035em; font-weight: 650; }
+.vault-edit-dialog h2 { font-size: 21px; letter-spacing: -.035em; font-weight: 600; }
 .vault-edit-dialog p { margin: 8px 0 18px; font-size: 14px; line-height: 1.5; }
 .vault-edit-dialog input { width: 100%; padding: 12px; border-radius: 12px; background: var(--background); }
 .vault-edit-dialog footer { display: flex; justify-content: flex-end; align-items: center; gap: 20px; margin-top: 22px; font-size: 14px; }
@@ -420,7 +420,7 @@
 #root .vault-files .vault-document-list { margin:6px 0 24px }
 #root .vault-files .vault-document-list li { padding:14px 0; gap:12px; }
 .vault-document-list li > svg { width:36px; height:40px; padding:8px; background:color-mix(in srgb,var(--accent-brand) 8%,transparent); color:var(--signal-violet); border-radius:10px }
-.vault-document-list strong { font-weight:550; letter-spacing:-.012em; }
+.vault-document-list strong { font-weight:600; letter-spacing:-.012em; }
 #root .vault-files .vault-doc-state { margin-top:3px; }
 #root .vault-files .vault-status[data-status=ready] { font-weight:500; color:var(--muted-foreground); }
 .vault-status[data-status=ready]::before { content:''; display:inline-block; width:6px; height:6px; margin-right:6px; background:#34aa82; border-radius:50%; vertical-align:2px; }
@@ -450,7 +450,7 @@
   content:""; position:absolute; inset-inline-start:1px; top:.58em;
   width:6px; height:6px; border-radius:50%; background:var(--signal-violet);
 }
-.vault-points strong { display:block; font-weight:620; letter-spacing:-.015em; margin-bottom:2px; }
+.vault-points strong { display:block; font-weight:600; letter-spacing:-.015em; margin-bottom:2px; }
 .vault-answer[data-narrative=true] .vault-answer-note {
   display:block; overflow:visible; overflow-wrap:anywhere; white-space:pre-line;
   -webkit-line-clamp:unset; text-wrap:pretty;
@@ -500,7 +500,7 @@
 .vault-mini-chart .figure-row>b {white-space:normal;overflow-wrap:anywhere}
 
 .chart-values {pointer-events:auto;font-size:13px;line-height:1.45;margin-top:6px}
-.chart-values summary {cursor:pointer;color:var(--signal-violet);font-weight:550}
+.chart-values summary {cursor:pointer;color:var(--signal-violet);font-weight:600}
 .chart-values dl {margin:6px 0;font-variant-numeric:tabular-nums}
 .chart-values dl>div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:3px 0}
 .chart-values dd {margin:0;font-weight:600}

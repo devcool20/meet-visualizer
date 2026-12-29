@@ -19,8 +19,8 @@
   gap: 9px;
   white-space: nowrap;
   font-size: 25px;
-  font-weight: 720;
-  letter-spacing: -0.06em;
+  font-weight: 700;
+  letter-spacing: -0.038em;
   line-height: 1;
   color: var(--signal-ink);
 }
@@ -82,7 +82,7 @@
   min-height: 46px;
   border-radius: 30px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   transition:
     background 0.16s,
     translate 0.16s;
@@ -103,7 +103,7 @@
 }
 .flow-secondary {
   color: var(--signal-violet);
-  background: #eee6f5;
+  background: var(--secondary);
   border: 1px solid #cdbbdd;
 }
 .flow-secondary:hover:not(:disabled) {
@@ -125,8 +125,8 @@
 }
 .entry-intro h1 {
   font-size: clamp(54px, 5.3vw, 79px);
-  font-weight: 480;
-  letter-spacing: -0.07em;
+  font-weight: 500;
+  letter-spacing: -0.038em;
   line-height: 1.035;
   margin: 18px 0 20px;
 }
@@ -186,14 +186,14 @@
   color: #745a61;
   font-size: 29px;
   font-weight: 500;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.038em;
   margin-left: -80px;
 }
 .entry-art-note {
   position: absolute;
   right: 24px;
   top: 24px;
-  background: #fffdf8;
+  background: var(--card);
   border: 1px solid #c8b6d6;
   padding: 14px 17px;
   border-radius: 8px;
@@ -207,9 +207,9 @@
 .entry-art-note > b {
   display: block;
   font-size: 23px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.038em;
   margin: 7px 0;
 }
 .entry-art-note > i {
@@ -255,13 +255,13 @@
 .entry-door {
   border: 1px solid #cdbed8;
   border-radius: 18px;
-  background: #fffdf8;
+  background: var(--card);
   padding: 32px;
 }
 .entry-door h2 {
   font-size: 31px;
   line-height: 1.12;
-  font-weight: 540;
+  font-weight: 500;
   letter-spacing: -0.055em;
   margin: 13px 0;
 }
@@ -374,9 +374,9 @@
 }
 .preflight-heading h1 {
   font-size: clamp(37px, 3.7vw, 54px);
-  font-weight: 490;
+  font-weight: 500;
   line-height: 1.04;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.038em;
   margin: 13px 0 24px;
 }
 .preflight-preview {
@@ -405,7 +405,7 @@
   gap: 7px;
   padding: 5px 9px;
   border-radius: 20px;
-  background: #fffdf8ec;
+  background: color-mix(in srgb, var(--card) 93%, transparent);
   color: #6b527d;
   font-size: 9px;
 }
@@ -429,7 +429,7 @@
   border: 1px solid #c8b8d4;
   border-radius: 30px;
   padding: 9px 13px;
-  background: #fffdf8;
+  background: var(--card);
   min-height: 37px;
 }
 .preflight-device-buttons > button[aria-pressed="false"] {
@@ -466,7 +466,7 @@
   margin-top: 4px;
 }
 .preflight-setup {
-  background: #fffdf8;
+  background: var(--card);
   border: 1px solid #cebed9;
   border-radius: 19px;
   padding: 28px;
@@ -489,8 +489,8 @@
 .preflight-setup h2 {
   font-size: 31px;
   line-height: 1.15;
-  letter-spacing: -0.05em;
-  font-weight: 540;
+  letter-spacing: -0.038em;
+  font-weight: 500;
   margin: 15px 0 9px;
 }
 .preflight-setup > p {
@@ -517,12 +517,12 @@
 .preflight-hands b {
   display: block;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .preflight-hands small {
   display: block;
   font-size: 10px;
-  font-weight: 450;
+  font-weight: 400;
   line-height: 1.6;
   color: #8c7496;
   margin-top: 3px;
@@ -599,8 +599,8 @@
 .after-meeting h1 {
   font-size: clamp(42px, 5vw, 70px);
   line-height: 1.03;
-  letter-spacing: -0.07em;
-  font-weight: 490;
+  letter-spacing: -0.038em;
+  font-weight: 500;
   margin: 17px 0;
 }
 .after-meeting p {
@@ -670,7 +670,7 @@
   color: #9b81aa;
 }
 .live-layout-switch button[aria-pressed="true"] {
-  background: #fffdf8;
+  background: var(--card);
   box-shadow: 0 1px 4px #56366518;
   color: #67417f;
 }
@@ -706,7 +706,7 @@
   padding: 11px 13px;
   border: 1px solid #d4c4df;
   border-radius: 27px;
-  background: #fffdf8;
+  background: var(--card);
 }
 .native-room .native-stage,
 .native-room .native-grid {
@@ -742,7 +742,7 @@
   top: 9px;
   right: 9px;
   border-radius: 20px;
-  background: #fffdf8e8;
+  background: color-mix(in srgb, var(--card) 91%, transparent);
   color: #6d4d81;
   font-size: 10px;
   padding: 5px 10px;
@@ -756,7 +756,7 @@
   right: 12px !important;
   border: 1px solid #cbb8d9;
   border-radius: 19px;
-  background: #fffdf8;
+  background: var(--card);
   box-shadow: 0 10px 40px #4e315b0a;
 }
 .room-side-panel > div > div:first-child {
@@ -886,7 +886,7 @@
 .stash-empty h3 {
   font-size: 18px;
   letter-spacing: -0.035em;
-  font-weight: 530;
+  font-weight: 500;
   color: #80618f;
 }
 .stash-empty p {
@@ -921,7 +921,7 @@
 .stash-prepared > button > b {
   display: block;
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 600;
   margin-top: 3px;
   color: #6f4d82;
   padding-right: 15px;
@@ -937,7 +937,7 @@
 .stash-section-title h3 {
   font-size: 19px;
   letter-spacing: -0.04em;
-  font-weight: 540;
+  font-weight: 500;
 }
 .stash-section-title p {
   font-size: 11px;
@@ -994,7 +994,7 @@
 }
 .stash-room-card summary > b {
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 600;
   color: #80608f;
 }
 .stash-room-card .room-card {
@@ -1136,10 +1136,10 @@
 }
 .room-device-dialog h2 {
   font-size: 30px;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.038em;
   line-height: 1.12;
   margin: 18px 0 25px;
-  font-weight: 530;
+  font-weight: 500;
 }
 .room-device-dialog > label {
   margin-top: 16px;
@@ -1450,8 +1450,8 @@
 .meeting-notice-icon > svg { width: 25px; height: 25px; }
 .meeting-notice h1 {
   font-size: clamp(35px, 4vw, 54px);
-  font-weight: 520;
-  letter-spacing: -.06em;
+  font-weight: 500;
+  letter-spacing: -0.038em;
   line-height: 1.1;
 }
 .meeting-notice > p {
@@ -1467,8 +1467,8 @@
   margin-bottom: 8px;
 }
 .preflight-admission input { accent-color: var(--signal-violet); margin-top: 2px; }
-.preflight-admission b { display: block; font-size: 12px; font-weight: 650; }
-.preflight-admission small { display: block; font-size: 10px; line-height: 1.7; font-weight: 450; }
+.preflight-admission b { display: block; font-size: 12px; font-weight: 600; }
+.preflight-admission small { display: block; font-size: 10px; line-height: 1.7; font-weight: 400; }
 .room-host-actions { padding: 18px; border-top: 1px solid var(--signal-line); }
 .room-host-actions > button {
   display: block;

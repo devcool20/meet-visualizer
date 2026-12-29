@@ -96,8 +96,8 @@ html[data-motion="reduced"] {
 }
 
 @layer orumi-edges {
-  /* Keep PR #10's borderless tonal separation at rest without stripping keyboard focus rings. */
-  #root *:not(:focus-visible),
+  /* Keep PR #10's borderless tonal separation at rest without stripping focus rings or viewfinder reticle. */
+  #root *:not(:focus-visible):not(.sa-lasso):not(.sa-corner),
   #root *::before,
   #root *::after,
   body [data-radix-popper-content-wrapper] *:not(:focus-visible),

@@ -20,9 +20,9 @@
 .meet-addon-identity h1 {
   margin: 0;
   font-size: 21px;
-  font-weight: 690;
+  font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -.05em;
+  letter-spacing: -0.038em;
 }
 
 .meet-addon-identity p,
@@ -94,7 +94,7 @@
 .meet-addon-history h2 {
   margin: 0;
   font-size: 15px;
-  font-weight: 620;
+  font-weight: 600;
   letter-spacing: -.02em;
 }
 
@@ -142,7 +142,7 @@
   border-radius: 999px;
   background: var(--orumi-inset, var(--secondary));
   font-size: 13px;
-  font-weight: 620;
+  font-weight: 600;
   touch-action: none;
   user-select: none;
   transition: background-color var(--orumi-motion-fast, 140ms), scale var(--orumi-motion-fast, 140ms);

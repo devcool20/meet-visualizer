@@ -11,10 +11,10 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-nav{position:fixed;z-index:50;top:20px;left:0;right:0;margin-inline:auto;display:flex;align-items:center;gap:12px;background:var(--glass-bg);background-clip:padding-box;backdrop-filter:blur(20px) saturate(1.28);-webkit-backdrop-filter:blur(20px) saturate(1.28);border-radius:40px;border:0;width:min(1140px,calc(100% - 32px));padding:8px 10px 8px 18px;box-shadow:none;font-size:14px;letter-spacing:-.03em}
 .sky-nav-slot{display:inline-flex;flex:none;align-items:center}
 .sky-logo,.sky-nav nav{display:flex;align-items:center}
-.sky-logo{font-size:18px;font-weight:720;letter-spacing:-.055em;gap:7px;white-space:nowrap}
+.sky-logo{font-size:18px;font-weight:700;letter-spacing:-.055em;gap:7px;white-space:nowrap}
 .sky-logo .ell{width:34px}
 .sky-nav nav{margin-inline:auto;gap:1px}
-.orumi-nav-links > :is(a,button){padding:8px 13px;border-radius:30px;font-size:14px;font-weight:530;line-height:1.45;letter-spacing:-.03em;transition:background-color var(--orumi-motion-fast) var(--orumi-ease-out)}
+.orumi-nav-links > :is(a,button){padding:8px 13px;border-radius:30px;font-size:14px;font-weight:500;line-height:1.45;letter-spacing:-.03em;transition:background-color var(--orumi-motion-fast) var(--orumi-ease-out)}
 .orumi-nav-links > :is(a,button):is(:hover,:focus-visible,[aria-current]){background:var(--secondary)}
 #root .ink-button.orumi-nav-cta{font-size:14px;min-height:38px;padding:0 16px}
 .sky-menu{display:none}
@@ -68,7 +68,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-demo{position:relative;width:min(960px,91vw);margin:80px auto 0;isolation:isolate}
 .demo-frame{background:#000;color:#fff;padding:0 10px;border-radius:24px}
 .demo-bar,.demo-bottom,.demo-bar span,.demo-dock,.demo-dock>button,.demo-bottom div,.demo-bottom button{display:flex;align-items:center;gap:8px}
-.demo-bar,.demo-bottom{justify-content:space-between;padding:14px 13px;font-size:13px;font-weight:550}
+.demo-bar,.demo-bottom{justify-content:space-between;padding:14px 13px;font-size:13px;font-weight:600}
 .demo-bar span+span{color:var(--muted-foreground)}
 .demo-bar b{width:8px;height:8px;border-radius:50%;background:#39b97a;box-shadow:0 0 0 3px #39b97a20}
 .demo-stage{height:clamp(355px,34vw,460px);position:relative;display:flex;gap:5px}
@@ -79,7 +79,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .demo-stage .room-card-position{position:absolute;container-type:inline-size}
 .demo-stage [data-play=true] .room-card-position{transition:left .9s cubic-bezier(.2,.8,.3,1)}
 .sky-home .stage-fact h3{font-size:13px;line-height:1.35;letter-spacing:-.02em}
-.demo-stage .stage-fact strong{font-size:21px;letter-spacing:-.05em;display:block}
+.demo-stage .stage-fact strong{font-size:21px;letter-spacing:-0.038em;display:block}
 .demo-stage .stage-fact figure{width:100%;display:block;margin-top:4px}
 .demo-stage .stage-fact figure svg{width:100%;max-height:102px}
 .demo-dock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);border:1px solid var(--border);background:var(--card);padding:7px 8px 7px 19px;gap:18px;box-shadow:var(--float-shadow);border-radius:30px;font-size:13px}
@@ -93,7 +93,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-home :is(.sky-story,.sr-hero,.sr-sketch-section,.meadow,.sky-faq) h2{font:500 clamp(34px,3.6vw,54px)/1.1 var(--signal-font);letter-spacing:-.042em;color:var(--foreground);margin:0;text-wrap:balance}
 .sky-home :is(.sky-story>div:first-child,.sr-sketch-copy,.sr-hero-copy)>p:not(.sr-label){font:400 18px/1.56 var(--signal-font);letter-spacing:-.025em;color:var(--muted-foreground);margin:20px 0;max-width:39ch}
 .sky-home :is(.sky-story,.sr-sketch-copy,.sky-faq) a{display:inline-flex;gap:6px;align-items:center;font-size:15px;font-weight:500;color:var(--signal-violet)}
-.sky-home .sr-label{display:inline-flex;align-items:center;gap:8px;color:var(--signal-violet);font:570 15px var(--signal-font);margin-bottom:16px}
+.sky-home .sr-label{display:inline-flex;align-items:center;gap:8px;color:var(--signal-violet);font:600 15px var(--signal-font);margin-bottom:16px}
 .signal-home.sky-home :is(.demo-report,.listening-plate,.sketch-workbench){background:var(--background);color:var(--foreground);border:1px solid var(--border);box-shadow:var(--control-shadow);border-radius:24px;padding:clamp(18px,2.5vw,36px);width:100%;min-width:0}
 .demo-report > strong{font:500 17px/1.35 var(--signal-font);letter-spacing:-.018em}
 .demo-report strong,.demo-report a{display:flex;align-items:center;gap:10px}
@@ -109,7 +109,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .move-stage{display:grid;place-items:center;height:355px;background:radial-gradient(#6d87c84a 1px,transparent 1px) 0 0/18px 18px,linear-gradient(135deg,#90c2ff55,#c6c0ff66);border-radius:30px}
 .move-stage>div{width:170px;padding:18px;position:relative;border-radius:20px;background:var(--card);box-shadow:var(--float-shadow);animation:move-card 6s infinite ease-in-out}
 .move-stage[data-active=false]>div{animation-play-state:paused}
-.move-stage strong{display:block;font-size:26px;letter-spacing:-.05em}
+.move-stage strong{display:block;font-size:26px;letter-spacing:-0.038em}
 .move-stage b{font-size:13px;color:var(--signal-violet)}
 .move-stage i{display:inline-block;background:#9584ef;width:24%;height:32px;border-radius:6px;margin:14px 4% 0}
 .move-stage i+i{height:46px}.move-stage i:last-of-type{height:67px}
@@ -131,7 +131,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .sky-faq{width:min(700px,90vw);margin:80px auto 130px}
 .sky-home .sky-faq h2{text-align:center;margin-bottom:44px}
 .sky-faq details{border-bottom:1px solid var(--border-strong)}
-.sky-faq summary{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:540;letter-spacing:-.03em;padding:21px 0;gap:16px}
+.sky-faq summary{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:500;letter-spacing:-.03em;padding:21px 0;gap:16px}
 .sky-faq summary svg{flex:none;transition:transform .2s}
 .sky-faq details[open] svg{transform:rotate(180deg)}
 .sky-home .sky-faq p{color:var(--muted-foreground);margin-bottom:22px}
@@ -146,7 +146,7 @@ html:has(.sky-home):not([data-motion=reduced]){scroll-behavior:smooth}
 .meadow-links,.field-type{background:var(--grass)}
 .meadow-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px 28px;padding:35px 6%;font-size:14px}
 .meadow-links strong{margin-right:auto}
-.field-type{font-weight:830;letter-spacing:-.085em;font-size:20vw;line-height:.85;color:#12363233;overflow:hidden;height:.72em;white-space:nowrap}
+.field-type{font-weight:700;letter-spacing:-.085em;font-size:20vw;line-height:.85;color:#12363233;overflow:hidden;height:.72em;white-space:nowrap}
 .dark .field-type{color:#fff2}
 @media(max-width:900px){
   .sky-nav{gap:8px;top:12px;padding:7px 10px 7px 14px}
@@ -308,7 +308,7 @@ html[data-motion=full] .sky-weather svg:nth-child(even){animation-name:cloud-gli
   max-width: min(860px, 92vw);
   margin: 22px auto 0;
   font-size: clamp(18px, 1.8vw, 25px);
-  font-weight: 560;
+  font-weight: 600;
   line-height: 1.32;
   letter-spacing: -0.04em;
   text-wrap: balance;

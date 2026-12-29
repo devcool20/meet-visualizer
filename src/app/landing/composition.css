@@ -127,7 +127,7 @@
 }
 
 .sky-home .demo-intro h2 {
-  font: 620 clamp(21px, 2.7vw, 32px)/1.2 var(--signal-font);
+  font: 600 clamp(21px, 2.7vw, 32px)/1.2 var(--signal-font);
   letter-spacing: -.035em;
 }
 

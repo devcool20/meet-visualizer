@@ -23,9 +23,10 @@
   max-width: 12ch;
   margin-inline: 0;
   color: var(--orumi-ink);
-  font-size: clamp(38px, 5.5vw, 64px);
-  line-height: 1.04;
-  letter-spacing: -0.063em;
+  font-size: clamp(38px, 5.2vw, 60px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.038em;
   text-wrap: balance;
 }
 
@@ -77,9 +78,10 @@
 
 #root .orumi-onboarding .onboarding-heading h1 {
   color: var(--orumi-ink);
-  font-size: clamp(30px, 5vw, 48px);
-  letter-spacing: -0.052em;
-  line-height: 1.1;
+  font-size: clamp(30px, 4.8vw, 46px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
   text-wrap: balance;
 }
 

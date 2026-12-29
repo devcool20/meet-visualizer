@@ -2,7 +2,7 @@
 .vault-answer-feedback summary {
   display: inline-flex; gap: 5px; align-items: center; cursor: pointer; list-style: none;
   padding: 4px 7px; margin-left: -7px; border-radius: 7px;
-  color: var(--muted-foreground); font-weight: 520; line-height: 1;
+  color: var(--muted-foreground); font-weight: 500; line-height: 1;
   transition: background-color .15s ease, color .15s ease;
 }
 .vault-answer-feedback summary:hover { background: var(--secondary); color: var(--foreground); }
@@ -13,7 +13,7 @@
 .vault-answer-feedback > div { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0 2px; }
 .vault-answer-feedback button {
   display: inline-flex; align-items: center; justify-content: center;
-  padding: 4px 9px; font-size: 11px; font-weight: 540; line-height: 1.25;
+  padding: 4px 9px; font-size: 11px; font-weight: 500; line-height: 1.25;
   border: 1px solid var(--border-strong); border-radius: 8px;
   background: var(--background); color: var(--foreground); cursor: pointer;
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
@@ -25,4 +25,4 @@
   color: var(--signal-violet);
   outline: none;
 }
-.vault-answer-feedback small { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--success, #25794a); margin-top: 4px; }
+.vault-answer-feedback small { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: var(--success, #1f7548); margin-top: 4px; }
