@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMotionPrefs } from "../motion";
 import { createTaglineDissolve, type DissolveHandle } from "./heroTaglineShader";
 import { useSceneActive } from "./useSceneActive";
@@ -24,7 +24,8 @@ export const HERO_TAGLINES: readonly TaglineItem[] = [
 ];
 
 const HOLD_MS = 1000;
-const ERASE_SWEEP_MS = 1050;
+// 20% slower than 1050ms (~1315ms sweep) for a smooth, deliberate peel.
+const ERASE_SWEEP_MS = 1315;
 const CHAR_MS = 34;
 const SPACE_MS = 18;
 const PAUSE_PUNCT_MS = 135;
@@ -80,9 +81,10 @@ export function HeroTagline() {
     if (!stage) return;
     stage.style.maskImage = "";
     stage.style.webkitMaskImage = "";
+    stage.style.visibility = "";
   };
 
-  const stopDissolve = () => {
+  const disposeCanvas = () => {
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
@@ -91,13 +93,18 @@ export function HeroTagline() {
       dissolveRef.current.dispose();
       dissolveRef.current = null;
     }
-    clearMask();
   };
+
+  // Clear mask atomically BEFORE browser paint only after React commits the new phase.
+  useLayoutEffect(() => {
+    if (phase !== "erase") clearMask();
+  }, [phase, index]);
 
   // Reduced motion: always show the first line cleanly and statically.
   useEffect(() => {
     if (!reduced) return;
-    stopDissolve();
+    disposeCanvas();
+    clearMask();
     setIndex(0);
     setTyped(totalLength(HERO_TAGLINES[0]));
     setPhase("hold");
@@ -106,7 +113,7 @@ export function HeroTagline() {
   // Pause and restore readable line if scrolled offscreen or tab hidden.
   useEffect(() => {
     if (scene.active || reduced) return;
-    stopDissolve();
+    disposeCanvas();
     if (phase === "erase") {
       setTyped(fullLen);
       setPhase("hold");
@@ -118,7 +125,7 @@ export function HeroTagline() {
     if (reduced) return;
     const onInvalidate = () => {
       if (!dissolveRef.current) return;
-      stopDissolve();
+      disposeCanvas();
       setTyped(fullLen);
       setPhase("hold");
     };
@@ -135,7 +142,10 @@ export function HeroTagline() {
   }, [reduced, fullLen]);
 
   // Cleanup on unmount.
-  useEffect(() => stopDissolve, []);
+  useEffect(() => () => {
+    disposeCanvas();
+    clearMask();
+  }, []);
 
   // State machine: hold (1000ms) -> right-to-left shader erase -> typewriter -> hold.
   useEffect(() => {
@@ -196,20 +206,29 @@ export function HeroTagline() {
     const minX = handle.minX;
     const maxX = handle.maxX;
 
-    const frame = (now: number) => {
-      const elapsed = Math.max(0, now - start);
-      handle.render(elapsed);
-
+    const applyMask = (elapsed: number) => {
       const sweepP = Math.min(1, elapsed / ERASE_SWEEP_MS);
-      const frontX = maxX + 4 - sweepP * (maxX - minX + 8);
+      const frontX = maxX + 4 - sweepP * (maxX - minX + FEATHER_PX * 2 + 14);
       const leftStop = Math.round(frontX - FEATHER_PX);
       const rightStop = Math.round(frontX + FEATHER_PX);
       const mask = `linear-gradient(to right, #000 ${leftStop}px, transparent ${rightStop}px)`;
       stage.style.maskImage = mask;
       stage.style.webkitMaskImage = mask;
+    };
+
+    applyMask(0);
+
+    const frame = (now: number) => {
+      const elapsed = Math.max(0, now - start);
+      handle.render(elapsed);
+      applyMask(elapsed);
 
       if (elapsed >= handle.totalMs) {
-        stopDissolve();
+        // Keep the old line hidden until useLayoutEffect runs after React commits typed=0.
+        stage.style.visibility = "hidden";
+        stage.style.maskImage = "linear-gradient(to right, transparent 0%, transparent 100%)";
+        stage.style.webkitMaskImage = "linear-gradient(to right, transparent 0%, transparent 100%)";
+        disposeCanvas();
         setIndex((i) => (i + 1) % HERO_TAGLINES.length);
         setTyped(0);
         setPhase("type");
@@ -219,7 +238,7 @@ export function HeroTagline() {
     };
 
     rafRef.current = requestAnimationFrame(frame);
-    return stopDissolve;
+    return disposeCanvas;
   }, [scene.active, reduced, phase, typed, item, fullLen]);
 
   return (
