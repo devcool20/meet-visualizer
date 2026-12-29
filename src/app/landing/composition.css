@@ -67,6 +67,8 @@
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  object-fit: cover;
+  cursor: pointer;
   border-radius: calc(var(--landing-stage-radius) - 8px);
   background: var(--orumi-inset, var(--muted));
 }
