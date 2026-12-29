@@ -12,8 +12,7 @@
   margin-inline: auto;
 }
 .signal-home :is(a, button, input, summary, svg[tabindex]):focus-visible {
-  outline: 3px solid var(--signal-focus);
-  outline-offset: 4px;
+  outline: none;
 }
 .signal-home a,
 .signal-home button {

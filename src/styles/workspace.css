@@ -48,15 +48,54 @@ html:root,html:root.dark {
   font-family:var(--signal-font);background:var(--background);color:var(--foreground);
 }
 #root,body,.route-loading {font-family:var(--signal-font);background:var(--background);color:var(--foreground)}
-#root .theme-toggle {display:grid;place-items:center;width:36px;height:36px;position:relative;flex:none;border-radius:50%;background:var(--border);color:var(--foreground);cursor:pointer;margin:0}
-#root .theme-toggle{padding:0;border:0;transition:background .18s}
+#root .theme-toggle {display:grid;place-items:center;width:36px;height:36px;position:relative;flex:none;border-radius:50%;background:var(--border);color:var(--foreground);cursor:pointer;margin:0;overflow:hidden}
+#root .theme-toggle{padding:0;border:0;transition:background .18s,color .18s,transform .18s cubic-bezier(.22,1,.36,1)}
 #root .theme-toggle:is(:hover,[data-state=open]){background:var(--secondary);color:var(--signal-violet)}
+#root .theme-toggle:active{transform:scale(.92)}
+#root .theme-toggle-icon{display:grid;place-items:center;transform-origin:center}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) #root .theme-toggle-icon[data-theme="light"] {
+    animation: orumi-theme-sun-in 380ms cubic-bezier(.22,1,.36,1) both;
+  }
+  html:not([data-motion="reduced"]) #root .theme-toggle-icon[data-theme="dark"] {
+    animation: orumi-theme-moon-in 380ms cubic-bezier(.22,1,.36,1) both;
+  }
+  html:not([data-motion="reduced"]) #root .theme-toggle-icon[data-theme="system"] {
+    animation: orumi-theme-monitor-in 320ms cubic-bezier(.22,1,.36,1) both;
+  }
+  html:not([data-motion="reduced"]).theme-transitioning,
+  html:not([data-motion="reduced"]).theme-transitioning :is(body, #root, header, nav, aside, main, section, article, button, input, select, textarea, .theme-menu) {
+    transition: background-color 220ms cubic-bezier(.22,1,.36,1), color 220ms cubic-bezier(.22,1,.36,1) !important;
+  }
+  html:not([data-motion="reduced"]) .theme-choice[data-state=checked] svg:first-child {
+    animation: orumi-theme-choice-pop 280ms cubic-bezier(.22,1,.36,1) both;
+  }
+}
+@keyframes orumi-theme-sun-in {
+  0% { opacity: 0; transform: rotate(-90deg) scale(.5); }
+  70% { opacity: 1; transform: rotate(12deg) scale(1.08); }
+  100% { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+@keyframes orumi-theme-moon-in {
+  0% { opacity: 0; transform: rotate(55deg) scale(.55); }
+  65% { opacity: 1; transform: rotate(-10deg) scale(1.06); }
+  100% { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+@keyframes orumi-theme-monitor-in {
+  0% { opacity: 0; transform: scale(.65) translateY(3px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes orumi-theme-choice-pop {
+  0% { transform: scale(.78) rotate(-14deg); }
+  70% { transform: scale(1.14) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
 .theme-menu{z-index:10000;width:168px;padding:6px;background:var(--card);color:var(--foreground);border:0;border-radius:18px;box-shadow:var(--float-shadow);font:600 14px var(--signal-font)}
 .theme-menu > div{display:grid;gap:4px}
-.theme-choice{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;cursor:pointer;outline:none;transition:background-color .15s}
+.theme-choice{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;border:0;cursor:pointer;outline:none;transition:background-color .15s,color .15s}
 .theme-choice span{margin-left:auto}
 .theme-choice[data-state=checked]{color:var(--signal-violet);background:color-mix(in srgb,var(--signal-violet) 12%,transparent)}
-.theme-choice[data-highlighted]{box-shadow:none;background:var(--secondary)}
+.theme-choice[data-highlighted]{outline:none;border:0;box-shadow:none;background:var(--secondary)}
 #root :is(.ink-button,.snow-button) {
   font:var(--weight-control) 15px/1.2 var(--signal-font);letter-spacing:-.025em;display:inline-flex;align-items:center;justify-content:center;gap:9px;
   border-radius:999px;min-height:52px;padding:0 24px;text-decoration:none;white-space:nowrap;

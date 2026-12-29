@@ -6,7 +6,7 @@
   transition: background-color .15s ease, color .15s ease;
 }
 .vault-answer-feedback summary:hover { background: var(--secondary); color: var(--foreground); }
-.vault-answer-feedback summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.vault-answer-feedback summary:focus-visible { outline: none; }
 .vault-answer-feedback summary svg { flex: none; display: block; }
 .vault-answer-feedback summary::-webkit-details-marker { display: none; }
 .vault-answer-feedback summary::before { content: none !important; display: none !important; }

@@ -57,8 +57,7 @@
 #root .orumi-auth-page .orumi-auth-door :is(a, button, input):focus-visible,
 #root .orumi-onboarding :is(a, button):focus-visible,
 #root .orumi-google-signup :is(a, button):focus-visible {
-  outline: 2px solid var(--orumi-focus);
-  outline-offset: 2px;
+  outline: none;
 }
 
 #root .orumi-auth-page .orumi-auth-door :is(.orumi-cl-title, h2) {

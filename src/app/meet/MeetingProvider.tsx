@@ -337,7 +337,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
     };
   }, [intent.code, effectiveName, socket.isHost, socket.participants, socket.contextPool, socket.captions, contextOn, localContextLog]);
 
-  const vault = useMeetingVault(vaultSeat, canPresent || (intent.mode === "create" && !joined) ? vaultIdentity.owner : undefined, vaultIdentity.token, sessionContext);
+  const vault = useMeetingVault(vaultSeat, canPresent || (intent.mode === "create" && !socket.selfId) ? vaultIdentity.owner : undefined, vaultIdentity.token, sessionContext);
 
   const trackedJoinRef = useRef<string | null>(null);
   useEffect(() => {

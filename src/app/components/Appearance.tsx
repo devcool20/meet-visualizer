@@ -46,18 +46,23 @@ export function ThemeToggle() {
   },[]);
   const Icon = theme === "system" ? Monitor : theme === "dark" ? Moon : Sun;
   function change(next: Theme) {
+    const root = document.documentElement;
+    root.classList.add("theme-transitioning");
+    window.setTimeout(() => root.classList.remove("theme-transitioning"), 260);
     try {
       localStorage.setItem(key,next);
       window.dispatchEvent(new Event("appearance"));
     } catch {
       setTheme(next);
-      document.documentElement.classList.toggle("dark", next==="dark" ||
+      root.classList.toggle("dark", next==="dark" ||
         (next==="system" && matchMedia("(prefers-color-scheme: dark)").matches));
     }
   }
   return <Menu.Root modal={false}>
-    <Menu.Trigger className="theme-toggle" aria-label={"Theme: "+theme} title="Appearance">
-      <Icon size={17}/>
+    <Menu.Trigger className="theme-toggle" aria-label={"Theme: "+theme} title="Appearance" data-theme={theme}>
+      <span key={theme} className="theme-toggle-icon" data-theme={theme} aria-hidden="true">
+        <Icon size={17}/>
+      </span>
     </Menu.Trigger>
     <Menu.Portal>
       <Menu.Content align="end" sideOffset={10} collisionPadding={12} className="theme-menu">

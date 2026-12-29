@@ -33,7 +33,7 @@
   background:var(--accent-brand); color:#fff; padding:10px 16px; font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer; }
 .vault-upload { position:relative; flex:none; }
 .vault-upload input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; }
-.vault-upload:has(input:focus-visible) { outline:2px solid var(--ring); outline-offset:3px; }
+.vault-upload:has(input:focus-visible) { outline:none; }
 #root .vault-upload.ink-button { border:var(--mirror-dark-border); }
 .dark #root .vault-upload.ink-button { border:var(--mirror-light-border); }
 .vault-primary:disabled { opacity:.53; cursor:default; }
@@ -473,7 +473,7 @@
 .vault-answer-compact:has(.vault-answer-more) { border-radius:16px; overflow:hidden; background:var(--card); }
 .vault-answer-compact:has(.vault-answer-more) .vault-answer-card { border-radius:16px 16px 0 0; box-shadow:none; }
 .vault-answer-more { width:100%; display:block; padding:7px 12px; border-top:1px solid var(--border); background:var(--card); color:var(--foreground); font-size:11px; text-align:center; cursor:pointer; }
-.vault-answer-more:focus-visible { outline:2px solid var(--accent-brand); outline-offset:-3px; }
+.vault-answer-more:focus-visible { outline:none; }
 .vault-answer-unclipped { display:contents; }
 .card-seat .vault-answer-scroll .vault-answer-note { display:block; overflow:visible; }
 

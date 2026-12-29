@@ -375,14 +375,14 @@ body :is(.vault-edit-dialog, [role="dialog"], [role="alertdialog"]) :is(h2, [dat
   font-family: var(--signal-font);
 }
 
-/* 14. Ensure crisp accessible focus ring on interactive controls, never ugly boxes on text fields. */
-body :is([role="menuitem"], [role="menuitemradio"], [role="option"], button, a):focus-visible {
-  outline: 2px solid var(--orumi-focus);
-  outline-offset: 2px;
-}
-body :is(input, textarea, select):is(:focus, :focus-visible) {
+/* 14. Remove rectangular focus boxes everywhere across app controls, fields, menus, and dialogs. */
+#root :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="button"], button, a, summary, input, textarea, select, [tabindex]):is(:focus, :focus-visible),
+body :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="button"], button, a, summary, input, textarea, select, [tabindex]):is(:focus, :focus-visible) {
   outline: none !important;
   outline-offset: 0 !important;
+}
+#root :is(input, textarea, select):is(:focus, :focus-visible),
+body :is(input, textarea, select):is(:focus, :focus-visible) {
   box-shadow: none;
 }
 

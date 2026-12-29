@@ -96,13 +96,13 @@ html[data-motion="reduced"] {
 }
 
 @layer orumi-edges {
-  /* Keep PR #10's borderless tonal separation at rest without stripping focus rings or viewfinder reticle. */
-  #root *:not(:focus-visible):not(.sa-lasso):not(.sa-corner),
+  /* Keep PR #10's borderless tonal separation at rest and on focus without harsh focus boxes. */
+  #root *:not(.sa-lasso):not(.sa-corner),
   #root *::before,
   #root *::after,
-  body [data-radix-popper-content-wrapper] *:not(:focus-visible),
-  body :is([role="dialog"], [data-slot="popover-content"]) *:not(:focus-visible),
-  body :is([role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-slot="popover-content"]):not(:focus-visible) {
+  body [data-radix-popper-content-wrapper] *,
+  body :is([role="dialog"], [data-slot="popover-content"]) *,
+  body :is([role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-slot="popover-content"]) {
     border-color: transparent !important;
     box-shadow: none !important;
     --tw-ring-shadow: 0 0 transparent !important;
@@ -111,20 +111,8 @@ html[data-motion="reduced"] {
   }
 }
 
-#root :is(button, a, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
-body :is([role="menuitem"], [role="menuitemradio"], [role="option"], [data-slot="button"]):focus-visible {
-  outline: 2px solid var(--orumi-focus);
-  outline-offset: 2px;
-}
-
-.dark #root :is(button, a, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
-.dark body :is([role="menuitem"], [role="menuitemradio"], [role="option"], [data-slot="button"]):focus-visible {
-  outline: 2px solid var(--orumi-focus);
-  outline-offset: 2px;
-}
-
-#root :is(input, textarea, select):is(:focus, :focus-visible),
-body :is(input, textarea, select):is(:focus, :focus-visible) {
+#root :is(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [tabindex]):is(:focus, :focus-visible),
+body :is(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [data-slot="button"], [tabindex]):is(:focus, :focus-visible) {
   outline: none !important;
   outline-offset: 0 !important;
 }

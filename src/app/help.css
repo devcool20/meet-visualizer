@@ -63,7 +63,7 @@
   color: var(--muted-foreground);
 }
 .guide-search:focus-within {
-  outline: 2px solid var(--accent-brand);
+  outline: none;
 }
 .guide-search input {
   flex: 1;
@@ -531,13 +531,11 @@
 }
 
 .guide-page :is(a, button):focus-visible {
-  outline: 2px solid var(--orumi-focus);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .guide-search:focus-within {
-  outline-color: var(--orumi-focus);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .legal-page .legal-home {
