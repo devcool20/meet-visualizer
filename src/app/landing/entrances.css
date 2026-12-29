@@ -54,7 +54,7 @@
 }
 .demo-frame .demo-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .demo-bar>span:last-child{justify-self:end}
-.demo-status{grid-column:2;grid-row:1;display:flex;align-items:center;gap:7px;font-weight:620;min-height:24px}
+.demo-status{grid-column:2;grid-row:1;display:flex;align-items:center;gap:7px;font-weight:600;min-height:24px}
 .demo-status kbd{display:grid;place-items:center;font:500 15px/1 var(--signal-font);width:26px;height:22px;background:var(--secondary);border:1px solid var(--border);border-radius:6px;box-shadow:0 2px var(--border);transition:translate .1s,box-shadow .1s}
 .demo-status[data-key=true] kbd{translate:0 2px;box-shadow:none;background:var(--foreground);color:var(--card)}
 .demo-friend{position:absolute;width:53px;right:calc(100% + 9px);bottom:0}
@@ -63,7 +63,7 @@
 .demo-dock>button{font-weight:600;white-space:nowrap;cursor:pointer}
 .demo-dock>button:is([aria-pressed=true],:disabled){background:#6541c6;color:white;opacity:1}
 .demo-dock>button:disabled svg{animation:think .65s ease-in-out alternate infinite}
-.mira-speech{position:absolute;left:26%;top:66%;translate:-50%;background:var(--card);border-radius:16px;padding:9px 14px;box-shadow:var(--float-shadow);font-size:14px;font-weight:550;line-height:1.32;width:max-content;max-width:46%;text-align:center;z-index:1}
+.mira-speech{position:absolute;left:26%;top:66%;translate:-50%;background:var(--card);border-radius:16px;padding:9px 14px;box-shadow:var(--float-shadow);font-size:14px;font-weight:600;line-height:1.32;width:max-content;max-width:46%;text-align:center;z-index:1}
 .mira-speech::before{content:"";position:absolute;bottom:99%;left:48%;border:7px solid transparent;border-bottom-color:var(--card)}
 .mira-speech:empty{display:none}
 .mira-speech span{display:inline-block;white-space:pre;animation:say .26s ease-out backwards}

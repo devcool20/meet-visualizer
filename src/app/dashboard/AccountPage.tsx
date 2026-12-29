@@ -67,12 +67,12 @@ export default function AccountPage() {
         <div className="flex flex-wrap items-center gap-4">
           <span
             aria-hidden
-            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary font-serif text-lg text-primary-foreground"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--accent-brand)] text-lg font-semibold text-white"
           >
             {initials}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-serif text-xl font-normal text-foreground">
+            <p className="truncate text-xl font-semibold tracking-[-0.03em] text-foreground">
               {name ?? "—"}
             </p>
             <p className="truncate text-sm text-muted-foreground">{email ?? "—"}</p>

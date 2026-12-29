@@ -77,7 +77,7 @@ export function VaultMiniChart({ chart, showValues=true }: { chart: VaultChart; 
     if (!labelIndices.length || x(points.length - 1) - x(labelIndices.at(-1)!) >= labelWidth) labelIndices.push(points.length - 1);
   }
   const path = points.map((p, i) => `${i ? 'L' : 'M'} ${x(i)} ${y(p.value)}`).join(' ');
-  const colors = ['#73549d','#5d8272','#b36c4e','#537e99','#975574','#9b7838'];
+  const colors = ['var(--chart-1, #6342c4)','var(--chart-2, #2f856b)','var(--chart-3, #b86c4e)','var(--chart-4, #43769a)','var(--chart-5, #8e5676)','#9b7838'];
   const total = points.reduce((sum, p) => sum + p.value, 0);
   if (radial && total > 0 && points.every(p => p.value >= 0)) {
     let end = 0;
@@ -180,11 +180,11 @@ export function VaultMiniChart({ chart, showValues=true }: { chart: VaultChart; 
               const c = colors[gi % colors.length];
               return <g key={g.name}>
                 <path d={gPath} fill="none" stroke={c} strokeWidth="2" strokeLinejoin="round" />
-                {g.points.map((p, i) => <circle key={p.label} cx={x(i)} cy={y(p.value)} r="2.5" fill="#fffdf8" stroke={c} strokeWidth="1.5" />)}
+                {g.points.map((p, i) => <circle key={p.label} cx={x(i)} cy={y(p.value)} r="2.5" fill="var(--card, #ffffff)" stroke={c} strokeWidth="1.5" />)}
               </g>;
             }) : <>
               <path d={path} fill="none" stroke={colors[0]} strokeWidth="2.5" strokeLinejoin="round" />
-              {points.map((p, i) => <circle key={p.label} cx={x(i)} cy={y(p.value)} r="3" fill="#fffdf8" stroke={colors[0]} strokeWidth="2" />)}
+              {points.map((p, i) => <circle key={p.label} cx={x(i)} cy={y(p.value)} r="3" fill="var(--card, #ffffff)" stroke={colors[0]} strokeWidth="2" />)}
             </>}
           </> : groups ? points.map((p, i) => {
             const subW = Math.max(2, (barWidth / groups.length) * 0.9);

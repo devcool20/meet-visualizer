@@ -85,7 +85,7 @@ function SettingsSection({
       <div className="mb-4">
         <h2
           id={`section-${title.replace(/\s+/g, "-").toLowerCase()}`}
-         className="font-serif text-lg font-normal text-foreground"
+          className="text-lg font-semibold tracking-[-0.025em] text-foreground"
         >
           {title}
         </h2>
@@ -238,10 +238,10 @@ export default function SettingsPage() {
                     aria-pressed={active}
                     title={hint}
                     className={cn(
-                      "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors duration-150",
+                      "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-150",
                       active
-                        ? "border-brand bg-accent font-semibold text-foreground ring-1 ring-brand"
-                        : "border-border-strong text-foreground hover:border-foreground/25",
+                        ? "bg-[color-mix(in_srgb,var(--accent-brand)_14%,transparent)] text-[var(--signal-violet)]"
+                        : "bg-secondary text-foreground hover:bg-[var(--border-strong)]",
                     )}
                   >
                     <Icon className="size-3.5" strokeWidth={1.9} aria-hidden />
@@ -287,8 +287,8 @@ export default function SettingsPage() {
 
       <section>
         <div className="mb-4 flex items-center gap-2.5">
-          <ShieldCheck className="size-4 text-brand" strokeWidth={1.9} aria-hidden />
-          <h2 className="font-serif text-lg font-normal text-foreground">Who processes your data</h2>
+          <ShieldCheck className="size-4 text-[var(--signal-violet)]" strokeWidth={1.9} aria-hidden />
+          <h2 className="text-lg font-semibold tracking-[-0.025em] text-foreground">Who processes your data</h2>
         </div>
         <Surface tone="flat" className="px-6 py-5">
           <dl className="space-y-4">

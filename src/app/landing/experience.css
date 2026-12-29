@@ -79,14 +79,14 @@
 .hero-output span {
   font-size: 8px;
   color: #876895;
-  font-weight: 650;
+  font-weight: 600;
   text-transform: uppercase;
 }
 .hero-output strong {
   display: block;
   font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.05em;
+  font-weight: 600;
+  letter-spacing: -0.038em;
 }
 .hero-output p {
   font-size: 9px;
@@ -125,7 +125,7 @@
   border-radius: 17px;
   padding: 12px 17px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   box-shadow:
     0 5px 0 #4b2e64,
     0 9px 13px #47215124;
@@ -150,7 +150,7 @@
 }
 .listening-input label {
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
   color: #766781;
 }
 .listening-input > div {
@@ -259,7 +259,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .tour-header > span:nth-child(2) {
   font-size: 10px;
@@ -270,7 +270,7 @@
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   color: #6d4c90;
 }
 .tour-header svg {
@@ -492,7 +492,7 @@
 }
 .tour-source-sheet h4 {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .tour-source-sheet p {
   font-size: 12px;
@@ -646,7 +646,7 @@
 }
 .tour-found strong {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .tour-drawing {
   position: absolute;
@@ -661,7 +661,7 @@
 }
 .tour-drawing > span {
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   color: #4c6b54;
 }
 .tour-drawing svg {
@@ -796,7 +796,7 @@
   letter-spacing: -0.04em;
   line-height: 1.2;
   margin: 6px 0 !important;
-  font-weight: 550;
+  font-weight: 600;
 }
 .tour-story p {
   font-size: 12px;
@@ -845,7 +845,7 @@
 }
 .tour-timeline > div > button[aria-pressed="true"] {
   color: #5c3779;
-  font-weight: 650;
+  font-weight: 600;
 }
 .tour-timeline > div > button[aria-pressed="true"] > i {
   background: #816199;
@@ -1098,7 +1098,7 @@ html[data-motion="full"] .sr-instrument > g {
   top: 11px;
   font-size: 9px;
   color: #69826c;
-  font-weight: 650;
+  font-weight: 600;
   pointer-events: none;
 }
 .sketch-input-pane {
@@ -1211,7 +1211,7 @@ html[data-motion="full"] .sr-instrument > g {
   }
   .signal-home .sr-hero h1 {
     font-size: clamp(49px, 11.6vw, 78px);
-    letter-spacing: -0.06em;
+    letter-spacing: -0.038em;
   }
   .listening-plate {
     justify-self: center;

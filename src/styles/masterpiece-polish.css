@@ -1,0 +1,388 @@
+/* Orumi Masterpiece Polish — unified typography scale, menus/portals, meeting chrome, and motion. */
+
+/* 1. Harmonize sky hero atmospheric depth in light & dark mode without removing a single element. */
+.sky-home.signal-home {
+  --haze: #7db9ff;
+  --horizon: #eaf4ff;
+  --cloud: #ffffff;
+}
+.dark .sky-home.signal-home {
+  --haze: #0c1730;
+  --horizon: #1d2e56;
+  --cloud: rgba(130, 152, 214, 0.28);
+}
+
+.sky-home .sky-hero h1 {
+  font-weight: 600;
+  letter-spacing: -0.042em;
+  line-height: 0.96;
+}
+
+.sky-home .sky-hero p.hero-tagline {
+  font-weight: 500;
+  font-size: clamp(17px, 1.65vw, 23px);
+  letter-spacing: -0.022em;
+  line-height: 1.38;
+}
+
+/* 2. Crisp monospace for real technical artifacts across every screen & portal. */
+:is(#root, body)
+  :is(
+    kbd,
+    code,
+    pre,
+    .telemetry,
+    .call-clock,
+    .preflight-room-id code,
+    .dashboard-saved-date,
+    .sa-hotkey kbd,
+    .sa-inline-kbd,
+    .pm-enc,
+    .vault-file-label span,
+    .ou-eyebrow,
+    .ou-delta,
+    .ou-step-num,
+    .ou-citation small,
+    .vault-chart-share
+  ) {
+  font-family: var(--mono-font, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Scroll-linked progress hairline thread gliding cleanly inside the floating navbar pill. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="reduced"]) .sky-home .sky-nav::after {
+      content: "";
+      position: absolute;
+      inset: 0 34px auto;
+      height: 1.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--accent-brand), color-mix(in srgb, var(--accent-brand) 45%, #8ec5ff));
+      transform-origin: left center;
+      transform: scaleX(0);
+      opacity: 0.72;
+      pointer-events: none;
+      animation: orumi-scroll-thread linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+@keyframes orumi-scroll-thread {
+  0% { transform: scaleX(0); opacity: 0.15; }
+  8% { opacity: 0.75; }
+  100% { transform: scaleX(1); opacity: 0.9; }
+}
+
+/* 4. Unify wordmark weight and clean optical spacing on every app header. */
+.sky-home .sky-logo,
+.dashboard-shell .dashboard-wordmark,
+.native-room .room-brand {
+  font-family: var(--signal-font);
+  font-weight: 700;
+  letter-spacing: -0.038em;
+}
+
+/* 5. Elevate ListeningHero open dark/light harmony (keep the horn, elephant, and all controls). */
+.signal-home.sky-home .listening-hero .listening-plate {
+  background: var(--card);
+  box-shadow: var(--control-shadow);
+}
+.dark .signal-home.sky-home .listening-hero .listening-plate {
+  background: var(--orumi-surface);
+}
+.signal-home.sky-home .listening-hero .listening-controls {
+  justify-content: flex-start;
+  gap: 16px;
+}
+.signal-home.sky-home .listening-hero .voice-answer {
+  animation: none !important;
+  opacity: 1 !important;
+  width: min(100%, 300px);
+  max-width: 300px;
+}
+.signal-home.sky-home .listening-hero .listening-status {
+  font-family: var(--mono-font, ui-monospace, monospace);
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+
+/* Dark-stage demo tab spring-rail pill contrast. */
+.sky-home .demo-frame .demo-bottom [role="group"] .spring-rail {
+  background: rgba(255, 255, 255, 0.12);
+}
+.sky-home .demo-frame .demo-bottom button[aria-pressed="true"] {
+  color: #cbb8ff;
+}
+
+/* Keep disabled primary buttons legible on dark /meet lobby while auth resolves. */
+.dark #root .native-room .flow-primary:disabled {
+  opacity: 0.65;
+}
+
+/* 6. Elevate Vault document list rows with calm tactile hover glide. */
+#root .vault-files .vault-document-list li {
+  border-radius: 12px;
+  padding: 13px 10px;
+  margin-inline: -10px;
+  transition: background-color 150ms var(--orumi-ease-out);
+}
+#root .vault-files .vault-document-list li:hover {
+  background: color-mix(in srgb, var(--accent-brand) 4%, transparent);
+}
+#root .vault-grid aside .vault-nav-row {
+  position: relative;
+  transition: background-color 150ms var(--orumi-ease-out), transform 120ms ease;
+}
+#root .vault-grid aside .vault-nav-row[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--accent-brand);
+}
+
+/* 7. Elevate interactive press feel across primary buttons, chips, and menus everywhere. */
+:is(#root, body) :is(.ink-button, .snow-button, .flow-primary, .flow-secondary, .ou-followup-chip, .demo-bottom button, .sa-controls button) {
+  transition:
+    transform 120ms cubic-bezier(0.25, 1, 0.5, 1),
+    background-color 160ms var(--orumi-ease-out),
+    color 160ms var(--orumi-ease-out),
+    filter 140ms ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) :is(#root, body) :is(.ink-button, .snow-button, .flow-primary, .ou-followup-chip):active:not(:disabled) {
+    transform: scale(0.982);
+  }
+}
+
+/* 8. Harmonize Meadow footer readability & dusk contrast while preserving hills/animals/fizz wordmark. */
+.sky-home .meadow-links {
+  color: #122922;
+  font-weight: 500;
+}
+.dark .sky-home .meadow-links {
+  color: rgba(244, 243, 248, 0.9);
+}
+.sky-home .meadow-links :is(a, button) {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.sky-home .meadow-links :is(a, button):hover {
+  opacity: 0.72;
+}
+.sky-home .meadow-links strong {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.sky-home .meadow h2 {
+  font-weight: 600;
+  letter-spacing: -0.038em;
+}
+
+/* 9. Landing FAQ & tables polish. */
+.sky-home .sky-faq summary {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  transition: color 150ms ease;
+}
+.sky-home .sky-faq summary:hover {
+  color: var(--signal-violet);
+}
+.sky-home .demo-report th,
+.sky-home .demo-report td {
+  font-variant-numeric: tabular-nums;
+}
+.sky-home .demo-report td {
+  font-family: var(--mono-font, ui-monospace, monospace);
+  font-size: 13px;
+}
+
+/* 10. Subtle hover lift on landing product film player. */
+.sky-home .demo-frame,
+.sky-home .sa-frame,
+.sky-home .peer-mesh-frame,
+.sky-home .product-film-player {
+  transition: transform 280ms var(--orumi-ease-out);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) .sky-home .product-film-player:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* 11. Global Portals, Menus, Popovers, Selects, Dialogs & Toasts (Radix renders outside #root!). */
+body :is(
+  .theme-menu,
+  .choice-list,
+  .vault-edit-dialog,
+  [role="menu"],
+  [role="listbox"],
+  [role="dialog"],
+  [role="alertdialog"],
+  [role="tooltip"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="hover-card-content"],
+  [data-slot="command"],
+  [data-sonner-toast]
+) {
+  font-family: var(--signal-font);
+  letter-spacing: -0.012em;
+  color: var(--foreground);
+}
+
+body :is(
+  .theme-menu,
+  .choice-list,
+  [role="menu"],
+  [role="listbox"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"],
+  [data-slot="context-menu-content"]
+) {
+  border-radius: 16px;
+  padding: 6px;
+  background: var(--card);
+  box-shadow: var(--float-shadow);
+}
+
+body :is(
+  .theme-choice,
+  .choice-row,
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  [role="option"]
+) {
+  font-family: var(--signal-font);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  border-radius: 10px;
+  transition: background-color 140ms var(--orumi-ease-out), color 140ms var(--orumi-ease-out);
+}
+
+body :is(.vault-edit-dialog, [role="dialog"], [role="alertdialog"]) :is(h2, [data-slot="dialog-title"]) {
+  font-family: var(--signal-font);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+/* 12. All Meeting Room Screens, Panels, Drawers, Popovers & Menus. */
+#root :is(.native-room, .meeting-room, .live-stage-room, .meet-addon, .studio) {
+  font-family: var(--signal-font);
+  letter-spacing: -0.012em;
+}
+
+#root .native-room :is(
+  .room-more-panel,
+  .room-draw-menu,
+  .room-voice-popover,
+  .room-device-dialog,
+  .room-end-dialog,
+  .live-room-options > div,
+  .room-side-panel,
+  .meeting-private-vault
+) {
+  font-family: var(--signal-font);
+  background: var(--card);
+  color: var(--foreground);
+  border-radius: 20px;
+  box-shadow: var(--float-shadow);
+}
+
+#root .native-room :is(
+  .room-more-panel,
+  .room-draw-menu,
+  .room-voice-popover,
+  .room-device-dialog,
+  .room-end-dialog,
+  .room-side-panel
+) :is(h2, h3, .room-side-panel-header h2) {
+  font-family: var(--signal-font);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+#root .native-room :is(.room-more-scroll, .room-draw-menu, .live-room-options) :is(button, summary, a) {
+  font-family: var(--signal-font);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  border-radius: 11px;
+  transition: background-color 140ms var(--orumi-ease-out), color 140ms var(--orumi-ease-out);
+}
+
+#root .native-room :is(.room-more-scroll, .room-draw-menu, .live-room-options) label {
+  font-family: var(--signal-font);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#root .native-room :is(.room-side-panel :is(.people-panel, .meeting-cards, [role="log"])) {
+  font-family: var(--signal-font);
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+
+#root .native-room :is(.entry-door h2, .preflight-setup h2, .after-meeting h1, .preflight-heading h1) {
+  font-family: var(--signal-font);
+  font-weight: 600;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) body :is(.theme-menu, .choice-list, [data-slot="popover-content"], [data-slot="dropdown-menu-content"])[data-state="open"] {
+    animation: orumi-menu-in 170ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  }
+}
+
+@keyframes orumi-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 13. Secondary App Routes (Help, Legal, Auth, Onboarding, Studio, Meet Add-on). */
+#root :is(.help-page, .legal-page, .orumi-auth-page, .orumi-onboarding, .meet-addon, .studio) :is(h1, h2, h3) {
+  font-family: var(--signal-font);
+  letter-spacing: -0.028em;
+}
+#root :is(.help-page, .legal-page, .orumi-auth-page, .orumi-onboarding, .meet-addon, .studio) h1 {
+  font-weight: 600;
+  letter-spacing: -0.038em;
+  text-wrap: balance;
+}
+#root :is(.help-page, .legal-page) {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--signal-font);
+}
+#root .studio {
+  background: var(--background);
+  color: var(--foreground);
+}
+#root .meet-addon {
+  font-family: var(--signal-font);
+}
+
+/* 14. Ensure crisp accessible focus ring inside portaled menus & dialogs as well as #root. */
+body :is([role="menuitem"], [role="menuitemradio"], [role="option"], button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--orumi-focus);
+  outline-offset: 2px;
+}

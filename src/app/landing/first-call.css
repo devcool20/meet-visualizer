@@ -10,7 +10,7 @@
 }
 .first-call {min-height:clamp(500px,calc(94svh - 84px),710px);padding-block:44px 58px}
 .call-pitch {container-type:inline-size}
-.signal-home .call-pitch h1 {font-size:min(13.2cqw,67px);line-height:1.06;letter-spacing:-.058em;font-weight:540;text-wrap:initial}
+.signal-home .call-pitch h1 {font-size:min(13.2cqw,67px);line-height:1.06;letter-spacing:-.058em;font-weight:500;text-wrap:initial}
 .call-pitch em {color:#6c4b98;font-style:normal}
 .signal-home .call-pitch p,.signal-home .open-ledger p,.signal-home #voice .sr-lede {
   margin:22px 0 26px;max-width:39ch;line-height:1.58;color:#65596d;font-size:clamp(16px,1.3vw,18px);letter-spacing:-.016em
@@ -41,16 +41,16 @@
 .sample-result svg {display:block;width:100%;max-height:27cqw;fill:#5b5065;font:11px var(--signal-font)}
 .sample-speaker {position:absolute;right:12px;bottom:12px;background:#342846dd;color:white;border-radius:10px;padding:6px 10px;font-size:12px}
 .sample-feed[data-right=true] .sample-speaker {left:12px;right:auto}
-.sample-question {padding:16px 6px 13px;font-size:clamp(14px,3.4cqw,18px);letter-spacing:-.025em;font-weight:550}
+.sample-question {padding:16px 6px 13px;font-size:clamp(14px,3.4cqw,18px);letter-spacing:-.025em;font-weight:600}
 .sample-question svg {color:#744c91;flex-shrink:0}
 .sample-choices {gap:6px;padding:0 4px}
-.sample-choices button {border-radius:12px;border:1px solid #d5c7df;padding:9px 14px;font-size:13px;font-weight:550}
+.sample-choices button {border-radius:12px;border:1px solid #d5c7df;padding:9px 14px;font-size:13px;font-weight:600}
 .sample-choices button:hover,.report-page button:hover {background:#eee6f3}
 .sample-choices button[aria-pressed=true] {background:#634187;color:white;border-color:#634187}
 .sample-choices .swap-side {margin-left:auto;padding:9px}
 .signal-home .landing-worktable {padding:0}
 .open-ledger {width:min(100%,1080px);padding:116px 0 25px}
-.signal-home .open-ledger h2,.signal-home #voice h2 {font-size:clamp(36px,4vw,56px);letter-spacing:-.05em;line-height:1.08;font-weight:530}
+.signal-home .open-ledger h2,.signal-home #voice h2 {font-size:clamp(36px,4vw,56px);letter-spacing:-0.038em;line-height:1.08;font-weight:500}
 .report-page {background:#fffdf6;border:1px solid #cfbdd9;border-radius:15px;position:relative;padding:clamp(12px,2vw,25px);box-shadow:0 5px #e5dbea,0 6px #cdbed6}
 .report-page .garden-elephant {position:absolute;right:4%;width:176px;bottom:calc(100% - 26px);translate:var(--look,0px) 0;transition:translate .35s ease-out}
 .report-page .garden-elephant :is(.studio-wing-front,.studio-wing-back) {display:none}

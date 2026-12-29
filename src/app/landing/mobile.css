@@ -208,7 +208,7 @@
   .sky-home .sky-nav nav a:last-child {
     margin-top: 4px;
     background: var(--secondary);
-    font-weight: 610;
+    font-weight: 600;
   }
   .sky-home .sky-nav nav a[aria-current] {
     color: var(--accent-brand-ink);

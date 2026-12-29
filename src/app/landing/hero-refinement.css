@@ -43,10 +43,10 @@
   width: 100%;
   max-width: 670px;
   box-sizing: border-box;
-  padding: 16px 18px 12px;
+  padding: 20px 22px 16px;
   container-type: inline-size;
-  border-color: #c5b5ca;
-  background: #f2edf4;
+  border-color: var(--border);
+  background: var(--card);
 }
 .listening-plate .sr-plate-head {
   padding-bottom: 12px;
@@ -61,8 +61,8 @@
   min-height: 211px;
   padding: 20px 3.5% 22px 0;
   margin: 0 0 14px;
-  border-bottom: 1px solid #d5c9d7;
-  background: radial-gradient(ellipse at 28% 65%, #e4d7e977, transparent 64%);
+  border-bottom: 1px solid var(--border);
+  background: radial-gradient(ellipse at 28% 65%, color-mix(in srgb, var(--accent-brand) 12%, transparent), transparent 64%);
 }
 .press-horn {
   display: block;
@@ -149,7 +149,7 @@
 .signal-home .press-fact p {
   margin: 0;
   min-width: 0;
-  font: 450 13px/1.43 var(--signal-font);
+  font: 400 13px/1.43 var(--signal-font);
   color: #5e5460;
   overflow-wrap: anywhere;
 }
@@ -163,7 +163,7 @@
   color: #493551;
   font-size: clamp(16px, 3.6cqw, 23px);
   line-height: 1.18;
-  font-weight: 620;
+  font-weight: 600;
   letter-spacing: -0.035em;
 }
 .press-answer footer {

@@ -97,7 +97,7 @@ export default function ReviewDraftsPage() {
                     know what you were approving. */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="truncate font-serif text-lg font-normal text-foreground">
+                    <h2 className="truncate text-lg font-semibold tracking-[-0.02em] text-foreground">
                       {card.spec.title}
                     </h2>
                     {card.spec.subtitle && (

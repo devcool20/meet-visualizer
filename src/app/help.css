@@ -27,7 +27,7 @@
 }
 .guide-logo {
   font-size: 23px;
-  font-weight: 720;
+  font-weight: 700;
   letter-spacing: -0.055em;
   margin-right: auto;
 }
@@ -46,9 +46,9 @@
 }
 .guide-hero h1 {
   font-size: clamp(34px, 5vw, 64px);
-  font-weight: 670;
+  font-weight: 700;
   line-height: 1.09;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.038em;
   margin: 0 0 26px;
 }
 .guide-hero em {
@@ -129,7 +129,7 @@
 .guide-book nav strong {
   display: block;
   padding: 0 14px 16px;
-  font-weight: 620;
+  font-weight: 600;
   font-size: 16px;
 }
 .guide-book nav a {
@@ -137,7 +137,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  font-weight: 510;
+  font-weight: 500;
   border-radius: 15px;
   margin-bottom: 3px;
 }
@@ -149,7 +149,7 @@
   color: var(--accent-brand-ink);
   background: var(--card);
   box-shadow: var(--control-shadow);
-  font-weight: 620;
+  font-weight: 600;
 }
 .guide-book article {
   min-width: 0;
@@ -159,7 +159,7 @@
 }
 .guide-book h2 {
   font-size: clamp(26px, 3vw, 38px);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.15;
 }
@@ -196,14 +196,14 @@
   border-radius: 99px;
   background: color-mix(in srgb, var(--accent-brand) 11%, var(--card));
   color: var(--accent-brand-ink);
-  font-weight: 630;
+  font-weight: 600;
   width: 32px;
   height: 32px;
 }
 .guide-book h3 {
   font-size: 18px;
   letter-spacing: -0.03em;
-  font-weight: 620;
+  font-weight: 600;
 }
 .guide-page footer {
   display: flex;
@@ -562,7 +562,7 @@
 .legal-document h1 {
   font-size: clamp(34px, 6vw, 56px);
   line-height: 1.05;
-  font-weight: 660;
+  font-weight: 700;
   letter-spacing: -0.052em;
   text-wrap: balance;
 }
@@ -582,7 +582,7 @@
   margin: 0 0 7px;
   font-size: 19px;
   line-height: 1.25;
-  font-weight: 640;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 

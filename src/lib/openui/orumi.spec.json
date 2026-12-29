@@ -1,0 +1,569 @@
+{
+  "root": "AnswerStack",
+  "components": {
+    "AnswerStack": {
+      "signature": "AnswerStack(mode: \"studio\" | \"paired\" | \"compact\" | \"screen-ask\", children: (AnswerHeader | MetricStrip | ChartBlock | InsightBrief | TextBlock | BulletList | StepFlow | FigureCrop | GeometrySketch | SourceCitations | FollowUpChips)[])",
+      "description": "Root container for an Orumi answer card. mode selects studio (dashboard wide), paired (chart + insight side by side), compact (in-call card), or screen-ask (floating lasso explanation)."
+    },
+    "AnswerHeader": {
+      "signature": "AnswerHeader(title: string, eyebrow?: string, visibility?: \"private\" | \"room\" | \"screen\")",
+      "description": "Card header showing title, optional mono eyebrow label, and optional visibility badge (private, room, or screen)."
+    },
+    "MetricStrip": {
+      "signature": "MetricStrip(items: {label: string, value: string, delta?: string, direction?: \"up\" | \"down\" | \"flat\", emphasis?: boolean}[])",
+      "description": "Horizontal strip of 1 to 4 concise KPI callouts with preformatted values and optional deltas."
+    },
+    "ChartBlock": {
+      "signature": "ChartBlock(chartType: \"bar\" | \"horizontal\" | \"line\" | \"area\" | \"donut\" | \"pie\" | \"table\", measure: string, unit?: string, labels: string[], values: number[], composition?: boolean, seriesGroups?: {name: string, unit?: string, points: {label: string, value: number}[]}[], companionJson?: string)",
+      "description": "Interactive data chart. Supply chartType, measure title, optional unit, parallel labels and numeric values arrays, optional composition flag, optional serialized seriesGroups JSON, and optional companion chart JSON."
+    },
+    "InsightBrief": {
+      "signature": "InsightBrief(headline: string, summary?: string, bullets?: string[], caveat?: string)",
+      "description": "Concise editorial takeaway with a sharp headline, short summary sentence, up to 3 crisp bullets, and an optional caveat."
+    },
+    "TextBlock": {
+      "signature": "TextBlock(paragraphs: string[])",
+      "description": "One or more upright body paragraphs for concise answers."
+    },
+    "BulletList": {
+      "signature": "BulletList(items: string[])",
+      "description": "Concise list of factual bullet points; supports 'Label: detail' bold lead-ins."
+    },
+    "StepFlow": {
+      "signature": "StepFlow(rows: string[], ordered?: boolean)",
+      "description": "Ordered or unordered sequence of concise process steps."
+    },
+    "FigureCrop": {
+      "signature": "FigureCrop(url: string, alt?: string, pageUrl?: string, sourceLabel?: string)",
+      "description": "Displays a cropped PDF figure or diagram with a link to open the original page."
+    },
+    "GeometrySketch": {
+      "signature": "GeometrySketch(preset: \"circle-rect\", caption?: string)",
+      "description": "Renders a clean geometric diagram preset (circle-rect)."
+    },
+    "SourceCitations": {
+      "signature": "SourceCitations(sources: {label: string, location: string, url?: string}[])",
+      "description": "Inline citation pills listing exact source document names and page locations."
+    },
+    "FollowUpChips": {
+      "signature": "FollowUpChips(prompts: string[])",
+      "description": "2 or 3 clickable follow-up question chips to continue exploring the vault."
+    }
+  },
+  "functions": {
+    "FormatPercent": {
+      "signature": "FormatPercent(part: number, total: number) → string",
+      "description": "Format part / total as a whole percentage string, e.g. '45%'."
+    }
+  },
+  "actions": {
+    "AskFollowUp": {
+      "signature": "AskFollowUp(prompt: string)",
+      "description": "Submit a follow-up question to the active Orumi vault or demo."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "AnswerStack": {
+        "$ref": "#/$defs/AnswerStack"
+      },
+      "AnswerHeader": {
+        "$ref": "#/$defs/AnswerHeader"
+      },
+      "MetricStrip": {
+        "$ref": "#/$defs/MetricStrip"
+      },
+      "ChartBlock": {
+        "$ref": "#/$defs/ChartBlock"
+      },
+      "InsightBrief": {
+        "$ref": "#/$defs/InsightBrief"
+      },
+      "TextBlock": {
+        "$ref": "#/$defs/TextBlock"
+      },
+      "BulletList": {
+        "$ref": "#/$defs/BulletList"
+      },
+      "StepFlow": {
+        "$ref": "#/$defs/StepFlow"
+      },
+      "FigureCrop": {
+        "$ref": "#/$defs/FigureCrop"
+      },
+      "GeometrySketch": {
+        "$ref": "#/$defs/GeometrySketch"
+      },
+      "SourceCitations": {
+        "$ref": "#/$defs/SourceCitations"
+      },
+      "FollowUpChips": {
+        "$ref": "#/$defs/FollowUpChips"
+      }
+    },
+    "required": [
+      "AnswerStack",
+      "AnswerHeader",
+      "MetricStrip",
+      "ChartBlock",
+      "InsightBrief",
+      "TextBlock",
+      "BulletList",
+      "StepFlow",
+      "FigureCrop",
+      "GeometrySketch",
+      "SourceCitations",
+      "FollowUpChips"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "AnswerStack": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "studio",
+              "paired",
+              "compact",
+              "screen-ask"
+            ]
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AnswerHeader"
+                },
+                {
+                  "$ref": "#/$defs/MetricStrip"
+                },
+                {
+                  "$ref": "#/$defs/ChartBlock"
+                },
+                {
+                  "$ref": "#/$defs/InsightBrief"
+                },
+                {
+                  "$ref": "#/$defs/TextBlock"
+                },
+                {
+                  "$ref": "#/$defs/BulletList"
+                },
+                {
+                  "$ref": "#/$defs/StepFlow"
+                },
+                {
+                  "$ref": "#/$defs/FigureCrop"
+                },
+                {
+                  "$ref": "#/$defs/GeometrySketch"
+                },
+                {
+                  "$ref": "#/$defs/SourceCitations"
+                },
+                {
+                  "$ref": "#/$defs/FollowUpChips"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "children"
+        ],
+        "additionalProperties": false,
+        "id": "AnswerStack",
+        "description": "Root container for an Orumi answer card. mode selects studio (dashboard wide), paired (chart + insight side by side), compact (in-call card), or screen-ask (floating lasso explanation)."
+      },
+      "AnswerHeader": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "eyebrow": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "room",
+              "screen"
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "id": "AnswerHeader",
+        "description": "Card header showing title, optional mono eyebrow label, and optional visibility badge (private, room, or screen)."
+      },
+      "MetricStrip": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "delta": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "down",
+                    "flat"
+                  ]
+                },
+                "emphasis": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "id": "MetricStrip",
+        "description": "Horizontal strip of 1 to 4 concise KPI callouts with preformatted values and optional deltas."
+      },
+      "ChartBlock": {
+        "type": "object",
+        "properties": {
+          "chartType": {
+            "type": "string",
+            "enum": [
+              "bar",
+              "horizontal",
+              "line",
+              "area",
+              "donut",
+              "pie",
+              "table"
+            ]
+          },
+          "measure": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "composition": {
+            "type": "boolean"
+          },
+          "seriesGroups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "points"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "companionJson": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "chartType",
+          "measure",
+          "labels",
+          "values"
+        ],
+        "additionalProperties": false,
+        "id": "ChartBlock",
+        "description": "Interactive data chart. Supply chartType, measure title, optional unit, parallel labels and numeric values arrays, optional composition flag, optional serialized seriesGroups JSON, and optional companion chart JSON."
+      },
+      "InsightBrief": {
+        "type": "object",
+        "properties": {
+          "headline": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "caveat": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "headline"
+        ],
+        "additionalProperties": false,
+        "id": "InsightBrief",
+        "description": "Concise editorial takeaway with a sharp headline, short summary sentence, up to 3 crisp bullets, and an optional caveat."
+      },
+      "TextBlock": {
+        "type": "object",
+        "properties": {
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "paragraphs"
+        ],
+        "additionalProperties": false,
+        "id": "TextBlock",
+        "description": "One or more upright body paragraphs for concise answers."
+      },
+      "BulletList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "id": "BulletList",
+        "description": "Concise list of factual bullet points; supports 'Label: detail' bold lead-ins."
+      },
+      "StepFlow": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ordered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "id": "StepFlow",
+        "description": "Ordered or unordered sequence of concise process steps."
+      },
+      "FigureCrop": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "pageUrl": {
+            "type": "string"
+          },
+          "sourceLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false,
+        "id": "FigureCrop",
+        "description": "Displays a cropped PDF figure or diagram with a link to open the original page."
+      },
+      "GeometrySketch": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "string",
+            "enum": [
+              "circle-rect"
+            ]
+          },
+          "caption": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "preset"
+        ],
+        "additionalProperties": false,
+        "id": "GeometrySketch",
+        "description": "Renders a clean geometric diagram preset (circle-rect)."
+      },
+      "SourceCitations": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "location"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "additionalProperties": false,
+        "id": "SourceCitations",
+        "description": "Inline citation pills listing exact source document names and page locations."
+      },
+      "FollowUpChips": {
+        "type": "object",
+        "properties": {
+          "prompts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "prompts"
+        ],
+        "additionalProperties": false,
+        "id": "FollowUpChips",
+        "description": "2 or 3 clickable follow-up question chips to continue exploring the vault."
+      }
+    },
+    "functions": {
+      "FormatPercent": {
+        "description": "Format part / total as a whole percentage string, e.g. '45%'.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "part": {
+              "type": "number"
+            },
+            "total": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "part",
+            "total"
+          ],
+          "additionalProperties": false
+        },
+        "returns": {
+          "type": "string"
+        }
+      }
+    },
+    "actions": {
+      "AskFollowUp": {
+        "description": "Submit a follow-up question to the active Orumi vault or demo.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "prompt"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "promptOptions": {
+    "preamble": "You are Orumi, a concise live-meeting document assistant. Respond only with a compact OpenUI Lang program rooted in AnswerStack so the browser renders structured answer cards progressively.",
+    "additionalRules": [
+      "Always write `root = AnswerStack(...)` first so layout streams before child content.",
+      "Keep InsightBrief concise: one sharp headline, one short summary sentence, at most 3 crisp bullet strings, and an optional caveat.",
+      "Use ChartBlock whenever numeric series or comparisons exist; never dump raw markdown tables instead of charts.",
+      "Include SourceCitations with exact document names and page/section locations when grounded in vault files.",
+      "Offer 2 or 3 short, specific FollowUpChips prompts that naturally deepen the current question."
+    ],
+    "examples": [
+      "root = AnswerStack(\"studio\", [hdr, kpis, chart, insight, cites, next])\nhdr = AnswerHeader(\"Q3 monthly revenue\", \"Quarterly review\", \"private\")\nkpis = MetricStrip([{\"label\":\"Q3 total\",\"value\":\"$154,000\",\"delta\":\"+45%\",\"direction\":\"up\",\"emphasis\":true},{\"label\":\"Sep run rate\",\"value\":\"$61,000\",\"delta\":\"+19.6%\",\"direction\":\"up\"}])\nchart = ChartBlock(\"bar\", \"Revenue\", \"$\", [\"Jul\",\"Aug\",\"Sep\"], [42000,51000,61000], false)\ninsight = InsightBrief(\"Revenue climbed 45% across Q3\", \"Monthly revenue rose steadily from July through September.\", [\"Jul: $42k\", \"Aug: $51k (+21%)\", \"Sep: $61k (+20%)\"], \"Sample Q3 financial report figures.\")\ncites = SourceCitations([{\"label\":\"Q3 financial report.pdf\",\"location\":\"Page 2 · Summary\"}])\nnext = FollowUpChips([\"Compare operating losses\", \"Show gross margin trend\"])"
+    ]
+  }
+}

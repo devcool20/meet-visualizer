@@ -19,7 +19,7 @@ export function Appearance() {
       const theme = preference();
       const dark = theme === "dark" || (theme === "system" && system.matches);
       document.documentElement.classList.toggle("dark",dark);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content",dark?"#101114":"#f5f6f8");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content",dark?"#0f1014":"#f6f7f9");
     };
     update();
     system.addEventListener("change",update);

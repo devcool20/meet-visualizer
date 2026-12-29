@@ -1,39 +1,39 @@
 html:root {
-  --background:#f5f6f8;--foreground:#17181b;--card:white;--muted-foreground:#62656d;
-  --secondary:#edeef2;--border:#17181b14;--border-strong:#17181b29;
-  --accent-brand:#7555ce;--accent-brand-ink:#6340bc;--accent-brand-hover:#5d3ab2;
-  --control-shadow:0 1px 2px #12244814,0 6px 22px #14204508;
-  --float-shadow:0 1px 2px #18244412,0 8px 28px #12244812,0 20px 50px -30px #11265344;
-  --muted-foreground-subtle:#696e79;--success:#25794a;
-  --mirror-dark-bg:#1e2028;
-  --mirror-dark-bg-hover:#292b35;
+  --background:#f6f7f9;--foreground:#16151c;--card:#ffffff;--muted-foreground:#5b5868;
+  --secondary:#edeef2;--border:rgba(22,21,28,.08);--border-strong:rgba(22,21,28,.15);
+  --accent-brand:#6342c4;--accent-brand-ink:#4f31a8;--accent-brand-hover:#5233ad;
+  --control-shadow:0 1px 2px rgba(22,21,28,.05),0 6px 22px rgba(22,21,28,.04);
+  --float-shadow:0 1px 2px rgba(22,21,28,.06),0 10px 30px rgba(22,21,28,.08),0 24px 56px -28px rgba(22,21,28,.22);
+  --muted-foreground-subtle:#6f6b7d;--success:#1f7548;
+  --mirror-dark-bg:#1c1b24;
+  --mirror-dark-bg-hover:#272532;
   --mirror-dark-border:0;
-  --mirror-dark-shadow:0 2px 5px rgba(10,12,20,.20), 0 8px 20px rgba(15,18,32,.14);
-  --mirror-dark-ink:#f6f6f9;
+  --mirror-dark-shadow:0 2px 6px rgba(14,12,24,.18), 0 8px 20px rgba(14,12,24,.12);
+  --mirror-dark-ink:#f6f5fa;
   --mirror-light-bg:#ffffff;
-  --mirror-light-bg-hover:#f1f2f6;
+  --mirror-light-bg-hover:#f1f1f5;
   --mirror-light-border:0;
-  --mirror-light-shadow:0 1px 2px rgba(18,36,72,.08), 0 6px 16px rgba(18,36,72,.06);
-  --mirror-light-ink:#17181b;
+  --mirror-light-shadow:0 1px 2px rgba(22,21,28,.08), 0 6px 16px rgba(22,21,28,.06);
+  --mirror-light-ink:#16151c;
 }
 html:root.dark {
   color-scheme:dark;
-  --background:#101114;--foreground:#f5f5f7;--card:#1b1c20;--muted-foreground:#a8abb4;
-  --secondary:#27282f;--border:#ffffff16;--border-strong:#ffffff32;
-  --accent-brand:#b39afa;--accent-brand-ink:#c2acff;--accent-brand-hover:#cabaff;
-  --muted-foreground-subtle:#a0a4af;--success:#76daa3;--warning:#fec777;
-  --control-shadow:0 1px 2px #0003,0 5px 20px #0002;
-  --float-shadow:0 12px 34px #0005;
-  --mirror-dark-bg:#24262e;
-  --mirror-dark-bg-hover:#2f313b;
+  --background:#0f1014;--foreground:#f4f3f8;--card:#181920;--muted-foreground:#a9a6b7;
+  --secondary:#23242e;--border:rgba(255,255,255,.09);--border-strong:rgba(255,255,255,.17);
+  --accent-brand:#b69eff;--accent-brand-ink:#c6b3ff;--accent-brand-hover:#d1c2ff;
+  --muted-foreground-subtle:#8e8a9e;--success:#6cd89e;--warning:#f3c46b;
+  --control-shadow:0 1px 2px rgba(0,0,0,.32),0 6px 20px rgba(0,0,0,.20);
+  --float-shadow:0 14px 38px rgba(0,0,0,.46);
+  --mirror-dark-bg:#23242e;
+  --mirror-dark-bg-hover:#2e303c;
   --mirror-dark-border:0;
-  --mirror-dark-shadow:0 2px 4px rgba(0,0,0,.28), 0 8px 22px rgba(0,0,0,.20);
-  --mirror-dark-ink:#f5f5f7;
+  --mirror-dark-shadow:0 2px 4px rgba(0,0,0,.32), 0 8px 22px rgba(0,0,0,.22);
+  --mirror-dark-ink:#f4f3f8;
   --mirror-light-bg:#ffffff;
   --mirror-light-bg-hover:#ebedf3;
   --mirror-light-border:0;
-  --mirror-light-shadow:0 2px 6px rgba(0,0,0,.26), 0 8px 22px rgba(0,0,0,.18);
-  --mirror-light-ink:#14151a;
+  --mirror-light-shadow:0 2px 6px rgba(0,0,0,.28), 0 8px 22px rgba(0,0,0,.20);
+  --mirror-light-ink:#14131a;
 }
 html:root,html:root.dark {
   --signal-paper:var(--background);--background-sunken:var(--secondary);--signal-surface:var(--card);
@@ -51,7 +51,7 @@ html:root,html:root.dark {
 #root .theme-toggle {display:grid;place-items:center;width:36px;height:36px;position:relative;flex:none;border-radius:50%;background:var(--border);color:var(--foreground);cursor:pointer;margin:0}
 #root .theme-toggle{padding:0;border:0;transition:background .18s}
 #root .theme-toggle:is(:hover,[data-state=open]){background:var(--secondary);color:var(--signal-violet)}
-.theme-menu{z-index:10000;width:168px;padding:6px;background:var(--card);color:var(--foreground);border:0;border-radius:18px;box-shadow:var(--float-shadow);font:550 14px var(--signal-font)}
+.theme-menu{z-index:10000;width:168px;padding:6px;background:var(--card);color:var(--foreground);border:0;border-radius:18px;box-shadow:var(--float-shadow);font:600 14px var(--signal-font)}
 .theme-menu > div{display:grid;gap:4px}
 .theme-choice{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;cursor:pointer;outline:none;transition:background-color .15s}
 .theme-choice span{margin-left:auto}
@@ -106,7 +106,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root :is(.vault-workspace,.vault-auth,.entry-door:not(.orumi-auth-door),.preflight-setup,.vault-picker) :is(input:not([type=checkbox],[type=file]),select){
   font-size:14px;border:1px solid var(--border-strong);background:var(--background);color:var(--foreground);border-radius:12px;padding:12px
 }
-#root .vault-section nav button{padding:12px;font-size:15px;font-weight:550}
+#root .vault-section nav button{padding:12px;font-size:15px;font-weight:600}
 #root .vault-section nav button[aria-pressed=true]{color:var(--signal-violet);background:color-mix(in srgb,var(--accent-brand) 10%,transparent)}
 #root .vault-files[data-dropping=true]{outline:2px dashed var(--ring);outline-offset:-5px}
 .vault-files progress{accent-color:var(--accent-brand);margin-top:14px;width:100%;height:5px}
@@ -137,13 +137,13 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 #root .native-room:is(.meeting-entry,.meeting-ended){background:linear-gradient(160deg, #91c7ff55, transparent 54%),var(--background)}
 #root .native-room .flow-header{border:0;gap:17px}
 #root .flow-header .theme-toggle{margin-left:auto}
-#root .native-room .room-brand{font-size:19px;letter-spacing:-.05em;font-weight:700;color:var(--foreground)}
+#root .native-room .room-brand{font-size:19px;letter-spacing:-0.038em;font-weight:700;color:var(--foreground)}
 #root .native-room .room-brand .ell{width:33px;display:block;margin:0;padding:0}
 #root .native-room .room-brand .ell svg{width:100%;height:auto}
 #root .native-room .entry-intro h1{font-size:clamp(39px,5.2vw,76px);line-height:1.06;font-weight:var(--weight-heading);letter-spacing:-.045em}
 #root .entry-intro .ell{width:clamp(128px,14vw,212px);margin-top:28px}
 #root .after-meeting .ell{width:148px;margin:auto}
-#root .native-room :is(.entry-door h2,.after-meeting h1,.preflight-heading h1){font-weight:var(--weight-heading);letter-spacing:-.05em}
+#root .native-room :is(.entry-door h2,.after-meeting h1,.preflight-heading h1){font-weight:var(--weight-heading);letter-spacing:-0.038em}
 #root .native-room .flow-primary{min-height:48px}
 #root .live-stage-room :is(.call-identity,.call-tools,.room-controls.room-controls-compact,.room-voice-popover,.room-more-panel,.live-room-options>div){
   background:var(--glass-bg-strong);border:0;color:var(--foreground);box-shadow:var(--float-shadow);border-radius:24px
@@ -222,7 +222,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 
 #root .stage-fact-live,#root .vault-answer-card{background:var(--card);border:1px solid var(--border);color:var(--foreground);box-shadow:var(--float-shadow)}
 #root .card-seat .stage-fact-position > .stage-fact-live {box-shadow:none}
-#root :is(.stage-fact-live,.vault-answer-card) h3{color:var(--signal-violet);font-weight:620}
+#root :is(.stage-fact-live,.vault-answer-card) h3{color:var(--signal-violet);font-weight:600}
 #root .stage-fact-live :is(li,p),#root .stage-answer li::marker{color:var(--foreground)}
 #root .stage-fact-live .stage-fact-attribution{color:var(--muted-foreground);border-color:var(--border)}
 #root .room-card-actions button{background:var(--card);border-color:var(--border-strong);color:var(--foreground)}
@@ -246,7 +246,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 .card-library[data-list=true] .library-preview{display:none}
 .card-library[data-list=true] section>.grid>div{flex-direction:row;align-items:center;flex-wrap:wrap}
 .card-library[data-list=true] section>.grid>div>div:last-child{margin-left:auto}
-.practice-source{display:grid;gap:8px;margin-bottom:22px;font-size:14px;font-weight:560}
+.practice-source{display:grid;gap:8px;margin-bottom:22px;font-size:14px;font-weight:600}
 .practice-source select{width:100%;background:var(--background)}
 [data-practice-stage]{min-height:340px}
 [data-practice-stage] .room-card-layer{position:absolute;inset:24px 10px 46px;z-index:5;pointer-events:none}
@@ -281,7 +281,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 /* Shared field and floating list, including top-layer device dialogs. */
 #root button.choice,.choice-list {
   background:var(--background);color:var(--foreground);border:1px solid var(--border);
-  font:540 14px/1.4 var(--signal-font);border-radius:13px;text-align:left;
+  font:500 14px/1.4 var(--signal-font);border-radius:13px;text-align:left;
 }
 #root button.choice {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -300,7 +300,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
 .choice-row{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:10px;border-radius:9px;outline:none;overflow-wrap:anywhere}
 .choice-row[data-highlighted]{background:var(--secondary)}
 #root :is(.native-room,.meeting-room,.paper-workspace){--accent:var(--secondary);--ring:var(--muted-foreground)}
-#root .native-room .flow-header>:last-child{color:var(--foreground);font-weight:620}
+#root .native-room .flow-header>:last-child{color:var(--foreground);font-weight:600}
 #root .native-room .entry-or span{background:var(--border)}
 #root .native-room :is(.entry-door>small,.room-device-dialog,.room-draw-menu,.room-voice-popover,.live-room-options>div,.room-more-panel,.call-clock){border-color:var(--border)}
 #root .native-room .preflight-room-id code{color:var(--foreground);background:var(--secondary);font-weight:600}
@@ -515,7 +515,7 @@ html[data-motion=reduced] #root *{animation-duration:.01ms!important;animation-i
   font-size: 31px;
   line-height: 1.12;
   font-weight:var(--weight-heading);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.038em;
   text-align: left;
   color: var(--foreground);
   margin: 0;

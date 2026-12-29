@@ -534,7 +534,7 @@ export default function StudioPage() {
       <Dialog open={showMeetHelp} onOpenChange={setShowMeetHelp}>
         <DialogContent className="studio max-w-lg border-border bg-card text-foreground">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg font-normal">
+            <DialogTitle className="text-lg font-semibold tracking-[-0.02em]">
               Broadcasting to Google Meet
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-muted-foreground">

@@ -152,7 +152,7 @@ function LegacyNotion() {
                 </svg>
               </span>
               <div>
-                <h3 className="font-serif text-lg font-normal text-foreground">Notion</h3>
+                <h3 className="text-lg font-semibold tracking-[-0.02em] text-foreground">Notion</h3>
                 <p className="mt-1 max-w-[42ch] text-sm leading-relaxed text-muted-foreground">
                   Sync database records and workspace tables so Orumi can infer cards from what
                   you already maintain.

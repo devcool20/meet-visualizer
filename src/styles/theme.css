@@ -22,9 +22,9 @@
   --primary-foreground: #fbf9f6;
   --primary-hover: #2d2520;
 
-  --accent-brand: #fb8500;
-  --accent-brand-hover: #ea7700;
-  --accent-brand-ink: #b35f00;
+  --accent-brand: #6342c4;
+  --accent-brand-hover: #5233ad;
+  --accent-brand-ink: #4f31a8;
 
   /* ─── Neutrals (warm — never cool grey) ─── */
   --secondary: #f1eee9;
@@ -53,7 +53,7 @@
   --input: transparent;
   --input-background: #f4f1ec;
   --switch-background: #d6d0c8;
-  --ring: #fb8500;
+  --ring: #6342c4;
 
   /* Existing glass surfaces */
   --glass-bg: rgba(255, 255, 255, 0.45);
@@ -79,19 +79,19 @@
   --shadow-subtle: 0 1px 2px rgba(26, 21, 18, 0.04);
   --shadow-card: 0 8px 32px 0 rgba(26, 21, 18, 0.03);
   --shadow-lifted: 0 16px 48px -12px rgba(26, 21, 18, 0.14);
-  --shadow-brand: 0 4px 20px -4px rgba(251, 133, 0, 0.4);
-  --shadow-brand-lg: 0 10px 32px -6px rgba(251, 133, 0, 0.5);
+  --shadow-brand: 0 4px 20px -4px rgba(99, 66, 196, 0.34);
+  --shadow-brand-lg: 0 10px 32px -6px rgba(99, 66, 196, 0.42);
 
   /* ─── Layout ─── */
   --gutter: 1.5rem;
   --measure: 68ch;
 
   /* ─── Charts ─── */
-  --chart-1: #fb8500;
-  --chart-2: #1a1512;
-  --chart-3: #b8b0a6;
-  --chart-4: #e07600;
-  --chart-5: #5a5550;
+  --chart-1: #6342c4;
+  --chart-2: #2f856b;
+  --chart-3: #b86c4e;
+  --chart-4: #43769a;
+  --chart-5: #8e5676;
 
   /* ─── Dark studio surfaces (Studio / VirtualCam / Meet Add-on) ─── */
   --studio: #12100e;
@@ -120,9 +120,9 @@
   --card-foreground: #fbf9f6;
   --popover: #1a1512;
   --popover-foreground: #fbf9f6;
-  --primary: #fb8500;
-  --primary-foreground: #1a1512;
-  --primary-hover: #ea7700;
+  --primary: #b69eff;
+  --primary-foreground: #14131a;
+  --primary-hover: #cab9ff;
   --secondary: rgba(251, 249, 246, 0.06);
   --secondary-foreground: #fbf9f6;
   --muted: rgba(251, 249, 246, 0.06);
@@ -144,7 +144,7 @@
   --border-strong: rgba(251, 249, 246, 0.18);
   --input-background: rgba(251, 249, 246, 0.06);
   --switch-background: rgba(251, 249, 246, 0.2);
-  --ring: #fb8500;
+  --ring: #6342c4;
 
   /* Glass has to be inverted to work over a camera feed. */
   --glass-bg: rgba(26, 21, 18, 0.62);
@@ -155,8 +155,8 @@
   --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-card: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
   --shadow-lifted: 0 16px 48px -12px rgba(0, 0, 0, 0.7);
-  --shadow-brand: 0 4px 20px -4px rgba(251, 133, 0, 0.45);
-  --shadow-brand-lg: 0 10px 32px -6px rgba(251, 133, 0, 0.55);
+  --shadow-brand: 0 4px 20px -4px rgba(182, 158, 255, 0.35);
+  --shadow-brand-lg: 0 10px 32px -6px rgba(182, 158, 255, 0.45);
 
   color-scheme: dark;
 }
@@ -169,9 +169,9 @@
   --card-foreground: #fbf9f6;
   --popover: #1a1512;
   --popover-foreground: #fbf9f6;
-  --primary: #fb8500;
-  --primary-foreground: #1a1512;
-  --primary-hover: #ea7700;
+  --primary: #b69eff;
+  --primary-foreground: #14131a;
+  --primary-hover: #cab9ff;
   --secondary: rgba(251, 249, 246, 0.06);
   --secondary-foreground: #fbf9f6;
   --muted: rgba(251, 249, 246, 0.06);
@@ -183,13 +183,13 @@
   --border: rgba(251, 249, 246, 0.1);
   --border-strong: rgba(251, 249, 246, 0.18);
   --input-background: rgba(251, 249, 246, 0.06);
-  --ring: #fb8500;
+  --ring: #6342c4;
 }
 
 @theme inline {
   --font-sans: var(--signal-font);
   --font-serif: var(--signal-font);
-  --font-mono: var(--signal-font);
+  --font-mono: var(--mono-font, "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
 
   --color-background: var(--background);
   --color-background-sunken: var(--background-sunken);

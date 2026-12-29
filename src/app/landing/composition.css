@@ -1,10 +1,10 @@
 .signal-home.sky-home {
   --landing-gutter: clamp(16px, 4vw, 48px);
-  --inner: min(1104px, calc(100% - 2 * var(--landing-gutter)));
-  --landing-chapter-gap: clamp(56px, 8vw, 112px);
+  --inner: min(1140px, calc(100% - 2 * var(--landing-gutter)));
+  --landing-chapter-gap: clamp(60px, 8vw, 112px);
   --landing-stage-radius: var(--orumi-radius-panel, 22px);
   --landing-line: var(--orumi-line, var(--border));
-  --landing-page: var(--orumi-page, var(--card));
+  --landing-page: var(--orumi-page, var(--background));
   --landing-muted: var(--orumi-muted, var(--muted-foreground));
   background: var(--landing-page);
 }
@@ -18,7 +18,7 @@
 }
 
 .sky-home .sky-nav {
-  width: min(1104px, calc(100% - 32px));
+  width: min(1140px, calc(100% - 32px));
 }
 
 .sky-home .landing-product-proof {
@@ -38,8 +38,8 @@
 
 .product-film-copy h2,
 .sky-home :is(.sky-story, .sr-hero, .sr-sketch-section, .sky-faq) h2.ink-light {
-  font: 560 clamp(35px, 4vw, 56px)/1.06 var(--signal-font);
-  letter-spacing: -.05em;
+  font: 600 clamp(34px, 3.8vw, 52px)/1.06 var(--signal-font);
+  letter-spacing: -.038em;
   text-wrap: balance;
 }
 
@@ -127,7 +127,7 @@
 }
 
 .sky-home .demo-intro h2 {
-  font: 620 clamp(21px, 2.7vw, 32px)/1.2 var(--signal-font);
+  font: 600 clamp(21px, 2.7vw, 32px)/1.2 var(--signal-font);
   letter-spacing: -.035em;
 }
 

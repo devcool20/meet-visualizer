@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react"
 import { Link } from "react-router";
 import { ArrowUp, ArrowUpRight, ChevronDown } from "lucide-react";
 import { Video } from "./components/InkIcons";
+import { SpringRail } from "./components/SpringRail";
 import { FirstView, sections } from "./landing/FirstView";
 import { MeadowWalk, grassPath } from "./landing/MeadowWalk";
 import { useSceneActive } from "./landing/useSceneActive";
@@ -131,6 +132,7 @@ function Header({workspace}:{workspace:boolean}) {
       }
     }}>Orumi</Link>
     <nav id="site-links" className="orumi-nav-links" style={navItemStyle} onClick={()=>setOpen(false)}>
+      <SpringRail />
       {sections.map(([label,id],index)=><a style={{"--link-order":index} as CSSProperties} key={id} href={"#"+id} aria-current={current===id?"location":undefined} onClick={e=>{
         e.preventDefault();
         setOpen(false);

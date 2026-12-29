@@ -60,8 +60,8 @@ export default function NotionInterstitialPage() {
 
       <Surface className="onboarding-sample mt-10 p-6 text-left">
         <div className="mb-5 flex flex-wrap items-center gap-2.5">
-          <ShieldCheck className="size-4 text-brand" strokeWidth={1.9} aria-hidden />
-          <h2 className="font-serif text-lg font-normal text-foreground">What happens next</h2>
+          <ShieldCheck className="size-4 text-[var(--signal-violet)]" strokeWidth={1.9} aria-hidden />
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-foreground">What happens next</h2>
           <Pill className="ml-auto">Private by default</Pill>
         </div>
 

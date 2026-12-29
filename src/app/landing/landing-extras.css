@@ -172,7 +172,7 @@
   list-style: none;
   color: var(--muted-foreground);
   font-size: 10.5px;
-  font-weight: 520;
+  font-weight: 500;
   line-height: 1;
   padding: 2px 5px;
   margin-left: -5px;
@@ -205,7 +205,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 540 11.5px/1.2 var(--signal-font);
+  font: 500 11.5px/1.2 var(--signal-font);
   color: var(--success, #25794a);
   padding: 4px 0;
 }
@@ -218,7 +218,7 @@
   margin-left: -6px;
   border-radius: 6px;
   font-size: 11.5px;
-  font-weight: 540;
+  font-weight: 500;
   transition: background-color 0.15s ease;
 }
 .card-seat .chart-values summary:hover {
@@ -246,7 +246,7 @@
 .pm-live,
 .sa-status {
   font-size: 13px;
-  font-weight: 580;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--foreground);
   white-space: nowrap;
@@ -266,7 +266,7 @@
   place-items: center;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 580;
+  font-weight: 600;
   color: var(--muted-foreground);
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
@@ -281,7 +281,7 @@
 }
 .pm-enc {
   font-size: 12px;
-  font-weight: 520;
+  font-weight: 500;
   color: var(--muted-foreground);
   white-space: nowrap;
 }
@@ -378,7 +378,7 @@
   fill: color-mix(in srgb, var(--accent-brand) 10%, var(--card));
 }
 .pm-relay-label {
-  font: 560 11px var(--signal-font);
+  font: 600 11px var(--signal-font);
   fill: var(--muted-foreground);
   letter-spacing: -0.01em;
 }
@@ -413,7 +413,7 @@
   stroke-width: 2.4;
 }
 .pm-name-text {
-  font: 560 11px var(--signal-font);
+  font: 600 11px var(--signal-font);
   fill: var(--foreground);
   letter-spacing: -0.015em;
 }
@@ -476,7 +476,7 @@
   gap: 3px;
   font-size: 11px;
   color: var(--muted-foreground);
-  font-weight: 560;
+  font-weight: 600;
 }
 .sa-hotkey kbd {
   padding: 3px 7px;
@@ -551,11 +551,11 @@
   border-bottom: 1px solid var(--border);
 }
 .sa-slide-title {
-  font: 640 13px var(--signal-font);
+  font: 600 13px var(--signal-font);
   letter-spacing: -0.02em;
 }
 .sa-slide-tag {
-  font: 520 10.5px var(--signal-font);
+  font: 500 10.5px var(--signal-font);
   color: var(--muted-foreground);
 }
 .sa-slide-grid {
@@ -582,7 +582,7 @@
   gap: 6px;
 }
 .sa-widget-head > span {
-  font: 560 11px var(--signal-font);
+  font: 600 11px var(--signal-font);
   color: var(--muted-foreground);
 }
 .sa-widget-head strong {
@@ -613,7 +613,7 @@
   fill: var(--accent-brand);
 }
 .sa-mini-bars text {
-  font: 580 10px var(--signal-font);
+  font: 600 10px var(--signal-font);
   fill: var(--muted-foreground);
 }
 .sa-mini-bars .sa-bar-hi {
@@ -643,7 +643,7 @@
   color: var(--muted-foreground);
 }
 .sa-rows b {
-  font-weight: 640;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -661,22 +661,22 @@
 }
 .sa-banner strong {
   color: var(--foreground);
-  font-weight: 640;
+  font-weight: 600;
 }
 .sa-banner span {
   color: var(--muted-foreground);
-  font-weight: 480;
+  font-weight: 500;
 }
 
-/* Clean restrained selection rectangle matching ScreenAsk.tsx */
+/* Clean precision viewfinder aperture rectangle matching ScreenAsk.tsx */
 .sa-lasso {
   position: absolute;
   z-index: 3;
-  border: 2px solid #e9dcff;
-  border-radius: 5px;
-  box-shadow: 0 0 0 1px #8450e766, 0 0 6px #8450e788;
+  border: 1.5px solid rgba(233, 220, 255, 0.85);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(132, 80, 231, 0.42), 0 0 16px rgba(132, 80, 231, 0.36);
   pointer-events: none;
-  overflow: hidden;
+  overflow: visible;
   transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
@@ -684,6 +684,37 @@
 }
 .sa-lasso[data-drag="true"] {
   transition: none;
+}
+.sa-corner {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-color: #ffffff;
+  border-style: solid;
+  border-width: 0;
+  filter: drop-shadow(0 0 4px rgba(110, 68, 224, 0.72));
+  pointer-events: none;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+}
+.sa-tl { top: -3px; left: -3px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 6px; }
+.sa-tr { top: -3px; right: -3px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 6px; }
+.sa-bl { bottom: -3px; left: -3px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 6px; }
+.sa-br { bottom: -3px; right: -3px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 6px; }
+.sa-lasso[data-reading="true"] .sa-corner { transform: scale(0.9); border-color: #d6c8ff; }
+.sa-card-anchor { top: 14px; }
+.sa-card-anchor[data-side="right"] { right: 14px; }
+.sa-card-anchor[data-side="left"] { left: 14px; }
+.card-seat .room-card-position > .stage-fact-live.meeting-exact-card.meeting-openui-card {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.sa-card-anchor .ou-stack .ou-card {
+  box-shadow: 0 10px 28px rgba(18, 11, 45, 0.20);
+}
+.dark .sa-card-anchor .ou-stack .ou-card {
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.50);
 }
 .sa-scan-beam {
   position: absolute;
