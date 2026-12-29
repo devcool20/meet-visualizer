@@ -1,0 +1,33 @@
+src/app/landing/ListeningHero.tsx
+  s_6b6c307a1ff96a::t_d9c42284aae217 11,253
+src/app/landing/MeetingExample.tsx
+  s_6b6c307a1ff96a::t_e4e862111c2df5 12,181-193,202-209
+src/app/dashboard/VaultAnswerView.tsx
+  s_28c65ddc7927ba::t_b939f6bdc59bb9 1-8,10-15,18-28,31,43,45-47,49-89
+src/app/dashboard/VaultsPage.tsx
+  s_28c65ddc7927ba::t_2bb5886429548e 473
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "16d88c4a5d93a90faa273b6aff9262037a5585ab",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
