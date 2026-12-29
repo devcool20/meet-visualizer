@@ -1,0 +1,57 @@
+src/app/components/Appearance.tsx
+  s_a6cd64d1999b29::t_d24d8c06216b11 49-51,57,62-65
+src/app/dashboard/vault-answer-feedback.css
+  s_13d5ee580d78e8::t_545205a5fe4588 9
+src/app/help.css
+  s_13d5ee580d78e8::t_11c404ea6ec34b 66,534,538
+src/app/landing/friends.css
+  s_a6cd64d1999b29::t_28d345cf7b0a8e 29
+src/app/landing/signal.css
+  s_6b6c307a1ff96a::t_ed6a5c93215d1d 15
+src/app/meet/live-stage.css
+  s_6b6c307a1ff96a::t_898e0579c093b9 1-13,17-21,26-27
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_5499e57f620739 51-52,54-92,95,98
+src/app/dashboard/vaults.css
+  s_28c65ddc7927ba::t_4757c68b215fa3 36,476
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9a97a2efb6bc452ef894971d25bba5c86a5e983a",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
