@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Menu, Play } from "lucide-react";
 import { Video } from "../components/InkIcons";
 import { HeroFriend } from "./HeroFriend";
+import { HeroTagline } from "./HeroTagline";
 import { InkHeading } from "./InkHeading";
 import { useSceneActive } from "./useSceneActive";
 
@@ -109,9 +110,7 @@ export function FirstView({
       <Sky />
       <HeroFriend />
       <InkHeading as="h1">Orumi</InkHeading>
-      <p>
-        <span>Ask out loud.</span> <span>See the answer in your call.</span>
-      </p>
+      <HeroTagline />
       <div className="sky-actions">
         <Link to="/meet" className="ink-button" onClick={onMeet}>
           <Video size={16} /> Open meeting room

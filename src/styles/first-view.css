@@ -365,8 +365,70 @@
   #first-view .sky-actions { flex-direction: column; }
 }
 
-#first-view .sky-hero p span:last-child { color: #5136ad; }
-.dark #first-view .sky-hero p span:last-child { color: #ccbbff; }
+#first-view .sky-hero p.hero-tagline {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  position: relative;
+  max-width: min(860px, 92vw);
+  margin: 22px auto 0;
+  font-size: clamp(18px, 1.8vw, 25px);
+  font-weight: 560;
+  line-height: 1.32;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+@media (max-width: 650px) {
+  #first-view .sky-hero p.hero-tagline {
+    max-width: min(34ch, 92vw);
+    margin-top: 17px;
+  }
+}
+#first-view .sky-hero p.hero-tagline > .hero-tagline-sizer,
+#first-view .sky-hero p.hero-tagline > .hero-tagline-layer {
+  grid-area: 1 / 1;
+}
+#first-view .sky-hero p.hero-tagline .hero-tagline-sizer {
+  display: grid;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+#first-view .sky-hero p.hero-tagline .hero-tagline-sizer > span {
+  grid-area: 1 / 1;
+  display: block;
+}
+#first-view .sky-hero p.hero-tagline .hero-tagline-sizer > span > span {
+  display: inline;
+}
+#first-view .sky-hero p.hero-tagline .hero-tagline-layer {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  overflow: visible;
+}
+#first-view .sky-hero p.hero-tagline .hero-tagline-box {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: visible;
+}
+#first-view .sky-hero p.hero-tagline .hero-tagline-stage {
+  position: relative;
+  display: inline-block;
+  z-index: 1;
+}
+#first-view .sky-hero p.hero-tagline .hero-tagline-lead,
+#first-view .sky-hero p.hero-tagline .hero-tagline-accent,
+#first-view .sky-hero p.hero-tagline .hero-tagline-ghost {
+  display: inline;
+}
+#first-view .sky-hero p.hero-tagline .hero-tagline-lead { color: #101114; }
+.dark #first-view .sky-hero p.hero-tagline .hero-tagline-lead { color: #f5f5f7; }
+#first-view .sky-hero p.hero-tagline .hero-tagline-accent { color: #5136ad; }
+.dark #first-view .sky-hero p.hero-tagline .hero-tagline-accent { color: #ccbbff; }
+#first-view .sky-hero p.hero-tagline .hero-tagline-caret,
+#first-view .sky-hero p.hero-tagline .hero-tagline-canvas { display: none; }
 
 .dark #first-view .sky-actions > .snow-button {
   background: #6541c6;
