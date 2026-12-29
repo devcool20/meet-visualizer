@@ -1,0 +1,63 @@
+src/app/components/Appearance.tsx
+  s_a6cd64d1999b29::t_eaa85f63918497 22
+src/app/dashboard/ImportDocuments.tsx
+  s_e3147c3b8969b5::t_dc6beaaab579b5 15,73,76,87,105,130
+src/app/dashboard/SavedMeetingsPage.tsx
+  s_13d5ee580d78e8::t_65a3e6c4469431 1-2,4,20-21,25,43-49,59-62,65-225
+src/app/dashboard/dashboard-shell.css
+  s_a6cd64d1999b29::t_4774b7006348f6 34,36,45-46,49-51,55,59,63,68-71
+src/app/landing/ListeningHero.tsx
+  s_6b6c307a1ff96a::t_a4ddbe27c8aa73 11-12,254-268
+src/app/landing/MeetingExample.tsx
+  s_6b6c307a1ff96a::t_339745be4ddd89 12-13,182-209,217-223,225-234
+src/app/landing/hero-refinement.css
+  s_6b6c307a1ff96a::t_ebb495c9c27ceb 46,48-49,64-65
+src/app/landing/motion-print.css
+  s_a6cd64d1999b29::t_6d7e6e9c7a947a 71-72,74-78
+src/app/landing/sky.css
+  s_a6cd64d1999b29::t_f533eca9a0c956 1-3,11,64-66,408,410-411
+src/styles/first-view.css
+  s_13d5ee580d78e8::t_9a751f674213db 3-5,10-12,105-109,112-115,191,373-378
+src/styles/workspace.css
+  s_a6cd64d1999b29::t_54441515a1985c 2-9,11-12,14,16-17,21-28,30-31,35-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c3ede784663deb96d595ca87518ee9d44413da5c",
+  "prompts": {},
+  "sessions": {
+    "s_13d5ee580d78e8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f7e-e7a7-7a50-b059-ccf8810f6644",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_e3147c3b8969b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2875c-f82f-7b11-a3fa-2a53b07a0410",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
