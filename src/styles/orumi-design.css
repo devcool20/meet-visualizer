@@ -111,16 +111,22 @@ html[data-motion="reduced"] {
   }
 }
 
-#root :is(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
+#root :is(button, a, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
 body :is([role="menuitem"], [role="menuitemradio"], [role="option"], [data-slot="button"]):focus-visible {
   outline: 2px solid var(--orumi-focus);
   outline-offset: 2px;
 }
 
-.dark #root :is(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
+.dark #root :is(button, a, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible,
 .dark body :is([role="menuitem"], [role="menuitemradio"], [role="option"], [data-slot="button"]):focus-visible {
   outline: 2px solid var(--orumi-focus);
   outline-offset: 2px;
+}
+
+#root :is(input, textarea, select):is(:focus, :focus-visible),
+body :is(input, textarea, select):is(:focus, :focus-visible) {
+  outline: none !important;
+  outline-offset: 0 !important;
 }
 
 #root a:focus-visible {

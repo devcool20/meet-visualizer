@@ -375,32 +375,32 @@ body :is(.vault-edit-dialog, [role="dialog"], [role="alertdialog"]) :is(h2, [dat
   font-family: var(--signal-font);
 }
 
-/* 14. Ensure crisp accessible focus ring inside portaled menus & dialogs as well as #root. */
-body :is([role="menuitem"], [role="menuitemradio"], [role="option"], button, a, input, select, textarea):focus-visible {
+/* 14. Ensure crisp accessible focus ring on interactive controls, never ugly boxes on text fields. */
+body :is([role="menuitem"], [role="menuitemradio"], [role="option"], button, a):focus-visible {
   outline: 2px solid var(--orumi-focus);
   outline-offset: 2px;
 }
+body :is(input, textarea, select):is(:focus, :focus-visible) {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none;
+}
 
-/* 15. Card visual feel & entrance motion (zero content/structure changes). */
-#root :is(.vault-answer-card, .stage-fact-live, .sa-real-card) {
+/* 15. Keep meeting cards untouched; keep typography & subtle entrance motion on landing/vault cards only. */
+#root :is(.vault-answer-card, .sa-real-card) {
   font-family: var(--signal-font);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 #root .vault-answer-card > h3,
-#root .stage-fact-live > h3,
 #root .sa-real-card > h3 {
   font-family: var(--signal-font);
   text-wrap: balance;
 }
 
-#root :is(.vault-answer-card, .stage-fact-live, .sa-real-card) p {
+#root :is(.vault-answer-card, .sa-real-card) p {
   text-wrap: pretty;
-}
-
-.dark #root :is(.vault-answer-card, .stage-fact-live, .sa-real-card) {
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 #root .sa-real-card {
@@ -412,15 +412,6 @@ body :is([role="menuitem"], [role="menuitemradio"], [role="option"], button, a, 
   html:not([data-motion="reduced"]) #root :is(.vault-answer-card, .sa-real-card:not([data-pending="true"])) {
     animation: orumi-card-settle 280ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
   }
-  html:not([data-motion="reduced"]) #root .vault-answer-card > :nth-child(2) {
-    animation: orumi-card-line-in 260ms cubic-bezier(0.2, 0.85, 0.25, 1) 40ms both;
-  }
-  html:not([data-motion="reduced"]) #root .vault-answer-card > :nth-child(3) {
-    animation: orumi-card-line-in 260ms cubic-bezier(0.2, 0.85, 0.25, 1) 80ms both;
-  }
-  html:not([data-motion="reduced"]) #root .vault-answer-card > :nth-child(n + 4) {
-    animation: orumi-card-line-in 260ms cubic-bezier(0.2, 0.85, 0.25, 1) 115ms both;
-  }
 }
 
 @keyframes orumi-card-settle {
@@ -431,16 +422,5 @@ body :is([role="menuitem"], [role="menuitemradio"], [role="option"], button, a, 
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes orumi-card-line-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
