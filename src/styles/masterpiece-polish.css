@@ -96,12 +96,6 @@
   justify-content: flex-start;
   gap: 16px;
 }
-.signal-home.sky-home .listening-hero .voice-answer {
-  animation: none !important;
-  opacity: 1 !important;
-  width: min(100%, 300px);
-  max-width: 300px;
-}
 .signal-home.sky-home .listening-hero .listening-status {
   font-family: var(--mono-font, ui-monospace, monospace);
   font-size: 11.5px;

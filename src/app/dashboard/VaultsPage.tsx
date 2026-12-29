@@ -469,26 +469,8 @@ function VaultPanel({ owner, vault, token }: { owner: string; vault: Vault; toke
         } catch { setError('This browser could not save your vocabulary.'); }
       }}>{saved ? 'Saved' : 'Save vocabulary'}</button>
     </details>
-    {!asking && !answer && docs.some(doc => doc.status === 'ready') && (
-      <div className="ou-followups vault-starters" role="group" aria-label="Suggested questions">
-        {['Summarize the key takeaways', 'Show the main chart', 'List key numbers and trends'].map(prompt => (
-          <button key={prompt} type="button" className="ou-followup-chip" onClick={() => void runQuestion(prompt)}>
-            <span>{prompt}</span>
-          </button>
-        ))}
-      </div>
-    )}
     {(asking || answer) && <AnswerReveal pending={asking} label={progress ? vaultProgressLabel[progress] : 'Preparing the answer'}>
-      {answer && (
-        <VaultAnswerView
-          answer={answer}
-          question={question}
-          feedbackToken={token}
-          streamIn
-          showCitations
-          onFollowUp={(prompt) => void runQuestion(prompt)}
-        />
-      )}
+      {answer && <VaultAnswerView answer={answer} feedbackToken={token} />}
     </AnswerReveal>}
   </section>;
 }

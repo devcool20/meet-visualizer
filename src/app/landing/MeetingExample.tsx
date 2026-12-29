@@ -9,8 +9,7 @@ import { Link } from "react-router";
 import { ArrowUpRight, Check, ChevronDown, FileText, Flag, LockKeyhole, RotateCcw, Pause } from "lucide-react";
 import { Mic, Video, Sparkles } from "../components/InkIcons";
 import { chartInsight } from "../dashboard/chartSummary";
-import { buildOpenUIAnswerProgram } from "@/lib/openui/fromCardSpec";
-import { OrumiOpenUIRenderer } from "@/lib/openui/OrumiOpenUIRenderer";
+import { VaultMiniChart } from "../dashboard/VaultMiniChart";
 import { chooseVaultChart, type CardSpec } from "@stash/card-spec";
 import { MovableRoomCard } from "../meet/components/RoomCard";
 import type { CardUpdate } from "../meet/lib/card-layout";
@@ -179,34 +178,19 @@ export default function MeetingExample() {
             <div className="card-seat" data-play={playing} onPointerDown={()=>{setStep(-1);pause(false)}}>
               {revealed && <MovableRoomCard card={card} prompt={example.question} editable paired={!!row} override={update}
                 onUpdate={patch=>{setStep(-1);pause(false);setUpdate(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
-                renderContent={collapsed=>{
-                  const mainProgram = buildOpenUIAnswerProgram({
-                    mode: "compact",
-                    card: {
-                      ...card,
-                      title: selected === 3 ? "Red-eye flight" : example.question,
-                      blocks: row
-                        ? [{ kind: "metric_row", items: [{ label: row.metric, value: row.total, emphasis: true }] }]
-                        : selected === 2
-                          ? []
-                          : [{ kind: "text", paragraphs: ["An overnight flight that departs late at night and arrives early the next morning."] }],
-                    },
-                    visualization: !collapsed && row ? row.chart : undefined,
-                    geometryPreset: !collapsed && selected === 2 ? "circle-rect" : undefined,
-                  });
-                  return (
-                    <div className="stage-fact stage-fact-live meeting-exact-card meeting-openui-card" data-collapsed={collapsed}>
-                      <OrumiOpenUIRenderer
-                        key={`${selected}:${collapsed}`}
-                        program={mainProgram}
-                        compact
-                        collapsed={collapsed}
-                        streamIn={!collapsed && revealed}
-                        feedbackNode={!collapsed ? <DemoCardFooter /> : undefined}
-                      />
-                    </div>
-                  );
-                }}/>
+                renderContent={collapsed=>
+                  <article className="stage-fact stage-fact-live meeting-exact-card" data-collapsed={collapsed}>
+                    <h3>{selected===3 ? "Red-eye flight" : example.question}</h3>
+                    {!collapsed && (row ? <>
+                      <strong>{row.total}</strong>
+                      <VaultMiniChart chart={row.chart}/>
+                    </> : selected===2 ? (
+                      <svg className="meeting-geo-svg" viewBox="0 0 200 100" fill="#e8dbfa" stroke="#69449d" strokeWidth="3" aria-label="Circle and rectangle"><circle cx="46" cy="50" r="36"/><rect x="102" y="20" width="88" height="60" rx="4"/></svg>
+                    ) : (
+                      <p className="meeting-card-body">An overnight flight that departs late at night and arrives early the next morning.</p>
+                    ))}
+                    {!collapsed && <DemoCardFooter />}
+                  </article>}/>
               }
               {revealed && row && <MovableRoomCard
                 card={{...card,id:"sample-insight",title:row.metric+" insight",roomScale:.76,roomPlacement:{x:1,y:.03}}}
@@ -214,24 +198,15 @@ export default function MeetingExample() {
                 onUpdate={patch=>{setStep(-1);pause(false);setInsight(prev=>({...prev,...patch}));if(patch.roomPlacement)setDragged(true)}}
                 renderContent={collapsed=>{
                   const summary = chartInsight(row.chart);
-                  const insightProgram = buildOpenUIAnswerProgram({
-                    mode: "compact",
-                    card: { ...card, title: summary.measure },
-                    insightOnly: collapsed
-                      ? undefined
-                      : { headline: summary.headline, summary: summary.detail },
-                  });
                   return (
-                    <div className="stage-fact stage-fact-live meeting-exact-card meeting-openui-card" data-collapsed={collapsed}>
-                      <OrumiOpenUIRenderer
-                        key={`${selected}:insight:${collapsed}`}
-                        program={insightProgram}
-                        compact
-                        collapsed={collapsed}
-                        streamIn={!collapsed && revealed}
-                        feedbackNode={!collapsed ? <DemoCardFooter /> : undefined}
-                      />
-                    </div>
+                    <article className="stage-fact stage-fact-live meeting-exact-card" data-collapsed={collapsed}>
+                      <h3>{summary.measure}</h3>
+                      {!collapsed && <>
+                        <strong className="meeting-insight-headline">{summary.headline}</strong>
+                        <p className="meeting-card-body">{summary.detail}</p>
+                        <DemoCardFooter />
+                      </>}
+                    </article>
                   );
                 }}
               />}

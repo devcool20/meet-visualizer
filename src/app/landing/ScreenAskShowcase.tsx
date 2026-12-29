@@ -3,8 +3,6 @@ import { Link } from "react-router";
 import { ArrowUpRight, MousePointer2, Pause, Play } from "lucide-react";
 import { InkHeading } from "./InkHeading";
 import { SpringRail } from "../components/SpringRail";
-import { buildOpenUIAnswerProgram } from "@/lib/openui/fromCardSpec";
-import { OrumiOpenUIRenderer } from "@/lib/openui/OrumiOpenUIRenderer";
 import { useSceneActive } from "./useSceneActive";
 
 type RegionId = "chart" | "table" | "note";
@@ -345,31 +343,20 @@ export default function ScreenAskShowcase() {
               aria-live="polite"
               aria-label="Screen Ask explanation"
             >
-              {beat === "reading" ? (
-                <article className="sa-real-card" data-pending="true">
+              <article className="sa-real-card" data-pending={beat === "reading"}>
+                {beat === "reading" ? (
                   <div className="sa-skeleton" aria-label="Reading the shared screen">
                     <span />
                     <span />
                     <span />
                   </div>
-                </article>
-              ) : (
-                <OrumiOpenUIRenderer
-                  key={region.id}
-                  streamIn
-                  program={buildOpenUIAnswerProgram({
-                    mode: "screen-ask",
-                    card: {
-                      v: 1,
-                      id: "screen-ask-" + region.id,
-                      revision: 1,
-                      title: region.cardTitle,
-                      blocks: [{ kind: "text", paragraphs: [region.description] }],
-                    },
-                    visibility: "screen",
-                  })}
-                />
-              )}
+                ) : (
+                  <>
+                    <h3>{region.cardTitle}</h3>
+                    <p>{region.description}</p>
+                  </>
+                )}
+              </article>
             </div>
           )}
         </div>

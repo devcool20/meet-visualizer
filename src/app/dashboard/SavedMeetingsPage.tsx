@@ -172,7 +172,6 @@ export default function SavedMeetingsPage() {
                   </p>
                   <VaultAnswerView
                     compact
-                    showCitations
                     question={entry.topic}
                     answer={{
                       card: entry.card,
