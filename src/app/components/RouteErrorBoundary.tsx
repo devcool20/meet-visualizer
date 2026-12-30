@@ -1,6 +1,23 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 const CHUNK_RELOAD_KEY = 'orumi:chunk-reload';
+const CHUNK_RELOAD_WINDOW_MS = 15_000;
+
+function shouldReloadForChunk(pathname: string): boolean {
+  try {
+    const raw = sessionStorage.getItem(CHUNK_RELOAD_KEY);
+    if (raw) {
+      const sep = raw.lastIndexOf(':');
+      const prevPath = sep >= 0 ? raw.slice(0, sep) : raw;
+      const prevAt = sep >= 0 ? Number(raw.slice(sep + 1)) : 0;
+      if (prevPath === pathname && Date.now() - prevAt < CHUNK_RELOAD_WINDOW_MS) return false;
+    }
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, `${pathname}:${Date.now()}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function isChunkLoadError(error: Error | null): boolean {
   if (!error) return false;
@@ -27,14 +44,8 @@ export class RouteErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[RouteErrorBoundary]', error, info.componentStack);
     if (!isChunkLoadError(error)) return;
-    try {
-      const last = sessionStorage.getItem(CHUNK_RELOAD_KEY);
-      if (last === window.location.pathname) return;
-      sessionStorage.setItem(CHUNK_RELOAD_KEY, window.location.pathname);
-      window.location.reload();
-    } catch {
-      /* storage unavailable; show manual recovery UI */
-    }
+    if (!shouldReloadForChunk(window.location.pathname)) return;
+    window.location.reload();
   }
 
   componentDidUpdate(prevProps: Props) {

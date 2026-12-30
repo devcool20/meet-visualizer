@@ -101,6 +101,27 @@ describe('MeetGatePage host vs guest flow with Clerk enabled', () => {
     expect(container!.textContent).toMatch(/^\/meet\/[a-z0-9-]+\?host=1\|from=$/);
   });
 
+  it('keeps New meeting interactive during auth loading when signed-in hint is set', () => {
+    localStorage.setItem('orumi:signed-in', '1');
+    try {
+      renderGate({
+        status: 'loading',
+        session: null,
+        signInWithGoogle: async () => {},
+        signOut: async () => {},
+        getAccessToken: async () => null,
+      });
+
+      const hostBtn = Array.from(container!.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('New meeting'),
+      );
+      expect(hostBtn).toBeTruthy();
+      expect(hostBtn!.disabled).toBe(false);
+    } finally {
+      localStorage.removeItem('orumi:signed-in');
+    }
+  });
+
   it('blocks signed-out users from joining a non-existent 11-letter code', async () => {
     __setTestEnv({ VITE_CLERK_PUBLISHABLE_KEY: 'pk_test_123', VITE_STASH_API_URL: 'https://engine.example', VITE_STASH_MOCK: '0' });
     vi.stubGlobal('fetch', vi.fn(async () => ({

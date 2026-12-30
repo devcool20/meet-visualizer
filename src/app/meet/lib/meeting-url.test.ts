@@ -166,4 +166,22 @@ describe('probeRoom', () => {
       participantCount: 1,
     });
   });
+
+  it('aborts hung requests after the timeout instead of spinning forever', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        })),
+      );
+      const pending = probeRoom('abc-efgj-pqrt');
+      const assertion = expect(pending).rejects.toBeInstanceOf(MeetingUnavailableError);
+      await vi.advanceTimersByTimeAsync(8_000);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

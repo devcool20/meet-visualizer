@@ -22,7 +22,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
     clerk,
   };
 
-  const loaded = clerkAuth.isLoaded && userLoaded;
+  const loaded = clerkAuth.isLoaded && (clerkAuth.isSignedIn === false || userLoaded);
   const signedIn = Boolean(loaded && clerkAuth.isSignedIn && user);
 
   useEffect(() => {

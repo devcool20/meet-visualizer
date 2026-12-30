@@ -1,5 +1,5 @@
 import { Appearance } from "./app/components/Appearance";
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Routes, Route, useLocation, useNavigate } from "react-router";
 import { ClerkProvider } from "@clerk/react";
@@ -115,17 +115,29 @@ function AnalyticsBridge() {
   return null;
 }
 
-// Reload once if a freshly deployed build replaced a lazy chunk behind an open tab.
-window.addEventListener("vite:preloadError", (event) => {
+// Reload once per 15s window if a freshly deployed build replaced a lazy chunk behind an open tab.
+const CHUNK_RELOAD_WINDOW_MS = 15_000;
+function shouldReloadForChunk(pathname: string): boolean {
   try {
     const key = "orumi:chunk-reload";
-    if (sessionStorage.getItem(key) === location.pathname) return;
-    sessionStorage.setItem(key, location.pathname);
-    event.preventDefault();
-    location.reload();
+    const raw = sessionStorage.getItem(key);
+    if (raw) {
+      const sep = raw.lastIndexOf(":");
+      const prevPath = sep >= 0 ? raw.slice(0, sep) : raw;
+      const prevAt = sep >= 0 ? Number(raw.slice(sep + 1)) : 0;
+      if (prevPath === pathname && Date.now() - prevAt < CHUNK_RELOAD_WINDOW_MS) return false;
+    }
+    sessionStorage.setItem(key, `${pathname}:${Date.now()}`);
+    return true;
   } catch {
-    /* ignore storage errors; RouteErrorBoundary handles recovery */
+    return false;
   }
+}
+
+window.addEventListener("vite:preloadError", (event) => {
+  if (!shouldReloadForChunk(location.pathname)) return;
+  event.preventDefault();
+  location.reload();
 });
 
 const LegalPage = lazy(() => import("./app/LegalPage"));
@@ -153,7 +165,32 @@ const StudioPage = lazy(() => import("./app/studio/StudioPage"));
  * Route-level fallback. Matches the brand canvas so navigating between lazy
  * routes never flashes white or collapses to a bare "Loading…" string.
  */
+const ROUTE_LOAD_TIMEOUT_MS = 10_000;
+
 function RouteFallback() {
+  const [stalled, setStalled] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setStalled(true), ROUTE_LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (stalled) {
+    return (
+      <main className="route-loading" role="alert">
+        <div className="route-message">
+          <h1>This page is taking longer than expected</h1>
+          <p>A network hiccup or recent update may have interrupted loading. Reload to continue.</p>
+          <div className="route-message-actions">
+            <button type="button" className="ink-button" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+            <button type="button" className="snow-button" onClick={() => window.location.assign("/")}>
+              Orumi home
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
   return (
     <div className="route-loading" role="status">
       <span className="route-loading-label">

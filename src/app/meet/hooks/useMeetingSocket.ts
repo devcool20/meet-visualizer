@@ -182,11 +182,12 @@ export interface UseMeetingSocketResult {
 
 const MAX_BACKOFF_MS = 15_000;
 const HEARTBEAT_MS = 15_000;
+const AUTH_TOKEN_TIMEOUT_MS = 6_000;
 const MAX_CHAT = 200;
 const MAX_CAPTIONS = 50;
 const MAX_CARDS = 24;
 /** A rejection is terminal — retrying a refused join would loop forever. */
-const TERMINAL_CODES = new Set(['room_not_found', 'invalid_code', 'room_full', 'room_ended', 'not_host', 'auth_required']);
+const TERMINAL_CODES = new Set(['room_not_found', 'invalid_code', 'room_full', 'room_ended', 'not_host', 'auth_required', 'auth_timeout']);
 
 let keyCounter = 0;
 const nextKey = () => `k${++keyCounter}`;
@@ -224,6 +225,7 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
   const attemptRef = useRef(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const authTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const disposedRef = useRef(false);
   const seatedRef = useRef(false);
   const terminalRef = useRef(false);
@@ -496,9 +498,34 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
         return;
       }
       if (intentRef.current.mode === 'create' && getAuthTokenRef.current) {
+        if (authTimerRef.current) clearTimeout(authTimerRef.current);
+        let settled = false;
+        authTimerRef.current = setTimeout(() => {
+          if (settled || wsRef.current !== ws || disposedRef.current || ws.readyState !== WebSocket.OPEN) return;
+          settled = true;
+          authTimerRef.current = null;
+          terminalRef.current = true;
+          seatedRef.current = false;
+          try {
+            ws.close();
+          } catch {
+            /* already closing */
+          }
+          setError({
+            code: 'auth_timeout',
+            message: 'Could not verify your session in time. Please try again.',
+          });
+          setStatus('error');
+        }, AUTH_TOKEN_TIMEOUT_MS);
         void getAuthTokenRef.current()
           .catch(() => null)
           .then((token) => {
+            if (settled) return;
+            settled = true;
+            if (authTimerRef.current) {
+              clearTimeout(authTimerRef.current);
+              authTimerRef.current = null;
+            }
             if (wsRef.current !== ws || disposedRef.current || ws.readyState !== WebSocket.OPEN) return;
             send(nextJoinFrame(intentRef.current, errorRef, token));
             startHeartbeat();
@@ -524,6 +551,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
 
     ws.onclose = () => {
       if (wsRef.current !== ws) return;
+      if (authTimerRef.current) clearTimeout(authTimerRef.current);
+      authTimerRef.current = null;
       if (heartbeatRef.current) clearInterval(heartbeatRef.current);
       heartbeatRef.current = null;
       if (disposedRef.current || terminalRef.current) return;
@@ -557,6 +586,8 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
     if (!enabled) {
       // The lobby is showing. Tear any socket down so this client is not in the
       // room before it has pressed the button.
+      if (authTimerRef.current) clearTimeout(authTimerRef.current);
+      authTimerRef.current = null;
       if (heartbeatRef.current) clearInterval(heartbeatRef.current);
       heartbeatRef.current = null;
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
@@ -573,8 +604,10 @@ export function useMeetingSocket(opts: UseMeetingSocketOptions): UseMeetingSocke
     connect();
     return () => {
       disposedRef.current = true;
+      if (authTimerRef.current) clearTimeout(authTimerRef.current);
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+      authTimerRef.current = null;
       retryTimerRef.current = null;
       heartbeatRef.current = null;
       const ws = wsRef.current;

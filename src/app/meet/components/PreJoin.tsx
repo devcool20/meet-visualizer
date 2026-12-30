@@ -1,7 +1,7 @@
 import { isDashboardPreview } from "@/lib/env";
 import { Choice } from "@/app/components/Choice";
 import "./prejoin.css";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { ThemeToggle } from "../../components/Appearance";
 import { Camera, CameraOff, MicOff } from "@/app/components/InkIcons";
@@ -64,6 +64,16 @@ export function PreJoin({
     media = ctx.media;
   const requesting = media.status === "requesting",
     ready = media.status === "ready" || media.status === "partial";
+  const [mediaGraceOver, setMediaGraceOver] = useState(false);
+  useEffect(() => {
+    if (!requesting) {
+      setMediaGraceOver(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setMediaGraceOver(true), 2_500);
+    return () => window.clearTimeout(timer);
+  }, [requesting]);
+  const waitForDevices = requesting && !mediaGraceOver;
   const valid = ctx.displayName.trim().length > 0;
   const joiningNow = ctx.joined;
   const micLevel = media.micOn ? ctx.micLevel.level : 0;
@@ -170,7 +180,7 @@ export function PreJoin({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (valid && !requesting && !joiningNow) ctx.setJoined(true);
+              if (valid && !waitForDevices && !joiningNow) ctx.setJoined(true);
             }}
           >
             <label htmlFor="meeting-name">Your name</label>
@@ -195,23 +205,25 @@ export function PreJoin({
                 {ctx.failure.message}
               </div>
             )}
-            <button className="flow-primary" type="submit" disabled={!valid || requesting || joiningNow}>
-              {(joiningNow || requesting) && <Loader2 className="animate-spin" />}
+            <button className="flow-primary" type="submit" disabled={!valid || waitForDevices || joiningNow}>
+              {(joiningNow || waitForDevices) && <Loader2 className="animate-spin" />}
               {joiningNow
                 ? "Connecting to the room…"
-                : requesting
+                : waitForDevices
                   ? "Checking your devices…"
                   : joining
                     ? "Join now"
                     : "Start meeting"}
-              {!(joiningNow || requesting) && <ArrowRight />}
+              {!(joiningNow || waitForDevices) && <ArrowRight />}
             </button>
             <small className="preflight-ready">
               {ready
                 ? "Your device check is complete."
-                : requesting
+                : waitForDevices
                   ? "Your browser may ask to use the camera and microphone."
-                  : "You can join and listen, then enable devices when ready."}
+                  : requesting
+                    ? "Still checking your camera and microphone. You can join now and enable devices when ready."
+                    : "You can join and listen, then enable devices when ready."}
             </small>
           </form>
         </section>

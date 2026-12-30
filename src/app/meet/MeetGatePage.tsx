@@ -5,7 +5,7 @@ import { ThemeToggle } from "../components/Appearance";
 import { Video } from "../components/InkIcons";
 import { ArrowRight } from "lucide-react";
 import { normalizeCode, CODE_PLACEHOLDER, createCodeGenerator } from "@stash/meeting-spec";
-import { useAuth } from "@/app/auth/AuthContext";
+import { readSignedInHint, useAuth } from "@/app/auth/AuthContext";
 import { isDemoSession } from "@/lib/auth";
 import { isAccountAuthEnabled } from "@/lib/env";
 import { MeetFrame } from "./components/MeetFrame";
@@ -29,7 +29,11 @@ export default function MeetGatePage() {
   const navigate = useNavigate();
   const { status, session } = useAuth();
   const accountsEnabled = isAccountAuthEnabled();
-  const signedInHost = !accountsEnabled || (status === "signed-in" && !!session && !isDemoSession(session));
+  const [signedInHint] = useState(() => readSignedInHint());
+  const signedInHost =
+    !accountsEnabled ||
+    (status === "signed-in" && !!session && !isDemoSession(session)) ||
+    (status === "loading" && signedInHint);
   const [code, setCode] = useState("");
   const [checking, setChecking] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -101,7 +105,7 @@ export default function MeetGatePage() {
               onPointerEnter={() => { void import("./MeetRoomPage").catch(() => {}); }}
               onFocus={() => { void import("./MeetRoomPage").catch(() => {}); }}
               onClick={create}
-              disabled={accountsEnabled && status === "loading"}
+              disabled={accountsEnabled && status === "loading" && !signedInHint}
             >
               <Video />
               {accountsEnabled && !signedInHost ? "Sign in to start a meeting" : "New meeting"}

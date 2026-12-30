@@ -206,10 +206,12 @@ export interface MeetingProviderProps {
    * meeting under a different code.
    */
   intent: { mode: 'create' | 'enter' | 'join'; code: string; lockOnJoin?: boolean };
+  /** True while host auth is still settling; lobby renders while the socket waits. */
+  authLoading?: boolean;
   children: ReactNode;
 }
 
-export function MeetingProvider({ intent, children }: MeetingProviderProps) {
+export function MeetingProvider({ intent, authLoading = false, children }: MeetingProviderProps) {
   const { getAccessToken, session } = useAuth();
 
   const [displayName, setDisplayNameState] = useState<string>(() => loadName());
@@ -271,7 +273,7 @@ const joinIntent = useMemo<JoinIntent>(() => {
 
   const socket = useMeetingSocket({
     intent: joinIntent,
-    enabled: joined,
+    enabled: joined && !authLoading,
     getAuthToken: getAccessToken,
     onSignal: (from, data) => meshSignalRef.current(from, data),
   });

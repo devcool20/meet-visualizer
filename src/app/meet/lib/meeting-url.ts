@@ -81,12 +81,31 @@ function hostOf(base: string): string | null {
   }
 }
 
+const REQUEST_TIMEOUT_MS = 8_000;
+const PROBE_TIMEOUT_MS = 6_000;
+
+function fetchWithTimeout(url: string, init: RequestInit | undefined, timeoutMs: number): Promise<Response> {
+  if (typeof AbortController === 'undefined') return fetch(url, init);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const caller = init?.signal;
+  const onCallerAbort = () => controller.abort(caller?.reason);
+  if (caller) {
+    if (caller.aborted) controller.abort(caller.reason);
+    else caller.addEventListener('abort', onCallerAbort, { once: true });
+  }
+  return fetch(url, { ...init, signal: controller.signal }).finally(() => {
+    clearTimeout(timer);
+    if (caller) caller.removeEventListener('abort', onCallerAbort);
+  });
+}
+
 /** Is the engine answering at all? Used to tell an old deploy from an outage. */
 export async function engineReachable(): Promise<boolean> {
   const base = meetingApiBase();
   if (!base) return false;
   try {
-    const res = await fetch(`${base}/health`, { method: 'GET' });
+    const res = await fetchWithTimeout(`${base}/health`, { method: 'GET' }, PROBE_TIMEOUT_MS);
     return res.ok;
   } catch {
     return false;
@@ -101,10 +120,14 @@ async function request<T>(
   const base = meetingApiBase();
   let res: Response;
   try {
-    res = await fetch(`${base}${path}`, {
-      ...init,
-      headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
-    });
+    res = await fetchWithTimeout(
+      `${base}${path}`,
+      {
+        ...init,
+        headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+      },
+      REQUEST_TIMEOUT_MS,
+    );
   } catch {
     // A transport failure: nothing answered at all.
     throw new MeetingUnavailableError(
@@ -192,7 +215,7 @@ export async function supportsMeetings(): Promise<boolean> {
   const base = meetingApiBase();
   if (!base) return false;
   try {
-    const res = await fetch(`${base}/api/meeting/rooms/probe`, { method: 'GET' });
+    const res = await fetchWithTimeout(`${base}/api/meeting/rooms/probe`, { method: 'GET' }, PROBE_TIMEOUT_MS);
     // 400 means the route exists and rejected our probe code.
     return res.status !== 404 && res.status !== 502 && res.status !== 503;
   } catch {

@@ -18,7 +18,7 @@ import { ThemeToggle } from "../components/Appearance";
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useAuth } from '@/app/auth/AuthContext';
+import { readSignedInHint, useAuth } from '@/app/auth/AuthContext';
 import { isDemoSession } from '@/lib/auth';
 import { isAccountAuthEnabled } from '@/lib/env';
 import { AnimatePresence, motion } from 'motion/react';
@@ -49,6 +49,8 @@ import { InviteDialog } from './components/InviteDialog';
 import { formatElapsed } from './hooks/useMeetingClock';
 import { MeetingUnavailableError, diagnoseMeetingOutage, engineReachable, probeRoom } from './lib/meeting-url';
 
+const AUTH_LOAD_TIMEOUT_MS = 6_000;
+
 export default function MeetRoomPage() {
   const params = useParams<{ code?: string }>();
   const [search] = useSearchParams();
@@ -56,6 +58,19 @@ export default function MeetRoomPage() {
   const code = useMemo(() => normalizeCode(params.code ?? ''), [params.code]);
   const creating = search.get('host') === '1';
   const accountsEnabled = isAccountAuthEnabled();
+  const [signedInHint] = useState(() => readSignedInHint());
+  const [authTimedOut, setAuthTimedOut] = useState(false);
+
+  const authLoading = creating && accountsEnabled && status === 'loading';
+
+  useEffect(() => {
+    if (!authLoading) {
+      setAuthTimedOut(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setAuthTimedOut(true), AUTH_LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [authLoading]);
 
   if (!code) {
     return (
@@ -66,7 +81,30 @@ export default function MeetRoomPage() {
   }
 
   if (creating && accountsEnabled) {
-    if (status === 'loading') {
+    if (status === 'loading' && !signedInHint) {
+      if (authTimedOut) {
+        return (
+          <MeetFrame>
+            <MeetScrim />
+            <MeetingNotice title="Taking longer than expected">
+              <p>We could not finish checking your session. Reload to retry, or sign in directly.</p>
+              <div className="flex items-center gap-2">
+                <Button type="button" onClick={() => window.location.reload()} className="rounded-full">
+                  Reload
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => window.location.assign('/login')}
+                  className="rounded-full"
+                >
+                  Sign in
+                </Button>
+              </div>
+            </MeetingNotice>
+          </MeetFrame>
+        );
+      }
       return (
         <MeetFrame>
           <MeetScrim />
@@ -79,7 +117,7 @@ export default function MeetRoomPage() {
         </MeetFrame>
       );
     }
-    if (status === 'signed-out' || !session || isDemoSession(session)) {
+    if (status === 'signed-out' || (status === 'signed-in' && (!session || isDemoSession(session)))) {
       return <Navigate to="/login" state={{ from: `/meet/${code}?host=1` }} replace />;
     }
   }
@@ -87,20 +125,20 @@ export default function MeetRoomPage() {
   return (
     // `?host=1` is the authenticated host flow that creates/claims the room.
     // Every other URL strictly joins an existing active meeting — never creates one.
-    <MeetingProvider key={code} intent={{ mode: creating ? 'create' : 'join', code }}>
-      <MeetingLifecycle creating={creating} code={code} />
+    <MeetingProvider key={code} intent={{ mode: creating ? 'create' : 'join', code }} authLoading={authLoading}>
+      <MeetingLifecycle creating={creating} code={code} authLoading={authLoading} />
     </MeetingProvider>
   );
 }
 
-function MeetingLifecycle({ creating, code }: { creating: boolean; code: string }) {
+function MeetingLifecycle({ creating, code, authLoading }: { creating: boolean; code: string; authLoading: boolean }) {
   const ctx = useMeetingContext();
   const navigate = useNavigate();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [drawingDock, setDrawingDock] = useState<HTMLDivElement | null>(null);
   const [missingRoom, setMissingRoom] = useState<{ code: string; message: string } | null>(null);
-  const outage = useJoinStall(ctx.joined, ctx.status, ctx.selfId);
+  const outage = useJoinStall(ctx.joined, ctx.status, ctx.selfId, authLoading);
 
   useEffect(() => {
     void engineReachable();
@@ -413,9 +451,14 @@ function panelLabel(panel: string): string {
  * So after a grace period, probe the engine directly and report what is
  * actually wrong rather than spinning.
  */
-const JOIN_GRACE_MS = 45_000;
+const JOIN_GRACE_MS = 12_000;
 
-function useJoinStall(joined: boolean, status: string, selfId: string | null): MeetingUnavailableError | null {
+function useJoinStall(
+  joined: boolean,
+  status: string,
+  selfId: string | null,
+  authLoading: boolean,
+): MeetingUnavailableError | null {
   const [outage, setOutage] = useState<MeetingUnavailableError | null>(null);
 
   useEffect(() => {
@@ -427,6 +470,16 @@ function useJoinStall(joined: boolean, status: string, selfId: string | null): M
     }
     let cancelled = false;
     const timer = setTimeout(() => {
+      if (authLoading) {
+        if (!cancelled) {
+          setOutage(new MeetingUnavailableError(
+            'unreachable',
+            'Could not verify your session in time.',
+            'Authentication took too long to respond. Try reloading the page or signing in again.',
+          ));
+        }
+        return;
+      }
       void diagnoseMeetingOutage().then((diagnosis) => {
         if (!cancelled) setOutage(diagnosis);
       });
@@ -435,7 +488,7 @@ function useJoinStall(joined: boolean, status: string, selfId: string | null): M
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [joined, status, selfId, outage]);
+  }, [joined, status, selfId, outage, authLoading]);
 
   // A successful seat clears any earlier diagnosis.
   useEffect(() => {
@@ -470,18 +523,21 @@ function JoinFailure({
 
   const isDenied = failure.code === 'denied';
   const isAuthRequired = failure.code === 'auth_required';
+  const isAuthTimeout = failure.code === 'auth_timeout';
   const isOutage = !!outage;
-  const wasDropped = !!failure.wasInMeeting && !isDenied && !isAuthRequired;
+  const wasDropped = !!failure.wasInMeeting && !isDenied && !isAuthRequired && !isAuthTimeout;
 
   const title = isDenied
     ? 'You were not let in'
     : isAuthRequired
       ? 'Sign in required'
-      : isOutage
-        ? 'Could not start the meeting'
-        : wasDropped
-          ? 'Meeting ended unexpectedly'
-          : 'Could not join this meeting';
+      : isAuthTimeout
+        ? 'Could not verify your session'
+        : isOutage
+          ? 'Could not start the meeting'
+          : wasDropped
+            ? 'Meeting ended unexpectedly'
+            : 'Could not join this meeting';
 
   const detail = wasDropped
     ? failure.code === 'room_not_found'
@@ -504,6 +560,11 @@ function JoinFailure({
           {isAuthRequired ? (
             <Button type="button" onClick={() => navigate('/login', { state: { from: `/meet/${code}?host=1` } })} className="rounded-full">
               Sign in
+            </Button>
+          ) : null}
+          {(isOutage || isAuthTimeout) ? (
+            <Button type="button" onClick={() => window.location.reload()} className="rounded-full">
+              Try again
             </Button>
           ) : null}
           <Button type="button" variant="secondary" onClick={() => navigate('/meet')} className="rounded-full">
