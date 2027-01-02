@@ -13,7 +13,8 @@
 }
 
 .evil-chart-card[data-compact="true"] {
-  gap: 6px;
+  container-type: normal;
+  gap: 5px;
 }
 
 .evil-chart-head {

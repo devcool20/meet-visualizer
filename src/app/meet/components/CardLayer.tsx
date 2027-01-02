@@ -550,7 +550,7 @@ export function CardLayer({
                   <h3>{chart.measure}</h3>
                   <div className="card-collapse-body" aria-hidden={collapsed}><div>
                     {figures.map(item => <p key={item.label}>{item.label} <b>{item.value}</b></p>)}
-                    <EvilVaultChart chart={chart} compact />
+                    <EvilVaultChart chart={chart} compact hideCaption />
                   </div></div>
                 </article> : <RoomCard card={entry.card} collapsed={collapsed} onAir prompt={entry.prompt} />}
               </AnswerReveal>}

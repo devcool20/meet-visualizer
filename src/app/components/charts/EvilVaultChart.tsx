@@ -43,11 +43,51 @@ const GRID_COLOR = 'var(--border-strong, #e5dbeb)';
 const INK_COLOR = 'var(--muted-foreground, #62536d)';
 const SURFACE_STROKE = 'var(--card, #ffffff)';
 const compactNum = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+const exactLabelNum = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
 const pctNum = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 const PROJECTED_RE = /\b(?:fcst|forecast|projected|estimate|est)\b|\d{4}E\b|\(E\)/i;
 
-const shorten = (label: string, max: number) =>
-  label.length > max ? label.slice(0, Math.max(1, max - 1)) + '…' : label;
+function resolveUnit(unit: string | undefined, measure: string): string | undefined {
+  const trimmed = (unit ?? '').trim();
+  if (!trimmed) return undefined;
+  if (/^([KMB])$/i.test(trimmed) && new RegExp(`\\$\\s*${trimmed}\\b`, 'i').test(measure)) {
+    return '$' + trimmed.toUpperCase();
+  }
+  return trimmed;
+}
+
+function formatDataLabel(value: number, unit?: string): string {
+  if (!Number.isFinite(value)) return '—';
+  const abs = Math.abs(value);
+  const formatted = abs >= 1000 ? compactNum.format(value) : exactLabelNum.format(value);
+  if (!unit) return formatted;
+  const scaled = /^([$€£₹])([KMB])$/i.exec(unit);
+  if (scaled) return (value < 0 ? '-' : '') + scaled[1] + (abs >= 1000 ? compactNum.format(abs) : exactLabelNum.format(abs)) + scaled[2].toUpperCase();
+  if (unit === '%') return `${formatted}%`;
+  return formatted;
+}
+
+function formatAxisTick(value: number, unit?: string): string {
+  if (!Number.isFinite(value)) return '';
+  const abs = Math.abs(value);
+  const num = abs >= 1000 ? compactNum.format(abs) : exactLabelNum.format(abs);
+  const sign = value < 0 ? '-' : '';
+  if (!unit) return sign + num;
+  const scaled = /^([$€£₹])([KMB])$/i.exec(unit);
+  if (scaled) return sign + scaled[1] + (value === 0 ? '0' : num + scaled[2].toUpperCase());
+  if (/^([$€£₹¥])$/.test(unit)) return sign + unit + num;
+  if (unit === '%') return sign + num + '%';
+  if (/^[KMB]$/i.test(unit)) return sign + (value === 0 ? '0' : num + unit.toUpperCase());
+  return sign + num;
+}
+
+const shorten = (label: string, max: number) => {
+  if (label.length <= max) return label;
+  const marker = label.endsWith('*') ? '*' : '';
+  const body = marker ? label.slice(0, -1) : label;
+  const keep = Math.max(1, max - (marker ? 2 : 1));
+  return body.slice(0, keep) + '…' + marker;
+};
 
 const hasForecast = (label: string) => PROJECTED_RE.test(label);
 
@@ -203,17 +243,20 @@ export function EvilVaultChart({
   title,
   compact = false,
   showValues = true,
+  hideCaption = false,
 }: {
   chart: VaultChart;
   title?: string;
   compact?: boolean;
   showValues?: boolean;
+  hideCaption?: boolean;
 }) {
   const uid = useId().replace(/:/g, '');
   const [frameRef, width] = useContainerWidth(compact);
   const [page, setPage] = useState(0);
 
   const { type, series, groups } = useMemo(() => resolveEffectiveChart(chart), [chart]);
+  const displayUnit = useMemo(() => resolveUnit(chart.unit, chart.measure), [chart.unit, chart.measure]);
 
   const tickStyle = {
     fill: INK_COLOR,
@@ -290,20 +333,25 @@ export function EvilVaultChart({
     !!groups[1].unit &&
     groups[0].unit !== groups[1].unit;
 
-  const yTickChars = Math.max(
-    3,
-    ...series.map((p) => compactNum.format(p.value).length),
-    ...(groups ? groups.flatMap((g) => g.points.map((p) => compactNum.format(p.value).length)) : []),
+  const sampleTickMax = Math.max(
+    formatAxisTick(0, displayUnit).length,
+    ...series.map((p) => formatAxisTick(p.value, displayUnit).length),
+    ...(groups ? groups.flatMap((g) => g.points.map((p) => formatAxisTick(p.value, resolveUnit(g.unit || chart.unit, chart.measure)).length)) : []),
   );
-  const yWidth = Math.min(compact ? 46 : 56, Math.max(30, yTickChars * 6.6 + 8));
+  const yWidth = Math.min(compact ? 50 : 62, Math.max(30, sampleTickMax * 6.5 + 8));
 
   const xLabelCount = series.length;
-  const maxXChars = Math.max(4, Math.min(compact ? 10 : 14, Math.floor((width - yWidth - 16) / Math.max(1, xLabelCount) / 6.2)));
+  const maxXChars =
+    xLabelCount <= 4
+      ? Math.max(7, Math.min(compact ? 11 : 16, Math.floor((width - yWidth - 8) / Math.max(1, xLabelCount) / 5.4)))
+      : xLabelCount <= 6
+        ? Math.max(6, Math.min(compact ? 10 : 14, Math.floor((width - yWidth - 8) / Math.max(1, xLabelCount) / 5.6)))
+        : Math.max(5, Math.min(compact ? 10 : 14, Math.floor((width - yWidth - 12) / Math.max(1, xLabelCount) / 6.0)));
   const xInterval =
-    xLabelCount <= (compact ? 6 : 10) ? 0 : Math.ceil(xLabelCount / (compact ? 5 : 8)) - 1;
+    xLabelCount <= 6 ? 0 : xLabelCount <= (compact ? 7 : 10) ? 0 : Math.ceil(xLabelCount / (compact ? 5 : 8)) - 1;
 
-  const barHeight = compact ? 148 : 224;
-  const lineHeight = compact ? 146 : 220;
+  const barHeight = compact ? 132 : 216;
+  const lineHeight = compact ? 132 : 212;
   const polarSize = compact ? Math.min(width, 224) : Math.min(width, 240);
   const radialSize = compact ? Math.min(width, 198) : Math.min(width, 214);
   const horizontalHeight = Math.max(180, Math.min(460, series.length * 32 + 34));
@@ -480,7 +528,8 @@ export function EvilVaultChart({
       <XAxis
         dataKey="label"
         interval={xInterval}
-        minTickGap={compact ? 8 : 12}
+        minTickGap={compact ? 4 : 10}
+        padding={{ left: 6, right: 6 }}
         tickFormatter={(v) => shorten(axisLabel(String(v)) + (hasForecast(String(v)) ? '*' : ''), maxXChars)}
         tick={tickStyle}
         tickLine={false}
@@ -489,7 +538,7 @@ export function EvilVaultChart({
     );
     const yAxisNode = (
       <YAxis
-        tickFormatter={(v) => compactNum.format(Number(v))}
+        tickFormatter={(v) => formatAxisTick(Number(v), displayUnit)}
         tick={tickStyle}
         tickLine={false}
         axisLine={false}
@@ -884,15 +933,15 @@ export function EvilVaultChart({
                   <LabelList
                     dataKey="value"
                     position="right"
-                    formatter={(v: number) => compactNum.format(v)}
-                    style={{ fill: INK_COLOR, fontSize: 10, fontFamily: 'var(--font-mono, var(--signal-font))' }}
+                    formatter={(v: number) => formatDataLabel(v, undefined)}
+                    style={{ fill: INK_COLOR, fontSize: 10, fontFamily: 'var(--font-mono, var(--signal-font))', fontWeight: 600 }}
                   />
                 )}
                 {series.map((pt, i) => (
                   <Cell
                     key={pt.label}
                     fill={pt.value < 0 ? `url(#${uid}-ht-2)` : `url(#${uid}-gh-0)`}
-                    filter={i === peakIndex && maxVal > 0 ? `url(#${uid}-gl-0)` : undefined}
+                    fillOpacity={i === peakIndex && maxVal > 0 ? 1 : 0.86}
                   />
                 ))}
               </Bar>
@@ -937,15 +986,15 @@ export function EvilVaultChart({
                 <LabelList
                   dataKey="value"
                   position="top"
-                  formatter={(v: number) => compactNum.format(v)}
-                  style={{ fill: INK_COLOR, fontSize: compact ? 9 : 10, fontFamily: 'var(--font-mono, var(--signal-font))' }}
+                  formatter={(v: number) => formatDataLabel(v, undefined)}
+                  style={{ fill: INK_COLOR, fontSize: compact ? 9.5 : 10, fontFamily: 'var(--font-mono, var(--signal-font))', fontWeight: 600 }}
                 />
               )}
               {series.map((pt, i) => (
                 <Cell
                   key={pt.label}
                   fill={pt.value < 0 ? `url(#${uid}-ht-2)` : `url(#${uid}-gv-0)`}
-                  filter={i === peakIndex && maxVal > 0 ? `url(#${uid}-gl-0)` : undefined}
+                  fillOpacity={i === peakIndex && maxVal > 0 ? 1 : 0.86}
                 />
               ))}
             </Bar>
@@ -960,13 +1009,15 @@ export function EvilVaultChart({
   return (
     <figure className="evil-chart-card vault-chart-card" data-compact={compact} data-chart-type={type}>
       {title && <h3>{title}</h3>}
-      <div className="evil-chart-head">
-        <figcaption className="evil-chart-caption">
-          {chart.measure}
-          {chart.unit && !chart.measure.includes(chart.unit) ? ` · ${chart.unit}` : ''}
-        </figcaption>
-        {!compact && <span className="evil-chart-badge">{chartFormatNames[type]}</span>}
-      </div>
+      {!hideCaption && (
+        <div className="evil-chart-head">
+          <figcaption className="evil-chart-caption">
+            {chart.measure}
+            {displayUnit && !chart.measure.toUpperCase().includes(displayUnit.toUpperCase()) ? ` · ${displayUnit}` : ''}
+          </figcaption>
+          {!compact && <span className="evil-chart-badge">{chartFormatNames[type]}</span>}
+        </div>
+      )}
       {renderLegend}
       <div
         ref={frameRef}
@@ -994,14 +1045,14 @@ export function EvilVaultChart({
             onDoubleClick={(e) => e.stopPropagation()}
           >
             <summary>Exact values</summary>
-            {(groups ?? [{ name: chart.measure, points: series, unit: chart.unit }]).map((group) => (
+            {(groups ?? [{ name: chart.measure, points: series, unit: displayUnit }]).map((group) => (
               <div key={group.name}>
                 {groups && <strong>{group.name}</strong>}
                 <dl>
                   {group.points.map((pt) => (
                     <div key={pt.label}>
                       <dt>{pt.label}</dt>
-                      <dd>{formatChartValue(pt.value, group.unit || chart.unit)}</dd>
+                      <dd>{formatChartValue(pt.value, resolveUnit(group.unit || displayUnit, chart.measure))}</dd>
                     </div>
                   ))}
                 </dl>

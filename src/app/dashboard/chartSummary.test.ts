@@ -26,3 +26,11 @@ it('compares categories without implying a time trend', () => {
   expect(compare([20,80], 'Sales', '$', ['Retail','Online']).headline).toBe('$60 gap');
   expect(compare([20,80], 'Sales', '$', ['Retail','Online'], true).headline).toBe('80% share');
 });
+
+it('infers $M currency scaling when the measure names $M and unit is M', () => {
+  const insight = compare([2.45, 3.2, 4.1, 5.35], 'Quarterly Revenue ($M)', 'M', ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026']);
+  expect(insight.headline).toBe('118.37% increase');
+  expect(insight.detail).toContain('$2.45M');
+  expect(insight.detail).toContain('$5.35M');
+  expect(insight.detail).toContain('$2.9M more');
+});

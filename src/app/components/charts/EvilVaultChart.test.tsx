@@ -239,4 +239,42 @@ describe('EvilVaultChart', () => {
     expect(el.textContent).toContain('Margin');
     expect(el.querySelectorAll('.recharts-yAxis')).toHaveLength(2);
   });
+
+  it('preserves exact decimals, currency-scale Y-axis ticks, forecast markers, and hides duplicate captions', () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const root = createRoot(el);
+    roots.push(root);
+    act(() => {
+      root.render(
+        <EvilVaultChart
+          compact
+          hideCaption
+          chart={{
+            type: 'bar',
+            measure: 'Figure 1: Quarterly Revenue Performance (FY2026, $M)',
+            unit: 'M',
+            chronological: true,
+            composition: false,
+            series: [
+              { label: 'Q1 2026 (Actual)', value: 2.45 },
+              { label: 'Q2 2026 (Actual)', value: 3.2 },
+              { label: 'Q3 2026 (Forecast)', value: 4.1 },
+              { label: 'Q4 2026 (Forecast)', value: 5.35 },
+            ],
+          }}
+        />,
+      );
+    });
+    expect(el.querySelector('figcaption')).toBeNull();
+    expect(el.textContent).toContain('2.45');
+    expect(el.textContent).toContain('5.35');
+    expect(el.textContent).not.toContain('2.5');
+    expect(el.textContent).not.toContain('5.4');
+    expect(el.textContent).toContain('$2M');
+    expect(el.textContent).toContain("Q3 '26*");
+    expect(el.textContent).toContain("Q4 '26*");
+    expect(el.textContent).toContain('$2.45M');
+    expect(el.textContent).toContain('$5.35M');
+  });
 });

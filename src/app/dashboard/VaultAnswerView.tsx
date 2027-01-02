@@ -65,10 +65,10 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
       {visualization && answer.companion && <FigurePlots first={visualization} second={answer.companion} />}
       {visualization && !answer.companion && compact && <ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
         {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
-      </dl>}><EvilVaultChart chart={visualization} compact /></ChartBoundary>}
+      </dl>}><EvilVaultChart chart={visualization} compact hideCaption /></ChartBoundary>}
       {visualization && !answer.companion && !compact && <><div className="vault-chart-narrow"><ChartBoundary key={answer.card.id + '-narrow'} fallback={<dl className="vault-answer-metrics">
         {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
-      </dl>}><EvilVaultChart chart={visualization} compact showValues={false} /></ChartBoundary></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
+      </dl>}><EvilVaultChart chart={visualization} compact hideCaption showValues={false} /></ChartBoundary></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
         {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
       </dl>}><Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
         <VaultChartCard key={answer.card.id} chart={visualization} compact={compact} />
