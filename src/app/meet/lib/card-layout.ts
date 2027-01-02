@@ -1,4 +1,4 @@
-import type { CardSpec } from "@stash/card-spec";
+import type { CardSpec, VaultChartType } from "@stash/card-spec";
 export type RoomPlacement = { x: number; y: number };
 export type CardUpdate = Partial<
   Pick<
@@ -75,6 +75,7 @@ export function responsiveCardWidth(
   _stageHeight: number,
   hasChart: boolean,
   paired: boolean,
+  chartType?: VaultChartType,
 ): number {
   const safeW = Math.max(1, stageWidth);
   const maxAllowed = Math.max(120, safeW - 12);
@@ -83,6 +84,8 @@ export function responsiveCardWidth(
     const pill = Math.max(156, Math.min(220, Math.round(safeW * 0.52)));
     return Math.min(maxAllowed, pill);
   }
+  const isPolar = chartType === "radar" || chartType === "radial" || chartType === "donut" || chartType === "pie";
+  const isWidePlot = chartType === "composed" || chartType === "line" || chartType === "area" || chartType === "bar";
   const textLen = card.blocks.reduce(
     (n, block) =>
       n + (block.kind === "text" ? block.paragraphs.join(" ").length : block.kind === "bullets" ? block.items.join(" ").length : 0),
@@ -90,23 +93,23 @@ export function responsiveCardWidth(
   );
   let base: number;
   if (safeW < 520) {
-    // 6.5" phones: keep cards sleek so they don't cover the caller's face.
+    // 6.5" phones: keep cards sleek so they don't cover the caller's face while keeping plots readable.
     base = hasChart
-      ? Math.min(safeW - 20, Math.max(188, Math.round(safeW * 0.66)))
+      ? Math.min(safeW - 20, Math.max(isPolar || isWidePlot ? 212 : 196, Math.round(safeW * (isPolar ? 0.72 : 0.68))))
       : Math.min(safeW - 20, Math.max(168, Math.round(safeW * 0.56)));
   } else if (safeW < 920) {
     // 7" tablets / split windows.
     base = hasChart
-      ? Math.min(276, Math.max(204, Math.round(safeW * 0.39)))
+      ? Math.min(isWidePlot ? 316 : isPolar ? 302 : 288, Math.max(220, Math.round(safeW * 0.41)))
       : Math.min(244, Math.max(176, Math.round(safeW * 0.33)));
   } else if (safeW < 1380) {
-    // 14" laptops.
+    // 14" laptops: give EvilCharts clean breathing room for ticks & polar rings.
     base = hasChart
-      ? Math.min(296, Math.round(safeW * 0.27))
+      ? Math.min(isWidePlot ? 336 : isPolar ? 320 : 308, Math.round(safeW * 0.29))
       : Math.min(264, 185 + textLen * 0.26);
   } else {
     // Large desktops.
-    base = hasChart ? 300 : Math.min(286, 190 + textLen * 0.32);
+    base = hasChart ? (isWidePlot ? 364 : isPolar ? 344 : 328) : Math.min(286, 190 + textLen * 0.32);
   }
   const scale = presentation === "expanded" ? Math.max(1.14, clampCardScale(card.roomScale ?? 1)) : clampCardScale(card.roomScale ?? 1);
   const raw = Math.min(maxAllowed, Math.max(Math.min(128, maxAllowed), base * scale));
@@ -118,13 +121,14 @@ export function responsiveCardWidth(
 
 export function responsiveCardMaxHeight(stageWidth: number, stageHeight: number, hasChart: boolean): number | undefined {
   if (stageHeight <= 1) return undefined;
+  const ceiling = hasChart ? Math.max(140, stageHeight - 16) : stageHeight;
   if (stageWidth < 650 || stageHeight < 560) {
-    return Math.max(120, Math.round(stageHeight * (hasChart ? 0.56 : 0.46)));
+    return Math.min(ceiling, Math.max(140, Math.round(stageHeight * (hasChart ? 0.62 : 0.46))));
   }
   if (stageHeight < 820) {
-    return Math.max(180, Math.round(stageHeight * 0.72));
+    return Math.min(ceiling, Math.max(210, Math.round(stageHeight * (hasChart ? 0.78 : 0.72))));
   }
-  return stageHeight;
+  return ceiling;
 }
 export const baseCardWidth = (width: number, height = Infinity) =>
   Math.max(1, Math.min(200, Math.max(142, Math.min(190,width * .32), width * 0.185), Math.max(142, height * 0.42), width - 8));

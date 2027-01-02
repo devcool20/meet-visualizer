@@ -7,6 +7,11 @@ describe('universal data-engine', () => {
     expect(inferChartPreferenceFromQuestion('draw this as a pie chart', 'auto')).toBe('pie');
     expect(inferChartPreferenceFromQuestion('plot horizontal bars', 'auto')).toBe('horizontal');
     expect(inferChartPreferenceFromQuestion('show a line trend', 'auto')).toBe('line');
+    expect(inferChartPreferenceFromQuestion('show a radar profile across dimensions', 'auto')).toBe('radar');
+    expect(inferChartPreferenceFromQuestion('draw a spider chart of capabilities', 'auto')).toBe('radar');
+    expect(inferChartPreferenceFromQuestion('display radial progress rings', 'auto')).toBe('radial');
+    expect(inferChartPreferenceFromQuestion('show a combo bar and line chart', 'auto')).toBe('composed');
+    expect(inferChartPreferenceFromQuestion('make a composed chart of revenue and margin', 'auto')).toBe('composed');
     expect(inferChartPreferenceFromQuestion('make a pie chart', 'bar')).toBe('bar');
   });
 

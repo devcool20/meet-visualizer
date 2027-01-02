@@ -5,7 +5,7 @@ import { ChartInsight } from './ChartInsight';
 import type { AccessToken, VaultAnswer } from '@/lib/vaults';
 import { VaultAnswerFeedback } from './VaultAnswerFeedback';
 import './vaults.css';
-import { VaultMiniChart } from './VaultMiniChart';
+import { EvilVaultChart } from '@/app/components/charts/EvilVaultChart';
 
 const VaultChartCard = lazy(() => import('./VaultChartCard').then(module => ({ default: module.VaultChartCard })));
 
@@ -63,8 +63,12 @@ export function VaultAnswerView({ answer, question, compact = false, collapsed =
         <dt>{item.label}</dt><dd>{item.value}</dd>
       </div>)}</dl>}
       {visualization && answer.companion && <FigurePlots first={visualization} second={answer.companion} />}
-      {visualization && !answer.companion && compact && <VaultMiniChart chart={visualization} />}
-      {visualization && !answer.companion && !compact && <><div className="vault-chart-narrow"><VaultMiniChart showValues={false} chart={visualization} /></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
+      {visualization && !answer.companion && compact && <ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
+        {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
+      </dl>}><EvilVaultChart chart={visualization} compact /></ChartBoundary>}
+      {visualization && !answer.companion && !compact && <><div className="vault-chart-narrow"><ChartBoundary key={answer.card.id + '-narrow'} fallback={<dl className="vault-answer-metrics">
+        {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
+      </dl>}><EvilVaultChart chart={visualization} compact showValues={false} /></ChartBoundary></div><div className="vault-chart-wide"><ChartBoundary key={answer.card.id} fallback={<dl className="vault-answer-metrics">
         {visualization.series.map(point => <div key={point.label}><dt>{point.label}</dt><dd>{point.value.toLocaleString()} {visualization.unit}</dd></div>)}
       </dl>}><Suspense fallback={<p className="vault-chart-loading" role="status">Loading chart…</p>}>
         <VaultChartCard key={answer.card.id} chart={visualization} compact={compact} />

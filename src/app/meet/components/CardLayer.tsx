@@ -7,7 +7,7 @@ import { frontRotation } from "../lib/figure-rotation";
 import { defaultSketchPlacement, useRoomDrawing } from "../hooks/useRoomDrawing";
 import { chartFor } from "../../dashboard/chartSummary";
 import { ChartInsight } from "../../dashboard/ChartInsight";
-import { VaultMiniChart } from "../../dashboard/VaultMiniChart";
+import { EvilVaultChart } from "../../components/charts/EvilVaultChart";
 import type { CardSpec, VaultChart } from "@stash/card-spec";
 import { useFaceClearance } from "../hooks/useFaceClearance";
 import { MovableRoomCard, RoomCard } from "./RoomCard";
@@ -542,6 +542,7 @@ export function CardLayer({
             )}
             <MovableRoomCard
               card={entry.card}
+              chartType={chart?.type}
               fixedAnswerAnchor={entry.fixedAnswerAnchor}
               renderContent={collapsed => <AnswerReveal pending={!!entry.pending} label={entry.pending ? entry.card.title : undefined}>
                 {entry.renderContent ? entry.renderContent(collapsed) : chart ?
@@ -549,7 +550,7 @@ export function CardLayer({
                   <h3>{chart.measure}</h3>
                   <div className="card-collapse-body" aria-hidden={collapsed}><div>
                     {figures.map(item => <p key={item.label}>{item.label} <b>{item.value}</b></p>)}
-                    <VaultMiniChart chart={chart} />
+                    <EvilVaultChart chart={chart} compact />
                   </div></div>
                 </article> : <RoomCard card={entry.card} collapsed={collapsed} onAir prompt={entry.prompt} />}
               </AnswerReveal>}

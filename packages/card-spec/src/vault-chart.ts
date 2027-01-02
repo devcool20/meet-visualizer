@@ -1,7 +1,18 @@
 import { z } from 'zod';
 import { chartSeriesGroupSchema, pointSchema } from './validate.js';
 
-export const vaultChartTypes = ['bar', 'horizontal', 'line', 'area', 'donut', 'pie', 'table'] as const;
+export const vaultChartTypes = [
+  'bar',
+  'horizontal',
+  'line',
+  'area',
+  'donut',
+  'pie',
+  'radar',
+  'radial',
+  'composed',
+  'table',
+] as const;
 export const vaultChartPreferenceSchema = z.enum(['auto', ...vaultChartTypes]);
 export type VaultChartPreference = z.infer<typeof vaultChartPreferenceSchema>;
 export type VaultChartType = typeof vaultChartTypes[number];
@@ -37,13 +48,47 @@ function period(label: string): number | null {
   return Date.UTC(year ? Number(year[1]) : 2000, quarter ? (Number(quarter[1]) - 1) * 3 : month ? months.indexOf(month[1].toLowerCase()) : 0);
 }
 
-export function compatibleVaultCharts(chart: Pick<VaultChart, 'chronological' | 'composition' | 'series'>): VaultChartType[] {
+const TOTAL_ROW_RE = /^(?:(?:grand|overall)\s+)?total(?:s)?(?:\b|$)/i;
+
+export function compatibleVaultCharts(
+  chart: Pick<VaultChart, 'chronological' | 'composition' | 'series' | 'seriesGroups'>,
+): VaultChartType[] {
   const formats: VaultChartType[] = ['bar', 'horizontal'];
+  const allNonNegative = chart.series.every(point => Number.isFinite(point.value) && point.value >= 0);
+  const total = chart.series.reduce((sum, point) => sum + (Number.isFinite(point.value) ? point.value : 0), 0);
+  const hasTotalRow = chart.series.some(point => TOTAL_ROW_RE.test(point.label.trim()));
+  const multiSeries = !!chart.seriesGroups && chart.seriesGroups.length >= 2;
+
   if (chart.chronological) {
     formats.push('line');
     if (chart.series.length >= 3) formats.push('area');
   }
   if (chart.composition) formats.push('donut', 'pie');
+  if (
+    !chart.chronological &&
+    !hasTotalRow &&
+    allNonNegative &&
+    Number.isFinite(total) &&
+    total > 0 &&
+    chart.series.length >= 2 &&
+    chart.series.length <= 8
+  ) {
+    formats.push('radial');
+  }
+  if (
+    !chart.chronological &&
+    !hasTotalRow &&
+    allNonNegative &&
+    Number.isFinite(total) &&
+    total > 0 &&
+    chart.series.length >= 3 &&
+    chart.series.length <= 10
+  ) {
+    formats.push('radar');
+  }
+  if (multiSeries && chart.series.length >= 2) {
+    formats.push('composed');
+  }
   return [...formats, 'table'];
 }
 
@@ -54,19 +99,47 @@ export function chooseVaultChart(
   preference: VaultChartPreference,
   recommendation: VaultChartType,
   partsOfWhole: boolean,
+  seriesGroups?: VaultChart['seriesGroups'],
 ): VaultChart {
-  const periods = series.map(point => period(point.label));
-  const chronological = periods.every(value => value !== null) && new Set(periods).size === series.length;
-  const total = series.reduce((sum, point) => sum + point.value, 0);
-  const composition = !chronological && partsOfWhole && series.length <= 10 && series.every(point => point.value >= 0) &&
-    !series.some(point => /^(?:(?:grand|overall)\s+)?total(?:s)?(?:\b|$)/i.test(point.label.trim())) &&
+  const cleanSeries = series.filter(point => Number.isFinite(point.value));
+  const working = cleanSeries.length >= 2 ? cleanSeries : series;
+  const periods = working.map(point => period(point.label));
+  const chronological = periods.every(value => value !== null) && new Set(periods).size === working.length;
+  const total = working.reduce((sum, point) => sum + point.value, 0);
+  const composition = !chronological && partsOfWhole && working.length <= 10 && working.every(point => point.value >= 0) &&
+    !working.some(point => TOTAL_ROW_RE.test(point.label.trim())) &&
     Number.isFinite(total) && total > 0 && (unit !== '%' || Math.abs(total - 100) < 1.5);
-  const ordered = chronological ? series.map((point, index) => ({ point, time: periods[index]! }))
-    .sort((a, b) => a.time - b.time).map(({ point }) => point) : series;
-  const available = compatibleVaultCharts({ chronological, composition, series });
-  const fallback = chronological ? 'line' : composition ? 'donut'
-    : series.length > 5 || series.some(point => point.label.length > 12) ? 'horizontal' : 'bar';
+  const ordered = chronological ? working.map((point, index) => ({ point, time: periods[index]! }))
+    .sort((a, b) => a.time - b.time).map(({ point }) => point) : working;
+  const orderedGroups = seriesGroups && chronological
+    ? seriesGroups.map(group => {
+        const byLabel = new Map(group.points.map(pt => [pt.label, pt]));
+        return {
+          ...group,
+          points: ordered.map(pt => byLabel.get(pt.label) ?? { label: pt.label, value: 0 }),
+        };
+      })
+    : seriesGroups;
+  const available = compatibleVaultCharts({ chronological, composition, series: ordered, seriesGroups: orderedGroups });
+  const multiSeries = !!orderedGroups && orderedGroups.length >= 2;
+  const fallback: VaultChartType = multiSeries && chronological && ordered.length >= 3
+    ? 'composed'
+    : chronological
+      ? 'line'
+      : composition
+        ? 'donut'
+        : ordered.length > 5 || ordered.some(point => point.label.length > 12)
+          ? 'horizontal'
+          : 'bar';
   const requested = preference === 'auto' && recommendation === 'bar' && fallback === 'horizontal' ? 'horizontal'
     : preference === 'auto' ? recommendation : preference;
-  return { type: available.includes(requested) ? requested : fallback, measure, unit, series: ordered, chronological, composition };
+  return {
+    type: available.includes(requested) ? requested : fallback,
+    measure,
+    unit,
+    series: ordered,
+    ...(orderedGroups?.length ? { seriesGroups: orderedGroups } : {}),
+    chronological,
+    composition,
+  };
 }

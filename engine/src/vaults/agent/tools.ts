@@ -113,7 +113,7 @@ const TOOL_DEFS_BASE: ToolDefinition[] = [
         orientation: { type: 'string', enum: ['rows', 'columns'] },
         sort: { type: 'string', enum: ['none', 'asc', 'desc'] },
         topN: { type: 'integer', minimum: 1, maximum: 40 },
-        chartType: { type: 'string', enum: ['bar', 'horizontal', 'line', 'area', 'pie', 'donut', 'table'] },
+        chartType: { type: 'string', enum: ['bar', 'horizontal', 'line', 'area', 'pie', 'donut', 'radar', 'radial', 'composed', 'table'] },
         partsOfWhole: { type: 'boolean' },
         title: { type: 'string' },
         joinTable: {
@@ -212,7 +212,7 @@ const BUILD_CHART_TOOL_DEF: ToolDefinition = {
     type: 'object',
     properties: {
       title: { type: 'string', description: 'Short chart title (<= 80 chars).' },
-      chartType: { type: 'string', enum: ['bar', 'horizontal', 'line', 'area', 'pie', 'donut'] },
+      chartType: { type: 'string', enum: ['bar', 'horizontal', 'line', 'area', 'pie', 'donut', 'radar', 'radial', 'composed'] },
       unit: { type: 'string', description: 'Optional unit such as "skills", "items", "%", "$", or "count".' },
       partsOfWhole: { type: 'boolean' },
       countedCategories: {
@@ -294,7 +294,7 @@ const queryTableSchema = z.object({
   orientation: z.enum(['rows', 'columns']).optional(),
   sort: z.enum(['none', 'asc', 'desc']).optional(),
   topN: z.number().int().min(1).max(40).optional(),
-  chartType: z.enum(['bar', 'horizontal', 'line', 'area', 'pie', 'donut', 'table']).optional(),
+  chartType: z.enum(['bar', 'horizontal', 'line', 'area', 'pie', 'donut', 'radar', 'radial', 'composed', 'table']).optional(),
   partsOfWhole: z.boolean().optional(),
   title: z.string().optional(),
   joinTable: z.object({
@@ -308,7 +308,7 @@ const queryTableSchema = z.object({
 
 const buildChartSchema = z.object({
   title: z.string().min(1).max(115),
-  chartType: z.enum(['bar', 'horizontal', 'line', 'area', 'pie', 'donut']).optional(),
+  chartType: z.enum(['bar', 'horizontal', 'line', 'area', 'pie', 'donut', 'radar', 'radial', 'composed']).optional(),
   unit: z.string().max(24).optional(),
   partsOfWhole: z.boolean().optional(),
   countedCategories: z.array(z.object({

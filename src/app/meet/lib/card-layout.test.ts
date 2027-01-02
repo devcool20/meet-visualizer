@@ -92,8 +92,18 @@ describe("room card layout", () => {
   });
   it("caps card height tightly on phones and short viewports", () => {
     expect(responsiveCardMaxHeight(390, 800, false)).toBe(368);
-    expect(responsiveCardMaxHeight(390, 800, true)).toBe(448);
+    expect(responsiveCardMaxHeight(390, 800, true)).toBe(496);
     expect(responsiveCardMaxHeight(1280, 720, false)).toBe(518);
+    expect(responsiveCardMaxHeight(1280, 720, true)).toBe(562);
     expect(responsiveCardMaxHeight(1440, 900, false)).toBe(900);
+    expect(responsiveCardMaxHeight(1440, 900, true)).toBe(884);
+  });
+  it("sizes chart cards according to chart type without exceeding the stage", () => {
+    const horizontal = responsiveCardWidth(card, 1440, 900, true, false, "horizontal");
+    const polar = responsiveCardWidth(card, 1440, 900, true, false, "radar");
+    const composed = responsiveCardWidth(card, 1440, 900, true, false, "composed");
+    expect(horizontal).toBeLessThan(polar);
+    expect(polar).toBeLessThan(composed);
+    expect(responsiveCardWidth(card, 320, 640, true, false, "composed")).toBeLessThanOrEqual(308);
   });
 });

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import type { CardSpec } from "@stash/card-spec";
+import type { CardSpec, VaultChartType } from "@stash/card-spec";
 import {
   bound,
   clampCardScale,
@@ -95,6 +95,7 @@ export function MovableRoomCard({
   override,
   renderContent,
   fixedAnswerAnchor,
+  chartType,
 }: {
   card: CardSpec;
   editable: boolean;
@@ -106,6 +107,7 @@ export function MovableRoomCard({
   override?: CardUpdate | null;
   renderContent?: (collapsed: boolean) => ReactNode;
   fixedAnswerAnchor?: boolean;
+  chartType?: VaultChartType;
 }) {
   const node = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<RoomPlacement | null>(null);
@@ -121,8 +123,8 @@ export function MovableRoomCard({
       x: resolved.position === "left" ? 0 : 1,
       y: area.width < 520 ? 0.02 : 0.24,
     };
-  const chart = paired || resolved.blocks.some(b => b.kind === "bar_chart" || b.kind === "line_chart");
-  const width = responsiveCardWidth(resolved, area.width, area.height, chart, Boolean(paired));
+  const chart = paired || !!chartType || resolved.blocks.some(b => b.kind === "bar_chart" || b.kind === "line_chart");
+  const width = responsiveCardWidth(resolved, area.width, area.height, chart, Boolean(paired), chartType);
   const maxHeight = isMinimized ? (area.height > 1 ? area.height : undefined) : responsiveCardMaxHeight(area.width, area.height, chart);
   const freeX = Math.max(0, area.width - width),
     freeY = Math.max(0, area.height - area.cardHeight);
@@ -203,8 +205,8 @@ export function MovableRoomCard({
         editable ? (prompt || card.title) + ". Arrow keys move, plus increases size, minus decreases size, Shift+minus minimizes, Delete removes." : undefined
       }
       style={{ width, maxHeight,
-        left: answerAnchor ? Math.min(freeX, placement.x * area.width) : placement.x * freeX,
-        top: answerAnchor ? Math.min(freeY, anchorY * area.height) : placement.y * freeY }}
+        left: Math.max(0, Math.min(freeX, answerAnchor ? placement.x * area.width : placement.x * freeX)),
+        top: Math.max(0, Math.min(freeY, answerAnchor ? anchorY * area.height : placement.y * freeY)) }}
       onBlur={e => { delete e.currentTarget.dataset.pointerFocus; }}
       onPointerDown={(e) => {
         if (!editable || e.button !== 0) return;

@@ -384,3 +384,6 @@ ul.stage-answer { list-style: disc outside; padding-left: 1.1em; }
 }
 
 .card-seat .room-card-position > .stage-fact-live.chart-insight { padding-bottom: 14px; overflow-y: auto; }
+.card-seat .room-card-position .evil-chart-card { min-width: 0; max-width: 100%; overflow: hidden; }
+.card-seat .room-card-position .evil-chart-frame { overflow: hidden; }
+.card-seat .room-card-position[data-card-id] .vault-answer-compact { max-width: 100%; }

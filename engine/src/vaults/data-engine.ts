@@ -78,6 +78,9 @@ export function explicitChartPreference(
   preference: VaultChartPreference,
 ): VaultChartPreference {
   if (preference !== 'auto') return preference;
+  if (/\b(radar|spider|web\s+chart)\b/i.test(question)) return 'radar';
+  if (/\b(radial|rings?|progress\s+rings?|gauge)\b/i.test(question)) return 'radial';
+  if (/\b(composed|combo|combined|bar\s+(?:and|&|\+)\s+line|dual)\b/i.test(question)) return 'composed';
   if (/\b(donut|doughnut)\b/i.test(question)) return 'donut';
   if (/\bpie\b/i.test(question)) return 'pie';
   if (/\bhorizontal\b/i.test(question)) return 'horizontal';
@@ -268,6 +271,21 @@ export function buildChartFromFigure(
     primary.points.every((p) => p.value >= 0) &&
     (unit !== '%' || Math.abs(sum - 100) <= 2.5);
 
+  const candidateGroups: ChartSeriesGroup[] | undefined =
+    validSeries.length >= 2
+      ? validSeries.slice(0, 6).map((s) => {
+          const byLabel = new Map(s.points.map((p) => [p.label.toLowerCase(), p.value]));
+          return {
+            name: s.name.slice(0, 64),
+            ...(s.unit || fig.unit ? { unit: (s.unit || fig.unit)?.slice(0, 12) } : {}),
+            points: primary.points.slice(0, 40).map((p) => ({
+              label: p.label,
+              value: byLabel.get(p.label.toLowerCase())!,
+            })),
+          };
+        })
+      : undefined;
+
   const visualization = chooseVaultChart(
     primary.points.slice(0, 40),
     (fig.title || primary.name).slice(0, 115),
@@ -275,6 +293,7 @@ export function buildChartFromFigure(
     requestedPref,
     recommended,
     partsOfWhole,
+    candidateGroups,
   );
 
   let companion: VaultChart | undefined;
@@ -563,6 +582,7 @@ export function executeTableQuery(
     requestedPref,
     effectiveRec,
     plan.partsOfWhole === true,
+    seriesGroups.length > 1 ? seriesGroups : undefined,
   );
   if (plan.sort === 'desc') {
     visualization.series = [...visualization.series].sort((a, b) => b.value - a.value);
