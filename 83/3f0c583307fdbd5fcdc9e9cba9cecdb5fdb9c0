@@ -1,0 +1,41 @@
+src/app/dashboard/chartSummary.test.ts
+  s_a6cd64d1999b29::t_2f371634f06d02 29-36
+src/app/dashboard/chartSummary.ts
+  s_a6cd64d1999b29::t_a2c56682d407e7 13-21,25-27,33-36,42,48,51,61,69-70
+src/app/meet/components/CardLayer.tsx
+  s_6b6c307a1ff96a::t_db236fed58a218 553
+src/app/dashboard/VaultAnswerView.tsx
+  s_28c65ddc7927ba::t_790c5238949928 68,71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "833f0c583307fdbd5fcdc9e9cba9cecdb5fdb9c0",
+  "prompts": {},
+  "sessions": {
+    "s_28c65ddc7927ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a246c8-8cdb-7ac3-975e-e01c87cf48a3",
+        "model": "unknown"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_6b6c307a1ff96a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f00-b753-7261-a819-d2267f919456",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    },
+    "s_a6cd64d1999b29": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2685c-7156-73e1-a122-db462f1a337d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "devcool20 <sharmadivyanshu265@gmail.com>"
+    }
+  }
+}
